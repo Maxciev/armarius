@@ -18,10 +18,12 @@
 //!
 //! Not handled yet: the old Sony readers that need their own catalogue file updated.
 
+#[cfg(desktop)]
 pub mod eject;
 pub mod kindle;
 pub mod kobo;
 pub mod koreader;
+#[cfg_attr(mobile, path = "device/mtp_none.rs")]
 pub mod mtp;
 pub mod shelf;
 pub mod store;

@@ -118,6 +118,7 @@ pub fn system(path: &Path) -> Result<(), String> {
     if !has_system_bin(path) {
         return Err("this disk has no recycle bin".into());
     }
+    #[cfg(desktop)]
     trash::delete(path).map_err(|e| e.to_string())?;
     if path.exists() {
         return Err("the recycle bin did not take it".into());
@@ -192,10 +193,11 @@ pub fn has_system_bin(path: &Path) -> bool {
     made(&own) && made(&own.join("files")) && made(&own.join("info"))
 }
 
-/// Elsewhere the `trash` crate answers itself: an error when the disk has no bin it can use.
+/// Elsewhere the `trash` crate answers itself: an error when the disk has no bin it can use. A
+/// phone has no bin a program may put a book in: the library's own is the only one there.
 #[cfg(not(any(windows, target_os = "linux")))]
 pub fn has_system_bin(_path: &Path) -> bool {
-    true
+    cfg!(desktop)
 }
 
 /// Whether the disk holding `path` is seen to have no recycle bin, touching nothing.

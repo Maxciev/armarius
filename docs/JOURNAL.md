@@ -5167,6 +5167,22 @@ The window's part: a passage selected takes one of five colours, words of one's 
 
 **Not tried**: the real commands and a real `notes.json`; Armarius's own window, on any system; WebKit; a real book, a long one, a real AZW3 beside its EPUB; a book from right to left or from top to bottom; a touch screen; two computers. The words of the 16 other languages were read by no native speaker.
 
+### The Rust built for a phone (session EV4, 2026-12-29)
+
+The Rust compiles and links for Android. What a phone does not have is out of it by `cfg(desktop)`, and nothing changes on a computer. What it follows: [EVERYWHERE.md](EVERYWHERE.md), decisions 11 and 12; the rule for the sessions to come is there, under "What a phone does not have".
+
+- **The entry point**: `tauri::mobile_entry_point` was above a `use`, where it did nothing; it is above `run`.
+- **Left out**: 39 commands of 187 and what they need. Decision 12 named six things; the home server, a folder chosen as the library, the system's bin, its secure store and the window's place went with them.
+- **Found by compiling**: of all the crates, `mtp-rs` alone does not compile for Android; a stand-in with nothing in it takes its place, so that `device/` is not cut in two. `trash` and `keyring` have nothing for Android in their sources and were taken out before the first try.
+- **`phone.yml`**: on `main` and by hand, never on a pull request, as the Mac. clippy without a warning, then the library linked for release: 31.7 MB. Nine minutes with nothing kept from an earlier run.
+- **On a computer**, compared with `main`: the list of the commands is the same, name by name; so are the crates and their features on Windows, the Mac and Linux; 962 tests of the Rust pass.
+
+**Chosen without asking**: what decision 12 did not name (above); a command left out is not there at all rather than refused with a word of its own; a phone's keys stay in the settings file until EV6; dead code is an error for a phone, so that a command half gated is found.
+
+**Read by someone else** (the text of `risk-reviewer`, for the bin, the secure store, the e-readers and what the window may ask): `PASS`, nothing found. It adds that no test would fail if the window lost the leave to ask for the update; the leaves Tauri writes at the build give it on the three systems.
+
+**Not tried**: running it. "It compiles for Android" is not "it runs on a phone": no application was put together nor started, on a phone nor on an emulator. iOS; another processor. No Android tool was put on the maintainer's computer: every build for Android was made by GitHub.
+
 ### A reading life, in the window (session RL2, 2026-12-29)
 
 READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
@@ -5219,3 +5235,15 @@ READING-LIFE.md, decision 10. "Bring in what you read" (Settings › My library)
 **Looked at**: the panel before and after a file, light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and in German, on made-up books in the browser mode.
 
 **Not tried**: a file just exported by a member of either site (line F19 of the check-list); a library of 10,000 books with a file as long; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
+
+### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
+
+Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").
+
+**One thing did not hold.** The mail wants a scope to serve a feature that is ready, and the privacy page of the site said "a coming version will", "are being prepared" and that version 0.9.3 has no sign-in with Google. In `armarius-site` (pull request 15, merged), the four privacy pages say now that Armarius can send books by mail from version 1.0, that this version waits for Google to verify the sign-in before it is published, and that 0.9.3, the one to download today, does not have it. Four lines a language; `node tools/seo-check.mjs`: "Nothing to put right."
+
+**The answer to Google** is written (in `docs/MAIL.md`), part by part, with the way to the sign-in in the window and what the connector cannot reach. It says that the version one can download has no sign-in yet, that 1.0 is held until the review has passed so that nobody meets the screen "Google hasn't verified this app", and that a build is sent on request.
+
+**Looked at**: the English privacy page in the browser at the width of its pane, the French one at 400 wide; the four pages read as built, the link of the second paragraph leading to its part in each.
+
+**Not done by a session, and left to the maintainer** (line K5 of the check-list): the site sent to its host, then the answer sent, in that order, since the answer says the page was reworded. **Not seen**: "Audience" and Search Console in Google's console, said in order by the maintainer; the video on YouTube. **Not read by anyone who speaks them**: the German and the Spanish of the four lines. If Google asks for a build, none that has the button can be downloaded: giving one is a publication.
