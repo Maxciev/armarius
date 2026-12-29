@@ -1020,6 +1020,11 @@
       "page": "Página {{n}}",
       "part": "Parte {{n}}",
       "shortcut": "Buscar en el libro"
+    },
+    "footnote": {
+      "label": "Nota",
+      "go": "Ir a la nota",
+      "close": "Cerrar la nota"
     }
   },
   "mail": {

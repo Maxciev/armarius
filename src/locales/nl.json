@@ -966,6 +966,11 @@
       "page": "Pagina {{n}}",
       "part": "Deel {{n}}",
       "shortcut": "Zoeken in het boek"
+    },
+    "footnote": {
+      "label": "Noot",
+      "go": "Naar de noot",
+      "close": "Noot sluiten"
     }
   },
   "mail": {

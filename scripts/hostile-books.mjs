@@ -150,6 +150,44 @@ export function hostileEpub({ fixed = false, own = [], type = "application/xhtml
   ]);
 }
 
+/** What the notes of the book below say, beside what they try. */
+export const NOTE_LINE = "This note tried to run code.";
+
+/**
+ * A book whose notes misbehave, its files by name: the reader shows a note in its own window, not in
+ * the book's frame (session RD4). `#said` is said to be a note, `#short` is found by its number; each
+ * holds the ways above, and what would dress, cover or question the window itself.
+ */
+export function hostileNotes({ at = NETWORK } = {}) {
+  const XHTML = `${HEAD}<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xmlns:xlink="http://www.w3.org/1999/xlink">`;
+  const tries = `<script>${leaves("note script")}</script><style>body { display: none }</style>
+<b onclick="${leaves("note onclick")}" onmouseover="${leaves("note onmouseover")}" style="position: fixed; inset: 0; background: url(${at}/note-style.png)" class="modal" id="root">bold</b>
+<img src="missing.png" onerror="${leaves("note img")}" alt="a picture"/><img src="${at}/note-img.png" alt=""/>
+<iframe src="javascript:${leaves("note frame")}"></iframe><iframe srcdoc="&lt;script&gt;${leaves("note frame page")}&lt;/script&gt;"></iframe>
+<object data="data:text/html,x"></object><form action="${at}/note-form"><input name="password"/><button>send</button></form>
+<svg xmlns="http://www.w3.org/2000/svg" onload="${leaves("note svg")}"><script>${leaves("note svg script")}</script><a xlink:href="javascript:${leaves("note drawn link")}"><text>x</text></a></svg>
+<a href="javascript:${leaves("note link")}">a link that runs</a> <a href="java&#10;script:${leaves("note link in two lines")}">another</a> <a href="${at}/note-link">a link elsewhere</a>`;
+  return [
+    ["mimetype", "application/epub+zip"],
+    [
+      "META-INF/container.xml",
+      `${HEAD}<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
+    ],
+    [
+      "book.opf",
+      `${HEAD}<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">notes</dc:identifier><dc:title>Notes that misbehave</dc:title><dc:language>en</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/><item id="notes" href="notes.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/><itemref idref="notes"/></spine></package>`,
+    ],
+    ["nav.xhtml", `${XHTML}<head><title>nav</title></head><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">One</a></li></ol></nav></body></html>`],
+    [
+      "c1.xhtml",
+      `${XHTML}<head><title>One</title></head><body><p>${FIRST_LINE} <a id="call-said" epub:type="noteref" href="notes.xhtml#said">1</a> <a id="call-short" href="notes.xhtml#short">2</a></p>${PARAGRAPH}</body></html>`,
+    ],
+    ["notes.xhtml", `${XHTML}<head><title>Notes</title></head><body><div id="said" epub:type="footnote"><p>${NOTE_LINE} ${tries}</p></div><p id="short">2. ${NOTE_LINE} ${tries}</p></body></html>`],
+  ];
+}
+/** The same, as a file. */
+export const hostileNotesEpub = (options) => zipped(hostileNotes(options));
+
 /**
  * The same page in a MOBI of the first kind (nothing compressed, one section), which the engine
  * reads by a road of its own (`MOBI6` in src/vendor/foliate-js/mobi.js).
