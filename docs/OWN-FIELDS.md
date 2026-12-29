@@ -144,7 +144,16 @@ By OF1, on 2026-12-28. OF2 and OF3 read this.
 - The form sends only the fields that changed. It refuses by itself a number or a date it cannot read, a text over the limit, a choice without values.
 - A choice removed from a field but still on a book stays offered on that book alone; the form of several books offers only what the field offers.
 - Calibre's columns are ticked at first when they hold something and can be brought in; one that is computed ("composite") is named, not offered.
-- **Left to OF3**: `connector/layout.rs` does not know `field:<id>` (the window's description, `layoutWords.ts`, says each by its name and shows how); `window-run.mjs` has no page with fields; the names `Field`, `FieldValue`, `FieldFilter` are written by hand in `src/ownFields.ts`, to be compared with the Rust's; the README.
+- What was left to OF3 (the assistant's layout, the run, the two sides' types, the README) is done, just below.
+
+**By OF3 (the two joined), on 2026-12-29.**
+
+- **The names and the shapes written by hand on each side were compared**: `Field`, `Change`, `FieldFilter`, `CalibreColumn`, the answers of the six commands and of `library_undo` are the same. Nothing had to change for the two to meet.
+- **The window refuses a whole number of more than fifteen digits** ("too long") when keeping fifteen would change it; the digits after the point beyond the fifteenth are dropped, as the Rust drops them.
+- **A conflict copy of `fields.json` has its own words** on the page of the folder: "The list of your own fields", and that the fields only the other version has are added whichever is kept.
+- **An assistant is told of the fields apart**: `layout_get` answers `fields: [{ column, name, kind }]`, and the `schema` names each by its column alone (`field:f-3a9c01de`). A field's name may come from a library made by somebody else, so it is said to be written by others; in the schema it would have passed for a word of Armarius's.
+- **`books_find` asks a field by its name** (`pages:>300`, `bought:paris`), as the search box does.
+- **`book_get` does not give the fields' values.** What is on a card is not given to an assistant until somebody chose that it is; nobody did for these. The maintainer's to say.
 
 ## Tried, and not tried
 
@@ -153,6 +162,10 @@ By OF1, on 2026-12-28. OF2 and OF3 read this.
 Not tried: a `metadata.db` calibre itself wrote with columns; the speed of a library whose 10,000 books have values; two computers with a sync tool; the commands called by the window.
 
 **The window (OF2)**: tests on the stand-in `src/ownFieldsLocally.ts`, which answers as the contract says, and looked at in a browser on a made-up library of 64 books. Not tried: the Rust, Armarius's own window, a date typed in WebKit, an assistant asking for a layout with fields.
+
+**The two joined (OF3), 2026-12-29.** In the application built for release, on Windows, on copies of made-up libraries, each step checked in the index or in the files (`window-run.mjs pages --only "fields-*"`): a field of each kind made; a book's filled in its form; five books given two values at once, taken back and given again; the columns, the order both ways; a filter, a field asked by its name; one removed and back; calibre's columns, one of each kind, brought to forty books and taken back; two versions of `fields.json`; an assistant (the run's own client) told of the fields. And a library of 12 books **written by calibre's own `calibredb`** with a column of each kind, taken in at the first opening: every value arrived as calibre lists it, the day typed in Paris and kept as 23:00 the evening before in universal time included. calibre then opened that library again (`calibredb list`): the 12 books and all their columns as they were.
+
+Not tried: a real library of a user's; calibre's own window on the library afterwards; two computers with a sync tool; the speed when 10,000 books have values; the Mac and Linux windows (a date typed in WebKit); a real assistant; Armarius 0.9.3 on a library with fields.
 
 ### What only hands can do
 

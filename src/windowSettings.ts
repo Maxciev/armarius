@@ -15,7 +15,7 @@
 import { useSyncExternalStore } from "react";
 import { customThemesText, storedCustomThemes } from "./customThemes";
 import { desktopTheme } from "./host";
-import { columnOfField, fieldOfColumn, isFieldColumn, knownFields, type Field, type FieldColumn } from "./ownFields";
+import { columnOfField, fieldOfColumn, isFieldColumn, knownFields, type Field, type FieldColumn, type FieldKind } from "./ownFields";
 import { GROUPINGS, ORDERS, type BuiltInOrder, type Grouping, type Order } from "./questions";
 import type { ReaderColumn } from "./readers";
 import { READY_MADE_ORDER } from "./readyMade";
@@ -344,12 +344,15 @@ export function useWindowSetting<N extends SettingName>(name: N): WindowSettings
 /** The settings an assistant arranges as the layout: all but the theme's own (session C14). */
 export const LAYOUT_NAMES = SETTING_NAMES.filter((name) => !SETTINGS[name].themes);
 
-/** What a setting may be, as JSON Schema says it: with the fields of the library open, named as the user named them. */
+/**
+ * What a setting may be, as JSON Schema says it: with the fields of the library open, by their
+ * columns. No name of a field's is in it: a name is the user's word, or the word of whoever made the
+ * library, and an assistant is given it apart (`layoutFields`), never among Armarius's own.
+ */
 export function schemaOf(name: SettingName, own: readonly Field[] = knownFields()): Record<string, unknown> {
   const is = SETTINGS[name] as Described<unknown>;
   const fields = "fields" in is && is.fields ? own : [];
   const columns = fields.map(columnOfField);
-  const named = fields.map((field) => `${columnOfField(field)} is “${field.name}”`).join(", ");
   const bounds = (): Record<string, unknown> => {
     switch (is.kind) {
       case "one":
@@ -366,12 +369,17 @@ export function schemaOf(name: SettingName, own: readonly Field[] = knownFields(
         return { type: "string" };
     }
   };
-  return { ...bounds(), description: named ? `${is.says} The user's own fields: ${named}.` : is.says, default: is.usual };
+  return { ...bounds(), description: fields.length ? `${is.says} The user's own fields too, each by its column: ` + "`fields` says their names." : is.says, default: is.usual };
 }
 
 /** The layout's settings, as JSON Schema: every one may be left out. */
 export function layoutSchema(): Record<string, unknown> {
   return { type: "object", properties: Object.fromEntries(LAYOUT_NAMES.map((name) => [name, schemaOf(name)])), additionalProperties: false };
+}
+
+/** The fields of the library open, each by the column that shows it, with the name the user gave it. */
+export function layoutFields(): { column: FieldColumn; name: string; kind: FieldKind }[] {
+  return knownFields().map((field) => ({ column: columnOfField(field), name: field.name, kind: field.kind }));
 }
 
 /** The field of a column or an order the library open does not have. */

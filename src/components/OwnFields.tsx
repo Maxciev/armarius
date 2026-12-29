@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { confirmFirst } from "../dialogs";
 import { inOrder } from "../inOrder";
 import { errorMessage } from "../library";
-import { FIELD_KINDS, MOST, nameAsked, plainName, tellFields, useFields, useFieldsKnown, valuesTyped, type Field, type FieldKind } from "../ownFields";
+import { FIELD_KINDS, MOST, colon, nameAsked, plainName, tellFields, useFields, useFieldsKnown, valuesTyped, type Field, type FieldKind } from "../ownFields";
 import { sayDone, sayWhat } from "../undo";
 
 /** Each change is made on the fields as the one before left them. */
@@ -25,7 +25,7 @@ interface Typed {
 const NOTHING: Typed = { was: null, name: "", kind: "text", choices: "", stars: false };
 
 export function OwnFields() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const id = useId();
   const fields = useFields();
   const known = useFieldsKnown();
@@ -114,7 +114,7 @@ export function OwnFields() {
                 </strong>
                 <span className="rule-reason small muted">
                   {t(field.stars ? "fields.kinds.stars" : `fields.kinds.${field.kind}`)}
-                  {field.kind === "choice" && field.choices?.length ? <bdi>{`: ${field.choices.join(", ")}`}</bdi> : null}
+                  {field.kind === "choice" && field.choices?.length ? <bdi>{`${colon(i18n.language)}${field.choices.join(", ")}`}</bdi> : null}
                 </span>
               </div>
               <span className="rule-actions">

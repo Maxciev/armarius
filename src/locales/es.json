@@ -1673,6 +1673,8 @@
     "cover": "Dos versiones de la portada de «{{title}}»",
     "bookFile": "Dos versiones de un archivo de «{{title}}»: {{name}}",
     "other": "Dos versiones de {{name}}",
+    "fields": "Dos versiones de la lista de sus propios campos",
+    "fieldsHint": "Conserve la que conserve, se le añaden los campos que solo tiene la otra. Lo que sus libros contienen en ellos no cambia.",
     "lone": "Una copia dejada por una herramienta de sincronización, sin nada al lado: {{name}}",
     "tableCaption": "Las dos fichas de «{{title}}», campo por campo",
     "field": "Campo",

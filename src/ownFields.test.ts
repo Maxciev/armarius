@@ -30,7 +30,7 @@ import { ownAnswers } from "./ownFieldsLocally";
 import { askLocally } from "./questions";
 import { TABLE_COLUMNS, fitting, libraryTable, orderOfColumn, type TableColumn } from "./table";
 import { madeUpBooks } from "./testing/backend";
-import { layoutGiven, layoutSchema, layoutValues, schemaOf, windowSettings } from "./windowSettings";
+import { layoutFields, layoutGiven, layoutSchema, layoutValues, schemaOf, windowSettings } from "./windowSettings";
 
 const field = (n: number, name: string, kind: FieldKind, more: Partial<Field> = {}): Field => ({ id: `f-0000000${n}`, name, kind, ...more });
 const BOUGHT = field(1, "Bought at", "text");
@@ -52,6 +52,8 @@ describe("what is typed", () => {
     expect(valueTyped("text", "  Paris ")).toBe("Paris");
     expect(valueTyped("text", "x".repeat(2001))).toBeUndefined();
     expect(["320", "3,5", "1 200", "many"].map((typed) => valueTyped("number", typed))).toEqual([320, 3.5, 1200, undefined]);
+    // (fifteen digits are kept: a library card's number is refused rather than changed)
+    expect(["123456789012345", "1234567890123456", "0.12345678901234567"].map((typed) => valueTyped("number", typed))).toEqual([123456789012345, undefined, 0.123456789012346]);
     expect(["2026-11-05", "2026-02-30", "yesterday"].map((typed) => valueTyped("date", typed))).toEqual(["2026-11-05", undefined, undefined]);
     expect(["yes", "no", ""].map((typed) => valueTyped("yesNo", typed))).toEqual([true, false, null]);
     expect(valueTyped("list", "calm, , funny,calm、sad")).toEqual(["calm", "funny", "sad"]);
@@ -151,6 +153,9 @@ describe("asked", () => {
     expect(said(ON, { from: "2026-01-01" })).toEqual(["Bought on: ≥ Jan 1, 2026"]);
     expect(said(LENT, { yes: false })).toEqual(["Lent: No"]);
     expect(said(SHELF, { filled: false })).toEqual(["Kept in: Empty"]);
+    // the colon as the language writes it: a space before it in French, a wide one in Chinese
+    expect(filterSaid(SHELF, { is: ["Attic"] }, { ...all, language: "fr" })[0].said).toBe("Kept in\u00a0: Attic");
+    expect(filterSaid(SHELF, { is: ["Attic"] }, { ...all, language: "zh-Hans" })[0].said).toBe("Kept in：Attic");
   });
 
   it("orders the books, those not filled last both ways", () => {
@@ -200,7 +205,10 @@ describe("the table's columns", () => {
     expect(layoutGiven(layoutValues())).toEqual({ values: layoutValues(), problems: [] });
     const { properties } = layoutSchema() as { properties: { columns: { items: { enum: string[] }; description: string } } };
     expect(properties.columns.items.enum).toContain(PLACE);
-    expect(properties.columns.description).toContain(`${PLACE} is “Bought at”`);
+    // the name is somebody's word: given apart, never among Armarius's own
+    expect(layoutFields()).toEqual([{ column: PLACE, name: "Bought at", kind: "text" }]);
+    expect(properties.columns.description).toContain("`fields` says their names");
+    expect(JSON.stringify([layoutSchema(), layoutGiven({ order: "nothing" }).problems])).not.toContain("Bought at");
     expect((schemaOf("order") as { enum: string[] }).enum).toContain(PLACE);
     localStorage.setItem("armarius.table.columns", JSON.stringify(["title"]));
     expect(layoutSaid(i18n.t.bind(i18n), "en", { columns: ["title", PLACE] })).toEqual(["Columns: + Bought at"]);

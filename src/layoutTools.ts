@@ -10,15 +10,16 @@ import { say } from "./messages";
 import { wearSettings } from "./setup";
 import { effectiveTheme, storedTheme, themeFile } from "./theme";
 import { askToKeep, begin, finish } from "./trials";
-import { layoutGiven, layoutSchema, layoutValues, windowSettings, type SettingName, type SettingProblem, type WindowSettings } from "./windowSettings";
+import { layoutFields, layoutGiven, layoutSchema, layoutValues, windowSettings, type SettingName, type SettingProblem, type WindowSettings } from "./windowSettings";
 
 type Values = Partial<WindowSettings>;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** `layoutGet`: the settings as they are, what each may be, and what is being tried, if anything is. */
-function layoutGet(): { values: Values; schema: Record<string, unknown>; trying?: Values } {
+/** `layoutGet`: the settings as they are, what each may be, the user's own fields by name when there are some, and what is being tried, if anything is. */
+function layoutGet(): { values: Values; schema: Record<string, unknown>; fields?: ReturnType<typeof layoutFields>; trying?: Values } {
   const trying = layoutTried();
-  return { values: layoutValues(), schema: layoutSchema(), ...(trying ? { trying } : {}) };
+  const fields = layoutFields();
+  return { values: layoutValues(), schema: layoutSchema(), ...(fields.length ? { fields } : {}), ...(trying ? { trying } : {}) };
 }
 
 /** What the page that shows a layout has no place for: other pages', or what the opening does. */

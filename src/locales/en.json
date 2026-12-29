@@ -1584,6 +1584,8 @@
     "cover": "Two versions of the cover of “{{title}}”",
     "bookFile": "Two versions of a file of “{{title}}”: {{name}}",
     "other": "Two versions of {{name}}",
+    "fields": "Two versions of the list of your own fields",
+    "fieldsHint": "Whichever you keep, the fields that only the other has are added to it. What your books hold in them does not change.",
     "lone": "A copy left by a sync tool, with nothing beside it: {{name}}",
     "tableCaption": "The two versions of the details of “{{title}}”, field by field",
     "field": "Field",

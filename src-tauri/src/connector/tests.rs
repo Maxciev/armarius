@@ -49,6 +49,7 @@ fn made(name: &str) -> Made {
     let _ = std::fs::remove_dir_all(&root);
     let (library, data) = (root.join("library"), root.join("data"));
     crate::folder::ensure_marker(&library, 0).unwrap();
+    let shelf = crate::folder::fields::create(&library, "Shelf", crate::folder::fields::Kind::Text, None, 0).unwrap().remove(0).id;
     for n in 0..60 {
         let dir = library.join("Ada Lune").join(format!("Lantern {n}"));
         std::fs::create_dir_all(&dir).unwrap();
@@ -64,6 +65,7 @@ fn made(name: &str) -> Made {
             published: Some(format!("19{:02}-01-01", n + 20)),
             description: Some(format!("<p>The keeper of lantern {n}.</p>")),
             organized: (n < 10).then(|| "2026-12-01T00:00:00Z".into()),
+            fields: (n == 20 || n == 21).then(|| (shelf.clone(), json!("The attic"))).into_iter().collect(),
             ..Default::default()
         };
         if n == 7 {
@@ -268,6 +270,10 @@ fn each_tool_answers_in_both_revisions() {
             (json!({ "series": null, "text": "nothing of the kind" }), 0),
         ] {
             assert_eq!(assistant.call("books_find", filter.clone()).unwrap()["total"], books, "{filter}");
+        }
+        // a field of the user's own, asked by its name as in the search box
+        for (typed, books) in [("shelf:attic", 2), ("-shelf:attic", 58), ("shelf:cellar", 0)] {
+            assert_eq!(assistant.call("books_find", json!({ "text": typed })).unwrap()["total"], books, "{typed}");
         }
 
         let card = assistant.call("book_get", json!({ "book": "card-07" })).unwrap();

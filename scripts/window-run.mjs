@@ -76,6 +76,11 @@
 //       - the first tag of the page of tags renamed from its card's menu, then Ctrl+Z (its books
 //         asked of the index by the tag, before and after);
 //       - the wall grouped by series, by author, by tag, by year, then not grouped; home;
+//       - fields of one's own (docs/OWN-FIELDS.md), the steps `fields-*` (scripts/fields-steps.mjs): one of
+//         each kind made in Settings; a book's filled in its form, five books' at once and taken back; as
+//         columns of the table, its order, a filter, a word of the search; one removed, then back by Ctrl+Z;
+//         calibre's columns brought in from a `metadata.db` the run puts beside the copy, one of each
+//         kind, and taken back; two versions of fields.json settled; an assistant told of them by name;
 //       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
 //         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
 //         the picture under the pointer and the shelf marked are checked before the button is let
@@ -136,7 +141,7 @@
 //       at the first opening, <runs> times: from the click on "Use this folder", the time to the
 //       first book drawn and to the end (session N3 of the audit). See `adopt` below.
 //
-//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--out <folder>]
+//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--calibre <library>] [--out <folder>]
 //       The first minute (session 52 of the audit), as on a computer that never had Armarius: an
 //       empty data folder each time, three starts. From the made-up library <from>/1000/library
 //       (only read), a calibre library and a folder of loose book files of <books> books are made
@@ -145,7 +150,9 @@
 //       run's), then the loose files and an empty folder, chosen in the system's dialog (answered
 //       in the page). Each time: the clicks from the first screen to the wall (the folder, “Use
 //       this folder”, a theme chosen while the books come), the first book drawn and the end
-//       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
+//       after “Use this folder”, a picture at each step; <out>/first.md. The calibre library has a
+//       column of each kind: those that can come in are ticked, and each must be a field after, with as
+//       many books. --calibre <library>: a calibre library made otherwise (by calibre itself), copied. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
 //   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--size 1440x860] [--themes] [--no-sharp] [--gc] [--theme <t>]
@@ -240,6 +247,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Assistant, theme } from "./connector-run.mjs";
+import { CAN_COME, calibreBeside, columnsInto, fieldSteps, fieldsToAssistant } from "./fields-steps.mjs";
 import { guide } from "./guide.mjs";
 import { lookInWebView2 } from "./look.mjs";
 import { providersStandIn } from "./mail-providers-stand-in.mjs";
@@ -1383,6 +1391,20 @@ async function pages(options) {
     renameSync(join(copy.library, author.name, title), join(copy.library, author.name, `${title} (${number})`));
     numbered.push({ author: author.name, title, numbered: `${title} (${number})` });
   }
+  // calibre's own database beside the books, as in a library that came from it, with a column of
+  // each kind (session OF3): forty of the books whose card says a number of calibre's have a value
+  const theirs = [];
+  let calibreId = null;
+  for (const author of readdirSync(copy.library, { withFileTypes: true })) {
+    if (!author.isDirectory() || theirs.length >= 40) continue;
+    for (const title of readdirSync(join(copy.library, author.name))) {
+      const card = join(copy.library, author.name, title, "book.json");
+      const origin = existsSync(card) && theirs.length < 40 ? JSON.parse(readFileSync(card, "utf8")).origin?.calibre : null;
+      if (origin) theirs.push(origin.id);
+      calibreId ??= origin?.library ?? null;
+    }
+  }
+  if (theirs.length) await calibreBeside(copy.library, calibreId, theirs);
   const numberedNow = () => numbered.filter((n) => existsSync(join(copy.library, n.author, n.numbered))).length;
 
   // the sources stood in for by a server of the run, and a folder standing for an e-reader (a
@@ -1751,6 +1773,9 @@ ConvertTo-Json -Compress @($out)`;
 
   const SHELF = "Run of session 40";
   let dragged = null;
+  // ---- Fields of one's own (docs/OWN-FIELDS.md; scripts/fields-steps.mjs)
+  await fieldSteps({ W, page, step, press, until, picture, typeText, undoKey, toLibrary, words, copy, calibre: theirs.length, ctrl, shift });
+
   await step("shelf", "a shelf made, in the menu", async () => {
     await nav("shelves.title");
     await press(`input`, "shelves.name");
@@ -2605,6 +2630,11 @@ ConvertTo-Json -Compress @($out)`;
     return shown.reverse().join("; ");
   });
 
+  await step("fields-assistant", "the assistant told of the user's own fields by their names, and a column of one tried", async () => {
+    if (!(await page.eval(`${W}.invoke("fields").then((all) => all.some((f) => f.name === "Page count"))`))) return "no field made in this run (fields-made): nothing to say";
+    return fieldsToAssistant({ W, page, tick, until, picture, assistant: assistants[0] ?? (await assistant("The run's assistant")) });
+  });
+
   await step("connector-saga", "a saga's order proposed by an assistant on two lists that differ, seen in the window, kept but for one book, then taken back", async () => {
     await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
     await tick("organize");
@@ -3116,7 +3146,6 @@ async function calibreFrom(made, to, count) {
     CREATE TABLE publishers (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE books_publishers_link (id INTEGER PRIMARY KEY, book INTEGER, publisher INTEGER);
     CREATE TABLE identifiers (id INTEGER PRIMARY KEY, book INTEGER, type TEXT, val TEXT);
-    CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT, name TEXT, datatype TEXT);
     CREATE TABLE library_id (id INTEGER PRIMARY KEY, uuid TEXT);
     INSERT INTO library_id (uuid) VALUES ('window-run-first');`);
   const authors = new Map();
@@ -3171,6 +3200,11 @@ async function calibreFrom(made, to, count) {
       db.prepare("INSERT INTO data (book, format, uncompressed_size, name) VALUES (?, ?, ?, ?)").run(id, extname(book).slice(1).toUpperCase(), readFileSync(join(from, book)).length, name);
     }
   }
+  // (a column of each kind calibre has: those that can come are ticked at first, and become fields)
+  columnsInto(
+    db,
+    Array.from({ length: Math.min(40, id) }, (_, n) => n + 1),
+  );
   db.close();
   return id;
 }
@@ -3218,7 +3252,8 @@ async function first(options) {
   mkdirSync(out, { recursive: true });
   const sources = { calibre: join(out, "sources", "Calibre Library"), loose: join(out, "sources", "loose"), empty: join(out, "sources", "empty") };
   console.log(`making a calibre library and a folder of loose files from ${made}…`);
-  const counted = { calibre: await calibreFrom(made, sources.calibre, count), loose: looseFrom(made, sources.loose, count), empty: 0 };
+  if (options.calibre) cpSync(resolve(options.calibre), sources.calibre, { recursive: true });
+  const counted = { calibre: options.calibre ? "its own" : await calibreFrom(made, sources.calibre, count), loose: looseFrom(made, sources.loose, count), empty: 0 };
   mkdirSync(sources.empty, { recursive: true });
 
   const lines = [
@@ -3229,6 +3264,7 @@ async function first(options) {
     "| Folder | Clicks to the wall | Proposed | First book drawn after “Use this folder” | The end | What the wall shows |",
     "|---|--:|---|--:|--:|---|",
   ];
+  const said = [];
   let failed = false;
   for (const kind of ["calibre", "loose", "empty"]) {
     // each run on its own copy: the folder taken in is written to
@@ -3326,6 +3362,15 @@ async function first(options) {
         `document.querySelector(".beginning") ? "“" + document.querySelector(".beginning p").textContent + "”" : document.querySelectorAll(".cover-grid .book-card[data-book]").length + " covers in sight"`,
       );
       const seconds = (ms) => (ms === null ? "—" : `${(ms / 1000).toFixed(2)} s`);
+      if (kind === "calibre") {
+        // calibre's columns, ticked at first, came in with the books: each that can is a field, and as many books have a value
+        const columns = await page.eval(`window.__TAURI_INTERNALS__.invoke("calibre_columns")`);
+        const can = columns.filter((c) => c.as);
+        const books = await page.eval(`Promise.all(${JSON.stringify(can.map((c) => c.field ?? ""))}.map((id) => window.__TAURI_INTERNALS__.invoke("field_books", { id })))`);
+        const short = can.flatMap((c, i) => (c.field && books[i] === c.books ? [] : [`${c.name} (${c.as}): ${books[i]} of ${c.books}`]));
+        if (short.length || (!options.calibre && can.length !== CAN_COME)) throw new Error(`calibre's columns that did not come in whole: ${short.join(", ") || `${can.length} of ${CAN_COME}`}`);
+        said.push("", `calibre's columns become fields, books with a value: ${can.map((c, i) => `${c.name} (${c.as}) ${books[i]}`).join(", ")}.`);
+      }
       lines.push(
         `| ${kind} (${counted[kind]} books) | ${clicks} | ${proposed.length ? proposed.map((p) => (p === folder ? `**${basename(p)}**` : basename(p))).join(", ") : "nothing"} | ${seconds(t.first)} | ${seconds(t.end)} | ${wall} |`,
       );
@@ -3341,7 +3386,7 @@ async function first(options) {
     if (pictures.length) lines.push("", ...pictures.map((p) => `- ${p}`), "");
     await stop(s);
   }
-  lines.push("", "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”, a theme. The dialog itself is answered in the page.");
+  lines.push(...said, "", "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”, a theme. The dialog itself is answered in the page.");
   writeFileSync(join(out, "first.md"), `${lines.join("\n")}\n`);
   console.log(`written: ${join(out, "first.md")}`);
   if (failed) process.exit(1);

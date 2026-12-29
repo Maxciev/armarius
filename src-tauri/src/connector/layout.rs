@@ -5,11 +5,12 @@
 //! the user's press.
 
 use super::caller::Caller;
-use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length};
+use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, tidy};
 use super::trial::{Trial, WEARS};
 use super::written::EVERY_WORD;
 use super::{Answer, Area};
 use crate::error::AppResult;
+use crate::folder::fields::NAME_LENGTH;
 use serde_json::{Map, Value, json};
 
 pub static TOOLS: [Tool; 4] = [
@@ -17,15 +18,18 @@ pub static TOOLS: [Tool; 4] = [
         name: "layout_get",
         title: "How the window is laid out",
         description: "The settings of the window's look and layout: covers, columns, order, groups, sizes, evening. `values`: what each is now. `schema` (JSON Schema): what each may be. `trying`: what is being tried, if anything is. \
-                      Read it before layout_try.",
+                      `fields`: the fields the user added to their books, if any: `column` is how a setting names one (columns, widths, order), `name` how the user does. Read it before layout_try.",
         area: Area::Layout,
         effect: Effect::READS,
         takes: || json!({}),
         required: &[],
-        // (each is one of a list, a number or a time: no word of anybody's)
-        ours: EVERY_WORD,
+        // (each setting is one of a list, a number or a time; a field's name is somebody's word)
+        ours: &["values", "schema", "trying", "fields.column", "fields.kind"],
         run: |shared, _| {
-            let value = shared.ask_window("layoutGet", json!({}))?;
+            let mut value = shared.ask_window("layoutGet", json!({}))?;
+            for field in value.get_mut("fields").and_then(Value::as_array_mut).into_iter().flatten() {
+                field["name"] = tidy(field["name"].as_str().unwrap_or_default(), NAME_LENGTH).into();
+            }
             Ok(Answer { value, summary: String::new(), books: None })
         },
     },

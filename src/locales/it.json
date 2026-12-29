@@ -1673,6 +1673,8 @@
     "cover": "Due versioni della copertina di «{{title}}»",
     "bookFile": "Due versioni di un file di «{{title}}»: {{name}}",
     "other": "Due versioni di {{name}}",
+    "fields": "Due versioni dell’elenco dei tuoi campi",
+    "fieldsHint": "Qualunque versione conservi, vi si aggiungono i campi che ha solo l’altra. Ciò che i tuoi libri vi contengono non cambia.",
     "lone": "Una copia lasciata da uno strumento di sincronizzazione, senza nulla accanto: {{name}}",
     "tableCaption": "Le due schede di «{{title}}», campo per campo",
     "field": "Campo",
