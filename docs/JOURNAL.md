@@ -4826,3 +4826,41 @@ Two more were found by this trial and put right. "Le Secret de Ji, volume 2" is 
 - Darkblade: Hardcover's list stops at volume 3. Nothing says that volumes 4 and 5 exist, nor that "Volume Two" holds them.
 - Hardcover's list of "Le Secret de Ji" mixes languages: a French book's volumes are shown under English, Dutch and German titles.
 - Which edition is shown at a number, among editions read as little, is the first Hardcover answers.
+
+### Two faults of the connector's run that came now and then (2026-12-28)
+
+The two "seen, not put right" of "A Window run on main goes to its end too". Neither comes from a change merged that day: the first is in the code since `series_lists` was written, the second since the wait of 2026-12-25.
+
+**`flood`: `alreadyRunning`, a fault of the program** `[seen, then made to happen]`.
+
+- `series_lists` looked whether the lists were being asked, then began the asking, and nothing held the two together. Of one assistant's calls two run at a time: when both looked before either had begun, both began, and the second was refused by the turn the first had just taken. An assistant that asks the same saga twice at once met it too, not the run alone. In the logs of 90 runs of the job `linux` since 2026-12-25: two.
+- **Now** one call at a time looks and begins (`lists_begin`, `connector/series.rs`). The call also looks at the asking before it looks at what is missing: in the other order, an asking that ended in between would have been begun again for nothing `[seen, never met]`.
+- **The test** `two_calls_at_once_begin_one_asking` holds two calls at that very place: on `main` one is refused, `alreadyRunning`, every time; now each is told where the asking is, and ISFDB is asked once.
+
+**`first-window`: `connectorNoWindow`, a wait too short on a slow computer** `[measured]`. No question was lost.
+
+- **How it was looked for**: the first call of a tool, on a new data folder and a new profile, again and again on ten of GitHub's Windows computers at once, each step of the start written with its time. Branch `claude/first-window-diagnosis`, not to be merged; runs [52386115292](https://github.com/Maxciev/armarius/actions/runs/52386115292) and [52392937208](https://github.com/Maxciev/armarius/actions/runs/52392937208).
+
+| Of 2,336 first calls, on 18 computers | |
+|---|---|
+| Answered in (the median, by computer) | 1.3 to 2.1 s |
+| Over 5 s, the first call of each computer apart | 32 |
+| Refused, `connectorNoWindow` | 8 |
+| Of these 8, the page already listened when it was asked | 0 |
+| When the page did listen, after the question | 15.1 to 20.7 s for seven; not seen for one (the bound was 15 s) |
+
+- **Where the time goes**: WebView2 asks for the page at once, and in the refused calls had its first byte 14 to 22 s later. In the second run a beat was put on the window's own thread every 0.2 s: it was never more than 0.7 s late meanwhile, so it is not Armarius that keeps the page. Meanwhile the program that uses the processor most is Windows' storage service (`StorSvc`, named in the second run), and the disk is often at its limit.
+- **When**: between the sixth and the ninth minute of the computer's life, for one to three calls in a row. The 34 runs of the job on Windows since 2026-12-25 say the same: none whose step was over before 6.5 minutes had a call of more than 10.5 s, and the six with a slower one, the failure among them, were over between 6.9 and 8.0 minutes. Whether the step meets it depends on how long the build took.
+- **Why that service holds WebView2 back** is not known.
+- **Now** a question waits 22 s for a page, where it waited 15, and 24 in all, under the 25 a call may last. Seven of the eight would have been answered. A test asks with the true times and has the page listen after 16 s: refused on `main`, answered now.
+- **An assistant that is refused all the same** is told that the window may still be on its way, and to call again; it was told to have the user bring the window to the front. The journal of faults now says which it was: no page listened, or one did and was silent.
+- **The run does as it is told**: refused because no page listened yet, the step asks once more, for two tools of the nine at most, and says it. A page that listened and gave no answer, which is what a question lost looks like, fails it as before. When the step fails, it prints how long the others took and the journal of that Armarius.
+
+**Checked**:
+
+- The Rust tests (`--lib --bins`), clippy, the tests of the run and of the assistant's part of the window (100), types, lint and formats, on the branch.
+- **The whole step, three times in a row on each of two computers a system** (run [52398603096](https://github.com/Maxciev/armarius/actions/runs/52398603096)): six of six on Linux, six of six on Windows. `first-window`'s slowest call: 2.6 s on Linux, 15.6 on Windows. "Window" on the branch (run [52398190596](https://github.com/Maxciev/armarius/actions/runs/52398190596)): the step passes on Linux, Windows and the Mac. Its job `macos` failed on something else: Safari did not start in time.
+- **The first call again and again, with the remedy**, on five Windows computers: 453 calls, one refused. Its page listened 23.7 s after the question, 1.7 s after the refusal: a second asking finds it, a wait of 22 s does not. None was answered between 15 and 22 s in that series, so what the longer wait saves is known from the first two runs and from the test.
+- **The second asking**, with the wait cut to 0.7, 0.9 and 1.1 s so that pages come late at will (run [52403017961](https://github.com/Maxciev/armarius/actions/runs/52403017961)): each time two tools were refused, asked again and answered, and the third refused failed the step, as it should.
+
+**Not tried**: a user's own computer held back by that service; a real assistant told to call again; a page that listens and is silent, in the run (that it fails the step was read, not made to happen); the lists' asking that ends between the two looks. Three of the twenty Windows computers of the first two runs never came back and their logs are lost: why is not known. `flood`'s remedy is shown by its test: a fault met twice in 90 runs proves nothing by six that pass. The branches `claude/first-window-diagnosis` and `claude/first-window-diagnosis-late` stay for who looks again; they are not to be merged.
