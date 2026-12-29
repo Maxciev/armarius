@@ -5193,3 +5193,18 @@ READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
 **Not tried**: a real reading of more than a minute; a PDF or a comic to its end in the real window; a library with years of reading; the windows of the Mac and of Linux; two computers. The maintainer's eyes on it: line F18 of the check-list.
 
 **Seen, and left**: "Continue reading" on the home page shows the tabs open, a book just finished among them until its tab is closed.
+
+### What is done again, and what is given up (2026-12-29)
+
+The two older faults of `folder/undo.rs` that the reader of RL2's change had found.
+
+- **A removal half taken back was done again after a later gesture.** 300 books removed, Ctrl+Z stopped after 100, a title edited: once the edit was done again or passed, Ctrl+Shift+Z sent the 100 books to the bin again. A gesture noted (`record`) dropped only those wholly taken back. It now also gives up the part taken back of a gesture stopped halfway; the rest stays, for Ctrl+Z.
+- **"Redo" on an older message lost that redo.** Two gestures on one book taken back, "Redo" pressed on the message of the later one: refused, rightly ("changed since"), but given up for good. A gesture asked for by its message, when it is not the next one, now keeps its turn when it is refused. Refused in its turn, it is given up as before, so that a book another program changed does not hold back the others.
+- **The same with "Undo" on an older message**, which was not asked for: the same line, the same loss, the same correction.
+- **Two things at once.** A book can be edited while a long removal is taken back. The journal's file may now change its name meanwhile: the end of the taking back finds it by its number, and keeps what the edit gave up.
+
+**Tests**: in `folder/undo.rs`, `a_removal_half_taken_back_is_not_what_is_done_again` goes further, and four are new (Redo and Undo on an older message, a gesture noted while another is taken back, a book changed by another program). In the window, one in `undo.test.tsx`. The two stand-ins refuse as the Rust does (`src/gesturesLocally.ts`), but the whole gesture where the Rust refuses the one book; neither knows a gesture half taken back.
+
+**Left as it is**: a gesture on several books, "Redo" pressed on its message before its turn, some books done again and one refused; Ctrl+Z then Ctrl+Shift+Z at once: the book refused is given up, for the gesture is the last one taken back.
+
+**Not tried**: the application's window; a real library. Tests on made-up books only.
