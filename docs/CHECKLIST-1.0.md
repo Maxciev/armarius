@@ -128,6 +128,7 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [ ] **F10 [M]** Les champs à soi, une fois OF3 fusionnée (avant, la fenêtre et le Rust ne se sont pas rencontrés) : Paramètres › Ma bibliothèque, un champ de chaque sorte ; un livre rempli, puis plusieurs à la fois ; la colonne dans le tableau, le tri, les filtres ; un champ retiré, puis Ctrl+Z ; les colonnes de calibre sur une copie (avec D5) : chaque sorte de colonne, une à plusieurs valeurs, une note, Ctrl+Z, puis la copie rouverte dans calibre.
 - [ ] **F11 [M]** Paramètres › Partage (NW2) : vos yeux sur ses mots, surtout l'avertissement (pour la maison, jamais pour Internet, rien n'est chiffré). Le partage lui-même s'essaie après la session NW6 (docs/NETWORK.md, « What only hands can do »).
 - [ ] **F12 [M]** Une bibliothèque qui a des champs, ouverte par une 0.9.3 : les valeurs sont encore là après la modification d'un livre.
+- [ ] **F13 [M]** « Livres manquants » dans la vraie fenêtre, après « Vérifier cette série » : The Chronicles of the Black Company est comparée à sa propre liste Hardcover et « They Cry » (tome 12) manque ; Darkblade et Knights of Bretonnia n'ont plus de manquants (leurs omnibus sont rangés dans « Warhammer Chronicles ») ; The Long Price Quartet montre les tomes 3 et 4. Vu sur une copie de l'index, avec l'outil de vérification seulement (journal, « The right list of a series, and the books that hold several volumes »).
 
 ## G. Les livres envoyés par courrier
 
