@@ -3707,7 +3707,7 @@ The rules, beside those of `CLAUDE.md`:
 |---|---|---|---|
 | RD0 | The reader cut into parts (**done**, 2026-12-28) | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
 | RD1 | What the reader keeps, in the Rust | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
-| RD2 | Searching in a book | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
+| RD2 | Searching in a book (**done**, 2026-12-29) | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
 | RD3 | Highlights, notes, bookmarks | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
 | RD4 | Footnotes in place | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
 | RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
@@ -3784,6 +3784,14 @@ READER.md's contract, but the dictionary and a comic's details (RD5 and RD8). No
 READER.md, decision 7. A tool "Search" (Ctrl+F): a panel with its box, the places found gathered by chapter with the words around, each leading to its place; the place shown marked on the page; the progress and a Stop; "Nothing found" said; whole words and capitals as two switches. In a PDF the text is asked of pdf.js page by page (`vendor/foliate-js/pdf.js`, marked `Armarius:` and listed in the vendor's README). Not offered for a comic. `readBook(…, { find })` opens the panel with the words and goes to the first place at or after the place given.
 
 **Done when**: tests on the stand-in show the places listed, one opened, the search stopped, the panel closed clearing the marks, `find` handed at the opening; the real engine searched in a test on a small EPUB made by the test (as `pageBook.test.ts` uses `epub.js`); the pictures at the sizes of the rules, 480 by 300 included.
+
+**Done on 2026-12-29** (the journal, "Searching in the book being read"). `src/reader/Search.tsx`, `searchBook.ts`, `marks.ts`; the engine changed in `search.js`, `view.js`, `pdf.js`, `fixed-layout.js` and `text-walker.js`, each change in the vendor's README.
+
+- The panel stays open beside the page, which makes room for it; under 900 wide it is over the page, then one row above it once a place is gone to.
+- Asked on Enter or "Find", not at each letter; 500 places at most, and the panel says when there are more. Accents never count.
+- A made-up novel of 1.2 million characters is gone through in 1.8 to 1.9 s, and the window is never held more than 0.13 s.
+- The first file does not change: 538.99 kB. What is read when the search is opened: 17.33 kB.
+- For TX3: `find` is looked for as one phrase, as written. Give it the words of the place found, not the query. A note the page hides is not looked in.
 
 ### RD3. Highlights, notes, bookmarks
 
