@@ -18,7 +18,8 @@ import { LINES, atEdge, screenOf, screens } from "./scrolled";
 
 /**
  * Pages turned forward before Armarius notes on the book's card that it is being read: leafing
- * through a book to see what it is (two books that look the same, say) is not reading it.
+ * through a book to see what it is (two books that look the same, say) is not reading it. A comic
+ * or a PDF shorter than that is read once every page was turned; two pages shown count for two.
  */
 const TURNS_TO_COUNT = 10;
 
@@ -144,6 +145,8 @@ export function useEngine({ book, format, place, look, own, start, onArrived, on
   const host = useRef<HTMLDivElement>(null);
   const started = useRef(place);
   const turns = useRef(0);
+  /** In a book of pages: how many show, of how many. */
+  const spread = useRef<{ shown: number; of: number } | null>(null);
   const fraction = useRef(place?.fraction ?? 0);
   const marked = useRef(-1);
   /** The last place asked that was gone to. */
@@ -185,7 +188,7 @@ export function useEngine({ book, format, place, look, own, start, onArrived, on
     (by: 1 | -1, distance?: number) => {
       if (!view) return;
       // (what is scrolled inside a chapter is counted as it goes by, the wheel's with it: `scroll`)
-      if (by > 0 && (!view.renderer.scrolled || distance === undefined || atEdge(view.renderer, 1))) turns.current += 1;
+      if (by > 0 && (!view.renderer.scrolled || distance === undefined || atEdge(view.renderer, 1))) turns.current += spread.current?.shown ?? 1;
       // (a page that cannot be turned is said once, not at each key pressed)
       (by > 0 ? view.next(distance) : view.prev(distance)).then(
         () => sayAgain("reading.turn"),
@@ -231,7 +234,8 @@ export function useEngine({ book, format, place, look, own, start, onArrived, on
 
   /** Notes on the card how far the book was read, once it is really being read. */
   const mark = () => {
-    if (visit.current || turns.current < TURNS_TO_COUNT) return;
+    const all = !!spread.current && turns.current > 0 && turns.current + spread.current.shown >= spread.current.of;
+    if (visit.current || (turns.current < TURNS_TO_COUNT && !all)) return;
     const percent = Math.round(fraction.current * 100);
     if (percent === marked.current) return;
     marked.current = percent;
@@ -278,6 +282,8 @@ export function useEngine({ book, format, place, look, own, start, onArrived, on
         shown.addEventListener("relocate", ({ detail }) => {
           const part = Number.isFinite(detail.fraction) ? Math.min(1, Math.max(0, detail.fraction as number)) : 0;
           fraction.current = part;
+          const { section } = detail;
+          spread.current = shown?.isFixedLayout && section ? { shown: (section.last ?? section.current) - section.current + 1, of: section.total } : null;
           // pages of the whole book: a page is a fixed amount of text, as in a printed book, so
           // its number does not change with the size of the window or of the letters; pages of
           // the chapter: the pages as they are laid out now

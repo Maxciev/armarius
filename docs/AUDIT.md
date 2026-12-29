@@ -3873,9 +3873,10 @@ READER.md, decision 13. "Display", for a book whose pages do not flow: one page,
 
 - "Display", for a comic, a PDF or an EPUB of pages: one page, two or as the window allows; the direction; the whole page, the full width or larger, up to four times. Kept for that book alone. Ctrl and the wheel, Ctrl+0.
 - `ComicInfo.xml` gives the direction until one is chosen (CBZ and CBR). An AZW3 of pictures is read one page a screen.
-- 17 tests on the stand-in (`readerPages.test.tsx`), 10 on the engine's own file (`fixedLayout.test.ts`), 3 in the Rust.
-- Tried in Edge and in WebKit. @@AUDITWINDOW@@
+- 18 tests on the stand-in (`readerPages.test.tsx`), 10 on the engine's own file (`fixedLayout.test.ts`), 3 in the Rust.
+- Tried in Edge and in WebKit. In the window of a development build: two CBZ, a PDF, an AZW3, all made up.
 - The first file: 541.42 kB to 541.64 (ceiling 600).
+- Put right on the way: a book was marked read after ten turns only, which a short comic on two pages never reached.
 - Not done: drawing highlights on such pages (READER.md, decision 5, weighed).
 
 ### RD9. The reader, joined, tried in the window, and said

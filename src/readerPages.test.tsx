@@ -295,6 +295,29 @@ describe("two pages shown", () => {
     expect(foot()).toBe("4 / 24");
   });
 
+  it("a comic of a few pages is read once each was turned, two at a time; one looked into is not", async () => {
+    const few = async (pages: [number, number | undefined][]) => {
+      const { view, backend, unmount } = await reading();
+      const show = (current: number, last?: number) =>
+        act(() => void view.dispatchEvent(new CustomEvent("relocate", { detail: { fraction: ((last ?? current) + 1) / 7, cfi: `epubcfi(/6/${current})`, section: { current, last, total: 7 } } })));
+      show(0);
+      for (const [current, last] of pages) {
+        fireEvent.keyDown(window, { key: "PageDown" });
+        show(current, last);
+      }
+      unmount();
+      return backend.asked("book_mark_reading");
+    };
+    const all: [number, number | undefined][] = [
+      [1, 2],
+      [3, 4],
+      [5, 6],
+    ];
+    expect(await few(all)).toEqual([{ id: 3, percent: 100 }]);
+    expect(await few(all.slice(0, 2))).toEqual([]);
+    expect(await few([])).toEqual([]);
+  });
+
   it("the last two mark the comic as read", async () => {
     const { view, backend, unmount } = await reading();
     for (let i = 0; i < 10; i++) fireEvent.keyDown(window, { key: "PageDown" });
