@@ -4971,7 +4971,7 @@ The page "In the text" on the real index, and a place found opened in the reader
 
 **In the window** (`window-run time --text`, other sessions building on the same computer): from the last key of a word to its books drawn, 57.6 ms at 1,000 books (12 starts, 52.5 to 79.1) and 242 ms at 10,000 (5 starts, 107 to 275); the slowest key to its letter shown, 13.9 and 11.5 ms. The rest of the table is as it was, the index being there.
 
-**A fault of the run, met on the way**: a start in five or so failed, "not drawn in time", and was made again. The run pressed an entry of the bar's "⋯" 35 ms after opening the menu, which was still taking its place: "Edit…" was pressed instead of "Mark as unread" `[measured]`. The index was suspected first, a 5 s wait looking like a lock: it had no part in it. The run now lets the menu settle, and a wait that fails says where the last clicks fell.
+**A fault of the run, met on the way**: about one start in six failed, "not drawn in time", and was made again. The run pressed an entry of the bar's "⋯" 35 ms after opening the menu, which was still taking its place: "Edit…" was pressed instead of "Mark as unread" `[measured]`. The index was suspected first, a 5 s wait looking like a lock: it had no part in it. The run now lets the menu settle, and a wait that fails says where the last clicks fell.
 
 **Chosen without asking** (the maintainer asleep): ten pages, the number that already counts as reading; the ceiling's short books; the Library's line still asks a whole search for its total (26 ms).
 
