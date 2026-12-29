@@ -33,6 +33,7 @@ use crate::folder::{days, index, shelves};
 use crate::titles;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -711,8 +712,59 @@ pub struct Remembered {
 pub const BY_MAIL: &str = "mail:";
 
 fn remembered_path(library: &Path, key: &str) -> PathBuf {
+    library.join(READERS_DIR).join(file_named(key))
+}
+
+fn file_named(key: &str) -> String {
     let safe: String = key.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
-    library.join(READERS_DIR).join(format!("{safe}.json"))
+    format!("{safe}.json")
+}
+
+/// The name of the file that remembers the reader these bytes are of.
+pub(crate) fn file_of(bytes: &[u8]) -> Option<String> {
+    let reader: Map<String, Value> = serde_json::from_slice(bytes).ok()?;
+    reader.get("key").and_then(Value::as_str).filter(|key| !key.is_empty()).map(file_named)
+}
+
+/// Two versions of what is remembered of a reader put together (EVERYWHERE.md, decision 2): as
+/// the one that saw it last says, with what that one leaves empty (its colour, its owner, its
+/// address) and every book sent by mail from both. The same whichever is given first.
+fn remembered_in(mine: &Map<String, Value>, theirs: &Map<String, Value>) -> Map<String, Value> {
+    let order = |kept: &Map<String, Value>| (kept.get("seenAt").and_then(Value::as_str).unwrap_or_default().to_string(), Value::Object(kept.clone()).to_string());
+    let (last, first) = if order(theirs) > order(mine) { (theirs, mine) } else { (mine, theirs) };
+    let mut out = last.clone();
+    for (key, value) in first {
+        if out.get(key).is_none_or(Value::is_null) {
+            out.insert(key.clone(), value.clone());
+        }
+    }
+    let mut mailed: Vec<&str> = [mine, theirs].into_iter().filter_map(|kept| kept.get("mailed")?.as_array()).flatten().filter_map(Value::as_str).collect();
+    mailed.sort_unstable();
+    mailed.dedup();
+    if !mailed.is_empty() {
+        out.insert("mailed".into(), mailed.into());
+    }
+    out
+}
+
+/// Puts another version of what is remembered of a reader (`theirs`) with the file `path`, once
+/// `keep` kept that one as it is. False, and nothing is written, when either cannot be read, or
+/// when they give it two colours, two owners or two addresses: nothing says which came last.
+pub(crate) fn put_version(path: &Path, theirs: &[u8], keep: impl Fn(&[u8]) -> AppResult<()>) -> AppResult<bool> {
+    for _ in 0..3 {
+        let seen = fs::read(path)?;
+        let (Ok(mine), Ok(theirs)) = (serde_json::from_slice::<Map<String, Value>>(&seen), serde_json::from_slice::<Map<String, Value>>(theirs)) else { return Ok(false) };
+        let given = |kept: &Map<String, Value>, what: &str| kept.get(what).filter(|value| !value.is_null()).cloned();
+        if ["color", "owner", "address"].iter().any(|what| given(&mine, what).zip(given(&theirs, what)).is_some_and(|(mine, theirs)| mine != theirs)) {
+            return Ok(false);
+        }
+        let made = remembered_in(&mine, &theirs);
+        keep(&seen)?;
+        if made == mine || card::write_json_unless_changed(path, &made, Some(&seen))? {
+            return Ok(true);
+        }
+    }
+    Err(AppError::io(format!("{}: changed meanwhile", path.display())))
 }
 
 /// Whose a reader is once its record was found damaged: no person has this identity, so that nothing

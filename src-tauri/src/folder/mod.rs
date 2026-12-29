@@ -58,6 +58,7 @@ pub mod readings;
 pub mod rules;
 pub mod shelves;
 pub mod text_index;
+pub mod together;
 pub mod undo;
 pub mod watch;
 

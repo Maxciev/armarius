@@ -2,12 +2,14 @@
   "licences": {
     "title": "ライセンス",
     "free": "Armarius は GPL バージョン 3（GPL-3.0）のもとで配布されるフリーソフトウェアです。ソースコード：",
+    "isfdb": "一部のシリーズ一覧は Internet Speculative Fiction Database（ISFDB）のデータに基づきます。Armarius はその一部を CC BY 4.0 ライセンスのもとで保持しています：",
     "show": "ライセンスを表示",
     "reading": "読み込み中…",
     "close": "閉じる",
     "notRead": "ライセンスを読み込めませんでした"
   },
   "nav": {
+    "menu": "メニュー",
     "main": "メインナビゲーション",
     "home": "ホーム",
     "library": "ライブラリ",
@@ -560,6 +562,11 @@
       "assistant": "アシスタント",
       "sharing": "共有",
       "about": "このアプリについて"
+    },
+    "computer": {
+      "title": "このコンピューター",
+      "name": "このコンピューターの名前",
+      "hint": "ここで本を先まで読み進めると、ライブラリのほかのコンピューターにこの名前で表示されます。空欄にすると、システムの名前になります。"
     },
     "advanced": "詳細"
   },
@@ -1994,6 +2001,8 @@
     "editMany": "編集しました：{{books}}",
     "tagRenamed": "タグ名を「{{name}}」に変更しました：{{books}}",
     "merge": "1 冊にまとめました：「{{name}}」",
+    "mergedByItself": "2 台のコンピューターでの変更をまとめました：{{books}}",
+    "mergedByItselfOne": "2 台のコンピューターでの変更をまとめました：「{{name}}」",
     "attach": "ファイルを添付しました：「{{name}}」",
     "rename": "名前を変更しました：{{folders}}",
     "readings": "取り込んだ読書：{{books}}"

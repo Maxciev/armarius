@@ -2,12 +2,14 @@
   "licences": {
     "title": "Licenties",
     "free": "Armarius is vrije software, onder de GPL, versie 3 (GPL-3.0). De broncode:",
+    "isfdb": "Sommige lijsten van reeksen komen uit de Internet Speculative Fiction Database (ISFDB), waarvan Armarius een deel bewaart, onder de licentie CC BY 4.0:",
     "show": "Licenties tonen",
     "reading": "Bezig met lezen…",
     "close": "Sluiten",
     "notRead": "De licenties konden niet worden gelezen"
   },
   "nav": {
+    "menu": "Menu",
     "main": "Hoofdnavigatie",
     "home": "Start",
     "library": "Bibliotheek",
@@ -570,6 +572,11 @@
       "assistant": "Assistent",
       "sharing": "Delen",
       "about": "Over"
+    },
+    "computer": {
+      "title": "Deze computer",
+      "name": "Naam van deze computer",
+      "hint": "Is een boek hier verder gelezen, dan zeggen de andere computers van de bibliotheek dat met deze naam. Leeg gelaten is het de naam van het systeem."
     },
     "advanced": "Geavanceerd"
   },
@@ -2086,6 +2093,8 @@
     "editMany": "Bewerkt: {{books}}",
     "tagRenamed": "Label hernoemd tot ‘{{name}}’: {{books}}",
     "merge": "Eén gemaakt: ‘{{name}}’",
+    "mergedByItself": "Wijzigingen van twee computers samengevoegd: {{books}}",
+    "mergedByItselfOne": "Wijzigingen van twee computers samengevoegd: ‘{{name}}’",
     "attach": "Bestand toegevoegd: ‘{{name}}’",
     "rename": "Hernoemd: {{folders}}",
     "readings": "Leeswerk overgenomen: {{books}}"

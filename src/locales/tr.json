@@ -2,12 +2,14 @@
   "licences": {
     "title": "Lisanslar",
     "free": "Armarius, GPL sürüm 3 (GPL-3.0) altında özgür bir yazılımdır. Kaynak kodu:",
+    "isfdb": "Bazı seri listeleri, bir bölümünü Armarius’un sakladığı Internet Speculative Fiction Database’den (ISFDB) CC BY 4.0 lisansı altında alınmıştır:",
     "show": "Lisansları göster",
     "reading": "Okunuyor…",
     "close": "Kapat",
     "notRead": "Lisanslar okunamadı"
   },
   "nav": {
+    "menu": "Menü",
     "main": "Ana gezinme",
     "home": "Ana sayfa",
     "library": "Kitaplık",
@@ -570,6 +572,11 @@
       "assistant": "Asistan",
       "sharing": "Paylaşım",
       "about": "Hakkında"
+    },
+    "computer": {
+      "title": "Bu bilgisayar",
+      "name": "Bu bilgisayarın adı",
+      "hint": "Bir kitap burada daha ileriye kadar okunduysa kitaplığın diğer bilgisayarları bunu bu adla belirtir. Boş bırakılırsa sistemdeki ad kullanılır."
     },
     "advanced": "Gelişmiş"
   },
@@ -2086,6 +2093,8 @@
     "editMany": "Düzenlendi: {{books}}",
     "tagRenamed": "Etiketin yeni adı “{{name}}”: {{books}}",
     "merge": "Tek kitap yapıldı: “{{name}}”",
+    "mergedByItself": "İki bilgisayardaki değişiklikler birleştirildi: {{books}}",
+    "mergedByItselfOne": "İki bilgisayardaki değişiklikler birleştirildi: “{{name}}”",
     "attach": "Dosya eklendi: “{{name}}”",
     "rename": "Yeniden adlandırıldı: {{folders}}",
     "readings": "Aktarılan okumalar: {{books}}"

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { onPhone } from "../phone";
 import type { Updates } from "../updates";
 import { WhatIsNewAgain } from "./WhatIsNew";
 
@@ -72,7 +73,7 @@ export function UpdateSettings({ updates }: { updates: Updates }) {
       <h2 id="t-update">{t("update.title")}</h2>
       {info ? <p>{t("update.current", { version: info.version })}</p> : null}
       {info ? <WhatIsNewAgain version={info.version} /> : null}
-      <p className="muted">{info && !info.updates ? t("update.notYet") : t("update.auto")}</p>
+      {onPhone() ? null : <p className="muted">{info && !info.updates ? t("update.notYet") : t("update.auto")}</p>}
       {state.phase === "available" ? (
         <>
           <p>
@@ -107,9 +108,12 @@ export function UpdateSettings({ updates }: { updates: Updates }) {
               {t("update.install")}
             </button>
           ) : null}
-          <button type="button" className="secondary" onClick={updates.look} disabled={busy || !info?.updates}>
-            {state.phase === "checking" ? t("update.checking") : t("update.check")}
-          </button>
+          {/* (a phone's applications are updated by its shop) */}
+          {onPhone() ? null : (
+            <button type="button" className="secondary" onClick={updates.look} disabled={busy || !info?.updates}>
+              {state.phase === "checking" ? t("update.checking") : t("update.check")}
+            </button>
+          )}
         </div>
       )}
     </section>

@@ -71,6 +71,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "the text's index", find: () => screen.queryByRole("heading", { name: "The index of the books’ text" }) },
     { name: "every folder renamed", find: () => screen.queryByRole("button", { name: "Rename every folder…" }) },
     { name: "another library chosen", find: () => screen.queryByRole("heading", { name: "My library" }) },
+    { name: "this computer's name", find: () => screen.queryByRole("textbox", { name: "Name of this computer" }) },
   ],
   "E-readers": [
     { name: "a reader's colour", find: () => screen.queryByRole("radiogroup", { name: "Kobo Clara" }) },
@@ -213,6 +214,9 @@ describe("Settings, one part at a time", () => {
     await user.click(within(parts()).getByRole("button", { name: "About" }));
     expect(screen.getByText(/Armarius is free software, under the GPL, version 3 \(GPL-3\.0\)/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "github.com/Maxciev/armarius" })).toBeTruthy();
+    // ISFDB asks to be named, with the licence of its data
+    expect(screen.getByText(/Internet Speculative Fiction Database/)).toBeTruthy();
+    for (const name of ["isfdb.org", "creativecommons.org/licenses/by/4.0"]) expect(screen.getByRole("button", { name })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Show the licences" }));
     const dialog = await screen.findByRole("dialog", { name: "Licences" });
     await within(dialog).findByText(/- react 19\.3\.1: MIT/);
@@ -377,6 +381,38 @@ describe("composing one's bookcase", () => {
         .getByRole("radio", { name: "English green leather" })
         .getAttribute("aria-checked"),
     ).toBe("true");
+  });
+});
+
+describe("this computer's name, in My library", () => {
+  const field = async (backend?: Backend) => {
+    const opened = await open(backend);
+    await opened.user.click(nav("Settings"));
+    await opened.user.click(within(parts()).getByRole("button", { name: "My library" }));
+    return { ...opened, name: await screen.findByRole<HTMLInputElement>("textbox", { name: "Name of this computer" }) };
+  };
+
+  it("is given with Enter, and is the system's again once left empty", async () => {
+    const { backend, user, name } = await field();
+    expect(name.value).toBe("Desk");
+    await user.clear(name);
+    await user.type(name, "Kitchen{Enter}");
+    await waitFor(() => expect(backend.computer).toBe("Kitchen"));
+    await user.clear(name);
+    await user.tab();
+    await waitFor(() => expect(name.value).toBe("Desk"));
+    // left as it was, nothing is asked
+    await user.click(name);
+    await user.tab();
+    expect(backend.asked("set_computer_name").map((asked) => asked.name)).toEqual(["Kitchen", ""]);
+  });
+
+  it("is put back when it cannot be kept, and why is said", async () => {
+    const { user, name } = await field(new Backend().answer("set_computer_name", () => Promise.reject({ code: "io", detail: "the disk is full" })));
+    await user.clear(name);
+    await user.type(name, "Kitchen{Enter}");
+    expect(await screen.findByText(/the disk is full/)).toBeTruthy();
+    await waitFor(() => expect(name.value).toBe("Desk"));
   });
 });
 

@@ -4,9 +4,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { LibraryChanged, LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
-import { SETTINGS_PARTS, type SettingsPart } from "../view";
+import { onPhone } from "../phone";
+import { settingsParts, type SettingsPart } from "../view";
 import { LibraryFolder } from "./LibraryFolder";
 import type { Adoption } from "./LibraryChooser";
+import { ThisComputer } from "./ThisComputer";
 import { UpdateSettings } from "./UpdateNotice";
 import type { Updates } from "../updates";
 import { errorMessage } from "../library";
@@ -114,7 +116,10 @@ export function SettingsPage({
       break;
     case "library":
       shown = (
-        <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} hardcover={!!settings?.hardcoverShelves} />
+        <>
+          <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} hardcover={!!settings?.hardcoverShelves} />
+          {lib ? <ThisComputer /> : null}
+        </>
       );
       break;
     case "readers":
@@ -149,7 +154,7 @@ export function SettingsPage({
       <div className="settings-layout">
         <nav className="panel settings-parts" aria-label={t("settings.title")}>
           <ul>
-            {SETTINGS_PARTS.map((p) => (
+            {settingsParts().map((p) => (
               <li key={p}>
                 <button type="button" aria-current={p === part ? "page" : undefined} onClick={() => onPart(p)}>
                   {t(`settings.parts.${p}`)}
@@ -595,7 +600,7 @@ function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; on
                     {t("settings.readerColorAuto")}
                   </button>
                 </div>
-                {reader.sync ? <KoboSync reader={reader} onChanged={onReadersChanged} /> : null}
+                {reader.sync && !onPhone() ? <KoboSync reader={reader} onChanged={onReadersChanged} /> : null}
               </li>
             );
           })}

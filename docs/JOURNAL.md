@@ -5340,15 +5340,42 @@ The three faults of `folder/undo.rs` that the reader of "What is done again, and
 
 **Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. The first correction asked the state of a gesture's steps whether a file had left or come; a step given up may have been done, or not. A PDF replaced, the library's bin emptied, Ctrl+Z: the new PDF left, and Ctrl+Shift+Z refused to bring it back, which `main` does. The same for a replacement taken back halfway (the program killed, or stopped and another gesture noted): neither PDF came back. The card and the folder are asked now. All five findings were put right; the four tests added fail on that first correction. The second reading found no fault of the change, and two older ones, below.
 
-**Found by the second reading, older, and left**:
+**Found by the second reading, older, and left** (the first two put right the same day, in the next entry):
 
 - A replacement taken back by a program killed halfway, then Ctrl+Z, then Ctrl+Shift+Z: the card names the new PDF, which is in the library's bin and not in the folder. Ctrl+Z brings the earlier one back.
 - Three books made one, two of them with an AZW3: only the first one's is brought, and the second has no step that says so. The first deleted from the bin, Ctrl+Z, then Ctrl+Shift+Z while that AZW3 cannot come out: the second book goes to the bin and the book kept has no AZW3. Not tried. Asking that the book kept has every format of the one that goes would close it.
 - A format brought by a merge, then replaced by hand: "Undo" then "Redo" on the merge's message leave the other book in the library. Nothing is lost.
 
-**Seen by reading, not tried, and left**: a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
+**Seen by reading, not tried, and left** (both put right in the next entry): a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
 
 **Not tried**: the application's window; a real library; the system's real bin (a stand-in that refuses once). Tests on made-up books only.
+
+### Four more older faults of Ctrl+Z on files and merges (2026-12-29)
+
+The four the entry above had left. All four were real, the three that had only been read too: eight tests of `folder/merge.rs` fail on `main`, at least one for each.
+
+- **A replacement turned by a program killed halfway lost a PDF.** A PDF attached in place of another, Ctrl+Z cut after its first step (the books are changed, the journal is written at the end only), Ctrl+Z, Ctrl+Shift+Z: the card named the new PDF, which was in the library's bin. The same the other way round, for the earlier one. A file the card no longer names is now looked for in the folder, then in the library's bin, by its content (by its name and its size when the card does not give the content), whichever step the program was killed at, when the same gesture is turned next.
+- **Of three books made one, two with an AZW3, the second could go to the bin with the only AZW3 at hand.** Before a book of a merge goes to the bin again, the book kept must have every format of it, on its card and in its folder; not those the merge brought from it alone.
+- **A merge taken back whose other book did not come back took the formats it had brought off the book kept.** They stay now until the other book is in the library with those formats; asked for before its turn, the gesture keeps them for the next Ctrl+Z. This closes the way by which the third fault of the entry above was reached: its test now follows the gesture to its end, and the check made before the other book goes has the test of the emptied bin.
+- **Of several files brought back out of the bin, one failing left the others in the folder, unnamed by the card.** All come out, or none: the first ones go back into their entries.
+
+**Met on the way, and put right**: Ctrl+Shift+Z sent the earlier PDF to the bin though the new one could not take its place (gone from the bin, held there by another program, its name taken, or its step given up), and the book had no PDF. The earlier one stays, or comes back, and the window says so. And two PDFs of one name, of which one card alone gives the content, passed for one file: their sizes are compared too. And a PDF attached in place of one missing from the folder, which had the book's own name, took that name, then went to the bin in the place of the missing one: a name the card gives is no longer free.
+
+**Left as it is**: the program killed halfway, then another gesture made rather than the same one again: a PDF can stay in the folder unnamed, or the book be without it (none is lost: the reader's 60 random runs found them all in the folder or in the bin). A replacement whose turn was done whole but for the journal (killed at the last moment): the next Ctrl+Z refuses it, "changed since", and it is not done again. The book has one PDF, which its card names; the other is in the library's bin.
+
+**Tests**: thirteen new in `folder/merge.rs`, two written again for what changes (the merge half taken back, the three books made one), and one that now counts the format left beside the book that did not come back. Two of the new ones kill the program for real, in another process, at each step of a replacement and of a merge with two formats, taken back and done again, then turn the gesture three or four times more: the card and the folder always say the same, and no format is lost. 1,098 pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, then `STOP`, then `PASS`. First: no fault of the change, and four findings, all older, that its trials showed on `main` too. All four were put right: the program killed between the card and the bin, or between the bin and the card (a PDF then took the other's place); the earlier PDF that left for a step given up; the same for a new one that cannot come out of the bin. Second: that correction took the name of the file coming out of the bin from the card, and a card changed from outside could send it out of the library; the name is checked now. Two more findings, older, were put right with it: the PDF attached in place of a missing one, and a file held by another program after a kill, which the card did not name again.
+
+**Found by the third reading, tried on `main` too, and left**, all three when the card gives one name to two files, one of them missing:
+
+- A PDF attached in place of a missing one, open in another program at Ctrl+Z: the next Ctrl+Shift+Z sends it to the bin, and nothing is said. Ctrl+Z brings it back.
+- The missing one's name differs from the book's own by the case of an accented letter (`É`, `é`): the PDF attached goes to the bin at once. The names are compared by `eq_ignore_ascii_case`; `names::key` is made for it.
+- A card with two PDFs, the second missing and of the book's own name: the new one takes that name too. Nothing is lost.
+
+One correction would stop the first two: a file whose name the card gives to another is not moved.
+
+**Not tried**: the application's window; a real library; the system's real bin; a cut of the power. Tests on made-up books only.
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
@@ -5634,6 +5661,132 @@ The review NETWORK.md's decision 15 asks for before any version holds the server
 
 **Not tried**: a real reading application, browser, KOReader or Kobo; any network, so nothing from a second address, nothing of the firewall, no call from a public address; the window ("Who connected today" was read in the code); the reading page with a book written to do harm (NW3 tried it in Chromium); the engine that makes a KEPUB given a file written to do harm; the Mac and Linux. No test was run. 5,000 places were not written (it would have written some 50 GB): the 21 MB a call is worked out from 300. What a Kobo sends besides what Armarius reads is thought, not seen.
 
+### Two versions put together without asking (session EV1, 2026-12-29)
+
+A card, a book's notes, a shelf, the library's fields, the goals and an e-reader's record left in two versions by a sync tool are put together without asking when nothing is in doubt (`folder/together.rs`; docs/EVERYWHERE.md, "How two versions are put together"). Who changed a field is proven by `history/`, never guessed from a date. Both versions are kept there first; the copy goes to the bin last; Ctrl+Z takes it back. One doubt leaves the whole copy to the user. `.armarius/` is watched. Notes, shelves, fields and goals are put together entry by entry, the later change of each.
+
+**Two folders of one book are not put together, and this is less than was asked.** A title changed on one computer renames the book's folder, and the other's card, changed meanwhile, may be left alone in a folder of the old name. It was built, then taken out: the first two readings each showed a way it lost the book's card. A folder left behind and a folder still coming cannot be told apart from what the disk holds. The maintainer chose this reduced version. So "the title on one side, the tags on the other", the first line of "Done when", is met for the fields that do not rename the folder, and stays the user's to settle, most of the time, for a title or an author.
+
+**An undo does not go past two versions put together** ("Undo the last change", and a change of "To organize" taken back): what came before cannot be told from what the other computer changed. It answers "changed since". Ctrl+Z takes the putting together back.
+
+**An older fault, put right**: on the page of what does not go together, a field changed on both sides, then another change since, could be said to be changed by the copy only; "keep both changes" then took one side without a word. The proof by `history/` is asked first now.
+
+**Read by someone else, five times**: `STOP`, `STOP`, `PASS`, `PASS`, `PASS`.
+
+- First: a new folder whose card had come before its book went to the bin; a change of "To organize" taken back took back the other computer's instead.
+- Second: the same loss after a renaming taken back; and the first correction of the undo broke "Undo the last change" after two duplicates made one, and lost days finished in a rare case. The session stopped there, the pull request a draft, until the maintainer chose the reduced version. `revert_entry` reads `history/` as before for every book.
+- Third, on the reduced version: four findings, three put right. A copy that seems only older is left, no longer dropped without a word; a card that could not be written no longer stops an undo; two owners, colours or addresses given to one e-reader are left. The reader's random trial of two computers (159 seeds, run before and after) dropped three copies without a word before, none after.
+- Fourth: five findings, two put right (the versions kept go only if the card is still as it was read; the same card written otherwise goes away). Fifth: those lines.
+
+**Known, and left**:
+
+- A change taken back on one computer can come back when its card reaches the other before its history: with a message and its Undo when the copy also brings something else; without a word when that card is, byte for byte, a version put together before. Both versions are in `history/`.
+- An e-reader's record left under a name such as `k1-LAPTOP.json` is listed nowhere, and the reader shows twice in the list, as on `main`.
+- A write that fails with a full history can cost up to two of the oldest entries.
+- A sync tool that writes the card in the few milliseconds between its reading and its writing may leave the two versions in `history/` with nothing put together: "Undo the last change" then waits for the next change of that book.
+- Covers changed on both sides, and files attached on both, are the user's. Goals changed elsewhere show when "My reading" is opened again.
+
+**Figures** `[measured]`, 10,000 made-up books (a copy), the two programs in turn, six runs each, on a computer in use. Medians, taken before two folders were left out, which only takes work away:
+
+| | Before | After |
+|---|--:|--:|
+| Opening with nothing to do | 0.64 ms | 0.54 ms |
+| The index asked whether it is up to date | 0.11 ms | 0.11 ms |
+| Two versions looked for after an opening, none there | | 0.23 ms |
+| One book changed | 7.4 ms | 7.1 ms |
+| One book added | 23.3 ms | 25.5 ms |
+| What the watcher reads after 10,000 folders renamed (two runs) | 2,523 and 2,688 ms | 2,534 and 2,673 ms |
+
+**Not tried**: a real sync tool between two computers, a share, the application's own window, a phone (the Rust compiles for Android). The tests carry the files as Dropbox is said to do.
+
+### The window in a hand (session EV5, 2026-12-29)
+
+A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.
+
+**What was done.**
+
+- **The menu is a bar at the bottom** under 480 points: Home, Library, Search, Series, Menu. "Menu" opens all of it over the page. The column took 60 points of 400; without it two covers stand side by side where there was one.
+- **A finger in a book.** Drawn to the left or to the right, 40 points at least, it turns the page; drawn at a slant it does nothing. A tap in the middle shows the bar and the foot, or puts them away. On a phone both lie over the page, which has the whole window. A passage selected by a finger has its colours and its words at the foot of the page, away from the system's own menu.
+- **What is pressed is large enough**: at 400 by 800, 54 kinds of controls were under about 40 points high; 21 are left, nearly all of them words in a sentence, whose press is heard 10 points around.
+- **What a phone does not have is not shown** (`src/phone.ts`): e-readers by cable, sharing, the assistant, a folder in the system's file manager, the search for an update. `src/phone.test.tsx` reads the list in `lib.rs`, opens every page and every part of Settings as a phone, and fails when one of those commands is asked.
+- **While books are being chosen on a phone, a tap chooses one more**: there is no Ctrl under a finger. The first is chosen from the menu of a cover held down.
+
+**A computer's window does not move.** 120 pictures at 900 by 600 and 1,280 by 820, in light, dark and light oak, in English and in German, compared with `main`'s: the same to 8 levels of grey, but for the e-reader page's moving progress bar and one picture whose covers were still loading (199 pixels).
+
+**What the real window showed, and put right.** At 400 by 600: `window-run.mjs`'s thirteen steps in the reader, in light, dark and light oak, in English and in German (69 pictures, no error), and its tour of every page in German, in light and light oak (130 pictures).
+
+- The strips at each side that turn the page lay over 4 points of the text (8 on `main` in a narrow window). A press on the first letter of a line fell on them, and selected nothing. Under a finger they are now 3 % of the page, the narrowest margin there is. At 900 wide the strip at the right still covers about 15 points of the lines' ends, as on `main`: left, since nothing was to change there.
+- In the bar of the books chosen, the cross fell alone on a third line and over "Send to …". The count and the cross now have a line of their own. Seen in a browser after that, not again in the window; at 900 and 1,280 wide the bar is `main`'s to the pixel.
+- The run itself did not know the bar: it now presses "Menu" or "Search" first.
+- Its first passes proved nothing: the build had failed ("access denied": the program was open), and the old program was the one looked at. The build was made again.
+
+**The first file**: 543.65 kB on `main`, 546.09 here (the threshold of session W0 is 580).
+
+**Decided alone**: the page turns when the finger leaves it and does not follow it; the bars lie over the page on a phone; Series is in the bar rather than Authors; a computer's window under 480 keeps the reader's buttons in two rows, since a row that scrolls hid "Full screen" from a mouse; an iPad counts as a phone.
+
+**Not tried**: a phone, a tablet, a real finger; Android's and an iPhone's own web views; the system's menu beside a passage selected; the keyboard that comes up; the places a phone draws over. A passage could not be selected by a long press in the imitation: the selection was made by a script after a touch. "Add books…" on a phone is EV6's. The one new word ("Menu", in 17 languages) was read by no native speaker.
+
+**Left**: Android's "Back" leaves Armarius instead of closing the book (read in the code, not seen). An iPhone gives no event for a cover held down, so its menu, and choosing several books, cannot be reached there.
+
+### ISFDB read from its own backup (2026-12-29)
+
+The second opinion of the same morning never had an answer: ISFDB refuses every program. This takes its data where it gives them, in the backup it publishes of its whole database, about once a week.
+
+**Why it refuses** `[seen]`: on purpose. Since 2026-12-24 every page of its site is behind a check for robots, and its own blog says so. It is not to be got round, and no exception is to be asked for. The same blog lists the backups.
+
+**What was built**
+
+- **A tool** (`examples/isfdb_file.rs`, `releases/isfdb/backup.rs`) reads the backup (a MySQL dump in a zip) row by row, without MySQL, and writes a small SQLite file: the series, their titles, the authors with their pen names, and what each omnibus holds. Nothing of ISFDB's users is kept (a test holds it). It writes the file and its announcement (day, size, sha256) in the website's `releases/isfdb/`.
+- **Armarius** (`releases/isfdb/file.rs`) asks armarius.app, once a day at most and only when it checks series, whether a newer file is there; it downloads it, checks its sha256, and keeps the one it has when anything fails. The pages of ISFDB, their pauses and their cache are gone from "Missing books" and from the lists of a series. No author's name is sent to ISFDB for them any more.
+- **What an omnibus holds** is what more than half of its editions contain, completed by the numbers ISFDB writes. It was guessed from titles and numbers before.
+- **The credit**, in Settings > About, in the 17 languages, with links to ISFDB and to the licence.
+
+**A fault of the morning's code, put right.** An omnibus the library owns, whose contents no source says, made the volumes ISFDB adds after it "missing", when the omnibus may hold them. They are now left out, and the disagreement is kept (`mayBeHeld`). The morning's tests could not show it: they stood on pages written by hand, one of which was wrong (ISFDB has a "Volume Two" and a sixth Darkblade by another writer). Those pages are deleted; the tests now read real rows of the backup (`isfdb_pages/two_series.sql`).
+
+**Figures** `[measured]`, on the backup of 2026-12-26 (1.6 GB unpacked):
+
+| | |
+|---|---|
+| Making the file | 22 s |
+| Downloaded | 14.0 MB |
+| Kept on the disk | 29.0 MB |
+| Series, titles | 47,362 and 304,961 |
+| Omnibuses in a series, whose contents are known | 9,384 of 9,719 |
+
+Against the ten real pages of ISFDB kept for the tests, every novel and every collection is the same, title, number and year; only instalments in magazines, essays and an excerpt are not in the file, on purpose.
+
+**On a copy of the real library's index**, with the real Hardcover, 58 series checked with the file: 51 are as they were without it, 7 change.
+
+| Series | Without | With the file |
+|---|---|---|
+| Darkblade | 4 owned | 6 owned |
+| The Long Price Quartet | 2 owned, 2 missing | 4 owned |
+| Warhammer Heroes | 3 owned, 7 missing | 8 owned, 2 missing |
+| Lost Histories | 4 owned | 6 owned |
+| The Rogues | 3 owned | 4 owned |
+| Everness | 2 owned | 3 owned |
+| Kal Jerico | 1 owned, 1 missing | 1 owned, 2 missing |
+
+The 37 of the first series took 94.4 s without the file and 91.2 s with it, once each: no difference to be seen. The 21 others were compared with the morning's run, not with one made just before.
+
+**Not tried**: the file downloaded from armarius.app, where it is not yet (a stand-in on the computer answered: brought once, replaced, damaged, refused); Armarius's own window (the credit was looked at in a browser: light, dark and light oak, at 1,280 and 900 and 400 wide, in English and in German, not in every pairing); the other series of the library; a Mac or Linux. **The licence, CC BY 4.0, was read in another project's words, not at the foot of isfdb.org, which no session can open**: the maintainer reads it before anything is published (F24 of the check-list). Until the file is published, nothing changes on screen.
+
+**Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).
+
+### This computer named (from session EV3, 2026-12-29)
+
+Settings › My library has a last part, "This computer": one field, its name. It is the system's until another is given, kept with Enter or when the field is left; left empty, it is the system's again. The library's other computers say it when a book opens at the page reached here ("This is the page reached on “{{name}}”"). RD1 had made the Rust (`set_computer_name`) and RD9 had left its place in the window to EV3; it needs nothing of the people, so it is done apart, while EV2 waits for the maintainer.
+
+**Found on the way**: the sentence first written for it said that a note carries the computer's name too. It does not: a note's `from` is the program it was made with (`armarius`, `kobo`, `koreader`), and the window shows no computer beside one. The sentence now speaks of the page alone.
+
+**Tests**: the name given, taken back, not asked again when nothing changed; a refusal said, the former name put back. `window-run pages` gains the step `life-computer`, which reads `.armarius/computers/<id>/computer.json` in the library's folder. Run in the program built for release from this branch, on a copy of a made-up library of 1,000 books, in dark and in French, 900 by 600: no error in the page.
+
+**Looked at** in a browser on the stand-in: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German (18 pictures), and again once EV5's bar was in. The field goes under its label at 400. The run in the real window was made before EV5 came in.
+
+**The first file**: 543.65 kB at RD9, 543.72 here with EV1, before EV5 came in from `main` (threshold 580).
+
+**Not tried**: two real computers; a name that a sync tool brings to the other one. The 15 sentences in the languages other than English and French were read by no native speaker.
+
 ### People, in the Rust (session EV2, 2026-12-29)
 
 A library can hold several people, each with their own reading. Nothing shows yet: the window is EV3's. How it is built: [EVERYWHERE.md](EVERYWHERE.md), decisions 6 to 10 and "Changed while built".
@@ -5684,5 +5837,7 @@ Before is `main` at its last three merges, after is this branch at its two runs,
 The second reading said `PASS`, with two points put right: a file taken away for a moment is an error too, not "nothing said"; a person given another name is still known by the former, which their KOReader signs in with.
 
 **Decided alone**: a mark that could go to the wrong person is refused rather than guessed; no `history/` for another person's marks (Ctrl+Z has them); two people cannot have one first name, accents and capitals apart; one removed keeps their file, and comes back with the same name.
+
+**Then stopped.** The two points put right after the `PASS` were read a third time: `STOP`, five findings, at the top of pull request 323. The worst: the e-reader of someone removed can become another's, who had that first name before, and a synced Kobo then loses its books. A second `STOP` ends a session's tries: the pull request is a draft and none of the five is put right. `main`, with EV1, was brought in since, to keep the branch free of conflicts; nothing else moved.
 
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.

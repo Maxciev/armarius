@@ -3733,11 +3733,11 @@ The rules, beside those of `CLAUDE.md`:
 | RL2 | A reading life, in the window (**done 2026-12-29**) | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
 | RL3 | Goodreads and StoryGraph (**done 2026-12-29**) | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
 | RL4 | Hardcover, both ways (**done 2026-12-29**) | `releases/hardcover.rs`, `hardcover_auth.rs`, `folder/readings/`, `Readings.tsx`, `scripts/sources-stand-in.mjs`, `README.md` ("Privacy") | RL3 |
-| EV1 | Two versions put together without asking | `folder/found.rs`, `folder/index.rs`, `folder/watch.rs`, `folder/shelves.rs`, `folder/notes.rs`, `folder/undo.rs`, `src/undo.ts`, `src/locales/` | RD1, OF1, RL1 |
-| EV2 | People, in the Rust (**done 2026-12-29**) | a new `folder/people.rs`, `commands/people.rs`; `folder/marks.rs`, `folder/undo.rs`, `folder/merge.rs`, `folder/find.rs`, `folder/index.rs`, `folder/shelves.rs`, `device/shelf.rs`, `served/`, `settings.rs`, `src/locales/` | RL1, EV1 (begun without it) |
+| EV1 | Two versions put together without asking (**done** but for two folders of one book, 2026-12-29) | `folder/found.rs`, `folder/index.rs`, `folder/watch.rs`, `folder/shelves.rs`, `folder/notes.rs`, `folder/undo.rs`, `src/undo.ts`, `src/locales/` | RD1, OF1, RL1 |
+| EV2 | People, in the Rust (a draft, pull request 323) | a new `folder/people.rs`, `commands/people.rs`; `folder/marks.rs`, `folder/undo.rs`, `folder/merge.rs`, `folder/find.rs`, `folder/index.rs`, `folder/shelves.rs`, `device/shelf.rs`, `served/`, `settings.rs`, `src/locales/` | RL1, EV1 (begun before it was merged) |
 | EV3 | People, in the window | the foot of the menu, Settings › E-readers, a new `People.tsx`, `src/locales/` | EV2, RL2 |
 | EV4 | The Rust built for a phone (**done**, 2026-12-29) | `lib.rs` (`cfg(desktop)`, the entry point), `Cargo.toml` (what a phone has not), a new workflow `phone.yml` | wave 3 merged |
-| EV5 | The window in a hand | `src/styles/` (under 480), `narrow.ts`, the menu as a bar, the reader's gestures | RD9 |
+| EV5 | The window in a hand (**done**, 2026-12-29, in a browser) | `src/styles/` (under 480), `narrow.ts`, the menu as a bar, the reader's gestures | RD9 |
 | EV6 | A phone takes its books from a computer | `served/sync.rs`, a new `src-tauri/src/taking.rs`, the first minute on a phone | NW6, EV4 |
 | W0 | English read as the other languages are | `i18n.ts`, `main.tsx`, their tests | when the first file passes 580 kB |
 
@@ -3902,7 +3902,7 @@ After RD2 to RD8. The types beside the Rust's; `window-run pages` gains the read
 - Found by it and put right: buttons of the bar out of a window 900 wide in German; "Settings › Sources" that stopped above the dictionary; a scroll bar in a note one line long; a white band beside a chapter scrolled; the title cut to one letter.
 - `webkit-run.mjs book` opens the book whose notes misbehave (WebKitGTK, by the workflow "Window").
 - The first file: 543.36 kB to 543.65 (ceiling 600).
-- Left: a name of one's own for a computer, in Settings (`set_computer_name`), for EV3. What only hands can do: lines F17, F27, M-RD5 to M-RD8 of the check-list.
+- Left: a name of one's own for a computer, in Settings (`set_computer_name`), done apart from EV3 on 2026-12-29 (the journal, "This computer named"). What only hands can do: lines F17, F27, M-RD5 to M-RD8 of the check-list.
 
 ### TX1. The text's index, in the Rust
 
@@ -4147,13 +4147,13 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
 ### EV1 to EV6
 
 - **EV1. Two versions put together without asking**: EVERYWHERE.md, decisions 2 to 4. Read by someone else. Done when tests show a card whose title changed on one side and tags on the other put together, both versions in `history/`, taken back by Ctrl+Z; a title changed on both sides left for the user; tags added and removed; a book's notes; a shelf; `.armarius/` watched; a process killed in the middle leaving both files.
+  **Done on 2026-12-29, less one case the maintainer chose to leave out** (the journal, "Two versions put together without asking"). A title or an author changed on one side renames the folder: two folders of one book stay the user's, since one still coming cannot be told from one left behind. Every other line of "Done when" has its test. Read five times by someone else: `STOP` twice, then `PASS` three times. An undo does not go past two versions put together. Not tried: a real sync tool, a share. For EV2: `people.json` and `marks.json` need their line in `together::what`, a `put_version` of their own, and a `Place` in `folder/watch.rs`.
 - **EV2, EV3. People**: decisions 6 to 10.
-  **EV2 done on 2026-12-29** (the journal, "People, in the Rust"), on `main` without EV1, which waits for the maintainer. The first person's reading stays on the cards; each other person has a file, and their own "To read", days, stars, goals and notes. An e-reader's marks go to its person, by the cable, by a Kobo's own sync and by KOReader.
-  With one person nothing changes: no test had an assertion changed, and the 17 ceilings hold.
-  Read by someone else twice: `STOP`, then `PASS`. Two versions of a person's file are not put together (EV1's). Not tried: a real e-reader, two computers, a real family.
+  **Not merged on 2026-12-29.** EV2 is a draft (pull request 323): read three times, `STOP`, `PASS`, `STOP`, and what is wrong is at the top of its text. EV3 is written on EV2 and waits for it, with no pull request. What of EV3 needed nobody but one, the name of this computer, is on `main` by itself.
 - **EV4. The Rust built for a phone**: decisions 11 and 12; a workflow that builds it for Android, not asked of a pull request.
   **Done on 2026-12-29**, before the end of wave 3, EV1 waiting for RD1. The Rust compiles without a warning and links for Android; 39 commands of 187 are a computer's alone. The rule for the next sessions is in EVERYWHERE.md, "What a phone does not have". On a computer: the same commands, the same crates. Not tried: anything that runs. For EV5: the window does not know it is on a phone. For EV6: no command opens a library on one, and a password would be kept in the settings file.
 - **EV5. The window in a hand**: under 480 points, by a finger.
+  **Done on 2026-12-29**, tried in a browser with an emulated touch screen: nobody has a phone. Under 480 points the menu is a bar at the bottom (Home, Library, Search, Series, Menu), and two covers stand side by side where there was one. A finger drawn across the page turns it, a tap in the middle shows the bars; on a phone the book has the whole window. What is pressed is about 44 points high. The window knows it is on a phone (`src/phone.ts`) and hides what a phone does not have; a test reads the list in `lib.rs`. A computer's window of 900 points and more is the same to the pixel, on 120 pictures. Left: Android's "Back", an iPhone's long press, a real phone (EVERYWHERE.md, "Tried, and not tried").
 - **EV6. A phone takes its books from a computer**: decision 13.
 
 ### W0. English read as the other languages are

@@ -2,12 +2,14 @@
   "licences": {
     "title": "授權條款",
     "free": "Armarius 是自由軟體，採用 GPL 第 3 版（GPL-3.0）授權。原始碼：",
+    "isfdb": "部分系列清單取自 Internet Speculative Fiction Database（ISFDB），Armarius 保存其中一部分，採用 CC BY 4.0 授權：",
     "show": "檢視授權條款",
     "reading": "正在讀取…",
     "close": "關閉",
     "notRead": "無法讀取授權條款"
   },
   "nav": {
+    "menu": "選單",
     "main": "主要導覽",
     "home": "首頁",
     "library": "書庫",
@@ -560,6 +562,11 @@
       "assistant": "助理",
       "sharing": "共享",
       "about": "關於"
+    },
+    "computer": {
+      "title": "這台電腦",
+      "name": "這台電腦的名稱",
+      "hint": "在這裡把一本書讀到更後面時，書庫的其他電腦會用這個名稱說明。留空則使用系統的名稱。"
     },
     "advanced": "進階"
   },
@@ -1994,6 +2001,8 @@
     "editMany": "已編輯：{{books}}",
     "tagRenamed": "標籤已重新命名為「{{name}}」：{{books}}",
     "merge": "已合為一本：「{{name}}」",
+    "mergedByItself": "已合併兩台電腦上的變更：{{books}}",
+    "mergedByItselfOne": "已合併兩台電腦上的變更：「{{name}}」",
     "attach": "已附加檔案：「{{name}}」",
     "rename": "已重新命名：{{folders}}",
     "readings": "匯入的閱讀記錄：{{books}}"

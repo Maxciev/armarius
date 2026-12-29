@@ -59,6 +59,9 @@ Each is marked `Armarius:` in the code.
     at most; the one there is stretched meanwhile.
 11. `comic-book.js`: a picture whose name ends in capitals (`.JPG`) is a page too.
 12. Line endings normalised.
+13. `paginator.js`: the engine's own hearing of a finger is taken out (it dragged the page with the
+    finger, and turned it on a slant): the reader turns the page as the finger leaves it
+    (`src/reader/useFinger.ts`), in a comic and a PDF as in a text.
 
 `view.d.ts`, `epubcfi.d.ts` and `overlayer.d.ts` are Armarius's own: the types of the part it uses.
 

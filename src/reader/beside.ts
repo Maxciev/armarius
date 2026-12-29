@@ -22,3 +22,15 @@ export function putBeside(element: HTMLElement | null, box: Passage["box"] | nul
   element.style.left = `${Math.max(GAP, Math.min(left, stage.clientWidth - width - GAP))}px`;
   element.style.top = `${top}px`;
 }
+
+/** What a passage's two handles take under it, where a finger holds them. */
+const HANDLES = 32;
+
+/** Puts an element at the foot of the stage; at its head when the passage goes down to there. */
+export function putAtFoot(element: HTMLElement | null, box: Passage["box"]) {
+  const stage = element?.parentElement;
+  if (!element || !stage) return;
+  const foot = stage.clientHeight - element.offsetHeight - GAP;
+  element.style.left = `${Math.max(GAP, (stage.clientWidth - element.offsetWidth) / 2)}px`;
+  element.style.top = `${box.bottom + HANDLES > foot && box.top > stage.clientHeight - box.bottom ? GAP : foot}px`;
+}

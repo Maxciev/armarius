@@ -305,6 +305,54 @@ fn read(dir: &Path) -> AppResult<Notes> {
     on_disk(&path)?.map_or(Ok(Notes::default()), |bytes| Notes::parse(&bytes, &path))
 }
 
+/// Puts with the notes of the book in `dir`, whose lock the caller holds, another version of the
+/// file (`theirs`, read from `from`): both versions are in `history/` first. The entry that holds
+/// this one as it was; None when the other had nothing more to say. An error when either is no
+/// notes, or of a later version: nothing is written then.
+pub(super) fn put_version(dir: &Path, theirs: &[u8], from: &Path, now: i64) -> AppResult<Option<String>> {
+    let path = dir.join(NOTES_FILE);
+    let other = Notes::parse(theirs, from)?.known(from)?;
+    for _ in 0..TRIES {
+        let seen = on_disk(&path)?.ok_or_else(|| AppError::new("noOriginal", path.display()))?;
+        let mine = Notes::parse(&seen, &path)?.known(&path)?;
+        let made = merged(&mine, &other);
+        let [own, _] = card::keep_versions(dir, NOTES_FILE, &seen, theirs, now)?;
+        if made == mine {
+            return Ok(None);
+        }
+        if replace(&path, &seen, &made.bytes()?)? {
+            return Ok(Some(own));
+        }
+    }
+    Err(AppError::new("notesChanged", path.display()))
+}
+
+/// Writes the file whole, only if it still holds `seen`.
+fn replace(path: &Path, seen: &[u8], bytes: &[u8]) -> AppResult<bool> {
+    let written = durable::write_unless_changed(path, bytes, || {
+        cut_point();
+        on_disk(path).is_ok_and(|now| now.as_deref() == Some(seen))
+    })?;
+    if written {
+        wrote(path, false, Some(seen), bytes);
+        cut_point();
+    }
+    Ok(written)
+}
+
+/// Puts back the notes the entry `kept` of `history/` holds, in the book in `dir`, whose lock the
+/// caller holds: only if the file is still as it was then (`is`). The entry that holds what they
+/// were until now.
+pub(super) fn put_back(dir: &Path, kept: &str, is: impl Fn(&[u8]) -> bool, now: i64) -> AppResult<String> {
+    let path = dir.join(NOTES_FILE);
+    let changed = || AppError::new("changedSince", path.display());
+    let seen = on_disk(&path)?.filter(|seen| is(seen)).ok_or_else(changed)?;
+    let before = on_disk(&dir.join(card::HISTORY_DIR).join(format!("{kept}-{NOTES_FILE}")))?.ok_or_else(|| AppError::new("historyGone", path.display()))?;
+    Notes::parse(&before, &path)?.known(&path)?;
+    let [again, _] = card::keep_versions(dir, NOTES_FILE, &seen, &before, now)?;
+    if replace(&path, &seen, &before)? { Ok(again) } else { Err(changed()) }
+}
+
 /// Changes the notes of the book in `dir`, whose lock the caller holds. A file another program
 /// changed between the reading and the writing is not written over: it is read again and `change`
 /// made on it. Nothing is written when `change` changes nothing. `by_window` says the window asked

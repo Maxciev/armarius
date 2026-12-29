@@ -502,8 +502,25 @@ pub fn add_missing(library: &Path, other: &[u8]) -> AppResult<()> {
     Ok(())
 }
 
-/// Two versions of the file put together, for the session that does it without asking (EV1 of the
-/// audit; until then the user chooses one, see `add_missing`). Two versions (two computers changed it apart): field by field, each
+/// Puts another version of the file (`theirs`) with this one, once `keep` kept this one as it is.
+/// False when either is no fields, or of a later version: nothing is written then.
+pub(super) fn put_version(library: &Path, theirs: &[u8], keep: impl Fn(&[u8]) -> AppResult<()>) -> AppResult<bool> {
+    let Ok(theirs) = serde_json::from_slice::<Kept>(theirs) else { return Ok(false) };
+    let _held = lock::hold([lock::fields(library)]);
+    for _ in 0..TRIES {
+        let (mine, seen) = read_as_is(library)?;
+        let Some(seen) = seen.filter(|_| mine.version.max(theirs.version) <= VERSION) else { return Ok(false) };
+        let made = merged(&mine, &theirs);
+        keep(&seen)?;
+        // (`told` is not said: the watching of the folder tells the window)
+        if made == mine || card::write_json_unless_changed(&path(library), &made, Some(&seen))? {
+            return Ok(true);
+        }
+    }
+    Err(AppError::new("fieldsChanged", path(library).display()))
+}
+
+/// Two versions of the file put together (two computers changed it apart): field by field, each
 /// as it was changed last, one removed staying removed unless it was changed after. The order is
 /// that of the version whose fields changed last; a field it does not have comes after those it
 /// has. The same whichever is given first, unless the two dates of a field are the same (then the

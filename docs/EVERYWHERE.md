@@ -10,8 +10,8 @@ Read in the code on 2026-12-28 `[seen]`.
 
 - **The library is a folder of small files**, with no database in it, so that a sync tool (Dropbox, Syncthing, iCloud Drive) can carry it. Each computer has its own index.
 - **A card knows when each of its fields changed** (`changed`), and keeps its earlier versions (`history/`).
-- **Two versions of one card are put together field by field**, from the version both come from (`folder/found.rs`: `compare`, `merged`, `settle`), **but only when the user asks**, in "My library", where the copies a sync tool leaves are listed (`index::is_conflict_copy`). A field both changed waits for the user's choice. Tags are one value, the reading is one value: nothing is merged inside a field.
-- **`.armarius/` is not watched** (`folder/watch.rs`, `place()`, leaves every folder whose name starts with a dot): a shelf changed by another computer shows at the next reading of the folder only.
+- **Two versions of one thing are put together without asking** since EV1 (2026-12-29, `folder/together.rs`), when nothing is in doubt: a card, a book's notes, a shelf, the library's fields, the goals, an e-reader's record. See "How two versions are put together". What is in doubt waits in "My library" (`folder/found.rs`), as before.
+- **`.armarius/` is watched** for the shelves, the fields, the e-readers' records and the copies a sync tool leaves there. Goals changed by another computer show when "My reading" is opened again.
 - **A person exists as a first name on an e-reader** (`owner`, with a colour), tied to no reading. A card has one rating and one reading; any e-reader's marks go to that one card.
 - **For a phone** (before EV4): the Rust is already built as the kinds of library a phone wants (`staticlib`, `cdylib`); `#[cfg_attr(mobile, tauri::mobile_entry_point)]` is above the wrong line of `lib.rs` (above a `use`, not above `run`); there is no `gen/android` nor `gen/apple`; no `cfg(desktop)` anywhere. What a phone cannot have is spread through the Rust: the update, one window at a time for one data folder, MTP, ejecting, the cover engine started as a program, the assistant's door, the bin, the secure store, the watch on the folder, the sign-in's listener.
 - **The window** holds from 480 points wide and 300 high since 2026-12-28. A phone is 360 to 430 wide.
@@ -47,6 +47,33 @@ Taken by the main session on 2026-12-28.
 13. **The books of a phone are in the application's own folder**, and come from the Armarius of a computer over the house's network: the phone asks the home server (NETWORK.md) for the cards, the covers and the books of the shelves chosen, and gives back its own files (its places, its journal, the notes). No other application is needed, and no folder of the phone is opened. `[thought]` Opening a folder another tool syncs (Syncthing, Nextcloud) asks Android for a leave the shops refuse to most applications.
 14. **Nothing is published in a shop by a session.** A session builds an application that is not signed, and starts it in the workflow.
 
+## How two versions are put together
+
+Built by EV1 (2026-12-29), in `folder/together.rs`.
+
+**What is taken for another version of a file**: its name, then a sync tool's words ("conflicted copy", ".sync-conflict-"…), a number (" (1)", " 2") or a computer's name in capitals ("-LAPTOP"); and, inside, the same identity. A copy made by hand ("book - Copy.json") is the user's.
+
+**Two folders of one book are not put together.** A title or an author changed renames the book's folder; when the other computer changed the card meanwhile, the sync tool may leave that card alone in a folder of the old name. It was built, then taken out: a folder left behind and a folder still coming, its card before its book, cannot be told apart from what the disk holds, and the one that was coming went to the bin. Both folders stay as they are, and "My library" shows them. So a title changed on one computer and tags on the other is, most of the time, still the user's to settle.
+
+**Who changed a field is proven, never guessed.** Each change of a field keeps the card as it was in `history/`, under the moment the field is dated by. The values a field had are followed back that way on each side, to the first both had: one side changed it, or both did. A date alone proves nothing. Nor does a field one side has and the other never had. When the entries are not there (not come yet, or beyond what the library keeps), or when an entry shows a change that was taken back, it is a doubt.
+
+| | One side changed it | Both did, or nothing proves it |
+|---|---|---|
+| Tags | that side | from the version both come from: those added on either side, less those removed on either. No proof: a doubt |
+| Days finished | that side | those of both |
+| Reading | that side | read stays read; else the later; a mark taken off last stays off |
+| Aside | the later | the later; never on a book that is read |
+| Files, cover | that side, if they are in the folder | a doubt |
+| Everything else, one's own fields one by one | that side | a doubt |
+
+**One doubt leaves the whole copy** to the user, and nothing is written. So does a card that differs and seems only older, unless it was put together before: it may be a change taken back on the other computer, whose history has not come. An e-reader's record too, when the two give it two owners, two colours or two addresses; "My library" lists that one only when its name holds the tool's words ("conflicted copy"). It is looked at again when something of that book changes.
+
+**The order**: both versions in `history/` (`…-own-book.json`, `…-copy-book.json`), then the card, only if its file is still as it was read, then the copy to the bin, only if it is still as it was read. Those of `.armarius/` are kept in `.armarius/history/`, the last sixty.
+
+**No date is made**: a field keeps the date of the side it came from. Two computers that each put the same two together write the same bytes, and leave the sync tool nothing to hesitate on.
+
+**When**: as the folder's watch reads what came; after the library is shown, at an opening; and when the user has the folder read again.
+
 ## What a phone does not have
 
 Built by EV4 (2026-12-29). `desktop` and `mobile` are set by Tauri's own build: `desktop` is Windows, the Mac and Linux, `mobile` is Android and iOS.
@@ -76,7 +103,10 @@ Built by EV4 (2026-12-29). `desktop` and `mobile` are set by Tauri's own build: 
 | The system's bin | the library's own is the only one |
 | The system's secure store | not asked: the keys stay in the settings file, in the application's own folder (EV6 is to look at Android's own store before a phone keeps a password) |
 
-**The window does not know yet that it is on a phone**: a command left out answers as a name that does not exist. Hiding what calls them is EV5's.
+**The window knows that it is on a phone** (EV5) by what the web view says of itself: `onPhone()`, in `src/phone.ts`. An iPad says it is a Mac: its fingers tell. It then shows neither what calls the commands above, nor a folder in the system's file manager, nor the search for an update. For the next sessions:
+
+- **Something new in the window that calls a command a phone does not have** is not drawn there: `onPhone() ? null : …`. `src/phone.test.tsx` reads the list in `lib.rs`, opens every page and every part of Settings as a phone, and fails when one of those commands is asked. It opens no dialog.
+- **A phone and a narrow window are two things.** `useHand()` (`src/narrow.ts`) is a window under 480 points, a computer's too: the menu is a bar at the bottom. `onPhone()` is a phone or a tablet of any width: a book has the whole window. `<html data-finger>` is either: what is pressed is about 44 points high (`src/styles/25-hand.css`).
 
 ## What is kept, and where
 
@@ -110,9 +140,11 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 ### Changed while built
 
-**EV4.** Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them.
+**Merges (EV1).** `library-changed` gains `merged` (how many books were put together) and `left` (how many copies are newly the user's to settle), both absent when none. The message's words are `gesture.mergedByItself` and `gesture.mergedByItselfOne`; its "Undo" is there only when the last gesture is that one. No event says that goals changed. Ctrl+Z puts back the version that was under the file's name; the other stays in `history/` and in the bin. "Undo the last change" and a change of "To organize" taken back do not go past two versions put together (`changedSince`): what came before cannot be told from what the other computer changed.
 
-**EV2**, on 2026-12-29. Built on `main` without EV1, which waits for the maintainer. The commands are as the contract says.
+**A phone (EV4).** Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
+
+**EV2**, on 2026-12-29. Built before EV1 was merged, and brought together with it since. The commands are as the contract says.
 
 - **The first person is listed first**, always, with the identity `first` (as in `goals.json`) and an empty name until one is given with `person_change("first", …)`. They cannot be removed. `set_person("first")` is `set_person(null)`.
 - **Names**: forty characters at most, one person a name, whatever its capitals and accents (`personTaken`). A person removed stays in the file (`gone`), and the same name added again brings them back with their marks. One given another name keeps the former (`formerly`), as KOReader still signs in with it, until someone else takes it.
@@ -130,10 +162,16 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 ## Tried, and not tried
 
+**Two versions put together (EV1, 2026-12-29)**
+
+- Tried, by tests: two libraries of one book changed by the program's own writers, and a stand-in for the sync tool that carries each file as Dropbox does; the process ended at each step.
+- **Not tried: a real sync tool.** The names each one gives are those its maker documents, read by earlier sessions. How long it takes to bring `history/` after the card, and whether it renames a folder or makes it again, are not known.
+- Not tried: a share (SMB), the application's own window, a Mac, a phone.
+
 **People, in the Rust (EV2, 2026-12-29)**
 
 - Tried, by tests on made-up libraries: each mark, its Ctrl+Z, the filters, the shelves, the notes, the journal, the goals, an edit by hand, two books made one, for two and three people; a Kobo made from a folder, by the cable and by the network; KOReader's calls; files that do not read, and those a later version wrote.
-- **Two versions of `people.json` or of a `marks.json` are not put together.** Both are written as a shelf is (`version`, `changed`, `gone`, what is not known kept), so that EV1's merges can take them later. Until then a sync tool that leaves two versions leaves the one it chose, and the other beside it under a name Armarius does not read.
+- **Two versions of `people.json` or of a `marks.json` are not put together.** Both are written as a shelf is (`version`, `changed`, `gone`, what is not known kept), so that EV1's merges can take them; they do not yet. Until then a sync tool that leaves two versions leaves the one it chose, and the other beside it under a name Armarius does not read.
 - Not tried: a real e-reader, two real computers, a real family.
 
 **The Rust for a phone (EV4, 2026-12-29)**
@@ -141,6 +179,12 @@ PublicSettings gains   person: string | null        who is at the window; null i
 - Tried, on GitHub's Linux, by Android's own compiler (its NDK), for a 64-bit ARM and Android 7: the Rust compiles without a warning and links into the library an application loads (31.7 MB), with the function Android calls to start it.
 - **Not tried: running it.** No application was put together (`gen/android` is not made), none was started, on a phone nor on an emulator. That a page shows, that a file is written, that a call to the network goes through is not known.
 - Not tried: iOS; Android on another processor (32-bit, or the 64-bit Intel of the emulators).
+
+**The window in a hand (EV5, 2026-12-29)**
+
+- Tried in Edge, 400 by 800 and 360 by 640, with its emulation of a touch screen and an Android phone's name; the window of a computer at 400 by 600.
+- **Not tried: a phone.** Neither Android's own web view nor an iPhone's was opened. What is not known: the system's menu beside a passage selected, the keyboard that comes up, the places a phone draws over (`safe-area-inset`), how fast a page turns.
+- **Seen missing**: Android's "Back" leaves the application, as the window keeps no page in the web view's history. An iPhone gives no `contextmenu` for a cover held down: its menu cannot be opened there, nor several books chosen.
 
 ### What only hands can do
 

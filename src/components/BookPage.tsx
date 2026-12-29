@@ -18,6 +18,7 @@ import { takeDrops } from "../dropOnto";
 import { sayPut, type Shelves } from "../finding";
 import { NameForm } from "./Shelves";
 import { usePlugged } from "../plugged";
+import { onPhone } from "../phone";
 import type { KnownReader } from "../readers";
 import { sendItems, sendLabel, sendTargets, type SendTarget } from "../sending";
 import { PAGE_FORMATS, useConvert } from "../useConvert";
@@ -573,7 +574,7 @@ export function BookPage({
       });
       items.push({ key: "newShelf", label: t("shelves.new"), separated: manual.length === 0, onSelect: () => setNaming(true) });
     }
-    items.push({ key: "folder", label: t("book.openFolder"), separated: true, onSelect: () => void revealItemInDir(details.folder).catch(setError) });
+    if (!onPhone()) items.push({ key: "folder", label: t("book.openFolder"), separated: true, onSelect: () => void revealItemInDir(details.folder).catch(setError) });
     if (details.history > 0) items.push({ key: "undo", label: t("book.undo"), disabled: busy, onSelect: () => void change(() => invoke("book_undo", { id }), t("book.undone"), false) });
     items.push({ key: "remove", label: t("book.remove"), danger: true, separated: true, disabled: busy, onSelect: () => void remove() });
     return items;
@@ -582,14 +583,14 @@ export function BookPage({
   /** A file's menu: where it lies, what it can be converted into, the readers it can be sent to by mail. */
   const fileMenu = (f: BookFile): MenuItem[] => {
     const sep = details.folder.includes("\\") ? "\\" : "/";
-    const items: MenuItem[] = [{ key: "show", label: t("book.showFile"), onSelect: () => void revealItemInDir(`${details.folder}${sep}${f.name}`).catch(setError) }];
+    const items: MenuItem[] = onPhone() ? [] : [{ key: "show", label: t("book.showFile"), onSelect: () => void revealItemInDir(`${details.folder}${sep}${f.name}`).catch(setError) }];
     convert.offers
       .filter(([from]) => from === f.format)
       .forEach(([from, to], i) =>
         items.push({
           key: `convert-${to}`,
           label: t("book.convertTo", { format: to }),
-          separated: i === 0,
+          separated: i === 0 && !onPhone(),
           disabled: busy || convert.running,
           // (pages rebuilt into text are to be checked; those of a CBZ look the same, and lose their
           // text; a CBR's pictures are copied as they are)
@@ -861,16 +862,18 @@ export function BookPage({
               </div>
             ) : null}
             {/* what is said of the cover engine: here, where covers are chosen */}
-            <CoverSharpen
-              id={id}
-              disabled={busy}
-              stamp={coverStamp}
-              onDone={() => {
-                // the cover as it was is in reserve now
-                void reload();
-                loadSpares();
-              }}
-            />
+            {onPhone() ? null : (
+              <CoverSharpen
+                id={id}
+                disabled={busy}
+                stamp={coverStamp}
+                onDone={() => {
+                  // the cover as it was is in reserve now
+                  void reload();
+                  loadSpares();
+                }}
+              />
+            )}
           </section>
         ) : form ? (
           <form
@@ -1066,6 +1069,7 @@ export function BookPage({
                         type="button"
                         className="chip book-more"
                         aria-haspopup="menu"
+                        hidden={!fileMenu(f).length}
                         aria-label={`${t("selection.more")} · ${f.format}`}
                         title={t("selection.more")}
                         onClick={(e) => setMenu({ at: under(e), title: `${rtl}${f.format} · ${fmtBytes(f.size)}`, items: fileMenu(f) })}

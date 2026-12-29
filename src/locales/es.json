@@ -2,12 +2,14 @@
   "licences": {
     "title": "Licencias",
     "free": "Armarius es software libre, bajo la GPL, versión 3 (GPL-3.0). Su código fuente:",
+    "isfdb": "Algunas listas de series proceden de la Internet Speculative Fiction Database (ISFDB), de la que Armarius conserva una parte, bajo la licencia CC BY 4.0:",
     "show": "Ver las licencias",
     "reading": "Leyendo…",
     "close": "Cerrar",
     "notRead": "No se pudieron leer las licencias"
   },
   "nav": {
+    "menu": "Menú",
     "main": "Navegación principal",
     "home": "Inicio",
     "library": "Biblioteca",
@@ -580,6 +582,11 @@
       "assistant": "Asistente",
       "sharing": "Compartir",
       "about": "Acerca de"
+    },
+    "computer": {
+      "title": "Este ordenador",
+      "name": "Nombre de este ordenador",
+      "hint": "Cuando se ha avanzado en un libro aquí, los demás ordenadores de la biblioteca lo dicen con este nombre. Si se deja vacío, es el nombre del sistema."
     },
     "advanced": "Avanzado"
   },
@@ -2178,6 +2185,8 @@
     "editMany": "Editados: {{books}}",
     "tagRenamed": "Etiqueta renombrada «{{name}}»: {{books}}",
     "merge": "Hechos uno: «{{name}}»",
+    "mergedByItself": "Con cambios en dos ordenadores, reunidos: {{books}}",
+    "mergedByItselfOne": "Con cambios en dos ordenadores, reunidos: «{{name}}»",
     "attach": "Archivo adjuntado: «{{name}}»",
     "rename": "Renombradas: {{folders}}",
     "readings": "Lecturas traídas: {{books}}"

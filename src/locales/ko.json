@@ -2,12 +2,14 @@
   "licences": {
     "title": "라이선스",
     "free": "Armarius는 GPL 버전 3(GPL-3.0)에 따른 자유 소프트웨어입니다. 소스 코드:",
+    "isfdb": "일부 시리즈 목록은 Internet Speculative Fiction Database(ISFDB)에서 가져온 것이며, Armarius는 그 일부를 CC BY 4.0 라이선스에 따라 보관합니다:",
     "show": "라이선스 보기",
     "reading": "읽는 중…",
     "close": "닫기",
     "notRead": "라이선스를 읽을 수 없습니다"
   },
   "nav": {
+    "menu": "메뉴",
     "main": "주 메뉴",
     "home": "홈",
     "library": "서재",
@@ -560,6 +562,11 @@
       "assistant": "도우미",
       "sharing": "공유",
       "about": "정보"
+    },
+    "computer": {
+      "title": "이 컴퓨터",
+      "name": "이 컴퓨터의 이름",
+      "hint": "여기서 책을 더 읽으면 서재의 다른 컴퓨터가 이 이름으로 알려 줍니다. 비워 두면 시스템의 이름을 씁니다."
     },
     "advanced": "고급"
   },
@@ -1994,6 +2001,8 @@
     "editMany": "편집함: {{books}}",
     "tagRenamed": "태그 이름을 “{{name}}”(으)로 바꿈: {{books}}",
     "merge": "한 권으로 합침: “{{name}}”",
+    "mergedByItself": "컴퓨터 두 대의 변경 사항을 합침: {{books}}",
+    "mergedByItselfOne": "컴퓨터 두 대의 변경 사항을 합침: “{{name}}”",
     "attach": "파일 첨부: “{{name}}”",
     "rename": "이름 바꿈: {{folders}}",
     "readings": "가져온 독서 기록: {{books}}"

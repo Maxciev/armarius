@@ -99,6 +99,13 @@ const PATHS = {
       <path d="M12 3l8 4.5v9L12 21z" fill="currentColor" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.4" />
+      <path d="M20 20l-4.4-4.4" />
+    </>
+  ),
+  menu: <path d="M4 6.5h16M4 12h16M4 17.5h16" />,
   settings: (
     <>
       <circle cx="12" cy="12" r="2.6" />
