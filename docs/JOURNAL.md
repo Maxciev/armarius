@@ -4980,3 +4980,27 @@ Three settings of the panel "Display", for the books whose pages flow.
 **Checked**: 13 tests, and the 1,254 of the interface; the real engine in Edge 159 and in Playwright's WebKit, on two made-up EPUBs (READER.md, "Tried, and not tried"); the window of a development build (WebView2 159) on a made-up library of 30 books: the wheel, the page keys, the next chapter; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 400 by 600 and 480 by 300, English and German. The place is the same after three openings, and after going from pages to scrolled and back.
 
 **Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
+
+### A book read aloud (session RD7, 2026-12-29)
+
+A tool of the reader, "Read aloud" (Ctrl+Shift+U), for the books whose pages flow. It opens a strip under the page: the sentence before, play and pause, the sentence after, the voice, the speed (0.75 to 2.5), a cross. The sentence said is marked in blue, the page turns with it, the chapters follow each other.
+
+**Tried first**, for the plan rested on a thought `[measured]`:
+
+- **Windows**, WebView2 159: 3 voices, all French, all on the computer. The list is empty when first asked and comes 45 ms later. A sentence starts 125 to 620 ms after it is asked.
+- **macOS 26.7**, a WKWebView on GitHub's machine: 68 voices, all on the computer; the start in 64 ms. Each one says it is the default voice, so that word chooses nothing there.
+- **Linux**, WebKitGTK 2.52.6 on Ubuntu 26.04: `speechSynthesis` does not exist, with speech-dispatcher, espeak-ng and flite installed. The plan thought "only when built with a speech engine". There is no button there, and a line in "Display" says so.
+
+**The engine's own cutter was not used.** `tts.js` fails on a book that gives no language, says the furigana after the word it is written over, and the numbers of the notes. `sentences.ts` cuts with `Intl.Segmenter`, puts "Mr." back with what follows, leaves out calls to notes and what the page hides, and joins the large first letter to its word.
+
+**Seen by trying, and put right**: two chapters passed at once left the page behind the voice for the rest of the book; a part with a picture alone stopped the reading; the engine sometimes never says that a chapter was reached, so it is waited for 10 seconds at most; the look laid the page out again when only the voice was changed.
+
+**Put right on the way, from RD4**: the page showed a moment before the calls to notes were listened to. A call pressed then was followed as any link, and two of its tests failed now and then on a busy computer (3 runs of 12; none of 12 since).
+
+**The figures**: the first file, 539.00 kB to 539.30. `BookReader`, read with a book, 30.77 to 33.65; the strip, 9.74, read when it is asked for.
+
+**Decided alone**: only the voices that speak on the computer, never one that sends the text to a server; a pause ends the sentence, which is said again; a page turned by hand is read from; the voice stops when the book's tab is left; one voice kept for each language, one speed for all; the first voice offered is one of the user's own languages, then of the country where the language is most spoken; in the smallest window (under 700 by 600) the strip takes the bar's place, for two lines of the book were left; not for a PDF or a comic.
+
+**Checked**: 14 tests on a stand-in of `speechSynthesis`, 7 on the sentences, and the interface's; what the real engine and the real voices did is in READER.md, "Tried, and not tried"; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 480 by 300, in English and in German.
+
+**Not tried**: **nobody heard it**, the sound was off for the night, and only the events were followed; Armarius itself on a Mac; a real book; Japanese, Chinese, Arabic or Hebrew said by a voice; an AZW3 or a MOBI. The words of the 16 other languages were read by no native speaker.

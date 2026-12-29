@@ -2,9 +2,8 @@
 // to the system's voice; the sentence said marked, the page turned as the voice goes, the next
 // chapter taken up. Its strip is `Aloud.tsx`.
 //
-// - Paused, the voice is stopped and the sentence said again from its beginning: a pause of the
-//   system's is not the same thing from one system to another, and a sentence cut in its middle is
-//   heard badly.
+// - Paused, the voice is stopped and the sentence said again from its beginning: taken up in its
+//   middle, it is hard to follow.
 // - A page turned by hand is read from: the voice goes on from what is shown.
 
 import type { View } from "../vendor/foliate-js/view.js";
