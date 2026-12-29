@@ -3715,7 +3715,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD7 | Reading aloud | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
 | RD8 | Comics: pages, direction, size | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
-| TX1 | The text's index, in the Rust | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
+| TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | TX3 | The text, joined, measured, and said | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
 | TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
@@ -3843,6 +3843,13 @@ TEXT.md's contract. Nothing under `src/`.
 - **Measured**, and written on TEXT.md in place of its [thought]: the index's size for a hundred megabytes of text, the time to make it, a search of one word, of two and of a phrase, at 1,000 and 10,000 books of 60,000 words.
 
 **Done when**: tests show a word found in the chapter that holds it and not elsewhere, a phrase, a word excluded, accents and capitals folded, Chinese found by one character; a filter crossed; a book changed read again and a book gone leaving the index; the work stopped and taken up; `textOff`; nothing written in the library; the index removed when turned off. The figures are in the journal.
+
+**Done on 2026-12-29** (the journal, "The text of every book, in an index of its own"). Every item of "Done when" has its test; nothing under `src/`.
+
+- **37 MB on the disk for 100 MB of text**; 10,000 books of 60,000 words read in 3 min 24 s. At 10,000 books a word answers in 26 ms, two in 8, a phrase in 6, the worst phrase tried in 393 (TEXT.md, "Measured").
+- The contract's names and types did not change; what it left open is under "Changed while built" in TEXT.md. For TX3: the box is sent with its last space, `stopped` has two causes, the words around a place may be empty.
+- `measure --text new|kept` times it, on a library of `make_library --words`. No ceiling was added.
+- Found on the way and put right: a name of a book's contents partly in italics was written twice by the converter (`read_nav`).
 
 ### TX2. The text, in the window
 

@@ -1,7 +1,7 @@
 //! Makes up a library of any size, in the layout Armarius reads: a folder per book
 //! (`Author/Title`), its `book.json` card, a small JPEG cover and a book file of a few bytes.
 //!
-//!   cargo run --release --example make_library -- "<empty folder>" <books> [--seed N] [--cover-height PX] [--real-covers]
+//!   cargo run --release --example make_library -- "<empty folder>" <books> [--seed N] [--cover-height PX] [--real-covers] [--words N]
 //!
 //! What it is for: measuring Armarius on 1,000, 10,000 or 100,000 books (see the example
 //! `measure`), where only one real library and a test library of 1,704 books have ever been tried.
@@ -15,6 +15,12 @@
 //! as a real one's, so that a search for a word with a wrong letter has as many words to go
 //! through. The words are made up from syllables of each language: they look like words, mean
 //! nothing, and are the same at each run.
+//!
+//! `--words N` gives every book an EPUB that holds about N words, in chapters of some 3,000 with
+//! their heading and a table of contents, in the book's language: what a search in the text itself
+//! is measured on (docs/TEXT.md). One word in a hundred is a name, drawn for the book. Without the
+//! flag the files are a few bytes, as before, and hold no text. 10,000 books of 60,000 words weigh
+//! some 2 GB.
 //!
 //! `--real-covers` gives covers of the size and weight of real ones: 2,200 px high and some
 //! 750 KB each, the median of the maintainer's library (1,860 covers, read on 2026-12-08: 2,000
@@ -404,12 +410,17 @@ impl Lexicon {
         // 50 to 400 words, most of them short: about 1,000 characters on average, where the
         // maintainer's library has 800 (books without a summary counted)
         let words = 50 + (350.0 * rng.unit().powi(2)) as usize;
+        self.prose(rng, words, &[])
+    }
+
+    /// So many words in sentences and paragraphs, as HTML, one in a hundred taken from `names`.
+    fn prose(&self, rng: &mut Rng, words: usize, names: &[String]) -> String {
         let mut html = String::from("<p>");
         let mut in_sentence = 0;
         let mut sentence_length = rng.between(6, 22);
         let mut sentences = 0;
         for i in 0..words {
-            let word = self.word(rng);
+            let word = if !names.is_empty() && rng.chance(0.01) { rng.pick(names).as_str() } else { self.word(rng) };
             if in_sentence == 0 {
                 html.push_str(&capitalized(word));
             } else {
@@ -553,6 +564,8 @@ struct Shared<'a> {
     tag_zipf: &'a Zipf,
     publishers: &'a [String],
     publisher_zipf: &'a Zipf,
+    /// How many words each book's EPUB holds (`--words`).
+    words: Option<usize>,
 }
 
 /// The card of book `n`, without its summary (written later, in parallel).
@@ -620,11 +633,14 @@ fn card(shared: &Shared, n: usize, planned: &Planned) -> Card {
     if files.is_empty() {
         files.push("EPUB");
     }
+    if shared.words.is_some() && !files.contains(&"EPUB") {
+        files.insert(0, "EPUB");
+    }
     let stem = names::file_stem(&authors, &title);
     let files = files
         .into_iter()
         .map(|format| {
-            let bytes = book_bytes(n, format);
+            let bytes = file_bytes(shared, n, planned, format);
             BookFile {
                 name: format!("{stem}.{}", format.to_lowercase()),
                 format: format.to_string(),
@@ -684,6 +700,55 @@ fn uuid(rng: &mut Rng) -> String {
 /// A book file of a few bytes, its own (two books never hold the same file).
 fn book_bytes(n: usize, format: &str) -> Vec<u8> {
     format!("made-up book {n}, {format}\n").into_bytes()
+}
+
+/// The file of book `n` in this format: an EPUB with its text under `--words`, else a few bytes.
+fn file_bytes(shared: &Shared, n: usize, planned: &Planned, format: &str) -> Vec<u8> {
+    match shared.words {
+        Some(words) if format == "EPUB" => epub_bytes(&shared.lexicons[planned.lang.unwrap_or(0)], &mut Rng::of(shared.seed, 10, n as u64), words),
+        _ => book_bytes(n, format),
+    }
+}
+
+/// An EPUB of about so many words, the same at each run.
+fn epub_bytes(lexicon: &Lexicon, rng: &mut Rng, words: usize) -> Vec<u8> {
+    use std::io::Write;
+    const CHAPTER: usize = 3_000;
+    let chapters = words.div_ceil(CHAPTER).max(1);
+    let names: Vec<String> = (0..20).map(|_| lexicon.person(rng)).collect();
+    let titles: Vec<String> = (0..chapters)
+        .map(|_| {
+            let count = rng.between(1, 4);
+            lexicon.phrase(rng, count)
+        })
+        .collect();
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let mut file = |name: &str, text: &str| {
+        zip.start_file(name, zip::write::SimpleFileOptions::default()).expect("a file of an EPUB");
+        zip.write_all(text.as_bytes()).expect("a file of an EPUB");
+    };
+    file("mimetype", "application/epub+zip");
+    file(
+        "META-INF/container.xml",
+        r#"<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#,
+    );
+    let items: String = (0..chapters).map(|c| format!(r#"<item id="c{c}" href="c{c}.xhtml" media-type="application/xhtml+xml"/>"#)).collect();
+    let spine: String = (0..chapters).map(|c| format!(r#"<itemref idref="c{c}"/>"#)).collect();
+    file(
+        "content.opf",
+        &format!(
+            r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>{}</dc:title></metadata><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>{items}</manifest><spine toc="ncx">{spine}</spine></package>"#,
+            titles[0]
+        ),
+    );
+    let points: String =
+        titles.iter().enumerate().map(|(c, title)| format!(r#"<navPoint id="n{c}" playOrder="{c}"><navLabel><text>{title}</text></navLabel><content src="c{c}.xhtml"/></navPoint>"#)).collect();
+    file("toc.ncx", &format!(r#"<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><navMap>{points}</navMap></ncx>"#));
+    for (c, title) in titles.iter().enumerate() {
+        let text = lexicon.prose(rng, words / chapters, &names);
+        file(&format!("c{c}.xhtml"), &format!(r#"<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>{title}</title></head><body><h1>{title}</h1>{text}</body></html>"#));
+    }
+    zip.finish().expect("an EPUB").into_inner()
 }
 
 /// What chance adds to each pixel of a cover, so that its JPEG weighs what a picture does.
@@ -748,7 +813,7 @@ fn covers(height: u32, grain: Grain, seed: u64) -> Vec<Vec<u8>> {
 // ---------------------------------------------------------------- Writing
 
 fn usage() -> ! {
-    eprintln!("usage: make_library <empty folder> <books> [--seed N] [--cover-height PX] [--real-covers]");
+    eprintln!("usage: make_library <empty folder> <books> [--seed N] [--cover-height PX] [--real-covers] [--words N]");
     std::process::exit(2);
 }
 
@@ -762,6 +827,7 @@ fn main() {
     let mut seed: u64 = 20_261_203;
     let mut cover_height: u32 = 600;
     let mut grain = NO_GRAIN;
+    let mut words: Option<usize> = None;
     let mut rest = args[2..].iter();
     while let Some(flag) = rest.next() {
         if flag == "--real-covers" {
@@ -771,6 +837,7 @@ fn main() {
         let value = rest.next().unwrap_or_else(|| usage());
         match flag.as_str() {
             "--seed" => seed = value.parse().unwrap_or_else(|_| usage()),
+            "--words" => words = Some(value.replace(['_', ','], "").parse().ok().filter(|words| *words > 0).unwrap_or_else(|| usage())),
             "--cover-height" => cover_height = value.parse().unwrap_or_else(|_| usage()),
             _ => usage(),
         }
@@ -804,7 +871,7 @@ fn main() {
         })
         .collect();
     let (tag_zipf, publisher_zipf) = (Zipf::new(tags.len(), 1.0), Zipf::new(publishers.len(), 1.2));
-    let shared = Shared { seed, authors: &authors, lexicons: &lexicons, tags: &tags, tag_zipf: &tag_zipf, publishers: &publishers, publisher_zipf: &publisher_zipf };
+    let shared = Shared { seed, authors: &authors, lexicons: &lexicons, tags: &tags, tag_zipf: &tag_zipf, publishers: &publishers, publisher_zipf: &publisher_zipf, words };
 
     let mut cards: Vec<Card> = planned.par_iter().enumerate().map(|(n, p)| card(&shared, n, p)).collect();
     // folders in the order of the books, as they were added: a second book of the same name gets "(2)"
@@ -848,7 +915,7 @@ fn main() {
             card.cover = Some(COVER_FILE.to_string());
         }
         let dir = target.join(&folders[n]);
-        bytes.fetch_add(write_book(&dir, card, n, has_cover.then(|| covers[n % covers.len()].as_slice())), Ordering::Relaxed);
+        bytes.fetch_add(write_book(&shared, &planned[n], &dir, card, n, has_cover.then(|| covers[n % covers.len()].as_slice())), Ordering::Relaxed);
         let count = done.fetch_add(1, Ordering::Relaxed) + 1;
         if count.is_multiple_of(tenth) {
             println!("  {count} books, {:.0} s", started.elapsed().as_secs_f64());
@@ -880,11 +947,11 @@ fn main() {
 }
 
 /// Writes one book's folder; the bytes written.
-fn write_book(dir: &Path, card: &Card, n: usize, cover: Option<&[u8]>) -> u64 {
+fn write_book(shared: &Shared, planned: &Planned, dir: &Path, card: &Card, n: usize, cover: Option<&[u8]>) -> u64 {
     fs::create_dir_all(dir).expect("a book's folder");
     let mut bytes = 0;
     for file in &card.files {
-        let content = book_bytes(n, &file.format);
+        let content = file_bytes(shared, n, planned, &file.format);
         fs::write(dir.join(&file.name), &content).expect("a book's file");
         bytes += content.len() as u64;
     }

@@ -9,10 +9,13 @@
 //! The text of a book is another matter: it is read from EPUB files here, from the Kindle
 //! formats, FictionBook, Word, OpenDocument, RTF and plain text in `text.rs`, and from PDF files
 //! by the converter's PDF engine (`convert::pdf::text`), which puts their lines back into
-//! paragraphs.
+//! paragraphs. The same text cut in its chapters is in `parts.rs`.
 
 pub mod embed;
+mod parts;
 mod text;
+
+pub use parts::{MOST as MOST_PARTS, Part, Reach, parts, pdf_parts, reread};
 
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageFormat, ImageReader};
@@ -488,6 +491,11 @@ fn epub_beginning(path: &Path) -> Option<Beginning> {
     (!text.trim().is_empty()).then_some(Beginning { text, languages })
 }
 
+/// The words of a chapter of an EPUB, by its paths (see `chapters`).
+fn epub_text_of(archive: &mut zip::ZipArchive<File>, (whole, chapter): &(String, String), most: u64) -> Option<String> {
+    zip_text(archive, whole, most).or_else(|| zip_text(archive, chapter, most)).map(|html| plain(&html))
+}
+
 /// The text of an EPUB file, chapter after chapter.
 fn epub_text(path: &Path) -> Option<String> {
     const MAX_CHAPTER: u64 = 8 << 20;
@@ -496,8 +504,8 @@ fn epub_text(path: &Path) -> Option<String> {
     let chapters = chapters(&parse(&opf)?, &opf_path);
     let mut out = String::new();
     for (whole, chapter) in chapters {
-        if let Some(html) = zip_text(&mut archive, &whole, MAX_CHAPTER).or_else(|| zip_text(&mut archive, &chapter, MAX_CHAPTER)) {
-            out.push_str(&plain(&html));
+        if let Some(words) = epub_text_of(&mut archive, &(whole, chapter), MAX_CHAPTER) {
+            out.push_str(&words);
             out.push('\n');
         }
         if out.len() > MAX_TEXT {

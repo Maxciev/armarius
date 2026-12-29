@@ -3,3 +3,4 @@
 
 pub mod fields;
 pub mod served;
+pub mod text;

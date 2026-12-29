@@ -22,7 +22,7 @@ Taken by the main session on 2026-12-28.
 2. **In a file of its own, on this computer**: `<data>/text.db`. Not in `index.db`, whose budgets it must not touch, and not in the library: it can be thrown away and made again. SQLite FTS5 again: no new engine, no new licence.
 3. **One line a part of a book.** A part is a chapter of an EPUB, an AZW3 or an FB2 as the book cuts itself, and some 20,000 characters of the others (a PDF: its pages gathered to that length). So a place found is a part, with its name and where it starts; the reader opens there and looks for the words with its own search (READER.md, decision 7).
 4. **No text is kept**, as in the index of the cards. The words shown around a place found are read again from the book, for the few places shown.
-5. **Off until the user turns it on**, from the page that would use it: the page says what it costs for this library before anything is read (the size of the books that have a text, and the time, from what `overlap` measured). `[thought]` About a third of the text's size on the disk, and a hundred megabytes of text a minute: TX1 measures both and this page is put right.
+5. **Off until the user turns it on**, from the page that would use it: the page says what it costs for this library before anything is read (the size of the books that have a text, and the time). `[measured]` on 2026-12-29, on made-up books: **37 MB on the disk for 100 MB of text, and 23 MB of text read in a second** ("Measured", below); it had been thought a third, and a hundred megabytes a minute. The guess shown counts 40 MB for 100 and 10 MB a second, for a slower computer.
 6. **Made in the background**, a few books at a time, the window staying as fast: stopped and taken up again, across a closing of Armarius; only a file that changed is read again (its date and size, as `overlap` does); a book that left the library leaves the index. Its progress is in "under way".
 7. **What is asked**: words, all of them wanted; `"a phrase"`; `-word`; a word's beginning as it is typed (three letters at least). Folded as the cards' search folds. The filters of the library apply (the books of a shelf, of a language, of an author): the cards' index answers them, and the two answers are crossed by the books' identities.
 8. **What is answered**: the books, the best first, and for each its three best places, with the part's name and the words around. Twenty-five books a page.
@@ -89,6 +89,23 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 
 ### Changed while built
 
+**The index (TX1, 2026-12-29).** No name and no type of the contract changed; this is what it left open.
+
+- **All the words wanted are in one part** (a chapter), not only in one book; `-word` sets aside the parts that hold it, not the whole book. A question of excluded words alone finds nothing.
+- **Only the word being typed is looked for by its beginning**: the last one, with no space after it, outside quotes, from three letters. A word followed by a space is that word. So the window sends the box as it is, its last space included.
+- **`done + failed = books` once the index is ready**: `done` counts the books whose text is in it, `failed` those whose files gave none (a scan, a protected file). A book whose file cannot be opened at that moment is in neither, and is looked at again later.
+- **`stopped`** is said when the user paused it, and when the work ended before its time: the library is not there, the disk is full. `text_index_pause(false)` takes it up in both cases. An index that is off answers `textOff` to `text_index_pause`.
+- **Up to twenty books read again after a change leave the state "ready"**, with no event but the last one; more, and it is "making" again. An event also comes each time the state changes.
+- **`guessBytes` and `guessSeconds` are 0 when the index is on**; `done`, `bytes` and `failed` are 0 when it is off.
+- **The places of `text_find` come best first, those of `text_places` in the book's order.**
+- **`before`, `match` and `after` read as in the book** when put end to end, some 80 characters on each side, cut between two words. `match` is the first of the words there (or the whole phrase). **All three are empty** when the file is not there now or no longer holds the words: the place is still named, and opens.
+- **`part`** is the number of the part among those of the file that hold words, from 0. **`name`** is the table of contents' name, else the chapter's own heading, else the name of the part before it; null for a format that does not cut itself (PDF, TXT, RTF, DOCX, ODT). **`href`** is the path in the archive; a `%` of the file's own name is written `%25`.
+- **`corrected`** is about words found in no book: at most two of a question, each looked for as the three nearest words of the books that begin with the same two letters.
+- **A word in more than 20,000 parts is not put in order of relevance**: the books come by how many of their parts hold it.
+- **`cursor`** goes on with the answer of the first page, whatever was written meanwhile.
+- **A file that is not on this computer is not fetched** (a cloud folder that frees the room): a book of which only that is left is in neither `done` nor `failed`, and is read once its file is back; one already in the index stays in it, found without the words around.
+- **A book being written by another part of Armarius** (a conversion) is waited for half a second by a search, then its places come without their words.
+
 **The window (TX2, 2026-12-28).** The contract is followed as written. What it left unsaid, and what the window does:
 
 - The library's filters are the page's too: one set, changed from either. The books of a shelf are not one of the `Filters`, so a search in the text does not keep to a shelf.
@@ -101,9 +118,40 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 
 - The words of a place. A place opens the book by the reader's `readBook(book, { format, href, fraction })` (session RD0): at the part's address, or at `fraction` when the address is not in the file. `find` is not given: nothing uses it before RD2. The reader writes the page it shows as the place reached, so the place where the user had stopped reading is lost by opening another: it should perhaps not write until a page is turned.
 - The Library's line asks a whole `text_find` for its `total` alone, 400 ms after the library's own answer. The Rust reads the words around the places of 25 books for it: a question that only counts would spare that, if the figures ask for it.
-- If a quiet reading again after `library-changed` passes through `"making"`, the Library's line goes and comes back, and "under way" shows for a moment.
+- If a quiet reading again after `library-changed` passes through `"making"`, the Library's line goes and comes back, and "under way" shows for a moment. (TX1: it does from the twenty-first book on; below, the state stays "ready".)
+
+## Measured
+
+By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_library --words 60000` (every book an EPUB of 60,000 words in chapters of 3,000, twelve languages), on the maintainer's desktop computer, with other sessions building on it at the same time (its processor at 44 % just after the first). Four books read at a time. Eleven runs a search, the median and the worst; an answer is a page as the window gets it, the words around read again from the files.
+
+| | 1,000 books | 10,000 books |
+|---|--:|--:|
+| The text they hold | 466 MB | 4,711 MB |
+| The index on the disk | 176 MB | 1,711 MB |
+| …for 100 MB of text | 37.8 MB | 36.3 MB |
+| Time to make it | 12.5 s | 3 min 24 s |
+| One word, in a third of the books | 13.7 ms (15.2) | 26.1 ms (33.6) |
+| One word, in one book in eight | 10.6 ms (14.4) | 13.8 ms (15.1) |
+| The most common word of the language | 45.9 ms (53.8) | 46.7 ms (52.9) |
+| Three letters of a word being typed | 11.7 ms (13.6) | 16.2 ms (18.5) |
+| Two words | 3.7 ms (7.2) | 8.1 ms (9.5) |
+| A phrase of three words | 31.7 ms (35.3) | 5.9 ms (6.9) |
+| The two most common words, as a phrase | 107 ms (114) | 393 ms (433) |
+| A word with a wrong letter | 10.9 ms (11.5) | 16.3 ms (19.0) |
+| Every place of one book | 3.1 ms (6.6) | 3.8 ms (5.1) |
+
+- **The memory taken while it is made**: 379 MB at the most for the whole of `measure` at 10,000 books, the books' cards and the words it draws from included.
+- **On plain English** (the pages of `docs/`, 2.4 MB), the same table weighs 40 MB for 100 MB of text: the made-up words do not flatter it.
+- **The room left free in the file** while it is made, a fifth of it at 1,000 books on a loaded computer (215 MB for 176), is given back at the end.
+- **A ceiling to propose** (TX3, after ten runs): one word at 10,000 books, and the index's size for 100 MB of text.
 
 ## Tried, and not tried
+
+**The index (TX1, 2026-12-29)**
+
+- **Tried**, by tests on made-up libraries: what "Done when" asks of TX1, one by one; a damaged file and one of another version, made again; the library taken away and given back; a file held by another program; a file marked as a cloud folder marks what it keeps away.
+- **Not tried**: a real library; real books, whose files are heavier for the same text and among which are PDFs, slower to read (nothing here says how long a library of PDFs takes); a disk that turns, or a share; a real cloud folder; the window while the index is made; the Mac and Linux beyond their builds.
+- **Known and left**: a file whose reading breaks in the middle, on a share, may be indexed without the chapters that failed. A PDF in which no paragraph is told from the next is one part, however long.
 
 **The window (TX2, 2026-12-28)**, on stand-ins only (`src/madeUpText.ts`: made-up texts, its own ranking).
 

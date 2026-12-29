@@ -129,6 +129,7 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [ ] **F11 [M]** Paramètres › Partage (NW2) : vos yeux sur ses mots, surtout l'avertissement (pour la maison, jamais pour Internet, rien n'est chiffré). Le partage lui-même s'essaie après la session NW6 (docs/NETWORK.md, « What only hands can do »).
 - [ ] **F12 [M]** Une bibliothèque qui a des champs, ouverte par une 0.9.3 : les valeurs sont encore là après la modification d'un livre.
 - [ ] **F13 [M]** « Livres manquants » dans la vraie fenêtre, après « Vérifier cette série » : The Chronicles of the Black Company est comparée à sa propre liste Hardcover et « They Cry » (tome 12) manque ; Darkblade et Knights of Bretonnia n'ont plus de manquants (leurs omnibus sont rangés dans « Warhammer Chronicles ») ; The Long Price Quartet montre les tomes 3 et 4. Vu sur une copie de l'index, avec l'outil de vérification seulement (journal, « The right list of a series, and the books that hold several volumes »).
+- [ ] **F14 [M]** Le texte de toute la bibliothèque, une fois sa page dans la fenêtre (TX3) : l'index fait sur votre vraie bibliothèque. Combien de temps, combien de place, et la fenêtre reste-t-elle vive pendant ce temps, sur le portable et sur batterie ? Mesuré sur des livres inventés seulement : 37 Mo pour 100 Mo de texte, 10 000 livres en 3 min 24 ; aucun PDF parmi eux.
 
 ## G. Les livres envoyés par courrier
 
