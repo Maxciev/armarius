@@ -38,7 +38,7 @@ function zipped(name, content) {
 
 /**
  * What armarius.app answers to `path` when ISFDB has these series (`{ id, name, parent?, place? }`) and works
- * (`{ id, title, author, series, number, year }`), all novels in English: `{ json }`, `{ bytes }`, or nothing
+ * (`{ id, title, author, series?, number?, year }`, or `date`, "1954-07-29"), all novels in English: `{ json }`, `{ bytes }`, or nothing
  * for another path. The tables are those the Rust says (`releases/isfdb/file.rs`).
  */
 export async function isfdbFile(path, { series, works }) {
@@ -58,8 +58,8 @@ export async function isfdbFile(path, { series, works }) {
     const authors = [...new Set(works.map((work) => work.author))];
     for (const [n, name] of authors.entries()) db.prepare("insert into author values(?, ?, ?, 'en')").run(n + 1, name, key(name));
     for (const { id, name, parent, place } of series) db.prepare("insert into series values(?, ?, ?, ?, ?)").run(id, name, key(name), parent ?? null, place ?? null);
-    for (const { id, title, author, series, number, year } of works) {
-      db.prepare("insert into title values(?, ?, null, ?, ?, ?, 0, 'en')").run(id, title, series, number, year * 10000);
+    for (const { id, title, author, series, number, year, date = `${year}-00-00` } of works) {
+      db.prepare("insert into title values(?, ?, null, ?, ?, ?, 0, 'en')").run(id, title, series ?? null, number ?? null, Number(date.replaceAll("-", "")));
       db.prepare("insert into wrote values(?, ?)").run(authors.indexOf(author) + 1, id);
     }
     db.exec("commit");

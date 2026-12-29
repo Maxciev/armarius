@@ -6,8 +6,9 @@ use super::card::{COVER_FILE, Card, own_file};
 use super::{apply, index, rules};
 use crate::error::{AppError, AppResult};
 use crate::series_search::{self, Lists};
-use crate::sorting::collect::{Authors, Net, collect_book};
+use crate::sorting::collect::{Net, collect_book};
 use crate::sorting::evidence::{Current, Guess};
+use crate::sorting::isfdb::Authors;
 use crate::sorting::order::{self, OrderList, OrderProposed};
 use crate::sorting::proposal::checked_guess;
 use crate::sorting::review::{self, Answer, Ordered, ReviewBatch, ToOrder, Whose};
@@ -171,8 +172,8 @@ fn ask(
         identifiers.retain(|kind, value| !wrong.get(kind).is_some_and(|wrong| value == wrong));
     }
     let mut found = collect_book(net, authors, &searched, file.as_deref(), &asking);
-    // how long each source took (what comes before the first one named is its own
-    // preparation: the author's bibliography)
+    // how long each source took (what comes before the first one named, the reading of the book's
+    // own file, is counted with it)
     let total = started.elapsed().as_secs_f64();
     let marks = asked.into_inner().expect("asked");
     let tenth = |seconds: f64| (seconds * 10.0).round() / 10.0;
@@ -236,7 +237,7 @@ pub fn ask_again(
     let (folder, guess) = ready_to_ask_again(library, data, batch_id, book, guess)?;
     let net = Net::new(cancel.clone(), keys.0, keys.1);
     let wrong = review::wrong_identifiers(data, batch_id, book)?;
-    let found = ask(library, data, &net, &Authors::default(), book, &folder, Some(&guess), &wrong, now, progress)?;
+    let found = ask(library, data, &net, &Authors::kept_in(data.to_path_buf(), cancel.clone()), book, &folder, Some(&guess), &wrong, now, progress)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(AppError::new("cancelled", ""));
     }
@@ -292,7 +293,7 @@ where
     fs::create_dir_all(&cand)?;
     let (hardcover_token, google_books_key) = keys;
     let net = Net::new(cancel.clone(), hardcover_token, google_books_key);
-    let authors = Authors::default();
+    let authors = Authors::kept_in(data.to_path_buf(), cancel.clone());
     let (next, done) = (AtomicUsize::new(0), AtomicUsize::new(0));
     let failure: Mutex<Option<AppError>> = Mutex::new(None);
     progress(0, books.len(), "");
