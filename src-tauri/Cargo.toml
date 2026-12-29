@@ -50,20 +50,11 @@ html-escape = "0.3.1"
 fs4 = { version = "0.13", default-features = false, features = ["sync"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 sha2 = "0.11.1"
-# KOReader names a book, and says a password, by its MD5: read, never trusted (see `served/kosync.rs`)
-md-5 = "0.11.0"
 # already built for the connector's protocol: a picture, as an assistant is sent it
 base64 = "0.23"
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
 roxmltree = "0.21.2"
-trash = "5.4.0"
-keyring = "4.2.0"
-tauri-plugin-updater = "2"
-tauri-plugin-process = "2"
-tauri-plugin-single-instance = "2"
 encoding_rs = "0.8.44"
-# the cover engine: the ncnn library beside Armarius, loaded when a cover is enlarged
-libloading = "0.9"
 # already built for Tauri: html5ever, as a browser reads HTML
 dom_query = "0.29"
 flate2 = "1"
@@ -77,20 +68,11 @@ hayro = "0.10"
 # reading a CBR (a RAR archive of pictures) to make a CBZ of it: a port of libarchive's readers,
 # in safe Rust, with no code under the unRAR licence (docs/TECH-CHOICES.md); it cannot write RAR
 rar-reader = "=0.1.0"
-# e-readers that speak MTP instead of showing up as a disk (recent Kindles, Boox…): Windows' own
-# MTP stack on Windows, USB on macOS and Linux, in pure Rust
-mtp-rs = "0.38"
-futures = "0.3"
-futures-timer = "3"
 bytes = "1"
 notify = "9.0.0"
 icu_collator = "2.4.1"
 icu_locale_core = "2.4.0"
-# the connector for an assistant (docs/CONNECTOR.md): the Model Context Protocol by its own library,
-# held at one version (the protocol and it change by the week), and what its door is made with
-rmcp = { version = "=3.17.0", default-features = false, features = ["server"] }
 tokio = { version = "1", features = ["io-std", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
-tokio-util = "0.7"
 # already built for Tauri: the system's folders, asked for as it does by who has no window yet
 dirs = "7"
 
@@ -103,6 +85,27 @@ opt-level = 3
 # unwind, not abort: a converter that trips on a damaged book gives an error instead of closing the window
 panic = "unwind"
 strip = true
+
+# what a phone does not have (docs/EVERYWHERE.md, "What a phone does not have")
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+trash = "5.4.0"
+keyring = "4.2.0"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+# the cover engine: the ncnn library beside Armarius, loaded when a cover is enlarged
+libloading = "0.9"
+# the connector for an assistant (docs/CONNECTOR.md): the Model Context Protocol by its own library,
+# held at one version (the protocol and it change by the week), and what its door is made with
+rmcp = { version = "=3.17.0", default-features = false, features = ["server"] }
+tokio-util = "0.7"
+# e-readers that speak MTP instead of showing up as a disk (recent Kindles, Boox…): Windows' own
+# MTP stack on Windows, USB on macOS and Linux, in pure Rust
+mtp-rs = "0.38"
+futures = "0.3"
+futures-timer = "3"
+# KOReader names a book, and says a password, by its MD5: read, never trusted (see `served/kosync.rs`)
+md-5 = "0.11.0"
 
 [target."cfg(windows)".dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time"] }
