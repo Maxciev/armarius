@@ -27,16 +27,19 @@ pub trait Vault {
 }
 
 /// The system's store, under a service name ("Armarius").
+#[cfg(desktop)]
 pub struct System {
     pub service: String,
 }
 
+#[cfg(desktop)]
 impl System {
     fn entry(&self, name: &str) -> Result<keyring::Entry, String> {
         keyring::Entry::new(&self.service, name).map_err(|e| e.to_string())
     }
 }
 
+#[cfg(desktop)]
 impl Vault for System {
     fn get(&self, name: &str) -> Result<Option<String>, String> {
         match self.entry(name)?.get_password() {
@@ -264,8 +267,15 @@ pub fn opened<V: Vault + 'static>(names: Names, open: impl Fn(String) -> V) -> R
     Renamed { now: open(names.now), before }
 }
 
+/// A phone's own store is asked otherwise than a computer's, and nothing here does yet: the keys stay
+/// in the settings file, in the application's own folder, which the phone keeps from the others.
+#[cfg(all(mobile, not(test)))]
+pub fn keys() -> Box<dyn Vault> {
+    Box::new(Unavailable)
+}
+
 /// The store Armarius's keys live in, for the data folder this window was given.
-#[cfg(not(test))]
+#[cfg(all(desktop, not(test)))]
 pub fn keys() -> Box<dyn Vault> {
     let keys = opened(names(std::env::var_os("ARMARIUS_DATA_DIR").as_deref()), |service| InParts { vault: System { service }, most: MOST });
     #[cfg(target_os = "linux")]
