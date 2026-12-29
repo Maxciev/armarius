@@ -175,6 +175,11 @@ pub struct Card {
     /// its file (see `Card::parse`). Empty the rest of the time.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub renaming: BTreeMap<String, String>,
+    /// The values of the fields of one's own (`fields.rs`), by the field's identity: a text, a
+    /// number, a day, yes or no, a list of texts. `changed` and `sources` name each
+    /// "fields.<identity>". An Armarius from before them keeps the key as one it does not know.
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    pub fields: Map<String, Value>,
     /// Anything else found in the file.
     #[serde(flatten)]
     pub extra: Map<String, Value>,

@@ -107,7 +107,7 @@ const NOT_ASKED: [&str; 3] = ["added", "organized", "origin"];
 
 fn fields_of(card: &Card) -> AppResult<Map<String, Value>> {
     match serde_json::to_value(card).map_err(|e| AppError::new("internal", e))? {
-        Value::Object(fields) => Ok(fields),
+        Value::Object(fields) => Ok(super::fields::apart(fields)),
         _ => Err(AppError::new("internal", "a card that is no object")),
     }
 }
@@ -301,7 +301,7 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
         };
         sides.insert(field.name.clone(), if pick == Pick::Keep { Side::Original } else { Side::Copy });
     }
-    let mut chosen: Card = serde_json::from_value(Value::Object(found::merged(&mine, &other_fields, None, &sides)?)).map_err(|e| AppError::new("internal", e))?;
+    let mut chosen: Card = serde_json::from_value(Value::Object(super::fields::together(found::merged(&mine, &other_fields, None, &sides)?))).map_err(|e| AppError::new("internal", e))?;
     // the identifiers of both: the one chosen, then what the other adds
     let (first, second) = if sides.get("identifiers") == Some(&Side::Copy) { (&theirs, &open.card) } else { (&open.card, &theirs) };
     chosen.identifiers = first.identifiers.clone();

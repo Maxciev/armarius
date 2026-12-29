@@ -105,6 +105,8 @@ function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | 
       return { what: t("work.renaming"), step: of(work.done, work.total), part: part(work.done, work.total) };
     case "readings":
       return { what: t("work.readings"), step: of(work.done, work.total), part: part(work.done, work.total) };
+    case "text":
+      return { what: t("text.work"), step: of(work.done, work.total), part: part(work.done, work.total) };
     case "undoing":
       return { what: t(work.back ? "work.undoing" : "work.redoing"), step: of(work.done, work.total), part: part(work.done, work.total) };
   }
