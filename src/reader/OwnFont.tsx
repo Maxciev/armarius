@@ -27,8 +27,11 @@ export function OwnFont({ look, onLook }: { look: ReadingLook; onLook: (look: Re
   // the one in use in sight, among some hundreds
   useEffect(() => {
     const [box, used] = [list.current, list.current?.querySelector<HTMLElement>("[aria-pressed='true']")];
-    if (box && used) box.scrollTop = used.offsetTop - box.offsetTop - (box.clientHeight - used.offsetHeight) / 2;
-  }, [names]);
+    if (!box || !used) return;
+    // (not `offsetTop`: a line not drawn yet, `content-visibility`, is what it would be counted from)
+    const [around, line] = [box.getBoundingClientRect(), used.getBoundingClientRect()];
+    box.scrollTop += line.top - around.top - (around.height - line.height) / 2;
+  }, [names, chosen]);
 
   const use = (asked: string) => {
     const name = typefaceName(asked);

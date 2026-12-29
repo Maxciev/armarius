@@ -334,7 +334,8 @@ export async function readerSteps(kit) {
     await picture("reader-notes-panel");
     // the first of the list, gone to
     await page.clickOn(`${LAYER} .reading-notes .reading-noted .reading-toc-item`);
-    await must("the passage of the highlight is gone to", `${R}.seen(${JSON.stringify(PASSAGE)})`, 5000);
+    // (the engine has said where it is; closed at once, the book keeps that page)
+    await must("the passage of the highlight is gone to", `${R}.view().lastLocation?.tocItem?.label === "Chapter 2" && ${R}.seen(${JSON.stringify(PASSAGE)})`, 5000);
     // and the book closed, its page says two; opened again, the highlight is drawn
     await closed();
     await toLibrary();
@@ -348,7 +349,7 @@ export async function readerSteps(kit) {
   await step("reader-notes-elsewhere", "the book's notes.json changed by another program while it is read: shown", async () => {
     const file = await notesFile();
     const now = JSON.parse(readFileSync(file, "utf8"));
-    const highlight = now.notes.find((note) => note.kind === "highlight");
+    const highlight = now.notes.find((note) => note.text === PASSAGE);
     const later = new Date(Date.now() + 5000).toISOString().slice(0, 19) + "Z";
     Object.assign(highlight, { colour: "pink", words: "Written on the other computer.", changed: later });
     writeFileSync(file, JSON.stringify(now, null, 2));
@@ -357,6 +358,54 @@ export async function readerSteps(kit) {
     await must("its new words are in the panel", `document.querySelector("${LAYER} .reading-notes")?.textContent.includes("Written on the other computer.")`, 5000);
     await picture("reader-notes-elsewhere");
     await page.key("Escape");
+  });
+
+  await step("reader-other-file", "the book converted into AZW3: its notes found again in that file, its footnote beside its call", async () => {
+    await closed();
+    await toLibrary();
+    await page.clickOn(`[data-book="${ids.book}"] .cover`);
+    await must("its page", `document.querySelector(".book-page .book-file .book-more")`);
+    await page.clickOn(".book-page .book-file .book-more");
+    await sleep(400);
+    await press(`.context-menu button[data-key="convert-AZW3"]`);
+    await must("the book has an AZW3", `${W}.lines([${ids.book}]).then((l) => l[0].formats.includes("AZW3"))`, 180_000);
+    await clearSaid();
+    await must("the choice of the file to read", `document.querySelector(".book-page .book-read-in")`);
+    await page.clickOn(".book-page .book-read-in");
+    await sleep(400);
+    await press(`.context-menu button[data-key="read-AZW3"]`);
+    await must("the reader shows it", `${R}.view()?.lastLocation && ${R}.text().trim()`, 30_000);
+    await sleep(700);
+    await chapter(2);
+    await must("the highlight is drawn in this file too", `${R}.drawn().includes("pink")`, 10_000);
+    await page.key("N", { modifiers: ctrl | shift });
+    await must("the panel, its two notes", `document.querySelectorAll("${LAYER} .reading-notes .reading-noted").length === 2`, 5000);
+    await sleep(1500);
+    if (await page.eval(`document.querySelector("${LAYER} .reading-notes").textContent.includes(${JSON.stringify(words.text("reader.notes.notFound"))})`))
+      throw new Error("a note is said not to be in this file");
+    await picture("reader-other-file");
+    // (gone to: the very words, in sight)
+    await page.clickOn(`${LAYER} .reading-notes .reading-noted .reading-toc-item`);
+    await must("the passage is gone to", `${R}.seen(${JSON.stringify(PASSAGE)})`, 5000);
+    await chapter(1);
+    const [call] = await page.eval(
+      `(() => { const a = [...${R}.doc().querySelectorAll("a[href]")].find((one) => one.textContent.trim() === "1"); if (!a) return [null]; const f = ${R}.doc().defaultView.frameElement.getBoundingClientRect(); const r = a.getBoundingClientRect(); return [[f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]]; })()`,
+    );
+    if (!call) throw new Error("the AZW3 has no call of a note");
+    await page.click(call[0], call[1]);
+    await must("the note", `document.querySelector("${LAYER} .reading-footnote")?.textContent.includes(${JSON.stringify(FOOTNOTE)})`, 5000);
+    await picture("reader-other-file-footnote");
+    await page.key("Escape");
+    // (the steps that follow read the EPUB)
+    await closed();
+    await toLibrary();
+    await page.clickOn(`[data-book="${ids.book}"] .cover`);
+    await must("the choice of the file to read, again", `document.querySelector(".book-page .book-read-in")`);
+    await page.clickOn(".book-page .book-read-in");
+    await sleep(400);
+    await press(`.context-menu button[data-key="read-EPUB"]`);
+    await must("the EPUB is shown", `${R}.view()?.lastLocation && ${R}.text().trim()`, 30_000);
+    await sleep(700);
   });
 
   await step("reader-typeface", "a typeface of the computer chosen in the list", async () => {

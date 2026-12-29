@@ -266,7 +266,10 @@ describe("a typeface of one's own", () => {
     await open(user);
     await user.click(choice("Typeface", "Another…"));
     const list = await screen.findByRole("list", { name: "Typefaces on this computer" });
-    const names = () => within(list).getAllByRole("button").map((button) => button.textContent);
+    const names = () =>
+      within(list)
+        .getAllByRole("button")
+        .map((button) => button.textContent);
     // (a name that cannot be told to a page is not offered)
     expect(names()).toEqual(["Arial", "Caf\u00e9 Sans", "Georgia", "Gill Sans"]);
     const box = screen.getByRole("textbox") as HTMLInputElement;
@@ -287,6 +290,21 @@ describe("a typeface of one's own", () => {
     expect(looks[0].ownFont).toBe("Gill Sans");
     await user.keyboard("{Enter}");
     expect(looks[0].ownFont).toBe("Georgia");
+  });
+
+  it("is brought in sight in the list once chosen, among some hundreds", async () => {
+    const { user, backend } = await reading();
+    backend.answer("system_fonts", () => ["Arial", "Georgia", "Gill Sans"]);
+    // (jsdom lays nothing out: a list 200 high at 100, its line in use at 500)
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return this.matches(".reading-fonts") ? new DOMRect(0, 100, 200, 200) : this.matches("[aria-pressed='true']") ? new DOMRect(0, 500, 200, 30) : new DOMRect();
+    });
+    await open(user);
+    await user.click(choice("Typeface", "Another…"));
+    const list = await screen.findByRole("list", { name: "Typefaces on this computer" });
+    await user.click(within(list).getByRole("button", { name: "Gill Sans" }));
+    expect(list.scrollTop).toBe(315);
+    vi.restoreAllMocks();
   });
 
   it("is typed all the same when the system does not say what it has", async () => {

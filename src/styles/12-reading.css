@@ -172,6 +172,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  container-type: inline-size;
+}
+/* (between two groups of buttons that leave it the room of a letter or two, nothing is better; the
+   tab above has the title, and a screen reader still finds it here) */
+@container (width < 88px) {
+  .reading-title > * {
+    font-size: 0;
+  }
 }
 /*
  * The paper. An e-ink screen is neither white nor smooth: a light warm grey with a fine grain,
