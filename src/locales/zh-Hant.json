@@ -916,6 +916,11 @@
     "pdfKeep": "傳送 PDF",
     "pdfComics": "只含頁面圖片的 PDF（漫畫、掃描檔）沒有可重排的文字：改為產生 CBZ，頁面保持原樣，每個畫面一頁。",
     "ofOwner": "{{owner}}的{{device}}",
+    "footnote": {
+      "label": "註釋",
+      "go": "前往註釋",
+      "close": "關閉註釋"
+    },
     "notes": {
       "title": "筆記",
       "write": "筆記",

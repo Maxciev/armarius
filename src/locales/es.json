@@ -1024,6 +1024,11 @@
     "pdfKeep": "Enviar el PDF",
     "pdfComics": "Un PDF que solo contiene imágenes de páginas (un cómic, un escaneo) no tiene texto que adaptar: se convierte en un CBZ en su lugar, con las páginas tal como son, una por pantalla.",
     "ofOwner": "{{device}} de {{owner}}",
+    "footnote": {
+      "label": "Nota",
+      "go": "Ir a la nota",
+      "close": "Cerrar la nota"
+    },
     "notes": {
       "title": "Notas",
       "write": "Nota",

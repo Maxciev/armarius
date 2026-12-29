@@ -1078,6 +1078,11 @@
     "pdfKeep": "Wyślij PDF",
     "pdfComics": "PDF zawierający tylko obrazy stron (komiks, skan) nie ma tekstu, który mógłby się przelewać: zamiast tego staje się plikiem CBZ, ze stronami takimi, jakie są, po jednej na ekran.",
     "ofOwner": "{{device}} – {{owner}}",
+    "footnote": {
+      "label": "Przypis",
+      "go": "Przejdź do przypisu",
+      "close": "Zamknij przypis"
+    },
     "notes": {
       "title": "Notatki",
       "write": "Notatka",

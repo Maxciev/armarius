@@ -3709,7 +3709,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD1 | What the reader keeps, in the Rust | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | RD2 | Searching in a book (**done**, 2026-12-29) | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
 | RD3 | Highlights, notes, bookmarks (**done**, 2026-12-29; shown once RD1 is merged) | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
-| RD4 | Footnotes in place | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
+| RD4 | Footnotes in place (**done**, 2026-12-29) | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
 | RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
 | RD6 | A scrolled view, justification, a typeface of one's own | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
 | RD7 | Reading aloud | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
@@ -3810,7 +3810,7 @@ READER.md, decisions 2 to 5. On the real commands of RD1, stood in for in the te
 
 - **Nothing shows while the program does not know `notes_get`**: no button, no key in Settings, nothing on a book's page. A test holds it.
 - A note is found again by its letters and digits, not by the engine's `search` (READER.md, "Changed while built").
-- The first file: 539.98 kB, from 538.99: the names of the parts read late, and nothing of the notes. What is read with the reader and the panel: 21.80 kB.
+- The first file: 539.98 kB, from 538.99: the names of the parts read late, and nothing of the notes. What is read with the reader and the panel: 21.85 kB.
 - In a window under 600 high the reader's bar is one row that scrolls: with these buttons it took two or three, and at 300 high no line of the page was left.
 - **For RD9, once RD1 is merged**: `on` true by default in `src/notesLocally.ts`, and `?notes` gone from the dev server; the types and the errors beside the Rust's; `notes` in what `book_details` answers; a real `notes.json` made, removed, undone; the reader tried in the window.
 
@@ -3819,6 +3819,14 @@ READER.md, decisions 2 to 5. On the real commands of RD1, stood in for in the te
 READER.md, decision 8. The engine's `link` listened to; a call shows its note in a small panel over the page, cleaned as a page is (`cleanMarkup`, `cleanStyle`), with "Go to the note" and Escape; a link that is not a call goes where it went. The rule that hides an `aside` of notes stays.
 
 **Done when**: tests show a note shown for `epub:type="noteref"`, for `role="doc-noteref"` and for a short link to a numbered paragraph of a notes section; a plain link followed; a note with a script, a frame and an `on…` attribute shown without them (a hostile book added to `scripts/hostile-books.mjs`); the panel inside the window at 480 by 300.
+
+**Done on 2026-12-29** (the journal, "A note shown in its place"). `src/reader/Footnote.tsx` draws it, `src/reader/footnotes.ts` says what is a call and what is a note.
+
+- **Changed from the plan**: the note is not cleaned as a page is, it is drawn anew. It is in the application's own window, where a style of the book would dress the window: its words are kept, some thirty tags, a language and a direction, nothing else of its markup.
+- A short link is a call when it leads to an `aside`, to a part said to be notes, or to a paragraph that begins with the same mark and is named as a note is, or leads back. Otherwise it is followed.
+- "Go to the note" is not offered for a note its page hides: there is nothing to go to.
+- The book of notes that misbehave (`hostileNotes`) was opened in Chromium: nothing ran, nothing was asked of the network. `webkit-run.mjs` does not open it yet: left for RD9.
+- The first file: 539.00 kB, from 538.99.
 
 ### RD5. The dictionary
 

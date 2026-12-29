@@ -970,6 +970,11 @@
     "pdfKeep": "PDF'yi gönder",
     "pdfComics": "Yalnızca sayfa resimleri içeren bir PDF'nin (bir çizgi roman, bir tarama) akıtılacak metni yoktur: bunun yerine sayfaları olduğu gibi, ekran başına bir sayfa olan bir CBZ'ye dönüşür.",
     "ofOwner": "{{owner}} – {{device}}",
+    "footnote": {
+      "label": "Not",
+      "go": "Nota git",
+      "close": "Notu kapat"
+    },
     "notes": {
       "title": "Notlar",
       "write": "Not",

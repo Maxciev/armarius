@@ -262,6 +262,17 @@ describe("a highlight pressed", () => {
     expect(engine.turned).toEqual(["prev"]);
   });
 
+  it("under a link of the book, leaves the press to the link", async () => {
+    const parts = ['<p>The lamp stood<a href="#n1">1</a> on the sill of the narrow house.</p>', TWO, THREE];
+    const { page } = await reading({ parts, notes: [{ text: "The lamp stood1 on the sill" }] });
+    await waitFor(() => expect(page.drawn.querySelector("rect")).toBeTruthy());
+    const at = { clientX: 100, clientY: 310 };
+    await act(async () => void fireEvent.click(page.doc.querySelector("a")!, at));
+    expect(screen.queryByRole("dialog", { name: "Note" })).toBeNull();
+    await act(async () => void fireEvent.click(page.doc.querySelector("p")!, at));
+    expect(await screen.findByRole("dialog", { name: "Note" })).toBeTruthy();
+  });
+
   it("keeps the words typed when they cannot be written, and writes them once they can", async () => {
     const { backend, user, page } = await reading({ notes: [LAMP] });
     await waitFor(() => expect(marks(page.drawn)).toEqual(["note-yellow"]));

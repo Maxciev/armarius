@@ -4,6 +4,7 @@
 // of them by name.
 
 import { NOTE_COLOURS } from "../notes";
+import { Footnote } from "./Footnote";
 import { late } from "./late";
 import type { NotesKept } from "./notesKept";
 import type { Passage, Reader, ReaderPart } from "./reader";
@@ -76,6 +77,8 @@ export const TOOLS: readonly ReaderTool[] = [
     panel: { body: late(() => import("./Search")), className: "reading-search", beside: true },
     over: SearchAsked,
   },
+  // (a call to a note pressed in the page: nothing in the bar. Not read late: a call pressed before it is there would be followed)
+  { name: "footnote", label: "reader.footnote.label", offered: ({ format }) => format !== "CBZ" && format !== "CBR", over: Footnote },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
   // the book's highlights, notes and bookmarks: what reads them and draws them over the page, always
   // there; what is offered once the program is known to keep them

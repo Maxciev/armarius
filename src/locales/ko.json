@@ -916,6 +916,11 @@
     "pdfKeep": "PDF 보내기",
     "pdfComics": "페이지 그림만 담긴 PDF(만화, 스캔본)에는 흐르게 할 텍스트가 없습니다. 대신 CBZ로 만들어지며, 페이지는 그대로 한 화면에 한 쪽씩 보입니다.",
     "ofOwner": "{{owner}}의 {{device}}",
+    "footnote": {
+      "label": "주석",
+      "go": "주석으로 이동",
+      "close": "주석 닫기"
+    },
     "notes": {
       "title": "메모",
       "write": "메모",

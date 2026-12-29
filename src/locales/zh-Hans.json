@@ -916,6 +916,11 @@
     "pdfKeep": "发送 PDF",
     "pdfComics": "只含页面图片的 PDF（漫画、扫描件）没有可重排的文字：改为生成 CBZ，页面保持原样，每屏一页。",
     "ofOwner": "{{owner}}的{{device}}",
+    "footnote": {
+      "label": "注释",
+      "go": "转到注释",
+      "close": "关闭注释"
+    },
     "notes": {
       "title": "笔记",
       "write": "笔记",

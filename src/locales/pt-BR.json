@@ -1024,6 +1024,11 @@
     "pdfKeep": "Enviar o PDF",
     "pdfComics": "Um PDF que contém só imagens de páginas (um quadrinho, um escaneamento) não tem texto para fluir: ele vira um CBZ no lugar, com as páginas como são, uma por tela.",
     "ofOwner": "{{device}} de {{owner}}",
+    "footnote": {
+      "label": "Nota",
+      "go": "Ir para a nota",
+      "close": "Fechar a nota"
+    },
     "notes": {
       "title": "Notas",
       "write": "Nota",

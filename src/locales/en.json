@@ -970,6 +970,11 @@
     "pdfKeep": "Send the PDF",
     "pdfComics": "A PDF that contains only page images (a comic, a scan) has no text to reflow: it becomes a CBZ instead, with its pages as they are, one per screen.",
     "ofOwner": "{{owner}}’s {{device}}",
+    "footnote": {
+      "label": "Note",
+      "go": "Go to the note",
+      "close": "Close the note"
+    },
     "notes": {
       "title": "Notes",
       "write": "Note",

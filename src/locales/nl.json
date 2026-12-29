@@ -970,6 +970,11 @@
     "pdfKeep": "De pdf versturen",
     "pdfComics": "Een pdf met alleen afbeeldingen van pagina's (een strip, een scan) heeft geen tekst om te laten doorlopen: die wordt in plaats daarvan een CBZ, met de pagina's zoals ze zijn, één per scherm.",
     "ofOwner": "{{device}} van {{owner}}",
+    "footnote": {
+      "label": "Noot",
+      "go": "Naar de noot",
+      "close": "Noot sluiten"
+    },
     "notes": {
       "title": "Notities",
       "write": "Notitie",

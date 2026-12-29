@@ -970,6 +970,11 @@
     "pdfKeep": "PDF senden",
     "pdfComics": "Ein PDF, das nur Bilder von Seiten enthält (ein Comic, ein Scan), hat keinen Text, der fließen kann: Es wird stattdessen ein CBZ, mit den Seiten, wie sie sind, eine pro Bildschirm.",
     "ofOwner": "{{device}} von {{owner}}",
+    "footnote": {
+      "label": "Anmerkung",
+      "go": "Zur Anmerkung",
+      "close": "Anmerkung schließen"
+    },
     "notes": {
       "title": "Notizen",
       "write": "Notiz",

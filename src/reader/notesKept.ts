@@ -578,11 +578,15 @@ export class BookNotes {
     this.drawn = wanted;
   }
 
+  /** The press being made is on a link of the book. */
+  private onLink = false;
+
   /** What is done in a page of the book. */
   private hear(doc: Document) {
-    // a click on a highlight is for it: the page is not turned, though it be near its edge
+    // a click on a highlight is for it, but on a link in it (a call to a note of the book): the page is not turned, though it be near its edge
     const click = (e: MouseEvent) => {
-      if (this.stopped || (e.target as Element | null)?.closest?.("a[href]")) return;
+      this.onLink = !!(e.target as Element | null)?.closest?.("a[href]");
+      if (this.stopped || this.onLink) return;
       const [value] =
         this.view.renderer
           .getContents()
@@ -600,7 +604,7 @@ export class BookNotes {
     const note = this.drawn.get(value)?.note;
     const doc = range.startContainer.ownerDocument;
     // (a passage being selected over it ends with a click too)
-    if (!note || !doc || !(doc.getSelection()?.isCollapsed ?? true)) return;
+    if (this.onLink || !note || !doc || !(doc.getSelection()?.isCollapsed ?? true)) return;
     void this.open(note, this.stage ? boxOf(range, doc, this.stage, this.view) : null);
   }
 }

@@ -1024,6 +1024,11 @@
     "pdfKeep": "Envoyer le PDF",
     "pdfComics": "Un PDF qui ne contient que des images de pages (une BD, un scan) n’a pas de texte à faire couler : il devient un CBZ à la place, ses pages telles qu’elles sont, une par écran.",
     "ofOwner": "{{device}} de {{owner}}",
+    "footnote": {
+      "label": "Note",
+      "go": "Aller à la note",
+      "close": "Fermer la note"
+    },
     "notes": {
       "title": "Notes",
       "write": "Note",

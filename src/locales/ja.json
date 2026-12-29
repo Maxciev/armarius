@@ -916,6 +916,11 @@
     "pdfKeep": "PDF を送信する",
     "pdfComics": "ページの画像だけのPDF（マンガ、スキャン）には流し込むテキストがありません。代わりにCBZになり、ページはそのまま、1画面に1ページずつ表示されます。",
     "ofOwner": "{{owner}}の{{device}}",
+    "footnote": {
+      "label": "注",
+      "go": "注へ移動",
+      "close": "注を閉じる"
+    },
     "notes": {
       "title": "メモ",
       "write": "メモ",

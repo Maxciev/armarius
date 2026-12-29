@@ -1024,6 +1024,11 @@
     "pdfKeep": "Invia il PDF",
     "pdfComics": "Un PDF che contiene solo immagini di pagine (un fumetto, una scansione) non ha testo da far scorrere: diventa invece un CBZ, con le pagine così come sono, una per schermata.",
     "ofOwner": "{{device}} di {{owner}}",
+    "footnote": {
+      "label": "Nota",
+      "go": "Vai alla nota",
+      "close": "Chiudi la nota"
+    },
     "notes": {
       "title": "Note",
       "write": "Nota",
