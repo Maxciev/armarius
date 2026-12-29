@@ -54,8 +54,6 @@ export async function isfdbFile(path, { series, works }) {
     // (one write on the disk, not one a row: five seconds were not enough on a busy computer)
     db.exec("pragma journal_mode = off; pragma synchronous = off; begin");
     db.exec(rust.match(/const SCHEMA: &str = "([^"]+)"/)[1]);
-    // (one transaction: each row written through to the disk on its own took 3 to 5 seconds on GitHub's machines)
-    db.exec("begin");
     db.prepare("insert into about values('version', ?), ('date', ?)").run(version, DAY);
     const authors = [...new Set(works.map((work) => work.author))];
     for (const [n, name] of authors.entries()) db.prepare("insert into author values(?, ?, ?, 'en')").run(n + 1, name, key(name));
