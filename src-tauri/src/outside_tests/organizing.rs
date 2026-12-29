@@ -308,6 +308,8 @@ fn an_assistants_words_go_through_the_engine_and_are_written_by_the_user_alone()
     let number = |card: &str| index::by_card_id(&data, card).unwrap().unwrap().id;
     let (bare, phare) = (number("card-bare"), number("card-phare"));
     let before = files(&library);
+    // (ISFDB has none of them)
+    keep_for_a_test(&data, &dump_of(&[]));
     let (at, asked) = sources(jpeg(1000, 1500));
     let _standing = stand_in_for_the_internet(&at);
     let guess = |value: serde_json::Value| -> Guess { serde_json::from_value(value).unwrap() };
