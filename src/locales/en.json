@@ -966,6 +966,11 @@
       "page": "Page {{n}}",
       "part": "Part {{n}}",
       "shortcut": "Search in the book"
+    },
+    "footnote": {
+      "label": "Note",
+      "go": "Go to the note",
+      "close": "Close the note"
     }
   },
   "mail": {

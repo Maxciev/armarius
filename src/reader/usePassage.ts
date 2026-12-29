@@ -6,8 +6,8 @@ import type { Hear } from "./useEngine";
 /** How long a selection stays as it is before it is taken for made, in milliseconds. */
 const SETTLED = 150;
 
-/** What shows of a passage, in pixels from the corner of the stage; null when none of it does. */
-function boxOf(range: Range, doc: Document, stage: HTMLElement, view: Reader["view"]): Passage["box"] | null {
+/** What shows of a passage (or of an element) of a page, in pixels from the corner of the stage; null when none of it does. */
+export function boxOf(range: Pick<Range, "getClientRects">, doc: Document, stage: HTMLElement, view: Reader["view"]): Passage["box"] | null {
   const frame = doc.defaultView?.frameElement as HTMLElement | null | undefined;
   if (!frame) return null;
   const at = frame.getBoundingClientRect();
