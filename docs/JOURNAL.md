@@ -5389,7 +5389,10 @@ The three cases the entry above had left: a card that gives one name to two file
 
 **Tests**: four new; 1,139 pass in the Rust.
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`): `PASS`. Its 500 random runs of ten steps (one or two PDFs on the card, there or missing, names that differ by their case, files held, the program killed in one run of five) gave 85 faults on `main` and one here, which is on `main` too:
+
+- **Left**: a book with two PDFs, one of them replaced, the program killed at the first step of Ctrl+Z: the next Ctrl+Z refuses ("changed since"), for the second PDF passes for one that took the place of the new one. The new PDF stays in the folder unnamed, the one it replaced in the bin. The entry above says that a kill is made good when the same gesture is turned next: not for a book with two files of one format. If both PDFs were missing, the one replaced comes back to the card under the name of the new file. Letting through a file that `unnamed` finds in the folder would close it (not tried).
+- On Linux, where `É` and `é` are two files, a file attached beside such a name is called "… (2)" though it need not be: left so, for a library that may go to Windows (by reading).
 
 **Not tried**: the application's window; a real library; a Mac. Tests on made-up books only.
 
