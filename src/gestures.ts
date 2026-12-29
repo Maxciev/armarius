@@ -281,6 +281,8 @@ export interface WindowKeys {
   /** A library is there (the palette opens only then). */
   ready: boolean;
   chooseAll: () => boolean;
+  /** Ctrl+Shift+F: the page "In the text". */
+  text: () => void;
   remove: (target: EventTarget | null) => void;
   /** E: the dialog of the books chosen, or of the book the keyboard is on (see `editBooks.ts`). */
   edit: (target: EventTarget | null) => void;
@@ -322,6 +324,11 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
       }
       // (a book being read has its own keys)
       if (live.current.reading) return;
+      if (ctrl && e.shiftKey && !e.altKey && letter === "f") {
+        e.preventDefault();
+        if (now.ready) now.text();
+        return;
+      }
       if ((ctrl && !e.altKey && letter === "f") || (e.key === "/" && !ctrl && !e.altKey && !typing(e.target))) {
         if (!searchRef.current) return;
         e.preventDefault();

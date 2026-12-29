@@ -11,6 +11,7 @@
 //! words the library does hold are looked for in its place, and the answer says so.
 
 use super::card::{self, Card};
+use super::fields::{self, Kind};
 use super::{index, order};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -18,7 +19,7 @@ use rayon::prelude::*;
 use rusqlite::types::Value;
 use rusqlite::{Connection, params, params_from_iter};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
@@ -36,10 +37,12 @@ use std::time::Instant;
 /// 4: the two together; an index made by either is made again.
 /// 5: a book may be in a series without a number: such books come after those that have one, the
 /// oldest first (`series_place`), where an index made before had them all as the first.
-pub(super) const SEARCH_VERSION: &str = "5";
+/// 6: the fields of one's own (`fields.rs`): their words in a column of the search, their values
+/// in `own_values` and among the labels.
+pub(super) const SEARCH_VERSION: &str = "6";
 
 /// How much a word found in each column weighs, in the order of the `search` table's columns.
-const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5";
+const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5, 2.0";
 
 /// The tables searching stands on, made when the index is opened.
 pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
@@ -55,7 +58,8 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              DROP TABLE IF EXISTS book_authors;
              DROP TABLE IF EXISTS series_rows;
              DROP TABLE IF EXISTS author_rows;
-             DELETE FROM meta WHERE key IN ('counted', 'grouped', 'order_by');
+             DROP TABLE IF EXISTS own_values;
+             DELETE FROM meta WHERE key IN ('counted', 'grouped', 'order_by', 'own_fields');
              UPDATE books SET card_size = -1;",
         )?;
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('search', ?1)", [SEARCH_VERSION])?;
@@ -157,10 +161,22 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
          -- took 54 ms at 100,000 books through an index of (kind, value), 17 ms through this one)
          CREATE INDEX IF NOT EXISTS labels_found ON labels (kind, value, book);
          CREATE INDEX IF NOT EXISTS labels_book ON labels (book);
+         -- a row for each value a book has in a field of one's own, what the field is ordered by
+         -- (a number, yes or no as 1 or 0; a day; the beginning of a text) and its key of order;
+         -- the texts and the values of lists are labels too, of the kind 'f:' and the field
+         CREATE TABLE IF NOT EXISTS own_values (
+             book INTEGER NOT NULL,
+             field TEXT NOT NULL,
+             number REAL,
+             value TEXT,
+             key BLOB,
+             PRIMARY KEY (field, book)
+         ) WITHOUT ROWID;
+         CREATE INDEX IF NOT EXISTS own_values_book ON own_values (book);
          -- ('1': one letter typed reads one list of books, not those of every word it begins; 35 ms
          -- at 100,000 books without it, 8 ms with it, the index 6 % larger)
          CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(
-             title, authors, series, tags, publisher, ids, formats, about,
+             title, authors, series, tags, publisher, ids, formats, about, fields,
              content = '', contentless_delete = 1, tokenize = \"unicode61 remove_diacritics 2\", prefix = '1 2 3'
          );
          CREATE VIRTUAL TABLE IF NOT EXISTS search_terms USING fts5vocab(search, 'row');
@@ -306,6 +322,13 @@ fn rekey(conn: &Connection, language: &str) -> AppResult<()> {
         for (name, sorted_by) in names {
             stmt.execute(params![name, keys.key(&sorted_by)])?;
         }
+    }
+    let own: Vec<(String, i64, String)> =
+        conn.prepare("SELECT field, book, value FROM own_values WHERE value IS NOT NULL")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_, _>>()?;
+    let own: Vec<(String, i64, Vec<u8>)> = own.into_par_iter().map(|(field, book, value)| (field, book, keys.key(&value))).collect();
+    let mut stmt = conn.prepare("UPDATE own_values SET key = ?3 WHERE field = ?1 AND book = ?2")?;
+    for (field, book, key) in own {
+        stmt.execute(params![field, book, key])?;
     }
     conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('order', ?1)", [language])?;
     conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('order_by', ?1)", [order::VERSION])?;
@@ -606,7 +629,8 @@ pub(super) fn clear(conn: &Connection) -> AppResult<()> {
     conn.execute_batch(
         "INSERT INTO search (search) VALUES ('delete-all');
          DELETE FROM facts; DELETE FROM book_order; DELETE FROM labels; DELETE FROM facet_counts;
-         DELETE FROM book_authors; DELETE FROM series_rows; DELETE FROM author_rows;",
+         DELETE FROM book_authors; DELETE FROM series_rows; DELETE FROM author_rows;
+         DELETE FROM own_values; DELETE FROM meta WHERE key = 'own_fields';",
     )?;
     Ok(())
 }
@@ -640,6 +664,7 @@ fn remove(conn: &Connection, id: i64, counts: Counts) -> AppResult<()> {
     conn.prepare_cached("DELETE FROM book_order WHERE book = ?1")?.execute([id])?;
     conn.prepare_cached("DELETE FROM labels WHERE book = ?1")?.execute([id])?;
     conn.prepare_cached("DELETE FROM book_authors WHERE book = ?1")?.execute([id])?;
+    conn.prepare_cached("DELETE FROM own_values WHERE book = ?1")?.execute([id])?;
     Ok(())
 }
 
@@ -655,6 +680,7 @@ pub(super) fn forget_orphans(conn: &Connection, counts: Counts) -> AppResult<()>
         "DELETE FROM book_order WHERE book NOT IN (SELECT id FROM books)",
         "DELETE FROM labels WHERE book NOT IN (SELECT id FROM books)",
         "DELETE FROM book_authors WHERE book NOT IN (SELECT id FROM books)",
+        "DELETE FROM own_values WHERE book NOT IN (SELECT id FROM books)",
     ] {
         left += conn.execute(table, [])?;
     }
@@ -670,11 +696,8 @@ fn named(text: Option<&str>) -> Option<&str> {
     text.filter(|t| !t.is_empty())
 }
 
-/// Keeps what the search needs of one book: its words, what the filters go by, and what its lists
-/// are ordered and grouped on (with `Counts::Now`, its series' and authors' rows follow).
-pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts: Counts) -> AppResult<()> {
-    let was = if counts == Counts::Now { Some(groups_of(conn, id)?) } else { None };
-    remove(conn, id, counts)?;
+/// Writes the words of one book, for the search: its row is gone (`remove`).
+fn write_words(conn: &Connection, id: i64, card: &Card, book: &Book) -> AppResult<()> {
     let series: Vec<&str> = [&card.series, &card.cycle].into_iter().flatten().map(|s| s.name.as_str()).collect();
     let mut ids: Vec<String> = Vec::new();
     for value in card.identifiers.values() {
@@ -685,7 +708,7 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
             ids.push(compact);
         }
     }
-    conn.prepare_cached("INSERT INTO search (rowid, title, authors, series, tags, publisher, ids, formats, about) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")?.execute(params![
+    conn.prepare_cached("INSERT INTO search (rowid, title, authors, series, tags, publisher, ids, formats, about, fields) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)")?.execute(params![
         id,
         with_joined(&[card.title.as_str()]),
         with_joined(&book.authors.iter().map(String::as_str).collect::<Vec<_>>()),
@@ -695,7 +718,17 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
         fold(&ids.join(" ")),
         fold(&book.formats.join(" ")),
         fold(&index::about(card)),
+        own_words(conn, card),
     ])?;
+    Ok(())
+}
+
+/// Keeps what the search needs of one book: its words, what the filters go by, and what its lists
+/// are ordered and grouped on (with `Counts::Now`, its series' and authors' rows follow).
+pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts: Counts) -> AppResult<()> {
+    let was = if counts == Counts::Now { Some(groups_of(conn, id)?) } else { None };
+    remove(conn, id, counts)?;
+    write_words(conn, id, card, book)?;
     let publisher = card.publisher.as_deref().map(str::trim).filter(|p| !p.is_empty());
     let year = card.published.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i64>().ok());
     // what the lists are ordered on, as the window takes it from the book (`src/table.ts`)
@@ -750,6 +783,17 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
     for (kind, value) in labels {
         label.execute(params![id, kind, value])?;
     }
+    if !card.fields.is_empty() {
+        let mut own = conn.prepare_cached("INSERT OR REPLACE INTO own_values (book, field, number, value, key) VALUES (?1, ?2, ?3, ?4, ?5)")?;
+        for (field, value) in &card.fields {
+            let kind = own_kind(field);
+            for value in own_labels(value) {
+                label.execute(params![id, kind, value])?;
+            }
+            let Some((number, text)) = own_order(value) else { continue };
+            own.execute(params![id, field, number, text, text.as_deref().map(|text| keys.key(text))])?;
+        }
+    }
     // (an author named twice on one book has it once, as in the window)
     let alone = book.authors.len() == 1;
     let mut author = conn.prepare_cached("INSERT INTO book_authors (book, name, person, alone) VALUES (?1, ?2, ?3, ?4)")?;
@@ -764,6 +808,346 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
         regroup(conn, Some(&series), Some(&authors))?;
     }
     Ok(())
+}
+
+// ---------------------------------------------------------------- Fields of one's own
+
+/// The kind of the labels that are the values of a field of one's own.
+fn own_kind(field: &str) -> String {
+    format!("f:{field}")
+}
+
+/// The labels a value is found by: a text, each of a list, yes or no. A number has none.
+fn own_labels(value: &serde_json::Value) -> BTreeSet<String> {
+    use serde_json::Value;
+    let texts: Vec<&str> = match value {
+        Value::String(text) => vec![text],
+        Value::Array(values) => values.iter().filter_map(Value::as_str).collect(),
+        Value::Bool(yes) => vec![if *yes { "yes" } else { "no" }],
+        _ => vec![],
+    };
+    texts.into_iter().map(str::trim).filter(|text| !text.is_empty()).map(str::to_string).collect()
+}
+
+/// How many letters of a text its order is made of.
+const ORDERED_BY: usize = 100;
+
+/// What a value is ordered by: a number, or a text; None for what is no value.
+fn own_order(value: &serde_json::Value) -> Option<(Option<f64>, Option<String>)> {
+    use serde_json::Value;
+    let text = |text: &str| Some(text.trim().chars().take(ORDERED_BY).collect::<String>()).filter(|text| !text.is_empty()).map(|text| (None, Some(text)));
+    match value {
+        Value::Number(number) => number.as_f64().map(|n| (Some(n), None)),
+        Value::Bool(yes) => Some((Some(f64::from(u8::from(*yes))), None)),
+        Value::String(value) => text(value),
+        Value::Array(values) => text(&values.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")),
+        _ => None,
+    }
+}
+
+/// The library's fields as the index knows them, kept in `meta` as `own_fields` (nothing for a
+/// library that never had one).
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+struct OwnFields {
+    /// The fields shown, each with its kind.
+    live: BTreeMap<String, String>,
+    /// Those that came or went since their books' words were written: `say_again` writes them.
+    again: BTreeSet<String>,
+    /// Raised at each change, so that what changes while the words are written is seen.
+    turn: u64,
+}
+
+fn own_known(conn: &Connection) -> OwnFields {
+    conn.prepare_cached("SELECT value FROM meta WHERE key = 'own_fields'")
+        .and_then(|mut stmt| stmt.query_row([], |r| r.get::<_, String>(0)))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+fn know_own(conn: &Connection, known: &OwnFields) -> AppResult<()> {
+    let text = serde_json::to_string(known).map_err(|e| AppError::new("internal", e))?;
+    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('own_fields', ?1)", [text])?;
+    Ok(())
+}
+
+/// Whether the index knows these fields already as they are, with no words left to write.
+pub(super) fn fields_known(conn: &Connection, fields: &[fields::Field]) -> bool {
+    let known = own_known(conn);
+    known.again.is_empty() && known.live == live(fields)
+}
+
+fn live(fields: &[fields::Field]) -> BTreeMap<String, String> {
+    fields.iter().map(|field| (field.id.clone(), field.kind.name().to_string())).collect()
+}
+
+/// Tells the index which fields the library has now. The books that have a value in one that came
+/// or went are to have their words written again (`say_again`). In a write of the caller's.
+pub(super) fn fields_are(conn: &Connection, fields: &[fields::Field]) -> AppResult<()> {
+    let mut known = own_known(conn);
+    let now = live(fields);
+    if known.live == now {
+        return Ok(());
+    }
+    let mut valued = conn.prepare_cached("SELECT 1 FROM own_values WHERE field = ?1 LIMIT 1")?;
+    for (id, kind) in known.live.iter().filter(|(id, _)| !now.contains_key(*id)).chain(now.iter().filter(|(id, _)| !known.live.contains_key(*id))) {
+        if in_words(kind) && valued.exists([id])? {
+            known.again.insert(id.clone());
+        }
+    }
+    known.live = now;
+    known.turn += 1;
+    know_own(conn, &known)
+}
+
+/// Whether the values of a field of this kind are found by a word typed anywhere.
+fn in_words(kind: &str) -> bool {
+    [Kind::Text, Kind::List, Kind::Choice].iter().any(|k| k.name() == kind)
+}
+
+/// The words of a card's own fields, folded, for the search: of those the library shows, a field
+/// removed being found no more.
+fn own_words(conn: &Connection, card: &Card) -> String {
+    if card.fields.is_empty() {
+        return String::new();
+    }
+    let live = own_known(conn).live;
+    let texts: Vec<String> = card.fields.iter().filter(|(id, _)| live.get(*id).is_some_and(|kind| in_words(kind))).flat_map(|(_, value)| own_labels(value)).collect();
+    fold(&texts.join(" ; "))
+}
+
+/// How many books `say_again` writes at once: the index is let go between.
+const SAID_AT_ONCE: usize = 200;
+
+/// Writes again the words of the books that have a value in a field that came or went
+/// (`fields_are`), from their cards. A card that cannot be read now keeps its words until it is.
+pub(super) fn say_again(library: &Path, conn: &mut Connection) -> AppResult<()> {
+    loop {
+        let known = own_known(conn);
+        if known.again.is_empty() {
+            return Ok(());
+        }
+        let ids = serde_json::to_string(&known.again).map_err(|e| AppError::new("internal", e))?;
+        let mut last = i64::MIN;
+        loop {
+            let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let books: Vec<(i64, String, String)> = tx
+                .prepare_cached(
+                    "SELECT b.id, b.folder, b.view FROM books b WHERE b.id > ?2 AND b.id IN (SELECT v.book FROM own_values v WHERE v.field IN (SELECT value FROM json_each(?1))) ORDER BY b.id LIMIT ?3",
+                )?
+                .query_map(params![ids, last, SAID_AT_ONCE as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                .collect::<Result<_, _>>()?;
+            let read: Vec<(i64, Card, Book)> = books.par_iter().filter_map(|(id, folder, view)| Some((*id, Card::read(&library.join(folder)).ok()?, serde_json::from_str(view).ok()?))).collect();
+            for (id, card, book) in &read {
+                tx.prepare_cached("DELETE FROM search WHERE rowid = ?1")?.execute([id])?;
+                write_words(&tx, *id, card, book)?;
+            }
+            tx.commit()?;
+            match books.last() {
+                Some((id, _, _)) if books.len() == SAID_AT_ONCE => last = *id,
+                _ => break,
+            }
+        }
+        // (a field that came or went meanwhile: again)
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let mut now = own_known(&tx);
+        if now.turn == known.turn {
+            now.again.clear();
+            know_own(&tx, &now)?;
+        }
+        tx.commit()?;
+    }
+}
+
+/// How many books have a value in a field.
+pub fn field_books(data: &Path, field: &str) -> AppResult<usize> {
+    let conn = index::open(data)?;
+    if stale(&conn) {
+        return Err(AppError::new("searchNotReady", ""));
+    }
+    Ok(conn.query_row("SELECT count(*) FROM own_values WHERE field = ?1", [field], |r| r.get::<_, i64>(0))? as usize)
+}
+
+/// The fields the words typed may name: asked of the library's file only when something typed
+/// before a colon is no word of Armarius's own, or has the `#` that says so.
+fn own_named(library: Option<&Path>, query: &str) -> Vec<fields::Field> {
+    let asks = pieces(query).iter().any(|piece| piece.field.as_deref().is_some_and(|name| name.starts_with('#') || field(name).is_none()));
+    match library {
+        Some(library) if asks => fields::list(library).unwrap_or_default(),
+        _ => Vec::new(),
+    }
+}
+
+/// The field of one's own a name typed before a colon says: one of Armarius's own words is not
+/// one, unless `#` stands before it.
+fn own_field<'a>(own: &'a [fields::Field], name: &str) -> Option<&'a fields::Field> {
+    let (name, said) = name.strip_prefix('#').map_or((name, false), |name| (name, true));
+    if name.is_empty() || (!said && field(name).is_some()) {
+        return None;
+    }
+    let key = fields::key(name);
+    own.iter().find(|field| fields::key(&field.name) == key)
+}
+
+/// The books that have a value in the field, or that have none.
+fn own_filled(field: &str, filled: bool) -> Sql {
+    (format!("f.book {} (SELECT v.book FROM own_values v WHERE v.field = ?)", if filled { "IN" } else { "NOT IN" }), vec![field.to_string().into()])
+}
+
+/// The books whose value in the field holds these comparisons (an operator and what it compares
+/// with), on its column of `own_values`.
+fn own_between(field: &str, column: &str, bounds: Vec<(&str, Value)>) -> Sql {
+    let mut args: Vec<Value> = vec![field.to_string().into()];
+    let mut text = "f.book IN (SELECT v.book FROM own_values v WHERE v.field = ?".to_string();
+    for (operator, value) in bounds {
+        text.push_str(&format!(" AND v.{column} {operator} ?"));
+        args.push(value);
+    }
+    text.push(')');
+    (text, args)
+}
+
+/// A year, a month or a day: "2026", "2026-11", "2026-11-23".
+fn is_period(value: &str) -> bool {
+    matches!(value.len(), 4 | 7 | 10) && value.char_indices().all(|(at, c)| if matches!(at, 4 | 7) { c == '-' } else { c.is_ascii_digit() })
+}
+
+/// The first and the last day of a period, as `own_values` compares them.
+fn period(value: &str) -> Option<(Value, Value)> {
+    let value = value.trim();
+    is_period(value).then(|| (value.to_string().into(), format!("{value}~").into()))
+}
+
+/// What a field of one's own and the value typed after it ask of a book; None when the value
+/// means nothing for its kind.
+fn own_condition(conn: &Connection, field: &fields::Field, piece: &Piece) -> AppResult<Option<Sql>> {
+    let id = field.id.as_str();
+    let value = piece.value.trim();
+    match (field.kind, fold(value).trim()) {
+        (Kind::Number | Kind::Date | Kind::YesNo, "none") => return Ok(Some(own_filled(id, false))),
+        (Kind::Number | Kind::Date | Kind::YesNo, "any") => return Ok(Some(own_filled(id, true))),
+        _ => {}
+    }
+    Ok(match field.kind {
+        Kind::YesNo => yes_no(value).map(|yes| labelled(&own_kind(id), &[if yes { "yes" } else { "no" }.to_string()])),
+        Kind::Number => {
+            let number = |text: &str| comparison(text).filter(|(operator, _)| *operator == "=").map(|(_, n)| n);
+            match value.split_once("..").and_then(|(a, b)| Some((number(a)?, number(b)?))) {
+                Some((a, b)) => Some(own_between(id, "number", vec![(">=", a.min(b).into()), ("<=", a.max(b).into())])),
+                None => comparison(value).map(|(operator, n)| own_between(id, "number", vec![(operator, n.into())])),
+            }
+        }
+        Kind::Date => {
+            if let Some((a, b)) = value.split_once("..").and_then(|(a, b)| Some((a.trim(), b.trim())).filter(|(a, b)| is_period(a) && is_period(b))) {
+                let (from, to) = if a <= b { (a, b) } else { (b, a) };
+                return Ok(period(from).zip(period(to)).map(|((from, _), (_, to))| own_between(id, "value", vec![(">=", from), ("<=", to)])));
+            }
+            let (operator, rest) =
+                [">=", "<=", ">", "<"].iter().find_map(|o| value.strip_prefix(o).map(|rest| (*o, rest))).or_else(|| value.strip_suffix('+').map(|rest| (">=", rest))).unwrap_or(("=", value));
+            period(rest).map(|(first, last)| {
+                let bounds = match operator {
+                    ">=" => vec![(">=", first)],
+                    "<" => vec![("<", first)],
+                    "<=" => vec![("<=", last)],
+                    ">" => vec![(">", last)],
+                    _ => vec![(">=", first), ("<=", last)],
+                };
+                own_between(id, "value", bounds)
+            })
+        }
+        Kind::Text | Kind::List | Kind::Choice => {
+            let words = tokens(value);
+            if words.is_empty() {
+                return Ok(None);
+            }
+            // the books that have the words in some field of one's own, then those that have them
+            // in one value of this one
+            let found = match_expr("fields", &words, !piece.quoted, &[]);
+            let mut stmt = conn.prepare_cached("SELECT l.book, l.value FROM labels l WHERE l.kind = ?1 AND l.book IN (SELECT rowid FROM search WHERE search MATCH ?2)")?;
+            let mut rows = stmt.query(params![own_kind(id), found])?;
+            let mut books: BTreeSet<i64> = BTreeSet::new();
+            while let Some(row) = rows.next()? {
+                let text = row.get_ref(1)?.as_str().map_err(|e| AppError::new("internal", e))?;
+                if follow(&tokens(text), &words, !piece.quoted) {
+                    books.insert(row.get(0)?);
+                }
+            }
+            let books = serde_json::to_string(&books).map_err(|e| AppError::new("internal", e))?;
+            Some(sql("f.book IN (SELECT value FROM json_each(?))", vec![books.into()]))
+        }
+    })
+}
+
+/// Whether the words wanted follow each other in a text's, the last being a word's beginning
+/// alone when `begun`: as the full-text search finds them.
+fn follow(text: &[String], wanted: &[String], begun: bool) -> bool {
+    let last = wanted.len() - 1;
+    text.windows(wanted.len()).any(|run| run.iter().zip(wanted).enumerate().all(|(at, (word, wanted))| word == wanted || (begun && at == last && word.starts_with(wanted.as_str()))))
+}
+
+/// What a filter asks of a field of one's own: every part set must hold.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct OwnFilter {
+    /// One of these values (a list: has one of them).
+    is: Vec<String>,
+    /// From this number or this day…
+    from: Option<serde_json::Value>,
+    /// …to this one, itself included ("2026": the whole year).
+    to: Option<serde_json::Value>,
+    /// Says yes, or says no.
+    yes: Option<bool>,
+    /// Has a value, or has none.
+    filled: Option<bool>,
+}
+
+/// The conditions of the filter of one field. One of a shape not known here (a later version's)
+/// narrows nothing, as an unknown filter does.
+fn own_filter(field: &str, filter: &serde_json::Value) -> Vec<Sql> {
+    let Ok(filter) = serde_json::from_value::<OwnFilter>(filter.clone()) else { return Vec::new() };
+    let mut out = Vec::new();
+    if !filter.is.is_empty() {
+        out.push(labelled(&own_kind(field), &filter.is));
+    }
+    if let Some(yes) = filter.yes {
+        out.push(labelled(&own_kind(field), &[if yes { "yes" } else { "no" }.to_string()]));
+    }
+    for (operator, bound) in [(">=", filter.from), ("<=", filter.to)] {
+        match bound {
+            Some(serde_json::Value::Number(n)) => out.extend(n.as_f64().map(|n| own_between(field, "number", vec![(operator, n.into())]))),
+            Some(serde_json::Value::String(day)) => out.extend(period(&day).map(|(first, last)| own_between(field, "value", vec![(operator, if operator == ">=" { first } else { last })]))),
+            _ => {}
+        }
+    }
+    if let Some(filled) = filter.filled {
+        out.push(own_filled(field, filled));
+    }
+    out
+}
+
+/// What an order by a field of one's own begins with, its identity after.
+const OWN_ORDER: &str = "field:";
+
+/// The books `keep` keeps, in the order of a field of one's own: by its value, then by title;
+/// those without a value last whichever the way, by title.
+fn in_own_order(conn: &Connection, field: &str, descending: bool, keep: impl Fn(i64) -> bool) -> AppResult<Vec<i64>> {
+    let way = if descending { " DESC" } else { "" };
+    let mut ids = Vec::new();
+    for text in [
+        format!("SELECT o.book FROM own_values v CROSS JOIN book_order o ON o.book = v.book WHERE v.field = ?1 ORDER BY v.number{way}, v.key{way}, v.value{way}, o.title_key, o.author_key, o.book"),
+        "SELECT o.book FROM book_order o WHERE o.book NOT IN (SELECT v.book FROM own_values v WHERE v.field = ?1) ORDER BY o.title_key, o.author_key, o.book".to_string(),
+    ] {
+        let mut stmt = conn.prepare_cached(&text)?;
+        let mut rows = stmt.query([field])?;
+        while let Some(row) = rows.next()? {
+            let id: i64 = row.get(0)?;
+            if keep(id) {
+                ids.push(id);
+            }
+        }
+    }
+    Ok(ids)
 }
 
 // ---------------------------------------------------------------- Folding text
@@ -1124,6 +1508,11 @@ pub struct Filters {
     /// By the author of this name, written as it is (an author's page).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub author: Option<String>,
+    /// By the fields of one's own, by their identity: `{"is": […]}`, `{"from": …, "to": …}`,
+    /// `{"yes": …}` or `{"filled": …}` (`OwnFilter`). Kept as they came: a shelf written again
+    /// loses nothing of one a later version made.
+    #[serde(skip_serializing_if = "serde_json::Map::is_empty")]
+    pub fields: serde_json::Map<String, serde_json::Value>,
     /// Filters a newer version knows: kept as they are when a shelf is written again.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -1178,6 +1567,9 @@ impl Filters {
         if let Some(author) = &self.author {
             out.push(sql("f.book IN (SELECT a.book FROM book_authors a WHERE a.person = ?)", vec![person(author).into()]));
         }
+        for (field, filter) in &self.fields {
+            out.extend(own_filter(field, filter));
+        }
         out
     }
 }
@@ -1204,7 +1596,7 @@ pub struct Found {
 }
 
 /// The most books a search puts in order of relevance. Ranking costs some 2 µs a book (bm25 over
-/// eight columns, then the sort): one letter typed matches nearly every book, and ranking 94,000
+/// nine columns, then the sort): one letter typed matches nearly every book, and ranking 94,000
 /// of them took 160 ms of a search of 220 at 100,000 books. A search that finds more answers every
 /// book all the same, in the library's order, with `ranked` false: the window then shows them in
 /// the order chosen, as it does for filters alone.
@@ -1382,7 +1774,14 @@ fn matching(conn: &Connection, library: Option<&Path>, query: &str, filters: &Fi
     let mut conditions: Vec<Sql> = Vec::new();
     let mut corrected: Vec<Correction> = Vec::new();
     let mut looked = 0;
+    let own = own_named(library, query);
     for piece in pieces(query) {
+        if let Some(field) = piece.field.as_deref().and_then(|name| own_field(&own, name))
+            && let Some((text, values)) = own_condition(conn, field, &piece)?
+        {
+            conditions.push(if piece.negate { (format!("NOT ({text})"), values) } else { (text, values) });
+            continue;
+        }
         let kind = piece.field.as_deref().and_then(field);
         if let Some(kind) = kind.as_ref().filter(|k| !matches!(k, Field::Text(_)))
             && let Some((text, values)) = condition(kind, &piece.value, now)
@@ -1519,7 +1918,7 @@ impl Matching {
 pub struct Question {
     pub query: String,
     pub filters: Filters,
-    /// One of `ORDERS`.
+    /// One of `ORDERS`, or "field:" and the identity of a field of one's own.
     pub order: String,
     pub descending: bool,
     /// The best answers first while words are typed: by relevance when they find `RANKED` books
@@ -1583,7 +1982,11 @@ const WALKED_FROM: usize = 16;
 /// `find` asks them; the order is one of `ordered`'s, the books with nothing to be ordered by
 /// last whichever the way.
 pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -> AppResult<Asked> {
-    let parts = ordered(&question.order, question.descending).ok_or_else(|| AppError::new("unknownOrder", &question.order))?;
+    let own = question.order.strip_prefix(OWN_ORDER);
+    let parts = match own {
+        Some(_) => Vec::new(),
+        None => ordered(&question.order, question.descending).ok_or_else(|| AppError::new("unknownOrder", &question.order))?,
+    };
     ordered_in(data, question.language.as_deref());
     let conn = index::open(data)?;
     if stale(&conn) {
@@ -1596,7 +1999,11 @@ pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -
         return Ok(Asked { ids: put_in_order(&conn, &parts, &found)?, ranked: false, corrected: asked.corrected });
     }
     if asked.everything() {
-        return Ok(Asked { ids: walk(&conn, &parts, |_| true)?, ranked: false, corrected: asked.corrected });
+        let ids = match own {
+            Some(field) => in_own_order(&conn, field, question.descending, |_| true)?,
+            None => walk(&conn, &parts, |_| true)?,
+        };
+        return Ok(Asked { ids, ranked: false, corrected: asked.corrected });
     }
     let mut found = asked.ids(&conn)?;
     asked.by_hand(data, library, &mut found);
@@ -1609,14 +2016,18 @@ pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -
         return Ok(Asked { ids, ranked: true, corrected: asked.corrected });
     }
     let books: usize = conn.query_row("SELECT books FROM facet_counts WHERE kind = 'all' AND value = 'books'", [], |r| r.get::<_, i64>(0)).unwrap_or(0).max(0) as usize;
-    let ids = if found.len() * WALKED_FROM < books {
+    let ids = if own.is_none() && found.len() * WALKED_FROM < books {
         put_in_order(&conn, &parts, &found)?
     } else {
         let mut held = vec![false; found.last().map_or(0, |last| *last as usize + 1)];
         for id in &found {
             held[*id as usize] = true;
         }
-        walk(&conn, &parts, |id| held.get(id as usize).copied().unwrap_or(false))?
+        let keep = |id: i64| held.get(id as usize).copied().unwrap_or(false);
+        match own {
+            Some(field) => in_own_order(&conn, field, question.descending, keep)?,
+            None => walk(&conn, &parts, keep)?,
+        }
     };
     Ok(Asked { ids, ranked: false, corrected: asked.corrected })
 }
@@ -2170,12 +2581,14 @@ pub struct Listed<T> {
 }
 
 /// What is typed on the page of a list, in two: the plain words (those not to be found: `-word`),
-/// looked for in a name; and the rest (`tag:fantasy`, `year:1990`…), as `find` reads it.
-fn group_words(query: &str) -> (Vec<(String, bool)>, String) {
+/// looked for in a name; and the rest (`tag:fantasy`, `year:1990`, a field of one's own…), as
+/// `find` reads it.
+fn group_words(library: Option<&Path>, query: &str) -> (Vec<(String, bool)>, String) {
+    let own = own_named(library, query);
     let mut words = Vec::new();
     let mut rest = Vec::new();
     for piece in pieces(query) {
-        if piece.field.as_deref().and_then(field).is_some() {
+        if piece.field.as_deref().is_some_and(|name| field(name).is_some() || own_field(&own, name).is_some()) {
             let value = if piece.quoted { format!("\"{}\"", piece.value) } else { piece.value };
             rest.push(format!("{}{}:{value}", if piece.negate { "-" } else { "" }, piece.field.unwrap_or_default()));
             continue;
@@ -2299,7 +2712,7 @@ pub fn series_list(data: &Path, library: Option<&Path>, question: &GroupQuestion
     let wanted: Option<Box<NameTest<'static>>> = if question.query.trim().is_empty() {
         None
     } else {
-        let (words, rest) = group_words(&question.query);
+        let (words, rest) = group_words(library, &question.query);
         let by_books = named_in(&conn, library, &question.query, "book_order o", "o.series", now)?;
         let by_name = !words.is_empty() && rest.is_empty();
         Some(Box::new(move |_, name| by_books.contains(name) || (by_name && named_by(name, &words))))
@@ -2327,7 +2740,7 @@ pub fn author_list(data: &Path, library: Option<&Path>, question: &GroupQuestion
     if stale(&conn) {
         return Err(AppError::new("searchNotReady", ""));
     }
-    let (words, rest) = group_words(&question.query);
+    let (words, rest) = group_words(library, &question.query);
     let by_books = if rest.is_empty() { None } else { Some(named_in(&conn, library, &rest, "book_authors a", "a.person", now)?) };
     let wanted = |person: &str, name: &str| (words.is_empty() || named_by(name, &words)) && by_books.as_ref().is_none_or(|persons| persons.contains(person));
     let typed = !words.is_empty() || by_books.is_some();
@@ -2375,7 +2788,7 @@ pub fn tag_list(data: &Path, library: Option<&Path>, question: &GroupQuestion, n
     }
     let mut tags: Vec<(String, i64)> =
         conn.prepare_cached("SELECT value, books FROM facet_counts WHERE kind = 'tag' AND books > 0")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
-    let (words, rest) = group_words(&question.query);
+    let (words, rest) = group_words(library, &question.query);
     if !rest.is_empty() {
         let by_books = tags_named_in(&conn, data, library, &rest, now)?;
         tags.retain(|(name, _)| by_books.contains(name));
@@ -2572,7 +2985,13 @@ pub struct Facets {
     pub read: usize,
     pub reading: usize,
     pub organized: usize,
+    /// The values of the library's own fields that have some to choose from (a text, a list, a
+    /// choice, yes or no), by the field's identity: the most used, `OWN_COUNTS` at most.
+    pub fields: BTreeMap<String, Vec<Count>>,
 }
+
+/// How many values of a field of one's own the filters' lists hold.
+const OWN_COUNTS: i64 = 40;
 
 /// The filters' lists. Read from counts the index keeps as the books change (`count`), not
 /// counted again at each asking: at 100,000 books, counting took 113 ms, and the window asks
@@ -2583,7 +3002,7 @@ pub fn facets(data: &Path) -> AppResult<Facets> {
         return Err(AppError::new("searchNotReady", ""));
     }
     let mut out = Facets::default();
-    let mut stmt = conn.prepare_cached("SELECT kind, value, books FROM facet_counts WHERE books > 0 ORDER BY kind, books DESC, value")?;
+    let mut stmt = conn.prepare_cached("SELECT kind, value, books FROM facet_counts WHERE kind IN ('all', 'format', 'lang', 'publisher', 'tag') AND books > 0 ORDER BY kind, books DESC, value")?;
     let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? as usize)))?;
     for row in rows {
         let (kind, value, books) = row?;
@@ -2601,6 +3020,15 @@ pub fn facets(data: &Path) -> AppResult<Facets> {
                 _ => {}
             },
             _ => {}
+        }
+    }
+    let mut own = conn.prepare_cached("SELECT value, books FROM facet_counts WHERE kind = ?1 AND books > 0 ORDER BY books DESC, value LIMIT ?2")?;
+    for (id, kind) in own_known(&conn).live {
+        if in_words(&kind) || kind == Kind::YesNo.name() {
+            let counts: Vec<Count> = own.query_map(params![own_kind(&id), OWN_COUNTS], |r| Ok(Count { value: r.get(0)?, books: r.get::<_, i64>(1)? as usize }))?.collect::<Result<_, _>>()?;
+            if !counts.is_empty() {
+                out.fields.insert(id, counts);
+            }
         }
     }
     // "language unknown" always last

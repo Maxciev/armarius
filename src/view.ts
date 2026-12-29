@@ -11,6 +11,8 @@ export type View =
   | { kind: "authors" }
   /** The tags, each with its books (a tag opened is the Library filtered on it). */
   | { kind: "tags" }
+  /** Words looked for inside the books themselves (docs/TEXT.md). */
+  | { kind: "text" }
   | { kind: "serie"; name: string; cycle?: string }
   /** The books of one author, or of one cycle that belongs to no series. */
   | { kind: "shelf"; by: ShelfBy; name: string }
