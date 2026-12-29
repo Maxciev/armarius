@@ -108,7 +108,7 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
 
 type Tabs = ReturnType<typeof useReadingTabs>;
 
-interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePlace" | "arrived" | "lookedAt" | "bookChanged" | "readingWide" | "setReadingWide"> {
+interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "saveOwn" | "savePlace" | "arrived" | "lookedAt" | "bookChanged" | "readingWide" | "setReadingWide"> {
   book: Book;
   reading: ReadingMemory;
   /** The paper the theme worn brings (`ThemeFile.paper`), if it brings one. */
@@ -126,7 +126,7 @@ interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePl
  * for the library stays laid out where it was, unseen and out of reach of the pointer and the
  * keyboard (`inert`): shown again, it is there at once.
  */
-export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePlace, arrived, lookedAt, bookChanged, readingWide, setReadingWide, shown, asked, start }: ReadingLayerProps) {
+export function ReadingLayer({ book, reading, paper, closeTab, saveLook, saveOwn, savePlace, arrived, lookedAt, bookChanged, readingWide, setReadingWide, shown, asked, start }: ReadingLayerProps) {
   const { t } = useTranslation();
   // (the format chosen on its page, else the one it was left in, if it still has it; the same as
   // long as its tab is open, unless another is chosen)
@@ -160,6 +160,8 @@ export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePla
             onArrived={() => arrived(readingKey(book))}
             look={look}
             onLook={(chosen) => saveLook(lookKept(reading.look, chosen, paper, format))}
+            own={reading.books[readingKey(book)]}
+            onOwn={(own) => saveOwn(readingKey(book), own)}
             onPlace={(place) => savePlace(readingKey(book), place)}
             onAway={(place) => lookedAt(readingKey(book), place)}
             onBookChanged={bookChanged}

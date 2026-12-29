@@ -1696,7 +1696,15 @@
       "alignment": "Alinhamento",
       "justified": "Justificado",
       "ragged": "Não justificado",
-      "scrolled": "Rolagem"
+      "scrolled": "Rolagem",
+      "pagesAuto": "Conforme a janela",
+      "direction": "Sentido da leitura",
+      "ltr": "Da esquerda para a direita",
+      "rtl": "Da direita para a esquerda",
+      "fit": "Tamanho da página",
+      "fitPage": "Página inteira",
+      "fitWidth": "Largura total",
+      "wholeKey": "De novo a página inteira (quadrinhos, PDF)"
     },
     "aloud": {
       "name": "Ler em voz alta",

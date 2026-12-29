@@ -101,7 +101,7 @@ fn armarius_is_opened_by_the_first_call_and_again_once_closed() {
         assert!(!file("asked to start").exists());
     }
     let (code, said) = relay.ended();
-    assert!(code == Some(0) && said.matches("closed the door").count() == 2, "{code:?} {said}");
+    assert!(code == Some(0) && said.matches("closed the connection").count() == 2, "{code:?} {said}");
 }
 
 /// Turned off, or closed, while a call is under way: the call is told so, and not that the user

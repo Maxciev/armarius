@@ -6,11 +6,14 @@
 //! only the file name is read ("Title - Author.fb2"). Reading never fails: a file that cannot be
 //! understood simply gives its name, which also fills in what the file leaves out.
 //!
+//! What a comic says of the way its pages turn is in `comic.rs`.
+//!
 //! The text of a book is another matter: it is read from EPUB files here, from the Kindle
 //! formats, FictionBook, Word, OpenDocument, RTF and plain text in `text.rs`, and from PDF files
 //! by the converter's PDF engine (`convert::pdf::text`), which puts their lines back into
 //! paragraphs. The same text cut in its chapters is in `parts.rs`.
 
+pub mod comic;
 pub mod embed;
 mod parts;
 mod text;

@@ -62,11 +62,29 @@ export interface ReadingLook {
   spacing: Spacing;
 }
 
+/**
+ * How a book whose pages do not flow (a comic, a PDF, an EPUB of pages) is shown, chosen for it
+ * alone: what is not said is as the book says, or as it was before anything was chosen.
+ */
+export interface BookLook {
+  /** One page, two, or two in a window wider than high. */
+  pages?: PagesShown;
+  /** Which way the pages turn. */
+  direction?: Direction;
+  /** The page fitted to the window when it says nothing, to its width, or so many times larger than the first. */
+  fit?: "width" | number;
+}
+
+export type PagesShown = "one" | "two" | "auto";
+export type Direction = "ltr" | "rtl";
+
 export interface ReadingMemory {
   tabs: string[];
   active: string | null;
   places: Record<string, ReadingPlace>;
   look: ReadingLook;
+  /** What was chosen for one book alone, by the name it is remembered under. */
+  books: Record<string, BookLook>;
 }
 
 export const PAPERS: Paper[] = ["eink", "cream", "night"];
@@ -96,6 +114,8 @@ const OLD_FONTS: Record<string, ReadingFont> = { serif: "literata", sans: "atkin
 export const SIZE_MIN = 70;
 export const SIZE_MAX = 220;
 export const SIZE_STEP = 10;
+/** How many times larger than fitted to the window a page is made, one after the other. */
+export const TIMES = [1.25, 1.5, 1.75, 2, 2.5, 3, 4] as const;
 /** How fast the voice that reads aloud goes: its own pace is 1. */
 export const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5] as const;
 
@@ -167,8 +187,25 @@ export function lookKept(before: ReadingLook, chosen: ReadingLook, brought?: Pap
   return { ...kept, [ofPages(format) ? "pagesPaper" : brought ? "themePaper" : "paper"]: chosen.paper };
 }
 
+/** What was chosen for a book alone; what this version does not know is left out. */
+export function readBookLook(raw: unknown): BookLook {
+  const { pages, direction, fit } = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof BookLook, unknown>>;
+  return {
+    ...(pages === "one" || pages === "two" || pages === "auto" ? { pages } : {}),
+    ...(direction === "ltr" || direction === "rtl" ? { direction } : {}),
+    ...(fit === "width" ? { fit } : typeof fit === "number" && fit > 1 ? { fit: Math.min(fit, TIMES[TIMES.length - 1]) } : {}),
+  };
+}
+
+/** A page `times` larger than fitted to the window, made larger or smaller by a step. */
+export function fitAfter(times: number, by: 1 | -1): BookLook["fit"] {
+  // (as wide as the window may be a hair under a step)
+  if (by > 0) return TIMES.find((step) => step > times + 0.01) ?? TIMES[TIMES.length - 1];
+  return TIMES.filter((step) => step < times - 0.01).pop();
+}
+
 export function readMemory(raw: unknown): ReadingMemory {
-  const given = (raw && typeof raw === "object" ? raw : {}) as { tabs?: unknown; active?: unknown; places?: unknown; look?: unknown };
+  const given = (raw && typeof raw === "object" ? raw : {}) as { tabs?: unknown; active?: unknown; places?: unknown; look?: unknown; books?: unknown };
   const tabs = Array.isArray(given.tabs) ? [...new Set(given.tabs.filter((tab): tab is string => typeof tab === "string" && tab !== ""))] : [];
   const places: Record<string, ReadingPlace> = {};
   if (given.places && typeof given.places === "object") {
@@ -178,7 +215,8 @@ export function readMemory(raw: unknown): ReadingMemory {
       }
     }
   }
-  return { tabs, active: typeof given.active === "string" && tabs.includes(given.active) ? given.active : null, places, look: readLook(given.look) };
+  const books = Object.fromEntries(Object.entries(given.books && typeof given.books === "object" ? given.books : {}).map(([book, own]) => [book, readBookLook(own)]));
+  return { tabs, active: typeof given.active === "string" && tabs.includes(given.active) ? given.active : null, places, look: readLook(given.look), books };
 }
 
 /** The name a book is remembered under: its card's id, which no renaming or new index changes. */

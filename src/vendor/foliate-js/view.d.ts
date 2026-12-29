@@ -25,7 +25,8 @@ export interface Relocation {
   cfi?: string;
   tocItem?: TocItem | null;
   location?: { current: number; next: number; total: number };
-  section?: { current: number; total: number };
+  /** `last`: of two pages shown together (a book of pages), the second. */
+  section?: { current: number; last?: number; total: number };
   /** What shows of the page, in one that flows. */
   range?: Range | null;
 }
@@ -112,10 +113,11 @@ export interface ViewEvents {
 /**
  * The renderer is one of two, whose layout is asked by its attributes: a book that flows
  * (`paginator.js`: `flow`, "paginated" or "scrolled", `gap`, `margin`, `max-inline-size`,
- * `max-column-count`) or a book of pages (`fixed-layout.js`: `zoom`, "fit-page", "fit-width" or a
- * number).
+ * `max-column-count`) or a book of pages (`fixed-layout.js`: `spread`, "none", "both" or "auto";
+ * `direction`, "ltr" or "rtl"; `zoom`, "fit-page", "fit-width" or how many times larger than fitted
+ * to the page).
  */
-export type LayoutAttribute = "flow" | "gap" | "margin" | "max-inline-size" | "max-block-size" | "max-column-count" | "animated" | "zoom";
+export type LayoutAttribute = "flow" | "gap" | "margin" | "max-inline-size" | "max-block-size" | "max-column-count" | "animated" | "zoom" | "spread" | "direction";
 
 export interface FoliateRenderer extends HTMLElement {
   setAttribute(name: LayoutAttribute, value: string): void;
@@ -125,11 +127,15 @@ export interface FoliateRenderer extends HTMLElement {
    */
   size?: number;
   sideProp?: "width" | "height";
+  /** Its chapters are scrolled; or, in a book of pages, the page is larger than the view, and is moved in it. */
   scrolled?: boolean;
-  /** A chapter scrolled: the pixels from its top to the top and to the foot of what shows, and its whole height (`vertical-rl`: widths). */
+  /** What is scrolled: the pixels from its top to the top and to the foot of what shows, and its whole height (`vertical-rl`: widths). */
   start?: number;
   end?: number;
   viewSize?: number;
+  /** A book of pages: how much larger they are than fitted to the page; and what moves them sideways, false when there is no more on that side. */
+  times?: number;
+  aside?: (to: "left" | "right") => boolean;
   /** The pages laid out now. `overlayer`: what is drawn over one that flows. */
   getContents: () => { index?: number; doc: Document; overlayer?: Overlayer }[];
   /** A book of pages: the two (or the one) shown together that hold this part of the book. */
@@ -143,8 +149,8 @@ export interface FoliateRenderer extends HTMLElement {
   /** The page shown of the chapter (from 1), and the chapter's pages plus two (one blank at each end). */
   page?: number;
   pages?: number;
-  next: () => Promise<void>;
-  prev: () => Promise<void>;
+  next: (distance?: number) => Promise<void>;
+  prev: (distance?: number) => Promise<void>;
 }
 
 export class View extends HTMLElement {
@@ -162,7 +168,7 @@ export class View extends HTMLElement {
   goToFraction(fraction: number): Promise<void>;
   goLeft(): Promise<void>;
   goRight(): Promise<void>;
-  /** `distance`: how far a chapter scrolled goes, in pixels; the height of what shows when it says nothing. Past its end, the next chapter. */
+  /** `distance`: how far a chapter scrolled goes, in pixels; the height of what shows when it says nothing. Past its end, the next chapter. A page larger than the view is moved by so much; without it, it is turned. */
   next(distance?: number): Promise<void>;
   prev(distance?: number): Promise<void>;
   /** The place of a passage of a part of the book, exact in this file alone. */
