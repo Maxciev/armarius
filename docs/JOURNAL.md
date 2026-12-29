@@ -4941,3 +4941,28 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 **Tests**: 14 in `src/readerSearch.test.tsx` on the stand-in, 7 in `src/bookSearch.test.ts` on the engine itself, with EPUBs and a PDF's page made by the test. Two faults were shown by the tests that were there: a mark of 4.47 of contrast in one theme (4.5 is needed), and a size of window the stylesheet does not allow. 36 pictures looked at, at the sizes and in the themes of the rules.
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
+
+### A reading life, in the Rust (2026-12-29)
+
+Session RL1 of the audit, against the contract of [READING-LIFE.md](READING-LIFE.md). Nothing of it shows yet: the window is RL2's. What changed in the contract is there, under "Changed while built".
+
+**First, what 0.9.3 does of a status it does not know** `[seen]`, in the code of the tag. Not what the contract thought: a book with `reading.status: "aside"` is shown as not read, and an e-reader that has the book begun writes "reading" over it each time it is plugged in. What it does not know at the top of a card, it keeps. So "set aside" is a key of its own (`aside`, the moment it was), and `reading` goes on saying how far the book was read.
+
+- **The marks** (`folder/marks.rs`): read, on a day when one is given; set aside and taken up again; the days finished; the stars alone. Each is one gesture of Ctrl+Z, and none renames a folder. A book marked read by hand has no day unless one is given; read to its end in Armarius, it has that day; on an e-reader, the day the reader says, unless that is after today.
+- **"To read"** (`folder/shelves.rs`): a shelf whose identity is `to-read`, made by the first book put on it. A book that becomes read leaves it; Ctrl+Z puts it back at its place.
+- **KOReader's "abandoned"** is set aside, when it is later than the library's own word: a book taken up again here stays so though the reader goes on saying "abandoned".
+- **The journal** (`folder/journal.rs`): a line a stretch, in this computer's file of the year. A line cut by a loss of power costs that line alone. **The year** is made of the days on the cards, which the index has, and of every computer's files.
+- **The goals** (`folder/goals.rs`): `goals.json`, never written over when it cannot be read or is a later version's.
+- **The index** (`folder/find.rs`): a table of the days finished, the order `finished`, books set aside among the filters and the counts. `SEARCH_VERSION` is 7: the first opening after the update reads every card again.
+
+**Decided alone**: a book read is never "set aside"; "not read" takes the days off too, and the card with them is kept in `history/`; a book read again to its end does not get its second day by itself (the window asks); two books made one keep the days of both; a day, a week and a month are those of the computer that asks, the time zone being asked of SQLite rather than of one library more; `shelf_order` is no gesture of Ctrl+Z, as a shelf's name; the computer's identity is a small file of its own (`folder/this_computer.rs`), which goes once RD1 is in.
+
+**Measured**: see below.
+
+**Tests**: 17 new, beside the code; 929 pass, and clippy.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, three findings, all right. Days typed by hand were nowhere once a book was marked "not read" and its card written again since (Ctrl+Z then refuses): a change that takes days off keeps the earlier card in `history/`. A card whose `finished` or `aside` had another shape than expected made the book unreadable: any shape is read, and kept as text. The contract said that Ctrl+Z puts a book back on "To read" whoever marked it read: what the reader and an e-reader mark was never a gesture, and it says so now.
+
+**Not tried**: the window; a real e-reader; a sync tool between two computers; 0.9.3 itself on a card of today (code that reads and writes a card as it does was); a journal of several years, whose time to read is not measured.
+
+**Seen, and left**: a card marked read by an earlier version from an e-reader has the date of its last reading, which could give the day it was finished: nothing is made of it, a date of last reading being no more than that. Two books made one leave "To read" as it was.
