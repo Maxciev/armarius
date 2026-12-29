@@ -4923,6 +4923,18 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 
 **Not tried**: the 490 askings on a computer as busy as the one of that day; `ps` failing on Linux or on a Mac, but for the tests' made-up answers; the bench, whose change was only read.
 
+### A fourth fault of the connector's run: a number Windows gives again (2026-12-29)
+
+`without-organize: FAILED: an Armarius was started before a tool was called`, on Windows, once, while the third fault's remedy was tried (job [162343721736](https://github.com/Maxciev/armarius/actions/runs/52477487121/job/162343721736)). A fault of the run, there before that remedy.
+
+- **The cause** `[measured, as a cause that gives these words]`: Windows gives the number of a program that ended to a new one, and still lists under that number what the first had started. `startedBy` took those for the relay's. That it is what happened that day is `[thought]`: the run did not name what it had found. The build does leave such a program behind (`vctip.exe`, which GitHub ended after the job).
+- **Made to happen**: 150 programs ended, each leaving another behind, then relays started: 5 of the first 10 were given one of those numbers. The run as it was found a program under each of the five, the new one none (run [52481366715](https://github.com/Maxciev/armarius/actions/runs/52481366715), branch `claude/number-again-diagnosis`, not to be merged).
+- **What was changed**: what began before its parent is left out, and the steps name the programs they found, so that a true one would be known. Two of the uses closed what was found: `first-window` could have asked a stranger's program to close.
+
+**Checked**: a test on Windows' answers made up, and the trial above. The whole step on the three systems is in the text of pull request [307](https://github.com/Maxciev/armarius/pull/307).
+
+**Not tried**: a relay that has ended and whose number was given again before it was asked about; the bench.
+
 ### The library in a browser (session NW3, 2026-12-29)
 
 Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "Changed while built".
