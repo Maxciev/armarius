@@ -32,6 +32,7 @@ import { coverLabel, LANGUAGE_CODES, languageName, renderMessage, renderSource, 
 // (the boxes of the library's own fields: read ahead with the pages, see `readAhead`)
 export const loadFieldInputs = () => import("./FieldInputs");
 const FieldInputs = lazy(loadFieldInputs);
+const BookNotes = lazy(() => import("./BookNotes"));
 
 /** A summary longer than this, in letters, is folded: its first lines, and "Read on". */
 const SUMMARY_FOLDED_OVER = 700;
@@ -701,6 +702,11 @@ export function BookPage({
                 <span aria-hidden="true">▾</span>
               </button>
             ) : null}
+            {details.notes === undefined ? null : (
+              <Suspense fallback={null}>
+                <BookNotes book={id} count={details.notes} onOpen={readNow ? () => onRead(b, { notes: true }) : undefined} onChanged={() => void load()} />
+              </Suspense>
+            )}
             <button type="button" className="secondary" onClick={setRead} disabled={busy}>
               {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
             </button>

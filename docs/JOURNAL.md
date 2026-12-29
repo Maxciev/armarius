@@ -5117,3 +5117,33 @@ The index's writing is some 2 to 3 % dearer; this branch made nothing faster, it
 - **One crate added**: `md-5`, of the same family as `sha2`, for the print and the key. Nothing is protected by it here: it is what KOReader speaks.
 - **The window's words**: the line under "Your reading position" says to use the same user name on each device and to take the books from Armarius, in the 17 languages.
 - **Not tried**: KOReader itself, on a reader or a computer; the house's network; how the last page of a real book is said.
+
+### Highlights, notes and bookmarks in the reader (session RD3, 2026-12-29)
+
+The window's part: a passage selected takes one of five colours, words of one's own, or is copied; Ctrl+B marks the page; Ctrl+Shift+N lists all of the book's, by kind; a book's page counts them. **Nothing of it shows yet.** What keeps the notes is the Rust of session RD1, which is not merged: while the program does not know `notes_get`, the reader has no button of it, Settings no key and a book's page no word. A test holds that. How it stands: [READER.md](READER.md).
+
+- **Written on stand-ins** of RD1's commands (`src/notesLocally.ts`, for the tests and for the dev server with `?notes`), after its contract as its branch has it on this day.
+- **A passage is found again by its letters and digits** (`findNote.ts`), not by the engine's `search`, as the audit asked: that one clears the marks of the search in the book, and does not find a passage that runs over two paragraphs, or whose spaces, quotes or hyphens another file writes otherwise. First the whole passage, then its two ends; between two places, the one with the same words around it, then the nearest to its part of the book. The parts of the book are read from the nearest on.
+- **The place a note was given is checked by its text** before it is drawn: a file replaced by a better one keeps its name and its format, and a place in the old one leads elsewhere in the new.
+- **The five colours** are one set for the two light papers and one for the night. `readable.test.ts` holds the text at 4.5 of contrast at least on each colour and each paper, and the colours apart from one another.
+- **The first file**: 539.98 kB, from 539.00: the names of the parts read late. All that is read at the start: 840.30 kB, from 837.80: that, the English words, the two keys. Met with session NW3, it was first 847.14 kB in 44 files in place of 29: `reading.ts`, read at the start, handed on the cleaning of a book's pages (`bookGuard.js`), which the reader now imports itself. Read with the reader: 18.78 kB; with the panel, 3.07 more.
+- **The bar in a low window** (under 600 high) is one row that scrolls, its edge faded. Two tools more made it two or three rows, and at 480 by 300 no line of the page was left.
+
+**Chosen without asking** (the maintainer asleep):
+
+- The same passage coloured again changes the note there is; it does not make a second one.
+- Words are kept one second after the last letter, and at closing. A save that fails keeps the box open with the words in it. A note on a page left without a word is removed.
+- A passage coloured with "Note" is yellow, unless another colour is chosen.
+- A click on a highlight opens it, near the edge of the page too, where a click would turn it.
+- Ctrl+B on a page that has several bookmarks (the window was larger when they were made) removes them all; "Undo" brings back a removal.
+- A note found in another file of the book is not written again with its new place.
+- One that is not found stays in the list, says so, and leads to its part of the book.
+- A page of a PDF, which has no chapter, is told by its number.
+
+**Met with the footnotes** (RD4, merged the same day): a call to a note pressed inside a highlight opened both the book's note and the highlight's box. The press is the link's now, with its test. And a call pressed just as the book is drawn was not heard yet: a race of a few milliseconds that the parts of the notes, drawn at the same moment, made longer. Two tests of the footnotes failed of it on GitHub's machine, and 4 runs in 14 here. It is listened to from the drawing itself: none in 25. (Session RD6 had found and put right the same the same night.)
+
+**Met with the scrolled view** (RD6): tried in a browser once merged. A highlight, its box, a bookmark and a note gone to do as on pages; the box closes once the text has moved.
+
+**Tests**: 23 in `src/notes.test.tsx` (each gesture to its command, a highlight drawn again when its section is shown again, a note of another format found, one not found kept, a removal undone, a save refused), 11 in `src/findNote.test.ts`, one more in `readable.test.ts`. In a browser (Edge), on the real engine and made-up books, some 60 pictures looked at: the three papers, light, dark and light oak, at the sizes of the rules, in English and in German, a PDF, and the smallest window there is, 400 by 300. They showed four faults, put right: two paragraphs joined without a space in a bookmark's words, no colour shown as chosen in a new note's box, the bar of three rows, "Close" out of sight at 480 by 300.
+
+**Not tried**: the real commands and a real `notes.json`; Armarius's own window, on any system; WebKit; a real book, a long one, a real AZW3 beside its EPUB; a book from right to left or from top to bottom; a touch screen; two computers. The words of the 16 other languages were read by no native speaker.

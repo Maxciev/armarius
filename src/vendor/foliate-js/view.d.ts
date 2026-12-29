@@ -26,8 +26,8 @@ export interface Relocation {
   tocItem?: TocItem | null;
   location?: { current: number; next: number; total: number };
   section?: { current: number; total: number };
-  /** What shows of the page. */
-  range?: Range;
+  /** What shows of the page, in one that flows. */
+  range?: Range | null;
 }
 
 /** What is drawn over the text: the place it covers (a CFI), and whatever else its maker keeps with it. */
@@ -46,6 +46,8 @@ export interface Resolved {
 export interface Overlayer {
   add(name: string, range: Range, draw: Draw, options?: Record<string, unknown>): void;
   remove(name: string): void;
+  /** What covers a point of the page, the last drawn first. */
+  hitTest(point: { x: number; y: number }): [name: string, range: Range] | [];
 }
 
 /** Draws what covers those boxes (`overlayer.js` has the usual ones: `Overlayer.highlight`, `underline`…). */
@@ -130,6 +132,8 @@ export interface FoliateRenderer extends HTMLElement {
   viewSize?: number;
   /** The pages laid out now. `overlayer`: what is drawn over one that flows. */
   getContents: () => { index?: number; doc: Document; overlayer?: Overlayer }[];
+  /** A book of pages: the two (or the one) shown together that hold this part of the book. */
+  getSpreadOf?: (section: FoliateBook["sections"][number]) => { index: number } | undefined;
   /** Turns to the page that holds this. */
   scrollToAnchor?: (anchor: Range | Element | number, select?: boolean) => Promise<void>;
   /** The part of the book after the one shown, or before it. Nothing while a page is being turned. */
@@ -164,6 +168,10 @@ export class View extends HTMLElement {
   /** The place of a passage of a part of the book, exact in this file alone. */
   getCFI(index: number, range?: Range): string;
   resolveCFI(cfi: string): Resolved;
+  /** Where each part of the book begins, 0 to 1, and the end of the last. */
+  getSectionFractions(): number[];
+  /** The line of the contents a passage is under. */
+  getProgressOf(index: number, range?: Range): { tocItem?: TocItem | null };
   /** Has an annotation drawn over its page, if it is laid out ("draw-annotation"); answers where it is. */
   addAnnotation(annotation: Annotation): Promise<{ index: number; label: string } | undefined>;
   deleteAnnotation(annotation: Annotation): Promise<{ index: number; label: string } | undefined>;

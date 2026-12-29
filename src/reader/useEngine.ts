@@ -10,7 +10,8 @@ import type { TocItem, View as FoliateView } from "../vendor/foliate-js/view.js"
 import { readAsPages } from "../pageBook";
 import { useLatest } from "../latest";
 import { sayAgain, sayFailed } from "../messages";
-import { guardBook, readingFileName, type ReadingLook, type ReadingPlace, type ReadingStart } from "../reading";
+import { guardBook } from "../bookGuard.js";
+import { readingFileName, type ReadingLook, type ReadingPlace, type ReadingStart } from "../reading";
 import { MARGIN_LAYOUT, fontFaces, pageStyles } from "../readingPage";
 import type { Reader, Target, Where } from "./reader";
 import { LINES, atEdge, screenOf, screens } from "./scrolled";

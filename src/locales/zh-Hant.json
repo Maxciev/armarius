@@ -247,7 +247,11 @@
     "proposalRefused": "未被接受：{{detail}}",
     "batchChanged": "助理在此期間變更了對此書的建議。請查看後再試一次。",
     "notReadings": "此檔案不是從 Babelio 匯出的：{{detail}}",
-    "textOff": "書籍內文沒有索引：請在「內文中」頁面建立。"
+    "textOff": "書籍內文沒有索引：請在「內文中」頁面建立。",
+    "noteNotFound": "這則筆記已不在書庫中。",
+    "noteTooLong": "對筆記來說太長了：選取的文字最多 2,000 個字元，您寫的內容最多 20,000 個字元。",
+    "badNotes": "無法讀取這本書的筆記檔案（其資料夾中的 notes.json）。Armarius 未更動該檔案。",
+    "notesChanged": "另一個程式正在更改這本書的筆記。請稍後再試。"
   },
   "missing": {
     "title": "缺少的書",
@@ -818,7 +822,28 @@
     "searchAgain": "重新尋找",
     "free": "可用 {{free}}，共 {{total}}",
     "pick": "要傳送的書",
-    "search": "書名、作者、系列…",
+    "search": {
+      "label": "搜尋",
+      "words": "在本書中尋找的詞",
+      "go": "尋找",
+      "whole": "全字相符",
+      "capitals": "區分大小寫",
+      "running": "正在搜尋…",
+      "stop": "停止",
+      "found": "找到的位置：{{n}}",
+      "stopped": "已停止。目前找到的位置：{{n}}",
+      "more": "已顯示 {{n}} 處，還有更多：請多加一個詞來縮小範圍。",
+      "nothing": "沒有找到。",
+      "failed": "未能搜尋整本書。",
+      "at": "{{n}} / {{total}}",
+      "previous": "上一處",
+      "next": "下一處",
+      "list": "位置清單",
+      "close": "關閉搜尋",
+      "page": "第 {{n}} 頁",
+      "part": "第 {{n}} 部分",
+      "shortcut": "在書中搜尋"
+    },
     "filterMissing": "不在電子書閱讀器上",
     "filterAll": "全部",
     "onReader": "已在電子書閱讀器上",
@@ -892,32 +917,47 @@
     "pdfKeep": "傳送 PDF",
     "pdfComics": "只含頁面圖片的 PDF（漫畫、掃描檔）沒有可重排的文字：改為產生 CBZ，頁面保持原樣，每個畫面一頁。",
     "ofOwner": "{{owner}}的{{device}}",
-    "search": {
-      "label": "搜尋",
-      "words": "在本書中尋找的詞",
-      "go": "尋找",
-      "whole": "全字相符",
-      "capitals": "區分大小寫",
-      "running": "正在搜尋…",
-      "stop": "停止",
-      "found": "找到的位置：{{n}}",
-      "stopped": "已停止。目前找到的位置：{{n}}",
-      "more": "已顯示 {{n}} 處，還有更多：請多加一個詞來縮小範圍。",
-      "nothing": "沒有找到。",
-      "failed": "未能搜尋整本書。",
-      "at": "{{n}} / {{total}}",
-      "previous": "上一處",
-      "next": "下一處",
-      "list": "位置清單",
-      "close": "關閉搜尋",
-      "page": "第 {{n}} 頁",
-      "part": "第 {{n}} 部分",
-      "shortcut": "在書中搜尋"
-    },
     "footnote": {
       "label": "註釋",
       "go": "前往註釋",
       "close": "關閉註釋"
+    },
+    "notes": {
+      "title": "筆記",
+      "write": "筆記",
+      "writeHere": "為本頁寫筆記",
+      "bookmark": "書籤",
+      "highlight": {
+        "yellow": "黃色螢光標示",
+        "green": "綠色螢光標示",
+        "blue": "藍色螢光標示",
+        "pink": "粉紅色螢光標示",
+        "violet": "紫色螢光標示"
+      },
+      "colour": "螢光標示的顏色",
+      "words": "您的筆記",
+      "count": "筆記（{{n}}）",
+      "kinds": {
+        "all": "全部",
+        "highlight": "螢光標示",
+        "note": "筆記",
+        "bookmark": "書籤"
+      },
+      "none": "這本書還沒有任何筆記。在頁面上選取一段文字，即可加上螢光標示或寫下筆記。",
+      "noneOnPages": "這本書還沒有任何筆記。",
+      "fixed": "這本書的文字是固定版面：筆記只能寫在頁面上，無法標示文字。",
+      "notFound": "在此檔案中找不到",
+      "notRead": "無法讀取這本書的筆記。",
+      "notSaved": "筆記未儲存。",
+      "notRemoved": "筆記未移除。",
+      "notRestored": "筆記未復原。",
+      "removed": {
+        "highlight": "已移除螢光標示。",
+        "note": "已移除筆記。",
+        "bookmark": "已移除書籤。"
+      },
+      "keyList": "本書的螢光標示、筆記和書籤",
+      "keyMark": "為本頁加上或移除書籤"
     }
   },
   "mail": {

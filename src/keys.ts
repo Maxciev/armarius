@@ -81,6 +81,8 @@ export function chord(t: TFunction, ...keys: string[]): string {
 export interface Shortcut {
   keys: string[][];
   does: string;
+  /** Listed only once the program keeps a book's notes (`notesKnown`). */
+  ofNotes?: true;
 }
 
 export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
@@ -120,6 +122,8 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
       { keys: [["ctrl", "F"]], does: "reader.search.shortcut" },
       { keys: [["ctrl", "shift", "U"]], does: "reading.aloud.name" },
       { keys: [["F11"]], does: "reading.fullScreen" },
+      { keys: [["ctrl", "shift", "N"]], does: "reader.notes.keyList", ofNotes: true },
+      { keys: [["ctrl", "B"]], does: "reader.notes.keyMark", ofNotes: true },
     ],
   },
 ];
