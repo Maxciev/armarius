@@ -6,6 +6,7 @@ import { discoverStandIn } from "./devDiscover";
 import { DevFields } from "./devFields";
 import { foundStandIn } from "./devFound";
 import { TextStandIn } from "./madeUpText";
+import { DictionaryStandIn } from "./dictionaryLocally";
 import { NotesStandIn } from "./notesLocally";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
@@ -290,6 +291,7 @@ export function installDevMock() {
   const mailSignedIn = mailSignIn === "microsoft" ? signedInAt("microsoft") : mailSignIn === "elsewhere" ? { ...signedInAt("microsoft"), ...elsewhere } : mailSignIn ? signedInAt("google") : null;
   let mailLeaveTaken = mailSignIn !== "lost";
   // (as the Rust side: what the account lacks, a leave lost being so from then on)
+  const dictionary = new DictionaryStandIn();
   const mailAccountReady = () => {
     if (!settings.mail) throw { code: "mailNoAccount", detail: "" };
     if (settings.mail.signIn && !mailLeaveTaken) settings.hasMailSession = false;
@@ -411,6 +413,7 @@ export function installDevMock() {
     hardcoverSignInEnded: false,
     watchFrequency: "weekly",
     preferredStore: null as string | null,
+    dictionary: false,
     mail: (mailSignedIn ??
       (mailReady ? { address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone@example.com", signIn: null } : null)) as MailAccount | null,
     hasMailPassword: mailReady && !mailSignedIn,
@@ -1185,6 +1188,11 @@ export function installDevMock() {
         case "set_watch_frequency":
           settings.watchFrequency = String(args?.frequency);
           return { ...settings };
+        case "set_dictionary":
+          settings.dictionary = dictionary.on = !!args?.on;
+          return { ...settings };
+        case "define":
+          return dictionary.define(String(args?.word), String(args?.language));
         case "set_google_books_key":
           settings.hasGoogleBooksKey = !!args?.key;
           return { ...settings };
@@ -1391,7 +1399,7 @@ export function installDevMock() {
           if (!there) manyEdits.set(id, { ...manyEdits.get(id), formats: [...book.formats, format] });
           return { book: ((await libraryView())?.books as { id: number }[]).find((b) => b.id === id), format, replaced: there };
         }
-        // a file exported from Babelio (`folder/readings.rs`): four books of the library, one more once the BnF is asked
+        // a file exported from Goodreads (`folder/readings/`): seven books of the library, one more once the BnF is asked
         case "readings_look": {
           const books = ((await libraryView())?.books ?? []) as Book[];
           if (args?.online)
@@ -1399,32 +1407,42 @@ export function installDevMock() {
               emit("readings-look", [done, 16]);
               await new Promise((over) => setTimeout(over, 700));
             }
-          const found = books.slice(0, args?.online ? 5 : 4).map((b, n) => ({
+          const found = books.slice(45, args?.online ? 53 : 52).map((b, n) => ({
             id: b.id,
             uuid: b.uuid ?? "",
             title: b.title,
             authors: b.authors,
-            status: n === 1 ? "reading" : "read",
-            rating: n === 0 ? 4.5 : null,
-            by: n === 4 ? "original" : "title",
-            sure: n !== 3,
-            from: n === 4 ? ["Titre traduit (1/2)", "Titre traduit (2/2)"] : [b.title],
+            status: n === 1 ? "reading" : n === 4 || n === 5 || n === 6 ? null : "read",
+            aside: n === 4 || n === 6,
+            toRead: n === 5,
+            finished: n === 0 ? ["2024-08-02", "2026-03-14"] : n === 2 ? ["2025-11-30"] : [],
+            rating: n === 0 ? 4.5 : n === 4 ? 2 : null,
+            by: n === 7 ? "original" : "title",
+            sure: n !== 3 && n !== 6,
+            begun: n === 6,
+            from: n === 7 ? ["Titre traduit (1/2)", "Titre traduit (2/2)"] : [n === 3 ? `${b.title}: A Companion` : `${b.title} (A Series, #${n + 1})`],
           }));
           const missing = [
             { title: "Un livre emprunté", author: "Durand Zoé" },
             { title: "Un autre livre", author: "Durand Zoé" },
           ];
-          return { lines: 9, found, same: 2, missing, askable: args?.online ? 0 : 2, unanswered: false, stopped: false };
+          return {
+            kind: "goodreads",
+            lines: 12,
+            found,
+            same: 2,
+            missing,
+            left: { reviews: 4, shelves: 7 },
+            rounded: 1,
+            askable: args?.online ? 0 : 2,
+            unanswered: false,
+            stopped: false,
+          };
         }
         case "cancel_readings_look":
           return null;
         case "readings_bring": {
-          const books = args?.books as { id: number; status: "read" | "reading" | null; rating: number | null }[];
-          const lines = new Map((((await libraryView())?.books ?? []) as Book[]).map((b) => [b.id, b]));
-          const changed = books.flatMap(({ id, status, rating }) => {
-            const book = lines.get(id);
-            return book ? [{ ...book, read: status ?? book.read, rating: rating ? rating * 2 : book.rating }] : [];
-          });
+          const changed = (args?.books as Parameters<LifeStandIn["bring"]>[0][]).map((said) => life.bring(said));
           return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
         }
         case "folders_rename_plan": {

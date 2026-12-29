@@ -27,6 +27,7 @@ import type { Field } from "../ownFields";
 import { FieldsStandIn } from "../ownFieldsLocally";
 import { TO_READ } from "../readingLife";
 import { LifeStandIn } from "../readingLifeLocally";
+import { DictionaryStandIn } from "../dictionaryLocally";
 import { NotesStandIn } from "../notesLocally";
 import {
   askedBytes,
@@ -231,6 +232,8 @@ export class Backend {
   /** The library given to the house (docs/NETWORK.md): off and without a password, as it is until turned on. */
   served: Served = SERVED_OFF;
   hasServedPassword = false;
+  /** The reader's dictionary: off, as it comes. */
+  dictionary = new DictionaryStandIn();
   /** Why the server does not listen though it is on, and who called today: no reason and nobody unless a test says so. */
   servedFailed: string | null = null;
   servedToday: ServedState["today"] = [];
@@ -389,6 +392,7 @@ export class Backend {
           hardcoverSignInEnded: false,
           watchFrequency: "weekly",
           preferredStore: null,
+          dictionary: this.dictionary.on,
           mail: this.mail,
           hasMailPassword: this.hasMailPassword,
           hasMailSession: this.hasMailSession,
@@ -398,6 +402,11 @@ export class Backend {
           hasServedPassword: this.hasServedPassword,
         };
       // the connector for an assistant (docs/CONNECTOR.md, "Between the Rust and the window")
+      case "set_dictionary":
+        this.dictionary.on = !!args.on;
+        return this.ownAnswer("get_settings", {});
+      case "define":
+        return this.dictionary.define(String(args.word), String(args.language));
       case "set_connector":
         this.connector = args.connector as ConnectorSettings;
         return this.ownAnswer("get_settings", {});
@@ -752,17 +761,9 @@ export class Backend {
         });
         return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
       }
-      // What was read, from Babelio's file (`edit::bring_each`)
+      // What was read, from another service's file (`edit::bring_each`)
       case "readings_bring": {
-        const chosen = new Map((args.books as { id: number; status: "read" | "reading" | null; rating: number | null }[]).map((b) => [b.id, b]));
-        const changed: Book[] = [];
-        this.books = this.books.map((book) => {
-          const said = chosen.get(book.id);
-          if (!said) return book;
-          const now: Book = { ...book, read: said.status ?? book.read, rating: said.rating ? said.rating * 2 : book.rating };
-          changed.push(now);
-          return now;
-        });
+        const changed = (args.books as Parameters<LifeStandIn["bring"]>[0][]).map((said) => this.life.bring(said));
         return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
       }
       // One book, its files, its folder (`folder/merge.rs`, `folder/names.rs`)

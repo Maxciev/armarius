@@ -183,6 +183,9 @@ pub struct Settings {
     pub connector: ConnectorSettings,
     #[serde(default)]
     pub text_index: TextIndexSettings,
+    /// The reader's dictionary (docs/READER.md, decision 9): nothing is asked until the user turns it on.
+    #[serde(default)]
+    pub dictionary: bool,
     #[serde(default)]
     pub served: Served,
     /// The password the library is given with, kept where the keys are.
@@ -230,6 +233,7 @@ pub struct PublicSettings {
     pub mail_sign_ins: Vec<MailSignIn>,
     pub watch_frequency: WatchFrequency,
     pub preferred_store: Option<String>,
+    pub dictionary: bool,
     pub connector: ConnectorSettings,
     pub served: Served,
     /// Whether the password it is given with is saved: never the password.
@@ -572,6 +576,7 @@ pub fn public(settings: &Settings) -> PublicSettings {
         mail_sign_ins: crate::mail::sign_in::offered(),
         watch_frequency: settings.watch_frequency,
         preferred_store: settings.preferred_store.clone(),
+        dictionary: settings.dictionary,
         connector: settings.connector.clone(),
         served: settings.served.clone(),
         has_served_password: settings.served_password.as_deref().is_some_and(|password| !password.trim().is_empty()),

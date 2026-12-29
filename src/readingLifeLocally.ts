@@ -5,7 +5,7 @@
 import type { Shelf } from "./finding";
 import { NO_GOALS, TO_READ, dayOf, periodOf, today, type Goals, type ReadingYear, type Stretch } from "./readingLife";
 import type { Count } from "./finding";
-import type { Book } from "./types";
+import type { Book, ReadingFound } from "./types";
 
 const refused = (code: string, detail = "") => ({ code, detail });
 
@@ -95,6 +95,18 @@ export class LifeStandIn {
       this.held.shelves().push(shelf);
     }
     return shelf;
+  }
+
+  /** What another service said of a book, written (`edit::bring_each`): a mark only goes forward. */
+  bring(said: Pick<ReadingFound, "id" | "status" | "rating" | "finished" | "toRead" | "aside">): Book {
+    let book = this.book(said.id);
+    if (said.status === "read") book = this.read(book.id, true, null);
+    else if (said.status && !book.read) book = this.put({ ...book, read: said.status });
+    else if (said.aside) book = this.answer("book_set_aside", { id: book.id, aside: true }) as Book;
+    if (said.finished.length) this.days.set(book.id, [...new Set([...this.finished(book.id), ...said.finished])].sort());
+    const shelf = said.toRead && !book.read ? this.toRead() : null;
+    if (shelf && !shelf.books.includes(book.id)) shelf.books.push(book.id);
+    return this.put(said.rating && !book.rating ? { ...book, rating: said.rating * 2 } : book);
   }
 
   /** What a command does as a gesture of the journal; null when it is none of a reading life. */

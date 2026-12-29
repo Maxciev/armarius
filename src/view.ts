@@ -25,7 +25,7 @@ export type View =
   | { kind: "sort" }
   | { kind: "reader" }
   /** Settings, one part at a time (Look when none is asked for); `at`: what of the part is brought in sight. */
-  | { kind: "settings"; part?: SettingsPart; at?: "mail" }
+  | { kind: "settings"; part?: SettingsPart; at?: "mail" | "dictionary" }
   | { kind: "book"; id: number; back: View };
 
 /** The parts of Settings, in the order of its list. */

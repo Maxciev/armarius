@@ -1,228 +1,22 @@
-//! What was read, brought from elsewhere: the file Babelio gives its members of their own shelves
-//! ("Biblio_export….csv"), compared with the library, shown, then written into the books' cards.
-//!
-//! The file is the member's, exported by them: nothing here asks Babelio anything. It is text in
-//! the Windows code page, its fields between quotes and parted by semicolons:
-//!
-//! ```text
-//! "ISBN";"Titre";"Auteur";"Editeur";"Date de publication";"Date d`entrée dans Babelio";"Statut";"Note"
-//! "9782253191230";"Les archives de Roshar, tome 1 : La voie des rois (1/2)";"Sanderson Brandon";…;"Lu";"0.0"
-//! ```
-//!
-//! It lists paper editions, most often translations, where the library holds e-books, sometimes in
-//! the language they were written in. A line is looked for by its ISBN, by its title and its author,
-//! by its series and its number, then, when the user asks for it, by the original title the
-//! Bibliothèque nationale de France knows for its ISBN.
+//! The lines of a file of readings looked for among the library's books, and what they say that the
+//! books' cards do not: by the ISBN, by the title and the author, by the series and its number, then
+//! by the original title when it is known.
 //!
 //! A book sold in two volumes ("(1/2)", "(2/2)") that the library holds whole is read once both
-//! halves are. A mark only ever goes forward (nothing, being read, read), and a rating the book
-//! has is kept.
+//! halves are.
 
-use super::edit::Brought;
-use super::index;
-use crate::error::{AppError, AppResult};
-use crate::sorting::bnf;
-use crate::sorting::collect::Net;
+use super::{By, Found, Line, Look, Missing, Service, Status};
+use crate::error::AppResult;
+use crate::folder::card::Card;
+use crate::folder::{index, marks, shelves};
 use crate::titles::{forms, norm, split_edition_base};
-use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
-
-/// The largest file read: a shelf of 100,000 books is some 15 MB.
-const MOST_BYTES: u64 = 64 << 20;
-/// How many ISBNs one question to the BnF names (it answers twenty records at most).
-const ASKED_AT_ONCE: usize = 8;
-/// Questions left without an answer one after the other before the rest is given up.
-const GIVEN_UP: usize = 2;
-
-/// How far a book is, the least first: the furthest of several lines is kept.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[serde(rename_all = "camelCase")]
-pub enum Status {
-    ToRead,
-    Reading,
-    Read,
-}
-
-/// One line of the file.
-#[derive(Clone, Debug, PartialEq)]
-struct Line {
-    isbn: Option<String>,
-    title: String,
-    author: String,
-    /// None for a status that says nothing of a reading (a book given up, one lent).
-    status: Option<Status>,
-    /// Stars, by halves; None for a book not rated ("0.0").
-    rating: Option<f64>,
-}
-
-/// How a book of the library was found.
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-#[serde(rename_all = "camelCase")]
-pub enum By {
-    Isbn,
-    Title,
-    /// By the title it had in its first language.
-    Original,
-}
-
-/// A book of the library the file says something new of.
-#[derive(Serialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct Found {
-    pub id: i64,
-    pub uuid: String,
-    pub title: String,
-    pub authors: Vec<String>,
-    /// The mark it would be given; None when only its rating is new.
-    pub status: Option<Status>,
-    pub rating: Option<f64>,
-    pub by: By,
-    /// False when only a part of the title is the same, or only the series and the number: shown,
-    /// and not chosen unless the user does. True, the mark and the rating are both of sure lines.
-    pub sure: bool,
-    /// The titles in the file.
-    pub from: Vec<String>,
-}
-
-/// A line of the file whose book the library does not have, as far as is known.
-#[derive(Serialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct Missing {
-    pub title: String,
-    pub author: String,
-}
-
-/// What the file would change, before anything is written.
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct Look {
-    /// The books of the file.
-    pub lines: usize,
-    pub found: Vec<Found>,
-    /// Books of the library that say it already, or that the file only means to read.
-    pub same: usize,
-    pub missing: Vec<Missing>,
-    /// How many ISBNs the BnF was not asked about, of the lines not found or not surely.
-    pub askable: usize,
-    /// Those ISBNs (not sent to the window).
-    #[serde(skip)]
-    to_ask: Vec<String>,
-    /// The BnF did not answer for some.
-    pub unanswered: bool,
-    pub stopped: bool,
-}
-
-// ---------------------------------------------------------------- The file
-
-/// The file's text: UTF-8 when it is, else the Windows code page Babelio writes.
-fn text_of(bytes: &[u8]) -> String {
-    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
-    match std::str::from_utf8(bytes) {
-        Ok(text) => text.to_string(),
-        Err(_) => encoding_rs::WINDOWS_1252.decode_without_bom_handling(bytes).0.into_owned(),
-    }
-}
-
-/// The rows of the file. A quote ends its field only before a separator or the line's end: one
-/// left alone inside a title is a part of it.
-fn rows(text: &str, separator: char) -> Vec<Vec<String>> {
-    let (mut rows, mut row, mut field) = (Vec::new(), Vec::new(), String::new());
-    // `alone`: a quote was found by itself inside this field, so whoever wrote it doubles none
-    let (mut quoted, mut alone) = (false, false);
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
-        if quoted {
-            if c != '"' {
-                field.push(c);
-            } else if chars.peek() == Some(&'"') && !alone {
-                chars.next();
-                field.push('"');
-            } else if chars.peek().is_none_or(|next| *next == separator || matches!(next, '\r' | '\n')) {
-                quoted = false;
-            } else {
-                alone = true;
-                field.push('"');
-            }
-        } else if c == '"' && field.is_empty() {
-            (quoted, alone) = (true, false);
-        } else if c == separator {
-            row.push(std::mem::take(&mut field));
-        } else if c == '\n' {
-            row.push(std::mem::take(&mut field));
-            rows.push(std::mem::take(&mut row));
-        } else if c != '\r' {
-            field.push(c);
-        }
-    }
-    if !field.is_empty() || !row.is_empty() {
-        row.push(field);
-        rows.push(row);
-    }
-    rows.retain(|row| row.iter().any(|field| !field.trim().is_empty()));
-    rows
-}
-
-/// The ISBN as thirteen digits; None when it is none.
-fn isbn(text: &str) -> Option<String> {
-    let kept: String = text.chars().filter(|c| c.is_ascii_digit() || matches!(c, 'x' | 'X')).collect();
-    match kept.len() {
-        13 if kept.bytes().all(|b| b.is_ascii_digit()) => Some(kept),
-        10 if kept.bytes().take(9).all(|b| b.is_ascii_digit()) => {
-            let head = format!("978{}", &kept[..9]);
-            let sum: u32 = head.bytes().enumerate().map(|(at, b)| u32::from(b - b'0') * if at % 2 == 0 { 1 } else { 3 }).sum();
-            Some(format!("{head}{}", (10 - sum % 10) % 10))
-        }
-        _ => None,
-    }
-}
-
-/// The same ISBN as ten characters, for the books that have it so.
-fn short_isbn(isbn: &str) -> Option<String> {
-    let body = isbn.strip_prefix("978")?.get(..9)?;
-    let sum: u32 = body.bytes().zip((2..=10).rev()).map(|(b, weight)| u32::from(b - b'0') * weight).sum();
-    Some(match (11 - sum % 11) % 11 {
-        10 => format!("{body}X"),
-        check => format!("{body}{check}"),
-    })
-}
-
-fn status(text: &str) -> Option<Status> {
-    match norm(text).as_str() {
-        "lu" => Some(Status::Read),
-        "en cours" => Some(Status::Reading),
-        // ("A lire", its first word taken for an English article by `norm`)
-        "lire" | "a lire" => Some(Status::ToRead),
-        _ => None,
-    }
-}
-
-fn parse(bytes: &[u8]) -> AppResult<Vec<Line>> {
-    let text = text_of(bytes);
-    let head = text.lines().next().unwrap_or("");
-    let separator = if head.matches(';').count() >= head.matches(',').count() { ';' } else { ',' };
-    let mut rows = rows(&text, separator).into_iter();
-    let names: Vec<String> = rows.next().unwrap_or_default().iter().map(|name| norm(name)).collect();
-    let column = |name: &str| names.iter().position(|n| n == name).ok_or_else(|| AppError::new("notReadings", name));
-    let (title, author, said) = (column("titre")?, column("auteur")?, column("statut")?);
-    let (number, stars) = (column("isbn").ok(), column("note").ok());
-    let get = |row: &[String], at: usize| row.get(at).map(|field| field.split_whitespace().collect::<Vec<_>>().join(" ")).unwrap_or_default();
-    Ok(rows
-        .map(|row| Line {
-            isbn: number.and_then(|at| isbn(&get(&row, at))),
-            title: get(&row, title),
-            author: get(&row, author),
-            status: status(&get(&row, said)),
-            rating: stars.and_then(|at| get(&row, at).replace(',', ".").parse::<f64>().ok()).filter(|n| *n > 0.0 && *n <= 5.0).map(|n| ((n * 2.0).round() / 2.0).max(0.5)),
-        })
-        .filter(|line| !line.title.is_empty())
-        .collect())
-}
 
 // ---------------------------------------------------------------- Titles
 
 /// A title without the volume it is of a work sold in several ("(1/2)"), and that volume.
-fn part_of(title: &str) -> (String, Option<(u32, u32)>) {
+pub(super) fn part_of(title: &str) -> (String, Option<(u32, u32)>) {
     let trimmed = title.trim();
     if let Some((head, inside)) = trimmed.strip_suffix(')').and_then(|t| t.rsplit_once('('))
         && let Some((at, of)) = inside.split_once('/')
@@ -236,12 +30,12 @@ fn part_of(title: &str) -> (String, Option<(u32, u32)>) {
 }
 
 /// A title of the file, taken apart.
-#[derive(Debug, PartialEq)]
-struct Named {
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Named {
     /// The title that names the book, as compared: what follows "…, tome 3 :", else the whole.
-    own: String,
-    /// The series and the number said before it.
-    volume: Option<(String, f64)>,
+    pub(super) own: String,
+    /// The series and the number said with it.
+    pub(super) volume: Option<(String, f64)>,
     /// The series and the number are all it says: no title after them.
     bare: bool,
     /// Other ways it may be written: enough to propose the book, not to be sure of it.
@@ -249,7 +43,7 @@ struct Named {
 }
 
 /// "Fils des brumes, tome 1 : L'Empire ultime": the series, its number, the title.
-fn named(title: &str) -> Named {
+pub(super) fn named(title: &str) -> Named {
     let (head, tail) = title.split_once(" : ").or_else(|| title.split_once(": ")).unwrap_or((title, ""));
     let volume = head.to_lowercase().rfind(", tome ").and_then(|at| {
         // (lower case may be of another length: the cut is looked for again in the title itself)
@@ -264,25 +58,36 @@ fn named(title: &str) -> Named {
     }
 }
 
-/// The words of a name, its initials left out.
-fn words(name: &str) -> BTreeSet<String> {
-    norm(name).split(' ').filter(|w| w.chars().count() > 1).map(str::to_string).collect()
+/// The words of a name, its initials left out. A single character of Chinese or Japanese is a name
+/// ("李 白"), not an initial.
+pub(super) fn words(name: &str) -> BTreeSet<String> {
+    let initial = |word: &str| word.chars().count() == 1 && word.chars().all(|c| c < '\u{2E80}');
+    norm(name).split(' ').filter(|word| !word.is_empty() && !initial(word)).map(str::to_string).collect()
 }
 
-/// Whether one of the book's authors is the file's ("Sanderson Brandon" is "Brandon Sanderson").
-fn same_author(theirs: &BTreeSet<String>, ours: &[BTreeSet<String>]) -> bool {
-    !theirs.is_empty() && ours.iter().any(|one| !one.is_empty() && (one.is_subset(theirs) || theirs.is_subset(one)))
+/// Whether one of the book's authors is one of the file's ("Sanderson Brandon" is "Brandon
+/// Sanderson").
+fn same_author(theirs: &[BTreeSet<String>], ours: &[BTreeSet<String>]) -> bool {
+    let same = |one: &BTreeSet<String>, other: &BTreeSet<String>| !one.is_empty() && !other.is_empty() && (one.is_subset(other) || other.is_subset(one));
+    ours.iter().any(|one| theirs.iter().any(|other| same(one, other)))
 }
 
 // ---------------------------------------------------------------- The library
 
 /// A book of the library, with what the comparison needs.
-struct Owned {
+pub(super) struct Owned {
     id: i64,
     uuid: String,
     title: String,
     authors: Vec<String>,
+    /// Set aside, being read or read.
     read: Option<Status>,
+    /// On the shelf "To read".
+    wanted: bool,
+    /// The days it was finished.
+    finished: Vec<String>,
+    /// Of a book being read, the day it last was, when the card says it.
+    last: Option<String>,
     rated: bool,
     series: Option<(String, f64)>,
     /// The title as compared, without the volume it is of its work.
@@ -293,7 +98,7 @@ struct Owned {
 }
 
 /// The library's books, and where each is under its titles.
-struct Shelf {
+pub(super) struct Shelf {
     books: Vec<Owned>,
     people: Vec<Vec<BTreeSet<String>>>,
     own: HashMap<String, Vec<usize>>,
@@ -330,26 +135,37 @@ impl Shelf {
         shelf
     }
 
-    fn read(data: &Path) -> AppResult<Shelf> {
+    pub(super) fn read(library: &Path, data: &Path) -> AppResult<Shelf> {
+        // (a shelf that cannot be read is said when a book is put on it)
+        let wanted: HashSet<String> = shelves::hand_books(library, shelves::TO_READ).unwrap_or_default().into_iter().collect();
         let read = || -> AppResult<Vec<Owned>> {
             let conn = index::open(data)?;
             let mut stmt = conn.prepare(
                 "SELECT id, uuid, json_extract(view, '$.title'), json_extract(view, '$.authors'), json_extract(view, '$.read'), json_extract(view, '$.rating'), \
-                 json_extract(view, '$.series'), json_extract(view, '$.seriesIndex') FROM books ORDER BY id",
+                 json_extract(view, '$.series'), json_extract(view, '$.seriesIndex'), \
+                 (SELECT group_concat(day) FROM finished_days WHERE book = books.id), folder FROM books ORDER BY id",
             )?;
             let rows = stmt.query_map([], |r| {
                 let title = r.get::<_, Option<String>>(2)?.unwrap_or_default();
                 let (plain, part) = part_of(&title);
                 let series = r.get::<_, Option<String>>(6)?.map(|name| norm(&name)).zip(r.get::<_, Option<f64>>(7)?);
+                let read = match r.get::<_, Option<String>>(4)?.as_deref() {
+                    Some("read") => Some(Status::Read),
+                    Some("reading") => Some(Status::Reading),
+                    Some("aside") => Some(Status::Aside),
+                    _ => None,
+                };
+                // (the index does not have it, and few books are being read at once)
+                let folder: String = r.get(9)?;
+                let last = (read == Some(Status::Reading)).then(|| Card::read(&library.join(folder)).ok()).flatten();
                 Ok(Owned {
                     id: r.get(0)?,
+                    wanted: wanted.contains(&r.get::<_, String>(1)?),
                     uuid: r.get(1)?,
                     authors: r.get::<_, Option<String>>(3)?.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default(),
-                    read: match r.get::<_, Option<String>>(4)?.as_deref() {
-                        Some("read") => Some(Status::Read),
-                        Some("reading") => Some(Status::Reading),
-                        _ => None,
-                    },
+                    read,
+                    last: last.and_then(|card| card.reading?.date?.get(..10).map(str::to_string)),
+                    finished: r.get::<_, Option<String>>(8)?.map(|days| days.split(',').map(str::to_string).collect()).unwrap_or_default(),
                     rated: r.get::<_, Option<i64>>(5)?.is_some_and(|stars| stars > 0),
                     series,
                     own: norm(&plain),
@@ -364,7 +180,7 @@ impl Shelf {
     }
 
     /// The books of these keys by this author, whose volume does not say otherwise.
-    fn among(&self, places: &[&Vec<usize>], theirs: &BTreeSet<String>, part: Option<(u32, u32)>) -> Vec<usize> {
+    fn among(&self, places: &[&Vec<usize>], theirs: &[BTreeSet<String>], part: Option<(u32, u32)>) -> Vec<usize> {
         let mut out: Vec<usize> = places.iter().flat_map(|p| p.iter().copied()).filter(|at| same_author(theirs, &self.people[*at]) && self.fits(*at, part)).collect();
         out.sort_unstable();
         out.dedup();
@@ -379,13 +195,13 @@ impl Shelf {
 
     /// The books by this author whose title is this one but for a letter or two: the catalogue has
     /// its own slips ("Rythm of war"). Never two titles that differ by a number.
-    fn nearly(&self, title: &str, theirs: &BTreeSet<String>, part: Option<(u32, u32)>) -> Vec<usize> {
+    fn nearly(&self, title: &str, theirs: &[BTreeSet<String>], part: Option<(u32, u32)>) -> Vec<usize> {
         let digits = |text: &str| text.chars().filter(char::is_ascii_digit).collect::<String>();
         let own = norm(title);
         if own.chars().count() < 8 {
             return Vec::new();
         }
-        let places: Vec<&Vec<usize>> = theirs.iter().filter_map(|word| self.by_word.get(word)).collect();
+        let places: Vec<&Vec<usize>> = theirs.iter().flatten().filter_map(|word| self.by_word.get(word)).collect();
         let mut near = self.among(&places, theirs, part);
         near.retain(|at| digits(&self.books[*at].own) == digits(&own) && strsim::normalized_levenshtein(&self.books[*at].own, &own) >= 0.9);
         near
@@ -403,7 +219,7 @@ impl Shelf {
     /// enough when the titles differ: a translation has another title, and so has the half of a
     /// novel an edition split, whose series is then numbered otherwise ("Le Trône de fer, tome 2 :
     /// Le Donjon rouge" is of the first novel).
-    fn titled(&self, named: &Named, theirs: &BTreeSet<String>, part: Option<(u32, u32)>) -> Option<(Vec<usize>, bool)> {
+    fn titled(&self, named: &Named, theirs: &[BTreeSet<String>], part: Option<(u32, u32)>) -> Option<(Vec<usize>, bool)> {
         let own: Vec<&Vec<usize>> = self.own.get(&named.own).into_iter().collect();
         let mut sure = self.among(&own, theirs, part);
         if let Some((series, number)) = named.volume.as_ref().filter(|_| sure.is_empty()) {
@@ -429,8 +245,18 @@ impl Shelf {
     }
 }
 
+/// The same ISBN as ten characters, for the books that have it so.
+fn short_isbn(isbn: &str) -> Option<String> {
+    let body = isbn.strip_prefix("978")?.get(..9)?;
+    let sum: u32 = body.bytes().zip((2..=10).rev()).map(|(b, weight)| u32::from(b - b'0') * weight).sum();
+    Some(match (11 - sum % 11) % 11 {
+        10 => format!("{body}X"),
+        check => format!("{body}{check}"),
+    })
+}
+
 /// The books that have this ISBN on their card.
-fn with_isbn(data: &Path, isbns: &[Option<String>]) -> AppResult<Vec<Vec<i64>>> {
+pub(super) fn with_isbn(data: &Path, isbns: &[Option<String>]) -> AppResult<Vec<Vec<i64>>> {
     let conn = index::open(data)?;
     let mut stmt = conn.prepare("SELECT rowid FROM search WHERE search MATCH ?1")?;
     let mut out = Vec::with_capacity(isbns.len());
@@ -455,46 +281,72 @@ fn with_isbn(data: &Path, isbns: &[Option<String>]) -> AppResult<Vec<Vec<i64>>> 
 /// What some lines say of one book.
 #[derive(Default)]
 struct Said {
+    /// The place in the file of the first of them.
+    first: Option<usize>,
     by: Option<By>,
     from: Vec<String>,
     /// The furthest of the lines that name the whole book.
     whole: Option<Status>,
-    /// The volumes of a work sold in several, and how far each is: (of how many, which).
-    parts: BTreeMap<(u32, u32), Status>,
+    /// The days those say it was finished.
+    days: BTreeSet<String>,
+    /// The volumes of a work sold in several (of how many, which): how far each is, and the last day
+    /// it was finished.
+    parts: BTreeMap<(u32, u32), (Status, Option<String>)>,
     rating: Option<f64>,
+    rounded: bool,
 }
 
 impl Said {
-    fn add(&mut self, line: &Line, by: By, part: Option<(u32, u32)>) {
+    fn add(&mut self, at: usize, line: &Line, by: By, part: Option<(u32, u32)>) {
+        self.first = self.first.or(Some(at));
         self.by = Some(self.by.map_or(by, |known| known.min(by)));
         self.from.push(line.title.clone());
         if let Some(status) = line.status {
             match part {
-                None => self.whole = self.whole.max(Some(status)),
+                None => {
+                    self.whole = self.whole.max(Some(status));
+                    self.days.extend(line.finished.iter().cloned());
+                }
                 Some((at, of)) => {
-                    let known = self.parts.entry((of, at)).or_insert(status);
-                    *known = status.max(*known);
+                    let known = self.parts.entry((of, at)).or_insert((status, None));
+                    known.0 = status.max(known.0);
+                    known.1 = known.1.take().max(line.finished.iter().max().cloned());
                 }
             }
         }
         // (two halves rated apart: the first said)
-        self.rating = self.rating.or(line.rating);
+        if self.rating.is_none() {
+            (self.rating, self.rounded) = (line.rating, line.rounded);
+        }
     }
 
     /// How far the book is: a work sold in several volumes is read once they all are, and being
     /// read as soon as one was begun.
     fn status(&self) -> Option<Status> {
         let of_parts = self.parts.keys().map(|(of, _)| *of).collect::<BTreeSet<_>>().into_iter().filter_map(|of| {
-            let known: Vec<Status> = self.parts.iter().filter(|((n, _), _)| *n == of).map(|(_, status)| *status).collect();
+            let known: Vec<Status> = self.parts.iter().filter(|((n, _), _)| *n == of).map(|(_, (status, _))| *status).collect();
             if known.len() == of as usize && known.iter().all(|s| *s == Status::Read) {
                 Some(Status::Read)
-            } else if known.iter().any(|s| *s >= Status::Reading) {
+            } else if known.iter().any(|s| *s >= Status::Reading) && !(known.contains(&Status::Aside) && !known.contains(&Status::Reading)) {
                 Some(Status::Reading)
+            } else if known.contains(&Status::Aside) {
+                // (one volume read, the next given up: so is the work)
+                Some(Status::Aside)
             } else {
                 known.into_iter().max()
             }
         });
         of_parts.chain(self.whole).max()
+    }
+
+    /// The days the book was finished: a work sold in several volumes, the day the last of them was.
+    fn finished(&self) -> Vec<String> {
+        let of_parts = self.parts.keys().map(|(of, _)| *of).collect::<BTreeSet<_>>().into_iter().filter_map(|of| {
+            let known: Vec<&(Status, Option<String>)> = self.parts.iter().filter(|((n, _), _)| *n == of).map(|(_, said)| said).collect();
+            let whole = known.len() == of as usize && known.iter().all(|(status, day)| *status == Status::Read && day.is_some());
+            whole.then(|| known.into_iter().filter_map(|(_, day)| day.clone()).max()).flatten()
+        });
+        of_parts.chain(self.days.iter().cloned()).collect()
     }
 }
 
@@ -503,21 +355,20 @@ type Match = (Vec<usize>, By, bool);
 
 /// Looks for one line: by its ISBN, its title, then its original title.
 fn matched(shelf: &Shelf, line: &Line, ids: &[i64], originals: &HashMap<String, Vec<String>>) -> Option<Match> {
-    let (title, part) = part_of(&line.title);
-    let theirs = words(&line.author);
+    let (part, theirs) = (line.part, &line.people);
     let places: Vec<usize> = ids.iter().filter_map(|id| shelf.at.get(id).copied()).filter(|at| shelf.fits(*at, part)).collect();
     if !places.is_empty() {
         return Some((places, By::Isbn, true));
     }
-    let own = shelf.titled(&named(&title), &theirs, part).map(|(places, sure)| (places, By::Title, sure));
+    let own = shelf.titled(&line.named, theirs, part).map(|(places, sure)| (places, By::Title, sure));
     if own.as_ref().is_some_and(|(_, _, sure)| *sure) {
         return own;
     }
     // (the original title may be sure where the translated one was not)
     let titles = line.isbn.as_ref().and_then(|isbn| originals.get(isbn)).map(Vec::as_slice).unwrap_or_default();
-    let original: Vec<Match> = titles.iter().filter_map(|t| shelf.titled(&named(t), &theirs, part)).map(|(places, sure)| (places, By::Original, sure)).collect();
+    let original: Vec<Match> = titles.iter().filter_map(|t| shelf.titled(&named(t), theirs, part)).map(|(places, sure)| (places, By::Original, sure)).collect();
     let sure = original.iter().position(|(_, _, sure)| *sure);
-    let near = || titles.iter().map(|t| shelf.nearly(t, &theirs, part)).find(|places| !places.is_empty()).map(|places| (places, By::Original, false));
+    let near = || titles.iter().map(|t| shelf.nearly(t, theirs, part)).find(|places| !places.is_empty()).map(|places| (places, By::Original, false));
     match sure {
         Some(at) => original.into_iter().nth(at),
         None => own.or_else(|| original.into_iter().next()).or_else(near),
@@ -525,13 +376,13 @@ fn matched(shelf: &Shelf, line: &Line, ids: &[i64], originals: &HashMap<String, 
 }
 
 /// Compares the lines with the library. `originals`: the original titles known of an ISBN.
-fn compare(shelf: &Shelf, lines: &[Line], by_isbn: &[Vec<i64>], originals: &HashMap<String, Vec<String>>) -> Look {
+pub(super) fn compare(shelf: &Shelf, kind: Service, lines: &[Line], by_isbn: &[Vec<i64>], originals: &HashMap<String, Vec<String>>, now: i64) -> Look {
     let mut matches: Vec<Option<Match>> = lines.iter().zip(by_isbn).map(|(line, ids)| matched(shelf, line, ids, originals)).collect();
     // A volume of a work sold in several is of the book its other volumes are of: the catalogue
     // often knows one half and not the other. (So is one found, but not surely, when another is.)
     let work = |line: &Line| {
-        let (title, part) = part_of(&line.title);
-        part.map(|(_, of)| (norm(&title), words(&line.author), of))
+        let volume = line.named.volume.as_ref().map(|(series, number)| (series.clone(), number.to_bits()));
+        line.part.map(|(_, of)| (line.named.own.clone(), volume, line.people.clone(), of))
     };
     let mut works: HashMap<_, Match> = HashMap::new();
     for (line, found) in lines.iter().zip(&matches) {
@@ -552,39 +403,60 @@ fn compare(shelf: &Shelf, lines: &[Line], by_isbn: &[Vec<i64>], originals: &Hash
 
     // what the sure lines say of each book, and what all of them do
     let mut said: BTreeMap<usize, (Said, Said)> = BTreeMap::new();
-    let mut look = Look { lines: lines.len(), ..Look::default() };
-    for (line, found) in lines.iter().zip(matches) {
+    let mut look = Look { kind, lines: lines.len(), ..Look::default() };
+    for (n, (line, found)) in lines.iter().zip(matches).enumerate() {
         // (the original title may find the book, or say that it is another)
-        if let Some(isbn) = line.isbn.as_ref().filter(|isbn| !matches!(found, Some((_, _, true))) && !originals.contains_key(*isbn) && !look.to_ask.contains(isbn)) {
+        if let Some(isbn) = line.isbn.as_ref().filter(|isbn| kind.asks_of(isbn) && !matches!(found, Some((_, _, true))) && !originals.contains_key(*isbn) && !look.to_ask.contains(isbn)) {
             look.to_ask.push(isbn.clone());
         }
         match found {
             Some((places, by, sure)) => {
-                let (_, part) = part_of(&line.title);
                 for at in places {
                     // a book that is that very volume is read when the volume is
-                    let part = part.filter(|_| shelf.books[at].part.is_none() && !shelf.books[at].split);
+                    let part = line.part.filter(|_| shelf.books[at].part.is_none() && !shelf.books[at].split);
                     let (sure_ones, all) = said.entry(at).or_default();
                     if sure {
-                        sure_ones.add(line, by, part);
+                        sure_ones.add(n, line, by, part);
                     }
-                    all.add(line, by, part);
+                    all.add(n, line, by, part);
                 }
             }
             None => look.missing.push(Missing { title: line.title.clone(), author: line.author.clone() }),
         }
     }
     look.askable = look.to_ask.len();
+    let mut found = Vec::new();
     for (at, (sure_ones, all)) in said {
         let book = &shelf.books[at];
         let news = |said: &Said| {
-            let status = said.status().filter(|s| *s != Status::ToRead && Some(*s) > book.read);
-            let rating = said.rating.filter(|_| !book.rated);
-            (status.is_some() || rating.is_some()).then_some((status, rating))
+            let known = said.status();
+            let finished = if known == Some(Status::Read) { marks::more_days(&book.finished, &said.finished(), now) } else { Vec::new() };
+            // a book read years ago, and being read again here: the day is new, and it stays begun
+            let again = book.last.as_ref().is_some_and(|last| marks::before(&said.finished(), last));
+            let new = Found {
+                id: book.id,
+                uuid: book.uuid.clone(),
+                title: book.title.clone(),
+                authors: book.authors.clone(),
+                status: known.filter(|s| match s {
+                    Status::Read => book.read != Some(Status::Read) && !again,
+                    Status::Reading => book.read.is_none(),
+                    Status::Aside | Status::ToRead => false,
+                }),
+                aside: known == Some(Status::Aside) && matches!(book.read, None | Some(Status::Reading)),
+                to_read: known == Some(Status::ToRead) && book.read.is_none() && !book.wanted,
+                finished,
+                rating: said.rating.filter(|_| !book.rated),
+                by: said.by.unwrap_or(By::Title),
+                sure: true,
+                begun: known == Some(Status::Aside) && book.read == Some(Status::Reading),
+                from: said.from.clone(),
+            };
+            (new.status.is_some() || new.aside || new.to_read || !new.finished.is_empty() || new.rating.is_some()).then_some(new)
         };
         // The sure lines first, and alone: a doubtful one adds nothing to what is proposed as
         // sure. (What it says more is proposed, to be checked, once the rest is in the library.)
-        let (said, sure, (status, rating)) = if let Some(new) = news(&sure_ones) {
+        let (said, sure, new) = if let Some(new) = news(&sure_ones) {
             (sure_ones, true, new)
         } else if let Some(new) = news(&all) {
             (all, false, new)
@@ -592,107 +464,23 @@ fn compare(shelf: &Shelf, lines: &[Line], by_isbn: &[Vec<i64>], originals: &Hash
             look.same += 1;
             continue;
         };
-        look.found.push(Found {
-            id: book.id,
-            uuid: book.uuid.clone(),
-            title: book.title.clone(),
-            authors: book.authors.clone(),
-            status,
-            rating,
-            by: said.by.unwrap_or(By::Title),
-            sure,
-            from: said.from,
-        });
+        look.rounded += usize::from(new.rating.is_some() && said.rounded);
+        // (whether it was given up before or after it was begun here, the file does not say)
+        found.push((said.first, Found { sure: sure && !new.begun, ..new }));
     }
+    found.sort_by_key(|(first, _)| *first);
+    look.found = found.into_iter().map(|(_, found)| found).collect();
     look
-}
-
-/// The original titles the BnF knows for these ISBNs; an ISBN it was asked about and knows none
-/// for has an empty list. Whether some were left without an answer.
-fn originals(net: &Net, isbns: &[String], progress: &dyn Fn(usize, usize)) -> (HashMap<String, Vec<String>>, bool) {
-    let mut out: HashMap<String, Vec<String>> = HashMap::new();
-    let (mut unanswered, mut silent) = (false, 0);
-    progress(0, isbns.len());
-    for (at, some) in isbns.chunks(ASKED_AT_ONCE).enumerate() {
-        if net.cancelled() || silent >= GIVEN_UP {
-            break;
-        }
-        match bnf::by_isbns(net, some) {
-            Ok(records) => {
-                silent = 0;
-                for isbn in some {
-                    out.entry(isbn.clone()).or_default();
-                }
-                for (isbn, title) in records {
-                    if let Some(titles) = self::isbn(&isbn).and_then(|isbn| out.get_mut(&isbn))
-                        && !titles.contains(&title)
-                    {
-                        titles.push(title);
-                    }
-                }
-            }
-            Err(_) => {
-                silent += 1;
-                unanswered = true;
-            }
-        }
-        progress(((at + 1) * ASKED_AT_ONCE).min(isbns.len()), isbns.len());
-    }
-    (out, unanswered && !net.cancelled())
-}
-
-/// Reads the file at `path` and says what it would change; writes nothing. With `net`, the BnF is
-/// asked for the original titles of the books not found, or not surely (`progress`: ISBNs done, in
-/// all).
-pub fn look(data: &Path, path: &Path, net: Option<&Net>, progress: &dyn Fn(usize, usize)) -> AppResult<Look> {
-    if std::fs::metadata(path)?.len() > MOST_BYTES {
-        return Err(AppError::new("notReadings", path.display()));
-    }
-    let lines = parse(&std::fs::read(path)?).map_err(|e| AppError::new(e.code, path.display()))?;
-    let shelf = Shelf::read(data)?;
-    let by_isbn = with_isbn(data, &lines.iter().map(|line| line.isbn.clone()).collect::<Vec<_>>())?;
-    let first = compare(&shelf, &lines, &by_isbn, &HashMap::new());
-    let Some(net) = net.filter(|_| first.askable > 0) else { return Ok(first) };
-    let (known, unanswered) = originals(net, &first.to_ask, progress);
-    Ok(Look { unanswered, stopped: net.cancelled(), ..compare(&shelf, &lines, &by_isbn, &known) })
-}
-
-/// The marks and ratings chosen among those of a [`Look`], as the window sends them back.
-#[derive(Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct Chosen {
-    pub id: i64,
-    pub uuid: String,
-    #[serde(default)]
-    pub status: Option<Status>,
-    #[serde(default)]
-    pub rating: Option<f64>,
-}
-
-impl Chosen {
-    pub fn brought(&self) -> Brought {
-        let status = match self.status {
-            Some(Status::Read) => Some("read"),
-            Some(Status::Reading) => Some("reading"),
-            _ => None,
-        };
-        Brought { status, rating: self.rating }
-    }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::babelio::tests::file;
+    use super::super::{goodreads, parse, storygraph};
     use super::*;
 
-    const HEAD: &str = "\"ISBN\";\"Titre\";\"Auteur\";\"Editeur\";\"Date de publication\";\"Date d`entrée dans Babelio\";\"Statut\";\"Note\"\r\n";
-
-    fn file(lines: &[(&str, &str, &str, &str, &str)]) -> Vec<u8> {
-        let mut text = HEAD.to_string();
-        for (isbn, title, author, status, note) in lines {
-            text.push_str(&format!("\"{isbn}\";\"{title}\";\"{author}\";\"Éditeur\";\"2015-05-20\";\"2026-12-26 20:49:28\";\"{status}\";\"{note}\"\r\n"));
-        }
-        encoding_rs::WINDOWS_1252.encode(&text).0.into_owned()
-    }
+    /// 2026-11-23, at 10:30.
+    const NOW: i64 = 1_795_429_800;
 
     fn owned(id: i64, title: &str, author: &str, read: Option<Status>) -> Owned {
         let (plain, part) = part_of(title);
@@ -702,6 +490,9 @@ mod tests {
             title: title.into(),
             authors: vec![author.into()],
             read,
+            wanted: false,
+            finished: Vec::new(),
+            last: None,
             rated: false,
             series: None,
             own: norm(&plain),
@@ -711,42 +502,14 @@ mod tests {
     }
 
     fn looked(books: Vec<Owned>, bytes: &[u8], originals: &[(&str, &str)]) -> Look {
-        let lines = parse(bytes).unwrap();
+        let (kind, lines, _) = parse(bytes).unwrap();
         let known = originals.iter().map(|(isbn, title)| (isbn.to_string(), vec![title.to_string()])).collect();
-        compare(&Shelf::new(books), &lines, &vec![vec![]; lines.len()], &known)
+        compare(&Shelf::new(books), kind, &lines, &vec![vec![]; lines.len()], &known, NOW)
     }
 
     #[test]
-    fn reads_the_file_babelio_writes() {
-        let bytes = file(&[
-            ("9782000000013", "La mer émeraude ", "Durand Zoé", "A lire", "0.0"),
-            ("2-266-08068-7", "Le \"grand\" livre; suite", "Durand Zoé", "En cours", "3.5"),
-            ("", "Un autre", "Durand Zoé", "Lu", "4.0"),
-            ("", "Dit \"non\"", "Durand Zoé", "Abandonné", "7"),
-        ]);
-        assert!(std::str::from_utf8(&bytes).is_err());
-        let lines = parse(&bytes).unwrap();
-        assert_eq!(lines[0], Line { isbn: Some("9782000000013".into()), title: "La mer émeraude".into(), author: "Durand Zoé".into(), status: Some(Status::ToRead), rating: None });
-        assert_eq!((lines[1].title.as_str(), lines[1].isbn.as_deref(), lines[1].rating), ("Le \"grand\" livre; suite", Some("9782266080682"), Some(3.5)));
-        assert_eq!((lines[2].status, lines[2].isbn.as_deref(), lines[2].rating), (Some(Status::Read), None, Some(4.0)));
-        assert_eq!((lines[3].title.as_str(), lines[3].status, lines[3].rating), ("Dit \"non\"", None, None));
-        // the same in UTF-8, as a spreadsheet saves it, with commas and quotes only where needed
-        let saved = parse("\u{feff}ISBN,Titre,Auteur,Statut\n,\"Dire \"\"non\"\"\",Durand Zoé,Lu".as_bytes()).unwrap();
-        assert_eq!((saved.len(), saved[0].title.as_str(), saved[0].status), (1, "Dire \"non\"", Some(Status::Read)));
-    }
-
-    #[test]
-    fn says_a_file_that_is_no_list_of_readings() {
-        for bytes in [&b""[..], b"title;author\nMort;Pratchett", b"\x00\x01\x02\xff"] {
-            assert_eq!(parse(bytes).unwrap_err().code, "notReadings");
-        }
-    }
-
-    #[test]
-    fn writes_an_isbn_both_ways() {
-        assert_eq!(isbn("2-266-08068-7").as_deref(), Some("9782266080682"));
+    fn writes_an_isbn_in_ten_characters() {
         assert_eq!(short_isbn("9782266080682").as_deref(), Some("2266080687"));
-        assert_eq!(isbn("12345"), None);
         assert_eq!(short_isbn("9791032102138"), None);
     }
 
@@ -770,6 +533,15 @@ mod tests {
     }
 
     #[test]
+    fn an_author_named_with_two_characters_has_no_initials() {
+        let text = "Title,Author,Exclusive Shelf\n静夜思,白 李,read\n";
+        let look = looked(vec![owned(1, "静夜思", "李 白", None), owned(2, "静夜思", "杜 甫", None)], text.as_bytes(), &[]);
+        assert_eq!(look.found.iter().map(|f| (f.id, f.sure)).collect::<Vec<_>>(), [(1, true)]);
+        // the initials of the other scripts are still left out
+        assert_eq!(words("J. R. R. Tolkien"), words("Tolkien"));
+    }
+
+    #[test]
     fn keeps_the_volumes_of_a_series_apart() {
         // the titles differ by one figure: "tome 1" is not "tome 2"
         let mut second = owned(2, "Autre titre", "Zoé Durand", None);
@@ -789,9 +561,15 @@ mod tests {
         let dune = || vec![owned(1, "Dune", "Frank Herbert", None)];
         let said = |lines: &[(&str, &str, &str, &str, &str)]| looked(dune(), &file(lines), &[]).found.into_iter().map(|f| (f.status, f.rating, f.sure)).collect::<Vec<_>>();
         let messiah = ("", "Dune : le messie", "Herbert Frank", "Lu", "2.0");
-        // the line of the book itself says it is not read: what the other says stays to be checked
+        // the line of the book itself says it is to be read: that alone is proposed, nothing of the other
         for lines in [[messiah, ("", "Dune", "Herbert Frank", "A lire", "0.0")], [("", "Dune", "Herbert Frank", "A lire", "0.0"), messiah]] {
-            assert_eq!(said(&lines), [(Some(Status::Read), Some(2.0), false)]);
+            let found = looked(dune(), &file(&lines), &[]).found;
+            assert_eq!(found.iter().map(|f| (f.to_read, f.status, f.rating, f.sure)).collect::<Vec<_>>(), [(true, None, None, true)]);
+            // it is on that shelf already: what the other says is shown, to be checked
+            let mut wanted = dune();
+            wanted[0].wanted = true;
+            let found = looked(wanted, &file(&lines), &[]).found;
+            assert_eq!(found.iter().map(|f| (f.to_read, f.status, f.rating, f.sure)).collect::<Vec<_>>(), [(false, Some(Status::Read), Some(2.0), false)]);
         }
         // it says something new: that alone is proposed, and is sure
         assert_eq!(said(&[messiah, ("", "Dune", "Herbert Frank", "En cours", "0.0")]), [(Some(Status::Reading), None, true)]);
@@ -811,7 +589,8 @@ mod tests {
         assert_eq!(found.iter().map(|f| (f.status, f.rating, f.sure)).collect::<Vec<_>>(), [(Some(Status::Read), None, true)]);
         assert_eq!(found[0].from, ["Dune"]);
         // to read: nothing of the other's is ticked
-        assert!(dune(("A lire", "0.0")).iter().all(|f| !f.sure));
+        let found = dune(("A lire", "0.0"));
+        assert_eq!(found.iter().map(|f| (f.to_read, f.status, f.rating)).collect::<Vec<_>>(), [(true, None, None)]);
 
         let mut storm = owned(3, "A Storm of Swords", "George R.R. Martin", None);
         storm.series = Some((norm("Le Trône de fer"), 3.0));
@@ -880,8 +659,7 @@ mod tests {
         assert_eq!(whole("A lire"), Some(Status::Reading));
         // a library that has the volumes: each its own
         let look = looked(vec![owned(1, "Justicière (1/2)", "Brandon Sanderson", None), owned(2, "Justicière (2/2)", "Brandon Sanderson", None)], &two("A lire"), &[]);
-        assert_eq!(look.found.iter().map(|f| (f.id, f.status)).collect::<Vec<_>>(), [(1, Some(Status::Read))]);
-        assert_eq!(look.same, 1);
+        assert_eq!(look.found.iter().map(|f| (f.id, f.status, f.to_read)).collect::<Vec<_>>(), [(2, None, true), (1, Some(Status::Read), false)]);
     }
 
     #[test]
@@ -914,5 +692,121 @@ mod tests {
         );
         assert_eq!(look.same, 1);
         assert_eq!(look.found.iter().map(|f| (f.id, f.status, f.rating)).collect::<Vec<_>>(), [(2, None, Some(5.0))]);
+    }
+
+    fn goodreads_file(lines: &[[&str; 9]]) -> Vec<u8> {
+        [goodreads::tests::HEAD.to_string()].into_iter().chain(lines.iter().map(|line| goodreads::tests::line(*line))).collect::<String>().into_bytes()
+    }
+
+    /// Every mark of a file on a book in every state here.
+    #[test]
+    fn a_mark_of_a_file_only_goes_forward() {
+        // what is proposed, and whether it is chosen in advance
+        let news = |here: Option<Status>, shelf: &str| {
+            let look = looked(vec![owned(1, "Mort", "Terry Pratchett", here)], &goodreads_file(&[["Mort (Discworld, #4)", "Terry Pratchett", "", "", "0", "", "", shelf, ""]]), &[]);
+            assert_eq!(look.found.len() + look.same, 1);
+            let said = |f: &Found| match (f.status, f.aside, f.to_read) {
+                (Some(Status::Read), false, false) => "read",
+                (Some(Status::Reading), false, false) => "reading",
+                (None, true, false) => "aside",
+                (None, false, true) => "to read",
+                other => panic!("{other:?}"),
+            };
+            look.found.first().map(|f| (said(f), f.sure))
+        };
+        let (none, aside, reading, read) = (None, Some(Status::Aside), Some(Status::Reading), Some(Status::Read));
+        for (shelf, expected) in [
+            ("to-read", [Some(("to read", true)), None, None, None]),
+            // (being read here, and given up there: which came last, the file does not say)
+            ("did-not-finish", [Some(("aside", true)), None, Some(("aside", false)), None]),
+            ("currently-reading", [Some(("reading", true)), None, None, None]),
+            ("read", [Some(("read", true)), Some(("read", true)), Some(("read", true)), None]),
+            ("lent", [None, None, None, None]),
+        ] {
+            assert_eq!([none, aside, reading, read].map(|here| news(here, shelf)), expected, "{shelf}");
+        }
+    }
+
+    #[test]
+    fn a_title_of_goodreads_finds_its_book() {
+        let numbered = |title: &str, number: f64| {
+            let mut book = owned(1, title, "Terry Pratchett", None);
+            book.series = Some((norm("Discworld"), number));
+            book
+        };
+        let line = |isbn: &'static str| ["Mort (Discworld, #4; Death, #1)", "Terry Pratchett", "", isbn, "0", "", "", "read", ""];
+        let found = |book: Owned| looked(vec![book], &goodreads_file(&[line("")]), &[]).found.iter().map(|f| (f.by, f.sure)).collect::<Vec<_>>();
+        assert_eq!(found(owned(1, "Mort", "Terry Pratchett", None)), [(By::Title, true)]);
+        assert_eq!(found(owned(1, "Mort", "Terry Brooks", None)), []);
+        // by the number in the series, under another title: to be checked
+        assert_eq!(found(numbered("Gevatter Tod", 4.0)), [(By::Title, false)]);
+        assert_eq!(found(numbered("Sourcery", 5.0)), []);
+        // a book of its second author alone
+        let two = looked(vec![owned(1, "Good Omens", "Neil Gaiman", None)], &goodreads_file(&[["Good Omens", "Terry Pratchett", "Neil Gaiman", "", "0", "", "", "read", ""]]), &[]);
+        assert_eq!(two.found.len(), 1);
+        // the BnF is asked of the editions published in French only
+        for (isbn, asked) in [("9780552131063", 0), ("9782266080682", 1), ("9791032102138", 1), ("", 0)] {
+            assert_eq!(looked(vec![], &goodreads_file(&[line(isbn)]), &[]).askable, asked, "{isbn}");
+        }
+    }
+
+    #[test]
+    fn the_days_a_file_has_are_those_the_card_lacks() {
+        let line = |stretches: &'static str| [storygraph::tests::HEAD.to_string(), storygraph::tests::line(["Mort", "Terry Pratchett", "", "read", "", stretches, "", "", ""])].concat();
+        let news = |here: Option<Status>, finished: &[&str], stretches: &'static str| {
+            let mut book = owned(1, "Mort", "Terry Pratchett", here);
+            book.finished = finished.iter().map(|day| (*day).to_string()).collect();
+            looked(vec![book], line(stretches).as_bytes(), &[]).found.into_iter().map(|f| (f.status, f.finished.join(" "))).collect::<Vec<_>>()
+        };
+        let read = Some(Status::Read);
+        assert_eq!(news(None, &[], "2023/01/01-2023/01/08, 2020/02/03"), [(read, "2020-02-03 2023-01-08".into())]);
+        // read already: its days alone are new
+        assert_eq!(news(read, &[], "2023/01/01-2023/01/08"), [(None, "2023-01-08".into())]);
+        // the same reading, noted there a few days later, is not a second one
+        assert_eq!(news(read, &["2023-01-05"], "2023/01/01-2023/01/08"), []);
+        assert_eq!(news(read, &["2023-01-05"], "2023/01/01-2023/01/08, 2024/01/08"), [(None, "2024-01-08".into())]);
+        // after today: a slip
+        assert_eq!(news(read, &[], "2026/11/24"), []);
+        assert_eq!(news(None, &[], "2026/11/24"), [(read, String::new())]);
+    }
+
+    #[test]
+    fn a_book_being_read_again_is_not_closed_by_an_older_reading() {
+        let news = |last: Option<&str>, day: &'static str| {
+            let mut book = owned(1, "Mort", "Terry Pratchett", Some(Status::Reading));
+            book.last = last.map(str::to_string);
+            let look = looked(vec![book], &goodreads_file(&[["Mort (Discworld, #4)", "Terry Pratchett", "", "", "0", day, "", "read", ""]]), &[]);
+            look.found.into_iter().map(|f| (f.status, f.finished.join(" "), f.sure)).collect::<Vec<_>>()
+        };
+        let read = Some(Status::Read);
+        assert_eq!(news(Some("2026-11-20"), "2015/03/14"), [(None, "2015-03-14".into(), true)]);
+        // finished there since it was last read here, or the days just before; a day not known
+        for (last, day, said) in [(Some("2026-11-10"), "2026/11/20", "2026-11-20"), (Some("2026-11-20"), "2026/11/18", "2026-11-18"), (None, "2015/03/14", "2015-03-14"), (Some("2026-11-20"), "", "")]
+        {
+            assert_eq!(news(last, day), [(read, said.into(), true)]);
+        }
+    }
+
+    #[test]
+    fn a_book_in_two_volumes_was_finished_the_day_the_last_was() {
+        let look = |days: [&'static str; 2]| {
+            let lines = [("Justicière (1/2)", days[0]), ("Justicière (2/2)", days[1])].map(|(title, day)| [title, "Brandon Sanderson", "", "", "0", day, "", "read", ""]);
+            looked(vec![owned(1, "Justicière", "Brandon Sanderson", None)], &goodreads_file(&lines), &[]).found.remove(0)
+        };
+        for (days, expected) in [(["2023/01/08", "2023/02/03"], "2023-02-03"), (["2023/02/03", "2023/01/08"], "2023-02-03"), (["", "2023/01/08"], "")] {
+            let found = look(days);
+            assert_eq!((found.status, found.finished.join(" ").as_str()), (Some(Status::Read), expected));
+        }
+    }
+
+    #[test]
+    fn says_what_was_rounded_and_keeps_the_order_of_the_file() {
+        let line = |title: &'static str, stars: &'static str| storygraph::tests::line([title, "Terry Pratchett", "", "read", "", "", stars, "", ""]);
+        let text = [storygraph::tests::HEAD.to_string(), line("Thud!", "3.25"), line("Mort", "4.5"), line("Sourcery", "2.75")].concat();
+        let mut rated = owned(3, "Sourcery", "Terry Pratchett", None);
+        rated.rated = true;
+        let look = looked(vec![owned(1, "Mort", "Terry Pratchett", None), owned(2, "Thud!", "Terry Pratchett", None), rated], text.as_bytes(), &[]);
+        assert_eq!(look.found.iter().map(|f| (f.id, f.rating)).collect::<Vec<_>>(), [(2, Some(3.5)), (1, Some(4.5)), (3, None)]);
+        assert_eq!(look.rounded, 1, "of the stars that are brought alone");
     }
 }

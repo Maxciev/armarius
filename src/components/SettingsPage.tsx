@@ -67,6 +67,8 @@ interface Props {
   rescan: () => Promise<ScanReport | null>;
   /** What the window shows of the library changed, from "My library". */
   onLibraryChanged: (changed: LibraryChanged) => void;
+  /** A shelf came back from the bin, or was given books, from "My library". */
+  onShelvesChanged: () => void;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   design: Design;
@@ -94,6 +96,7 @@ export function SettingsPage({
   onAdopt,
   rescan,
   onLibraryChanged,
+  onShelvesChanged,
   theme,
   onTheme,
   design,
@@ -109,7 +112,7 @@ export function SettingsPage({
       shown = <LookPart theme={theme} onTheme={onTheme} design={design} onDesign={onDesign} />;
       break;
     case "library":
-      shown = <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} />;
+      shown = <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} />;
       break;
     case "readers":
       shown = (
@@ -668,6 +671,14 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
     if (value) await checkKey("check_google_books_key", "Google Books");
   };
 
+  const setDictionary = async (on: boolean) => {
+    try {
+      onChange(await invoke<Settings>("set_dictionary", { on }));
+    } catch (e) {
+      notSaved(e);
+    }
+  };
+
   const save = async (value: string | null) => {
     try {
       onChange(await invoke<Settings>("set_hardcover_token", { token: value }));
@@ -853,6 +864,16 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
           ) : null}
         </form>
         {keyNote("Google Books")}
+      </section>
+
+      <section className="panel settings" aria-labelledby="t-dictionary">
+        <h2 id="t-dictionary" tabIndex={-1}>
+          {t("reader.define.title")}
+        </h2>
+        <p className="muted">{t("reader.define.hint")}</p>
+        <label className="check">
+          <input type="checkbox" checked={!!settings?.dictionary} disabled={!settings} onChange={(e) => void setDictionary(e.currentTarget.checked)} /> {t("reader.define.on")}
+        </label>
       </section>
 
       <section className="panel settings" aria-labelledby="t-store">

@@ -381,6 +381,11 @@ kbd.menu-keys {
 .readings-from {
   padding-inline-start: var(--space-14);
 }
+/* where each site gives its file */
+.readings-where {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-8);
+}
 /* what a file of readings would change: a long list scrolls in its place */
 .readings-list {
   max-block-size: 24rem;

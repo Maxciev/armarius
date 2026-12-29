@@ -90,7 +90,7 @@
 //       - a reading life (docs/READING-LIFE.md), the steps `life-*` (scripts/life-steps.mjs), once the book
 //         added is read: a book marked read, rated and given its day, taken back and done again; "To
 //         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
-//         and its goals;
+//         and its goals; a made-up Goodreads export brought in, then taken back;
 //       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
 //         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
 //         the picture under the pointer and the shelf marked are checked before the button is let

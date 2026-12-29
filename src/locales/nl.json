@@ -142,6 +142,8 @@
     "io": "Bestandsfout: {{detail}}",
     "internal": "Onverwachte fout: {{detail}}",
     "panic": "Armarius struikelde over een eigen fout: {{detail}}. Die staat in het foutenlogboek (Meldingen).",
+    "dictionaryOff": "Het woordenboek staat uit. Het raadpleegt WikiWoordenboek, op internet: zet het aan in de Instellingen, onder Bronnen.",
+    "dictionaryNothing": "WikiWoordenboek kent dit woord niet.",
     "network": "Netwerkfout: {{detail}}",
     "source": "Een bron antwoordde met een fout: {{detail}}",
     "hardcoverToken": "Hardcover weigerde de sleutel; controleer hem in Instellingen. ({{detail}})",
@@ -256,7 +258,7 @@
     "servedFailed": "Delen kon niet starten. {{detail}}",
     "proposalRefused": "Dit is niet aangenomen: {{detail}}",
     "batchChanged": "De assistent heeft intussen gewijzigd wat voor dit boek wordt voorgesteld. Bekijk het en probeer het opnieuw.",
-    "notReadings": "Dit bestand is geen export van Babelio: {{detail}}",
+    "notReadings": "Dit bestand is geen export van Babelio, Goodreads of The StoryGraph: {{detail}}",
     "textOff": "De tekst van de boeken heeft geen index: maak die op de pagina ‘In de tekst’.",
     "goalsUnreadable": "Het bestand van je doelen kon niet worden gelezen. Het wordt niet overschreven. ({{detail}})",
     "goalsChanged": "Een ander programma bleef het bestand van je doelen wijzigen terwijl Armarius het schreef; er is niets overschreven. Probeer het zo meteen opnieuw.",
@@ -1014,6 +1016,15 @@
       },
       "keyList": "De markeringen, notities en bladwijzers van het boek",
       "keyMark": "Een bladwijzer op de pagina zetten, of weghalen"
+    },
+    "define": {
+      "label": "Betekenis",
+      "action": "Opzoeken",
+      "asking": "‘{{word}}’ wordt opgezocht…",
+      "again": "Opnieuw vragen",
+      "title": "Woordenboek",
+      "hint": "‘Opzoeken’, naast een woord dat in een boek is geselecteerd, vraagt WikiWoordenboek, het vrije woordenboek, naar de betekenis. Alleen het woord en de taal van het boek worden verstuurd. Kent het WikiWoordenboek van die taal het woord niet, dan wordt het Engelse gevraagd.",
+      "on": "Woorden opzoeken in WikiWoordenboek"
     }
   },
   "mail": {
@@ -2036,7 +2047,7 @@
     "merge": "Eén gemaakt: ‘{{name}}’",
     "attach": "Bestand toegevoegd: ‘{{name}}’",
     "rename": "Hernoemd: {{folders}}",
-    "readings": "Leeswerk overgenomen van Babelio: {{books}}"
+    "readings": "Leeswerk overgenomen: {{books}}"
   },
   "editMany": {
     "open": "Bewerken…",
@@ -2088,14 +2099,18 @@
     "notStopped": "Het hernoemen kon niet gestopt worden"
   },
   "readings": {
-    "title": "Op Babelio bijgehouden leeswerk",
-    "hint": "Babelio geeft zijn leden een bestand met hun boeken. Armarius markeert uw boeken daarmee als gelezen of begonnen, met uw waarderingen. Er wordt niets naar Babelio gestuurd.",
+    "title": "Uw leeswerk overnemen",
+    "hint": "Babelio, Goodreads en The StoryGraph geven hun leden een bestand met hun boeken. Armarius vindt de uwe erin en toont wat het zou markeren: gelezen en op welke dag, begonnen, te lezen of opzijgelegd, met uw waarderingen. Er wordt niets naar deze sites gestuurd.",
+    "where": "Waar u het bestand op elke site opvraagt:",
     "open": "Geëxporteerd bestand kiezen…",
     "would": "In het bestand: {{books}}. Nieuw voor uw bibliotheek: {{found}}.",
     "nothing": "Het bestand zegt niets nieuws over uw bibliotheek.",
     "same": "Niets nieuws: {{books}}",
     "original": "gevonden via de oorspronkelijke titel",
     "unsure": "te controleren: maar een deel van de titel is gelijk",
+    "begun": "te controleren: u leest het hier nu",
+    "rounded": "Waarderingen afgerond op een halve ster: {{books}}",
+    "left": "Niet overgenomen: recensies ({{reviews}}), planken en labels ({{shelves}}).",
     "missing": "Niet gevonden in uw bibliotheek: {{books}}",
     "ask": "Zoeken op oorspronkelijke titel",
     "askHint": "Voor vertalingen: de ISBN’s gaan naar de Bibliothèque nationale de France (BnF), die de oorspronkelijke titels kent.",

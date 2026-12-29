@@ -33,6 +33,7 @@ import { useBookMenus, useWindowKeys } from "./gestures";
 import { turnGesture, useTakingBack } from "./undo";
 import { say, sayAgain, sayFailed } from "./messages";
 import { whereSettingsAre } from "./folderFound";
+import { whereTheDictionaryIsSet } from "./reader/wordAsked";
 import { SaidNow } from "./components/Messages";
 import { cardBusy, type Page, type View } from "./view";
 import { useLibraryPage } from "./useLibraryPage";
@@ -150,6 +151,7 @@ function App() {
     // (a key refused leads to Sources; what a reading found, to "My library")
     toSettings.current = () => setView({ kind: "settings", part: "sources" });
     whereSettingsAre(() => setView({ kind: "settings", part: "library" }));
+    whereTheDictionaryIsSet(() => setView({ kind: "settings", part: "sources", at: "dictionary" }));
   }, [setView]);
   // a Mac's menu at the top of the screen, in the words of the language shown (see `macMenu.ts`)
   const language = i18n.language;
@@ -405,6 +407,7 @@ function App() {
                             onAdopt={startAdopt}
                             rescan={rescan}
                             onLibraryChanged={libraryChanged}
+                            onShelvesChanged={reloadShelves}
                             theme={theme}
                             onTheme={chooseTheme}
                             design={design}
