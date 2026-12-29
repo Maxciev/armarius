@@ -220,6 +220,9 @@ fn stand_in_uri(at: &str, uri: &ureq::http::Uri) -> Option<ureq::http::Uri> {
 /// An agent of `config`, its requests sent to `stand_in` when there is one.
 fn agent_of(config: ureq::config::ConfigBuilder<ureq::typestate::AgentScope>, stand_in: Option<String>) -> ureq::Agent {
     match stand_in {
+        #[cfg(test)]
+        None => config.middleware(testing::this_computer_alone).build().into(),
+        #[cfg(not(test))]
         None => config.build().into(),
         Some(at) => config
             .middleware(move |mut request: ureq::http::Request<ureq::SendBody>, next: ureq::middleware::MiddlewareNext| {
@@ -413,6 +416,17 @@ pub(crate) mod testing {
         }
     }
 
+    /// What a client with no server standing for the internet may ask in a test: this computer. A
+    /// thread the test did not make has no such server, and asked the real one unseen: on 2026-12-29
+    /// two tests failed the evening ISFDB's file was published, each fetching its 25 MB.
+    pub(super) fn this_computer_alone(request: ureq::http::Request<ureq::SendBody>, next: ureq::middleware::MiddlewareNext) -> Result<ureq::http::Response<ureq::Body>, ureq::Error> {
+        let host = request.uri().host().unwrap_or_default();
+        if !matches!(host, "127.0.0.1" | "localhost" | "[::1]") {
+            return Err(ureq::Error::Io(std::io::Error::other(format!("a test does not reach the internet: {host}"))));
+        }
+        next.handle(request)
+    }
+
     pub(super) fn standing() -> Option<String> {
         STANDING.with(|standing| standing.borrow().clone())
     }
@@ -498,6 +512,15 @@ mod tests {
 
     fn get(client: &Client<&'static str>, service: &'static str, pause: Duration, retry: &Retry, url: &str) -> Result<u16, Failure<String>> {
         client.ask(service, pause, retry, |agent| agent.get(url).call().map(Reply::of).map_err(|e| e.to_string())).map(|reply| reply.status)
+    }
+
+    #[test]
+    fn a_test_asks_this_computer_alone() {
+        let server = serve(|_| (200, "{}"));
+        let client = Client::<&'static str>::new(Duration::from_secs(5), None);
+        assert_eq!(client.get("here", &server.url, &[], 1 << 10).unwrap().0, 200);
+        let refused = client.get("there", "https://armarius.app/", &[], 1 << 10).unwrap_err();
+        assert!(refused.contains("a test does not reach the internet: armarius.app"), "{refused}");
     }
 
     fn cancel_in(flag: &Arc<AtomicBool>, after: Duration) {
