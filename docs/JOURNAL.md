@@ -4977,6 +4977,54 @@ A call to a note pressed in a book shows the note beside it, over the page, with
 
 **Not tried**: Armarius's own window, on any system; WebKit (`webkit-run.mjs` does not open the new book); a note in a MOBI or an AZW3; a real book. The words of the 16 other languages were read by no native speaker.
 
+### A reading life, in the Rust (2026-12-29)
+
+Session RL1 of the audit, against the contract of [READING-LIFE.md](READING-LIFE.md). Nothing of it shows yet: the window is RL2's. What changed in the contract is there, under "Changed while built".
+
+**First, what 0.9.3 does of a status it does not know** `[seen]`, in the code of the tag. Not what the contract thought: a book with `reading.status: "aside"` is shown as not read, and an e-reader that has the book begun writes "reading" over it each time it is plugged in. What it does not know at the top of a card, it keeps. So "set aside" is a key of its own (`aside`, the moment it was), and `reading` goes on saying how far the book was read.
+
+- **The marks** (`folder/marks.rs`): read, on a day when one is given; set aside and taken up again; the days finished; the stars alone. Each is one gesture of Ctrl+Z, and none renames a folder. A book marked read by hand has no day unless one is given; read to its end in Armarius, it has that day; on an e-reader, the day the reader says, unless that is after today.
+- **"To read"** (`folder/shelves.rs`): a shelf whose identity is `to-read`, made by the first book put on it. A book that becomes read leaves it; Ctrl+Z puts it back at its place.
+- **KOReader's "abandoned"** is set aside, when it is later than the library's own word: a book taken up again here stays so though the reader goes on saying "abandoned".
+- **The journal** (`folder/journal.rs`): a line a stretch, in this computer's file of the year. A line cut by a loss of power costs that line alone. **The year** is made of the days on the cards, which the index has, and of every computer's files.
+- **The goals** (`folder/goals.rs`): `goals.json`, never written over when it cannot be read or is a later version's.
+- **The index** (`folder/find.rs`): a table of the days finished, the order `finished`, books set aside among the filters and the counts. `SEARCH_VERSION` is 7: the first opening after the update reads every card again.
+
+**Decided alone**: a book read is never "set aside"; "not read" takes the days off too, and the card with them is kept in `history/`; a book read again to its end does not get its second day by itself (the window asks); two books made one keep the days of both; a day, a week and a month are those of the computer that asks, the time zone being asked of SQLite rather than of one library more; `shelf_order` is no gesture of Ctrl+Z, as a shelf's name; the computer's identity is a small file of its own (`folder/this_computer.rs`), which goes once RD1 is in.
+
+**Measured**, a library of 10,000 made-up books.
+
+| On GitHub's machines (job `budgets`) | `main` and three other branches, seven runs of the same night | This branch, three runs | Ceiling |
+|---|---|---|---|
+| Search, one word | 0.21 to 0.34 ms | 0.13 to 0.21 ms | 0.7 |
+| Opening with nothing to do | 0.14 to 0.26 ms | 0.09 to 0.12 ms | 0.5 |
+| One book changed | 1.1 to 1.5 ms | 1.0 to 1.3 ms | 2.3 |
+| Wall by series, the first time | 5.4 to 7.5 ms | 4.6 to 6.2 ms | 14.2 |
+| Every card read, the index written | 5.5 to 7.1 s | 4.5 to 6.1 s | |
+| 5,000 books' tag renamed | 24.3 to 39.3 s | 21.3 to 27.7 s | 81.5 |
+
+On the maintainer's computer, the two programs at the same moment, each on its own copy of the library and its own cores, then the cores exchanged; other sessions were building.
+
+| Here, before and after | First pair | Cores exchanged |
+|---|---|---|
+| Every card read, the index written | 17.8 s, 18.1 s | 12.8 s, 13.2 s |
+| A thousand books given a tag | 22.5 s, 22.5 s | 21.4 s, 20.3 s |
+| Wall by series, the first time | 12.1 ms, 12.4 ms | 8.8 ms, 10.6 ms |
+| Search, one word | 0.62 ms, 0.40 ms | 0.60 ms, 1.1 ms |
+| The median of 175 lines, after over before | 0.97 | 1.19 |
+
+The lines under 5 ms go from half to three times, both ways, on code nobody touched: they say nothing here.
+
+The index's writing is some 2 to 3 % dearer; this branch made nothing faster, its runs fell on quicker machines. The 17 ceilings hold. No book of this library has a day finished: a library where many do was not measured.
+
+**Tests**: 22 new, beside the code; 929 pass, and clippy.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, three findings, all right. Days typed by hand were nowhere once a book was marked "not read" and its card written again since (Ctrl+Z then refuses): a change that takes days off keeps the earlier card in `history/`. A card whose `finished` or `aside` had another shape than expected made the book unreadable: any shape is read, and kept as text. The contract said that Ctrl+Z puts a book back on "To read" whoever marked it read: what the reader and an e-reader mark was never a gesture, and it says so now. What was put right was read once more: `PASS`, one finding, right too. With a day written since, "Undo" on the book's page removed the entry that held the days without giving them back; it puts them beside the later day now. That last correction, with its test, was not read again.
+
+**Not tried**: the window; a real e-reader; a sync tool between two computers; 0.9.3 itself on a card of today (code that reads and writes a card as it does was); a journal of several years, whose time to read is not measured.
+
+**Seen, and left**: a card marked read by an earlier version from an e-reader has the date of its last reading, which could give the day it was finished: nothing is made of it, a date of last reading being no more than that. Two books made one leave "To read" as it was.
+
 ### Highlights, notes and bookmarks in the reader (session RD3, 2026-12-29)
 
 The window's part: a passage selected takes one of five colours, words of one's own, or is copied; Ctrl+B marks the page; Ctrl+Shift+N lists all of the book's, by kind; a book's page counts them. **Nothing of it shows yet.** What keeps the notes is the Rust of session RD1, which is not merged: while the program does not know `notes_get`, the reader has no button of it, Settings no key and a book's page no word. A test holds that. How it stands: [READER.md](READER.md).

@@ -12,7 +12,7 @@
 
 use super::card::{self, Card};
 use super::fields::{self, Kind};
-use super::{index, order};
+use super::{index, marks, order};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use rayon::prelude::*;
@@ -39,7 +39,7 @@ use std::time::Instant;
 /// oldest first (`series_place`), where an index made before had them all as the first.
 /// 6: the fields of one's own (`fields.rs`): their words in a column of the search, their values
 /// in `own_values` and among the labels.
-pub(super) const SEARCH_VERSION: &str = "6";
+pub(super) const SEARCH_VERSION: &str = "7";
 
 /// How much a word found in each column weighs, in the order of the `search` table's columns.
 const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5, 2.0";
@@ -59,6 +59,7 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              DROP TABLE IF EXISTS series_rows;
              DROP TABLE IF EXISTS author_rows;
              DROP TABLE IF EXISTS own_values;
+             DROP TABLE IF EXISTS finished_days;
              DELETE FROM meta WHERE key IN ('counted', 'grouped', 'order_by', 'own_fields');
              UPDATE books SET card_size = -1;",
         )?;
@@ -173,6 +174,9 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              PRIMARY KEY (field, book)
          ) WITHOUT ROWID;
          CREATE INDEX IF NOT EXISTS own_values_book ON own_values (book);
+         -- the days each book was read to its end: a row a day, none for a book that has none
+         CREATE TABLE IF NOT EXISTS finished_days (book INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (book, day)) WITHOUT ROWID;
+         CREATE INDEX IF NOT EXISTS finished_days_day ON finished_days (day);
          -- ('1': one letter typed reads one list of books, not those of every word it begins; 35 ms
          -- at 100,000 books without it, 8 ms with it, the index 6 % larger)
          CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(
@@ -599,6 +603,7 @@ fn count(conn: &Connection, id: i64, delta: i64) -> AppResult<()> {
              UNION ALL SELECT 'all', 'rated' FROM facts WHERE book = ?1 AND rating IS NOT NULL
              UNION ALL SELECT 'all', 'read' FROM facts WHERE book = ?1 AND read IS 'read'
              UNION ALL SELECT 'all', 'reading' FROM facts WHERE book = ?1 AND read IS 'reading'
+             UNION ALL SELECT 'all', 'aside' FROM facts WHERE book = ?1 AND read IS 'aside'
              UNION ALL SELECT 'all', 'organized' FROM facts WHERE book = ?1 AND organized
          ) WHERE true
          ON CONFLICT (kind, value) DO UPDATE SET books = books + excluded.books",
@@ -618,6 +623,7 @@ fn recount(conn: &Connection) -> AppResult<()> {
              UNION ALL SELECT 'all', 'rated', count(*) FROM facts WHERE rating IS NOT NULL
              UNION ALL SELECT 'all', 'read', count(*) FROM facts WHERE read IS 'read'
              UNION ALL SELECT 'all', 'reading', count(*) FROM facts WHERE read IS 'reading'
+             UNION ALL SELECT 'all', 'aside', count(*) FROM facts WHERE read IS 'aside'
              UNION ALL SELECT 'all', 'organized', count(*) FROM facts WHERE organized;",
     )?;
     Ok(())
@@ -630,7 +636,7 @@ pub(super) fn clear(conn: &Connection) -> AppResult<()> {
         "INSERT INTO search (search) VALUES ('delete-all');
          DELETE FROM facts; DELETE FROM book_order; DELETE FROM labels; DELETE FROM facet_counts;
          DELETE FROM book_authors; DELETE FROM series_rows; DELETE FROM author_rows;
-         DELETE FROM own_values; DELETE FROM meta WHERE key = 'own_fields';",
+         DELETE FROM own_values; DELETE FROM finished_days; DELETE FROM meta WHERE key = 'own_fields';",
     )?;
     Ok(())
 }
@@ -665,6 +671,7 @@ fn remove(conn: &Connection, id: i64, counts: Counts) -> AppResult<()> {
     conn.prepare_cached("DELETE FROM labels WHERE book = ?1")?.execute([id])?;
     conn.prepare_cached("DELETE FROM book_authors WHERE book = ?1")?.execute([id])?;
     conn.prepare_cached("DELETE FROM own_values WHERE book = ?1")?.execute([id])?;
+    conn.prepare_cached("DELETE FROM finished_days WHERE book = ?1")?.execute([id])?;
     Ok(())
 }
 
@@ -681,6 +688,7 @@ pub(super) fn forget_orphans(conn: &Connection, counts: Counts) -> AppResult<()>
         "DELETE FROM labels WHERE book NOT IN (SELECT id FROM books)",
         "DELETE FROM book_authors WHERE book NOT IN (SELECT id FROM books)",
         "DELETE FROM own_values WHERE book NOT IN (SELECT id FROM books)",
+        "DELETE FROM finished_days WHERE book NOT IN (SELECT id FROM books)",
     ] {
         left += conn.execute(table, [])?;
     }
@@ -792,6 +800,12 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
             }
             let Some((number, text)) = own_order(value) else { continue };
             own.execute(params![id, field, number, text, text.as_deref().map(|text| keys.key(text))])?;
+        }
+    }
+    if !card.finished.is_empty() {
+        let mut finished = conn.prepare_cached("INSERT INTO finished_days (book, day) VALUES (?1, ?2)")?;
+        for day in marks::days(card) {
+            finished.execute(params![id, day])?;
         }
     }
     // (an author named twice on one book has it once, as in the window)
@@ -1129,17 +1143,49 @@ fn own_filter(field: &str, filter: &serde_json::Value) -> Vec<Sql> {
 /// What an order by a field of one's own begins with, its identity after.
 const OWN_ORDER: &str = "field:";
 
-/// The books `keep` keeps, in the order of a field of one's own: by its value, then by title;
-/// those without a value last whichever the way, by title.
-fn in_own_order(conn: &Connection, field: &str, descending: bool, keep: impl Fn(i64) -> bool) -> AppResult<Vec<i64>> {
+/// The order by the last day a book was finished.
+const FINISHED_ORDER: &str = "finished";
+
+/// An order by what few books have, kept in a table of its own and not in `book_order`, whose every
+/// row and index would be the longer for it.
+#[derive(Clone, Copy)]
+enum Apart<'a> {
+    /// A field of one's own.
+    Field(&'a str),
+    /// The last day the book was finished.
+    Finished,
+}
+
+impl Apart<'_> {
+    fn of(order: &str) -> Option<Apart<'_>> {
+        if order == FINISHED_ORDER { Some(Apart::Finished) } else { order.strip_prefix(OWN_ORDER).map(Apart::Field) }
+    }
+}
+
+/// The books `keep` keeps, in one of the orders apart: by its value, then by title; those without a
+/// value last whichever the way, by title.
+fn in_order_apart(conn: &Connection, order: Apart, descending: bool, keep: impl Fn(i64) -> bool) -> AppResult<Vec<i64>> {
     let way = if descending { " DESC" } else { "" };
     let mut ids = Vec::new();
-    for text in [
-        format!("SELECT o.book FROM own_values v CROSS JOIN book_order o ON o.book = v.book WHERE v.field = ?1 ORDER BY v.number{way}, v.key{way}, v.value{way}, o.title_key, o.author_key, o.book"),
-        "SELECT o.book FROM book_order o WHERE o.book NOT IN (SELECT v.book FROM own_values v WHERE v.field = ?1) ORDER BY o.title_key, o.author_key, o.book".to_string(),
-    ] {
-        let mut stmt = conn.prepare_cached(&text)?;
-        let mut rows = stmt.query([field])?;
+    let (field, with, without) = match order {
+        Apart::Field(field) => (
+            Some(field),
+            format!(
+                "SELECT o.book FROM own_values v CROSS JOIN book_order o ON o.book = v.book WHERE v.field = ?1 ORDER BY v.number{way}, v.key{way}, v.value{way}, o.title_key, o.author_key, o.book"
+            ),
+            "SELECT o.book FROM book_order o WHERE o.book NOT IN (SELECT v.book FROM own_values v WHERE v.field = ?1) ORDER BY o.title_key, o.author_key, o.book",
+        ),
+        Apart::Finished => (
+            None,
+            format!(
+                "SELECT o.book FROM (SELECT book, max(day) AS last FROM finished_days GROUP BY book) d CROSS JOIN book_order o ON o.book = d.book ORDER BY d.last{way}, o.title_key, o.author_key, o.book"
+            ),
+            "SELECT o.book FROM book_order o WHERE o.book NOT IN (SELECT book FROM finished_days) ORDER BY o.title_key, o.author_key, o.book",
+        ),
+    };
+    for text in [with.as_str(), without] {
+        let mut stmt = conn.prepare_cached(text)?;
+        let mut rows = stmt.query(params_from_iter(field))?;
         while let Some(row) = rows.next()? {
             let id: i64 = row.get(0)?;
             if keep(id) {
@@ -1400,6 +1446,7 @@ fn read_is(state: &str) -> Option<Sql> {
         "read" => sql("f.read = 'read'", vec![]),
         "unread" => sql("f.read IS NULL OR f.read <> 'read'", vec![]),
         "reading" => sql("f.read = 'reading'", vec![]),
+        "aside" => sql("f.read = 'aside'", vec![]),
         _ => return None,
     })
 }
@@ -1431,6 +1478,7 @@ fn condition(kind: &Field, value: &str, now: i64) -> Option<Sql> {
         },
         Field::Read => match fold(value).as_str() {
             "reading" => read_is("reading"),
+            "aside" => read_is("aside"),
             "read" => read_is("read"),
             "unread" => read_is("unread"),
             other => read_is(if yes_no(other)? { "read" } else { "unread" }),
@@ -1466,7 +1514,7 @@ fn added_since(days: i64, now: i64) -> Sql {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Filters {
-    /// "read", "unread" (not finished) or "reading".
+    /// "read", "unread" (not finished), "reading" or "aside".
     #[serde(skip_serializing_if = "Option::is_none")]
     pub read: Option<String>,
     /// In one of these languages (`language_key`; "und" for none).
@@ -1918,7 +1966,8 @@ impl Matching {
 pub struct Question {
     pub query: String,
     pub filters: Filters,
-    /// One of `ORDERS`, or "field:" and the identity of a field of one's own.
+    /// One of `ORDERS`, "finished" (the last day the book was read to its end), or "field:" and the
+    /// identity of a field of one's own.
     pub order: String,
     pub descending: bool,
     /// The best answers first while words are typed: by relevance when they find `RANKED` books
@@ -1982,8 +2031,8 @@ const WALKED_FROM: usize = 16;
 /// `find` asks them; the order is one of `ordered`'s, the books with nothing to be ordered by
 /// last whichever the way.
 pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -> AppResult<Asked> {
-    let own = question.order.strip_prefix(OWN_ORDER);
-    let parts = match own {
+    let apart = Apart::of(&question.order);
+    let parts = match apart {
         Some(_) => Vec::new(),
         None => ordered(&question.order, question.descending).ok_or_else(|| AppError::new("unknownOrder", &question.order))?,
     };
@@ -1999,8 +2048,8 @@ pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -
         return Ok(Asked { ids: put_in_order(&conn, &parts, &found)?, ranked: false, corrected: asked.corrected });
     }
     if asked.everything() {
-        let ids = match own {
-            Some(field) => in_own_order(&conn, field, question.descending, |_| true)?,
+        let ids = match apart {
+            Some(order) => in_order_apart(&conn, order, question.descending, |_| true)?,
             None => walk(&conn, &parts, |_| true)?,
         };
         return Ok(Asked { ids, ranked: false, corrected: asked.corrected });
@@ -2016,7 +2065,7 @@ pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -
         return Ok(Asked { ids, ranked: true, corrected: asked.corrected });
     }
     let books: usize = conn.query_row("SELECT books FROM facet_counts WHERE kind = 'all' AND value = 'books'", [], |r| r.get::<_, i64>(0)).unwrap_or(0).max(0) as usize;
-    let ids = if own.is_none() && found.len() * WALKED_FROM < books {
+    let ids = if apart.is_none() && found.len() * WALKED_FROM < books {
         put_in_order(&conn, &parts, &found)?
     } else {
         let mut held = vec![false; found.last().map_or(0, |last| *last as usize + 1)];
@@ -2024,8 +2073,8 @@ pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -
             held[*id as usize] = true;
         }
         let keep = |id: i64| held.get(id as usize).copied().unwrap_or(false);
-        match own {
-            Some(field) => in_own_order(&conn, field, question.descending, keep)?,
+        match apart {
+            Some(order) => in_order_apart(&conn, order, question.descending, keep)?,
             None => walk(&conn, &parts, keep)?,
         }
     };
@@ -2984,6 +3033,7 @@ pub struct Facets {
     pub rated: usize,
     pub read: usize,
     pub reading: usize,
+    pub aside: usize,
     pub organized: usize,
     /// The values of the library's own fields that have some to choose from (a text, a list, a
     /// choice, yes or no), by the field's identity: the most used, `OWN_COUNTS` at most.
@@ -3016,6 +3066,7 @@ pub fn facets(data: &Path) -> AppResult<Facets> {
                 "rated" => out.rated = books,
                 "read" => out.read = books,
                 "reading" => out.reading = books,
+                "aside" => out.aside = books,
                 "organized" => out.organized = books,
                 _ => {}
             },
@@ -4067,6 +4118,40 @@ mod tests {
             let known = crate::device::shelf::Remembered { key: key.into(), name: key.into(), books: held, ..Default::default() };
             fs::write(readers.join(format!("{key}.json")), serde_json::to_vec(&known).unwrap()).unwrap();
         }
+    }
+
+    #[test]
+    fn books_set_aside_are_found_and_books_finished_put_in_order() {
+        let (tmp, library, data) = grouped_library("finished");
+        let titled = |id: i64| index::load(&data).unwrap().into_iter().find(|b| b.id == id).unwrap().title;
+        let id_of = |title: &str| index::load(&data).unwrap().into_iter().find(|b| b.title == title).unwrap().id;
+        let (mort, guards, hobbit) = (id_of("Mort"), id_of("Guards! Guards!"), id_of("The Hobbit"));
+        let books = index::load(&data).unwrap().len();
+        let done = |id, days: &[&str]| drop(marks::set_finished(&library, &data, id, &days.iter().map(|day| day.to_string()).collect::<Vec<_>>(), NOW, &mut Vec::new()).unwrap());
+        done(mort, &["2020-01-01", "2026-03-14"]);
+        done(guards, &["2026-02-01"]);
+        done(hobbit, &["2019-05-05"]);
+        let ask_for = |query: &str, filters: Filters, descending| ask(&data, Some(&library), &question(query, filters, "finished", descending), NOW).unwrap().ids;
+        // by the last day of each; the books with none after, whichever the way
+        let (latest, oldest) = (ask_for("", Filters::default(), true), ask_for("", Filters::default(), false));
+        assert_eq!((&latest[..3], &oldest[..3]), (&[mort, guards, hobbit][..], &[hobbit, guards, mort][..]));
+        assert_eq!((latest.len(), &latest[3..]), (books, &oldest[3..]));
+        // a search narrows them, and one unmarked goes with the others
+        marks::set_read(&library, &data, mort, false, None, NOW, &mut Vec::new()).unwrap();
+        let latest = ask_for("pratchett", Filters::default(), true);
+        assert_eq!(latest[0], guards);
+        assert!(latest.contains(&mort) && !latest.contains(&hobbit));
+
+        marks::set_aside(&library, &data, mort, true, NOW, &mut Vec::new()).unwrap();
+        let aside = || Filters { read: Some("aside".into()), ..Default::default() };
+        assert_eq!((ask_for("", aside(), true), ask_for("read:aside", Filters::default(), true)), (vec![mort], vec![mort]));
+        assert!(ask_for("", Filters { read: Some("unread".into()), ..Default::default() }, true).contains(&mort), "not finished");
+        assert!(!ask_for("", Filters { read: Some("reading".into()), ..Default::default() }, true).contains(&mort));
+        assert_eq!(facets(&data).unwrap().aside, 1);
+        marks::set_aside(&library, &data, mort, false, NOW, &mut Vec::new()).unwrap();
+        assert_eq!((facets(&data).unwrap().aside, titled(mort)), (0, "Mort".to_string()));
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]

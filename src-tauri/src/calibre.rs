@@ -83,9 +83,12 @@ pub struct Book {
     /// a cover, and for a book read from a calibre library (which has no thumbnail).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumb: Option<String>,
-    /// "reading" or "read"; absent for a book not begun.
+    /// "reading", "read" or "aside"; absent for a book not begun.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read: Option<String>,
+    /// The last day it was read to its end (`YYYY-MM-DD`), when one is known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finished: Option<String>,
     /// The user validated this book's details in "To organize".
     #[serde(default)]
     pub organized: bool,
@@ -303,6 +306,7 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             uuid,
             thumb: None,
             read: None,
+            finished: None,
             organized: false,
             fields: Default::default(),
         });

@@ -3729,7 +3729,7 @@ The rules, beside those of `CLAUDE.md`:
 | OF1 | Fields of one's own, in the Rust (**done 2026-12-28**) | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | OF2 | Fields of one's own, in the window (**done**, 2026-12-28, on stand-ins) | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | OF3 | Fields, joined, tried, and said | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
-| RL1 | A reading life, in the Rust | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
+| RL1 | A reading life, in the Rust (**done 2026-12-29**) | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
 | RL2 | A reading life, in the window | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
 | RL3 | Goodreads and StoryGraph | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
 | RL4 | Hardcover, both ways | `releases/hardcover.rs`, `hardcover_auth.rs`, `folder/readings/`, `Readings.tsx`, `scripts/sources-stand-in.mjs`, `README.md` ("Privacy") | RL3 |
@@ -3965,6 +3965,15 @@ After OF1 and OF2: the types beside; the assistant's layout tools say a field by
 READING-LIFE.md's contract but what is read elsewhere (RL3, RL4). **First**: what 0.9.3 does of a status it does not know. Then `finished` and `aside` on the card and in the index; `book_set_read` with its day, `book_set_aside`, `book_finished`, `book_rate`; the shelf "To read" and `shelf_order`; the journal (`reading_note`); `reading_year`; the goals. An e-reader's "finished" gives its day; KOReader's "abandoned" is set aside.
 
 **Done when**: tests show each mark written and taken back by Ctrl+Z; a book read twice with two days; a book marked read by hand with no day; a stretch kept and one too short not; a year answered from two computers' journals; a goal's count; a card with `finished` written back by code that does not know it.
+
+**Done on 2026-12-29** (the journal, "A reading life, in the Rust").
+
+- **0.9.3 shows a status it does not know as "not read", and writes "reading" over it at each e-reader that has the book begun** `[seen]`: "set aside" is a key of its own on the card (`aside`), which 0.9.3 keeps. The window still reads `Book.read = "aside"`.
+- `folder/marks.rs` (the marks), `folder/journal.rs` (the stretches and the year), `folder/goals.rs`, `folder/days.rs` (the days as they are here), `folder/this_computer.rs`, `commands/reading_life.rs` (ten commands). Every "Done when" has its test, beside the code.
+- The search's version is 7: the first opening after the update reads the cards again.
+- `folder/this_computer.rs` is the least of the computer's identity, the one RD1 keeps (`id` in `computer.json`, sixteen characters): once RD1 is in, `journal.rs` asks `computers.rs` for the folder and the file goes. `card::secs_of` is RD1's too, word for word.
+- For EV1: `goals::merged`, tested, which nothing calls yet; the days finished of two versions of a card are to be those of both, as when two books are made one.
+- Where the contract changed is in READING-LIFE.md, "Changed while built": RL2 is to read it.
 
 ### RL2. A reading life, in the window
 
