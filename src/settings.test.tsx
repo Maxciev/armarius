@@ -71,6 +71,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "the text's index", find: () => screen.queryByRole("heading", { name: "The index of the books’ text" }) },
     { name: "every folder renamed", find: () => screen.queryByRole("button", { name: "Rename every folder…" }) },
     { name: "another library chosen", find: () => screen.queryByRole("heading", { name: "My library" }) },
+    { name: "this computer's name", find: () => screen.queryByRole("textbox", { name: "Name of this computer" }) },
   ],
   "E-readers": [
     { name: "a reader's colour", find: () => screen.queryByRole("radiogroup", { name: "Kobo Clara" }) },
@@ -382,6 +383,38 @@ describe("composing one's bookcase", () => {
         .getByRole("radio", { name: "English green leather" })
         .getAttribute("aria-checked"),
     ).toBe("true");
+  });
+});
+
+describe("this computer's name, in My library", () => {
+  const field = async (backend?: Backend) => {
+    const opened = await open(backend);
+    await opened.user.click(nav("Settings"));
+    await opened.user.click(within(parts()).getByRole("button", { name: "My library" }));
+    return { ...opened, name: await screen.findByRole<HTMLInputElement>("textbox", { name: "Name of this computer" }) };
+  };
+
+  it("is given with Enter, and is the system's again once left empty", async () => {
+    const { backend, user, name } = await field();
+    expect(name.value).toBe("Desk");
+    await user.clear(name);
+    await user.type(name, "Kitchen{Enter}");
+    await waitFor(() => expect(backend.computer).toBe("Kitchen"));
+    await user.clear(name);
+    await user.tab();
+    await waitFor(() => expect(name.value).toBe("Desk"));
+    // left as it was, nothing is asked
+    await user.click(name);
+    await user.tab();
+    expect(backend.asked("set_computer_name").map((asked) => asked.name)).toEqual(["Kitchen", ""]);
+  });
+
+  it("is put back when it cannot be kept, and why is said", async () => {
+    const { user, name } = await field(new Backend().answer("set_computer_name", () => Promise.reject({ code: "io", detail: "the disk is full" })));
+    await user.clear(name);
+    await user.type(name, "Kitchen{Enter}");
+    expect(await screen.findByText(/the disk is full/)).toBeTruthy();
+    await waitFor(() => expect(name.value).toBe("Desk"));
   });
 });
 

@@ -115,7 +115,7 @@ export function SharingPart({ settings, onChange }: Props) {
         </ul>
       </section>
       {on && now?.listening && now.addresses.length ? <Addresses served={served} addresses={now.addresses} /> : null}
-      {on || now?.today.length ? <CalledToday state={now} /> : null}
+      {on || now?.today.length || now?.waited.length ? <CalledToday state={now} /> : null}
     </>
   );
 }
@@ -163,9 +163,12 @@ function PasswordForm({ ready, hasPassword, inVault, onSave }: { ready: boolean;
       </form>
       {/* (under the field and not in it: the sentence is longer than the field of a narrow window) */}
       {hasPassword ? (
-        <p id={`${id}-kept`} className="muted">
-          {t("mail.keep")}
-        </p>
+        <>
+          <p id={`${id}-kept`} className="muted">
+            {t("mail.keep")}
+          </p>
+          <p className="muted">{t("served.koboAddress")}</p>
+        </>
       ) : null}
     </>
   );
@@ -264,6 +267,11 @@ function CalledToday({ state }: { state: ServedState | null }) {
   return (
     <section className="panel settings" aria-labelledby="t-called">
       <h2 id="t-called">{t("served.today")}</h2>
+      {state?.waited.length ? (
+        <p className="banner banner-warn" role="note">
+          {t("served.waited", { addresses: state.waited.join(" · ") })}
+        </p>
+      ) : null}
       {callers.length ? (
         <ol className="connector-calls" aria-labelledby="t-called">
           {callers.map((caller) => (
@@ -279,6 +287,7 @@ function CalledToday({ state }: { state: ServedState | null }) {
                   {caller.address}
                 </bdi>{" "}
                 <span className="served-what">{what(caller)}</span>
+                {caller.books ? <span className="served-what">{t("served.books", { n: caller.books })}</span> : null}
               </span>
               <span className="muted">{t("served.calls", { count: caller.calls })}</span>
             </li>

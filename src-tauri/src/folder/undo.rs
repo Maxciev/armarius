@@ -849,7 +849,7 @@ fn has_file((card, dir): &(Card, PathBuf), file: &BookFile) -> bool {
 /// name; when the card did not give the content, by its name and its size.
 fn unnamed(dir: &Path, card: &Card, file: &BookFile) -> Option<String> {
     let names = fs::read_dir(dir).ok()?.flatten().map(|e| e.file_name().to_string_lossy().into_owned());
-    names.filter(|name| !card.files.iter().any(|f| f.name.eq_ignore_ascii_case(name))).find(|name| {
+    names.filter(|name| !card.files.iter().any(|f| card::one_file(dir, &f.name, name))).find(|name| {
         let Some(path) = card::own_file(dir, name).filter(|path| fs::metadata(path).is_ok_and(|m| m.len() == file.size)) else { return false };
         match &file.sha256 {
             Some(sha256) => hash_file(&path).is_ok_and(|(hash, _)| hash == *sha256),
@@ -1028,6 +1028,11 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
                 if let Some((file, _)) = named.iter().zip(entries).find(|(file, entry)| !entry.is_empty() && !card::plain_name(&file.name)) {
                     return Err(AppError::new("notInBin", &file.name));
                 }
+                // (nor to the card, when the card gives its name to another now)
+                let taken = |file: &BookFile| open.card.files.iter().any(|f| !same_file(f, file) && names::key(&f.name) == names::key(&file.name));
+                if named.iter().zip(entries).any(|(file, entry)| entry.is_empty() && taken(file)) {
+                    return Err(AppError::new("changedSince", title));
+                }
                 let mut out: Vec<(&str, PathBuf)> = Vec::new();
                 for (file, entry) in named.iter_mut().zip(entries).filter(|(_, entry)| !entry.is_empty()) {
                     // (out already, by a program killed before it wrote the card)
@@ -1079,7 +1084,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
                         next_entries.push(entry.clone());
                         continue;
                     }
-                    match bin::file_away(library, &dir, file, title) {
+                    match bin::file_away(library, &dir, &open.card, file, title) {
                         Ok(entry) => {
                             next_entries.push(entry);
                             super::cut_point();

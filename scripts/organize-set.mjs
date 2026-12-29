@@ -9,6 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isfdbFile } from "./isfdb-stand-in.mjs";
 
 /**
  * The kinds of books, how many of each in a hundred, and what is the matter with them.
@@ -278,8 +279,15 @@ export function sourcesOf({ books, saga }) {
         const work = works.find((one) => String(one.id) === asked);
         return work && { html: titlePage(work, series.get(work.series)) };
       }
-      const wanted = page === "pe.cgi" ? [...series.values()].find((one) => String(one.id) === asked) : page === "se.cgi" && plain(get("arg")) === plain(saga.name) ? whole : null;
+      const wanted = page === "pe.cgi" ? [...series.values()].find((one) => String(one.id) === asked) : null;
       return wanted ? { html: seriesPage(wanted, [...series.values()]) } : { html: "<p>No results found</p>" };
+    }
+    if (host === "armarius.app") {
+      return isfdbFile(path, {
+        // (the sub-series in the order they came out, not by their names: the bench ranks the books of a year by it)
+        series: [...series.values()].map(({ id, name, parent }, at) => ({ id, name, parent: parent?.id, place: parent && at })),
+        works: works.map(({ date, series: of, ...work }) => ({ ...work, year: Number(date.slice(0, 4)), series: series.get(of)?.id ?? null, number: work.number ?? null })),
+      });
     }
     if (host === "openlibrary.org" && path === "/search.json") {
       const docs = openLibrary.filter((work) => plain(work.title) === plain(get("title")) && plain(work.author).endsWith(plain(get("author"))));
