@@ -5267,6 +5267,6 @@ The website's guide has its pictures in German and Spanish since its lot D. They
 - **From the same change**: Ctrl+Z after a new start is waited for 60 s instead of 10, and the bin's button is looked for by its whole name ("Put back “…”"), which it has had since 0.9.3.
 - **A fault of the run, put right.** The part `folder` never ended, twice at the same place `[seen]`: "Earlier versions" is at 1,199 px in Settings, in a window 800 px high, and the run did not scroll to it. The box of its picture had a height under zero, and WebView2 never answers when asked for such a picture. The run scrolls to it now; a box with no height ends the run and says which.
 
-**Checked**: `first` and `folder` in French, German and Spanish, whole, in a window built from `main` at `cdd9a5f`; two pictures looked at (Spanish wall in dark, German "Frühere Versionen").
+**Checked**: `first` and `folder` in French, German and Spanish, whole, in a window built from `main` at `cdd9a5f`; French again on `main` at `0ef56e6f`; two pictures looked at (Spanish wall in dark, German "Frühere Versionen").
 
 **Not tried**: the parts `calibre` and `reader` with this change here (the website's session ran them in both languages on 0.9.3); English; a real e-reader (none was plugged in). The German and the Spanish were read by nobody who speaks them.
