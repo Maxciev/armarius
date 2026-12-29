@@ -6,6 +6,7 @@ import { FolderFound } from "./FolderFound";
 import { HistoryKept } from "./HistoryKept";
 import { LibraryBinPanel } from "./LibraryBinPanel";
 import { LibraryChooser, type Adoption } from "./LibraryChooser";
+import { onPhone } from "../phone";
 import { OrganizeRules } from "./OrganizeRules";
 import { OwnFields } from "./OwnFields";
 import { Readings } from "./Readings";
@@ -78,7 +79,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
           <FolderFound readings={readings} onChanged={onChanged} onBinned={() => setBinned((n) => n + 1)} />
           <LibraryBinPanel asked={binned + readings} onChanged={onChanged} onShelvesChanged={onShelvesChanged} />
           <OwnFields />
-          <CalibreColumnsKept folder={lib.folder} onChanged={onChanged} />
+          {onPhone() ? null : <CalibreColumnsKept folder={lib.folder} onChanged={onChanged} />}
           <OrganizeRules />
           <Readings onChanged={onChanged} onShelvesChanged={onShelvesChanged} hardcover={hardcover} />
           <TextIndexKept />
@@ -86,9 +87,14 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
           <RenameFolders onChanged={onChanged} />
         </>
       ) : null}
-      <hr className="folder-rule" />
-      <p className="muted">{t("welcome.change")}</p>
-      <LibraryChooser adoption={adoption} onAdopt={onAdopt} first={false} />
+      {/* (a phone keeps its books in the application's own folder: no other is chosen) */}
+      {onPhone() ? null : (
+        <>
+          <hr className="folder-rule" />
+          <p className="muted">{t("welcome.change")}</p>
+          <LibraryChooser adoption={adoption} onAdopt={onAdopt} first={false} />
+        </>
+      )}
     </section>
   );
 }

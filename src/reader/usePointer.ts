@@ -5,6 +5,7 @@ import { SIZE_MAX, SIZE_MIN, SIZE_STEP, fitAfter, type BookLook, type ReadingLoo
 import type { Reader } from "./reader";
 import { atEdge } from "./scrolled";
 import type { Hear } from "./useEngine";
+import type { Touched } from "./useFinger";
 
 /** The wheel left alone that long, in milliseconds: what it does next is another gesture. */
 const RESTED = 200;
@@ -26,10 +27,15 @@ interface Options {
   side: (to: "left" | "right") => void;
   turn: (by: 1 | -1) => void;
   line: (by: 1 | -1, held: boolean) => void;
+  /** The touch a click comes from (`useFinger.ts`), null when it is a mouse's; and what a tap in the middle of the page does. */
+  finger: () => Touched | null;
+  onTap: () => void;
+  /** A tap near an edge turned the page. */
+  onTurned: () => void;
 }
 
-/** The wheel, which turns the page, scrolls the chapter, or makes the letters or the page larger, and a click near an edge of the page. */
-export function usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed, scrolled, panel, side, turn, line }: Options) {
+/** The wheel, which turns the page, scrolls the chapter, or makes the letters or the page larger, and a click near an edge of the page; a tap in its middle. */
+export function usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed, scrolled, panel, side, turn, line, finger, onTap, onTurned }: Options) {
   const wheeled = useRef(0);
   /**
    * A chapter scrolled, or a page larger than the window: the web view moves it. At its end, the
@@ -75,12 +81,17 @@ export function usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed,
     wheeled.current = now;
     turn(e.deltaY > 0 ? 1 : -1);
   };
-  /** A click near an edge of the page turns it; in the middle, the text is left to the reader. */
+  /** A click near an edge of the page turns it; in the middle, the text is left to the reader, and a tap is `onTap`. */
   const onPageClick = (e: MouseEvent, doc: Document) => {
     const target = e.target as Element | null;
     const frame = doc.defaultView?.frameElement;
-    // (a click a tool took for itself, on a highlight, turns nothing)
-    if (scrolled || e.defaultPrevented || !stage.current || !frame || target?.closest?.("a[href]") || !(doc.getSelection()?.isCollapsed ?? true)) return;
+    const touch = finger();
+    // (a click a tool took for itself, on a highlight, turns nothing; nor does the tap that lets go of a passage)
+    if (e.defaultPrevented || !stage.current || !frame || target?.closest?.("a[href]") || touch?.selected || !(doc.getSelection()?.isCollapsed ?? true)) return;
+    if (scrolled) {
+      if (touch) onTap();
+      return;
+    }
     // (the page is not the whole stage when a panel stands beside it)
     const box = (stage.current.querySelector(".reading-page") ?? stage.current).getBoundingClientRect();
     // (the frame of a page that does not flow is drawn larger or smaller than it is)
@@ -89,19 +100,32 @@ export function usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed,
     const share = (on.left + e.clientX * scale - box.left) / Math.max(1, box.width);
     if (share < 0.25) side("left");
     else if (share > 0.75) side("right");
+    else {
+      if (touch) onTap();
+      return;
+    }
+    if (touch) onTurned();
   };
-  const latest = useLatest({ onWheel, onPageClick });
+  /** A tap beside the text, on the paper around it (a comic's page rarely fills a phone): as in the middle. */
+  const onStageClick = (e: MouseEvent) => {
+    const touch = finger();
+    if (touch && !touch.selected && !e.defaultPrevented && (e.target as Element).closest(".reading-page")) onTap();
+  };
+  const latest = useLatest({ onWheel, onPageClick, onStageClick });
   useEffect(() => {
     // (not passive: Ctrl and the wheel must not zoom the window)
     const wheel = (e: WheelEvent) => latest.current.onWheel(e);
     const element = stage.current;
+    const click = (e: MouseEvent) => latest.current.onStageClick(e);
     element?.addEventListener("wheel", wheel, { passive: false });
+    element?.addEventListener("click", click);
     const deaf = hear((doc) => {
       doc.addEventListener("wheel", wheel, { passive: false });
       doc.addEventListener("click", (e) => latest.current.onPageClick(e, doc));
     });
     return () => {
       element?.removeEventListener("wheel", wheel);
+      element?.removeEventListener("click", click);
       deaf();
     };
   }, [hear, stage, latest]);

@@ -253,6 +253,8 @@ button {
 .app {
   display: flex;
   height: 100%;
+  /* (a phone draws its clock and its notch over the window; nothing on a computer) */
+  padding: var(--clear-top) var(--clear-right) 0 var(--clear-left);
 }
 
 /* The sheet: in the plain themes, the page is laid on the desk (the column's colour), lifted by

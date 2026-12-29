@@ -59,7 +59,9 @@ export function SelectionBar({ count, busy, onRead, onEdit, onOrganize, onRemove
   useLayoutEffect(() => {
     const first = bar.current?.querySelector<HTMLElement>(".selection-count");
     const last = bar.current?.querySelector<HTMLElement>(":scope > .toast-close");
-    if (crowded < 3 && first && last && last.offsetTop >= first.offsetTop + Math.max(first.offsetHeight, last.offsetHeight)) setCrowded(crowded + 1);
+    // (in a hand the cross is beside the count, before the buttons: the last of these says it)
+    const more = [...(bar.current?.querySelectorAll<HTMLElement>(":scope > .secondary") ?? [])].pop();
+    if (crowded < 3 && first && last && Math.max(last.offsetTop, more?.offsetTop ?? 0) >= first.offsetTop + Math.max(first.offsetHeight, last.offsetHeight)) setCrowded(crowded + 1);
     // (measured again when what the line holds changes: the count, the work under way, a reader plugged in)
   }, [crowded, count, busy, targets.length, i18n.language]);
   return (

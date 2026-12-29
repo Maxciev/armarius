@@ -5,6 +5,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { onPhone } from "./phone";
 import type { ReaderDevice } from "./types";
 
 /** How often the readers are looked for while a page watches them. */
@@ -20,6 +21,8 @@ function same(a: readonly ReaderDevice[], b: readonly ReaderDevice[]): boolean {
 
 /** Looks for the readers now; the readers last found while it cannot answer. */
 export function askPlugged(): Promise<readonly ReaderDevice[]> {
+  // (a phone has none: no cable leads from it to a reader)
+  if (onPhone()) return Promise.resolve(plugged);
   asking ??= invoke<ReaderDevice[]>("devices")
     .then((found) => {
       if (!same(found ?? [], plugged)) {
