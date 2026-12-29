@@ -3736,7 +3736,7 @@ The rules, beside those of `CLAUDE.md`:
 | EV1 | Two versions put together without asking | `folder/found.rs`, `folder/index.rs`, `folder/watch.rs`, `folder/shelves.rs`, `folder/notes.rs`, `folder/undo.rs`, `src/undo.ts`, `src/locales/` | RD1, OF1, RL1 |
 | EV2 | People, in the Rust | a new `folder/people.rs`, `commands/people.rs`; `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `settings.rs` | RL1, EV1 |
 | EV3 | People, in the window | the foot of the menu, Settings › E-readers, a new `People.tsx`, `src/locales/` | EV2, RL2 |
-| EV4 | The Rust built for a phone | `lib.rs` (`cfg(desktop)`, the entry point), `Cargo.toml` (what a phone has not), a new workflow `phone.yml` | wave 3 merged |
+| EV4 | The Rust built for a phone (**done**, 2026-12-29) | `lib.rs` (`cfg(desktop)`, the entry point), `Cargo.toml` (what a phone has not), a new workflow `phone.yml` | wave 3 merged |
 | EV5 | The window in a hand | `src/styles/` (under 480), `narrow.ts`, the menu as a bar, the reader's gestures | RD9 |
 | EV6 | A phone takes its books from a computer | `served/sync.rs`, a new `src-tauri/src/taking.rs`, the first minute on a phone | NW6, EV4 |
 | W0 | English read as the other languages are | `i18n.ts`, `main.tsx`, their tests | when the first file passes 580 kB |
@@ -4038,6 +4038,7 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
 - **EV1. Two versions put together without asking**: EVERYWHERE.md, decisions 2 to 4. Read by someone else. Done when tests show a card whose title changed on one side and tags on the other put together, both versions in `history/`, taken back by Ctrl+Z; a title changed on both sides left for the user; tags added and removed; a book's notes; a shelf; `.armarius/` watched; a process killed in the middle leaving both files.
 - **EV2, EV3. People**: decisions 6 to 10.
 - **EV4. The Rust built for a phone**: decisions 11 and 12; a workflow that builds it for Android, not asked of a pull request.
+  **Done on 2026-12-29**, before the end of wave 3, EV1 waiting for RD1. The Rust compiles without a warning and links for Android; 39 commands of 187 are a computer's alone. The rule for the next sessions is in EVERYWHERE.md, "What a phone does not have". On a computer: the same commands, the same crates. Not tried: anything that runs. For EV5: the window does not know it is on a phone. For EV6: no command opens a library on one, and a password would be kept in the settings file.
 - **EV5. The window in a hand**: under 480 points, by a finger.
 - **EV6. A phone takes its books from a computer**: decision 13.
 

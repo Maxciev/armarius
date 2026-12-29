@@ -1,16 +1,13 @@
-//! The fields of one's own (`folder/fields.rs`) and calibre's columns made fields
-//! (`folder/columns.rs`), as the window asks for them: docs/OWN-FIELDS.md, "The contract".
+//! The fields of one's own (`folder/fields.rs`), as the window asks for them: docs/OWN-FIELDS.md,
+//! "The contract". Calibre's columns made fields are in `calibre_columns.rs`.
 
 use crate::error::AppResult;
-use crate::folder::columns::{self, Brought};
-use crate::folder::edit::EachDone;
 use crate::folder::fields::{self, Change, Field, Kind};
 use crate::folder::undo::{self, Way};
 use crate::folder::{find, index};
-use crate::{EachState, data_dir, faults, join_error, library_folder, note_gesture, now_secs, several_books};
+use crate::{data_dir, faults, join_error, library_folder, note_gesture, now_secs};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
 /// Runs `work` on the library's folder and the data folder, off the window's thread.
 async fn on_library<T: Send + 'static>(app: &AppHandle, work: impl FnOnce(&Path, &Path) -> AppResult<T> + Send + 'static) -> AppResult<T> {
@@ -69,23 +66,4 @@ pub async fn field_remove(app: AppHandle, id: String) -> AppResult<Vec<Field>> {
 pub async fn field_books(app: AppHandle, id: String) -> AppResult<usize> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || find::field_books(&data, &id)).await.map_err(join_error)?
-}
-
-/// Brings calibre's columns of these labels in as fields, with their values, for a library whose
-/// folder still has calibre's database: stopped (`cancel_books_to_each`), told ("books-each") and
-/// noted as one gesture as every change of several books is.
-#[tauri::command]
-pub async fn calibre_columns_bring(app: AppHandle, state: State<'_, EachState>, labels: Vec<String>) -> AppResult<Brought> {
-    let brought: Arc<Mutex<Brought>> = Arc::default();
-    let kept = brought.clone();
-    // (the gesture is named by the column when there is one, not by a book)
-    let done = several_books(app, state, undo::Kind::ColumnsBrought, Some(String::new()), move |library, data, cancel, progress| {
-        let mut brought = columns::bring(library, data, &labels, now_secs(), cancel, progress)?;
-        let done = EachDone { changed: std::mem::take(&mut brought.changed), ways: std::mem::take(&mut brought.ways), ..Default::default() };
-        *kept.lock().unwrap_or_else(PoisonError::into_inner) = brought;
-        Ok(done)
-    })
-    .await?;
-    let brought = std::mem::take(&mut *brought.lock().unwrap_or_else(PoisonError::into_inner));
-    Ok(Brought { changed: done.changed, ..brought })
 }

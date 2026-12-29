@@ -371,7 +371,7 @@ The account tried has its address at another provider, and the message arrived a
 4. **Work and school accounts at Microsoft**: left out (decision 3).
 5. **Version 1.0**: as for the mail account, whether it holds this is the maintainer's. Since 2026-12-25 both identifiers are in the source: a release made from `main` offers both sign-ins (for Google's before its review, see 2).
 6. **Which "G" Google's button bears.** Google's page contradicts itself: its text asks for the "G" in a gradient and refuses an outdated one, and the button it generates on the same page has the flat one. M5 took the flat one, and M6 changed nothing. **Said on 2026-12-24, the maintainer leaving the choice to the session: the flat one stays**, as Google's own generated button has it. The page was read again that day: the buttons it shows as "pre-approved" are flat too, so nothing Google hands out there has the gradient, and a "G" drawn here after a picture would be one's own icon, which the same page refuses. Should the review ask for the gradient, it is to be taken from Google's archive as it is, and `SignInButton.tsx` is the one place to change.
-7. **Whether Google's review is worth asking.** Its list of the uses allowed for Gmail's scopes (read by M6, "For Google's review") names mail programs and applications that make mailing handier, not one that sends a file to an e-reader. It may be refused. Microsoft asks for no review, and Gmail keeps its password. Until said: the maintainer asks once the trial is good, and nothing is lost by a refusal. **Asked on 2026-12-27**; Google's answer is awaited, by mail.
+7. **Whether Google's review is worth asking.** Its list of the uses allowed for Gmail's scopes (read by M6, "For Google's review") names mail programs and applications that make mailing handier, not one that sends a file to an e-reader. It may be refused. Microsoft asks for no review, and Gmail keeps its password. Until said: the maintainer asks once the trial is good, and nothing is lost by a refusal. **Asked on 2026-12-27**; Google's answer is awaited, by mail. What came on 2026-12-28 is its checklist, to be answered before the review goes on ("Google's checklist", below).
 
 ### For the website
 
@@ -381,7 +381,7 @@ Drafted by M6, to be put in `armarius-site` **before** the review is asked. Read
 
 **The privacy page**, in English (the French says the same). It is only true in a version that has the identifiers: it goes on the site with the review, not before.
 
-**Written on 2026-12-24**, at the maintainer's word, ahead of the registrations: `privacy/en.json` and `privacy/fr.json` in `armarius-site`, built into `/privacy/` and `/fr/confidentialite/`, linked from the foot of every page in place of the link to the README. They are the lines below, with four changes. A first part says what Armarius sends at all and links to the README's list. Microsoft's leave is named (`SMTP.Send`), and it is said that a sign-out cannot tell Microsoft, as the README has it. A part on the website itself points to the legal notice. And a note says that version 0.9.3 has neither the sending by mail nor the sign-ins, so that the page is true before the version that brings them: **to be taken away when that version is out**. The home page's line was written the same day, as something to come ("The home page", below). Not written yet: the guide's, which speaks of a version nobody has.
+**Written on 2026-12-24**, at the maintainer's word, ahead of the registrations: `privacy/en.json` and `privacy/fr.json` in `armarius-site`, built into `/privacy/` and `/fr/confidentialite/`, linked from the foot of every page in place of the link to the README. They are the lines below, with four changes. A first part says what Armarius sends at all and links to the README's list. Microsoft's leave is named (`SMTP.Send`), and it is said that a sign-out cannot tell Microsoft, as the README has it. A part on the website itself points to the legal notice. And a note says that version 0.9.3 has neither the sending by mail nor the sign-ins, so that the page is true before the version that brings them: **to be taken away when that version is out**. **Reworded on 2026-12-29**, after Google's checklist: the page no longer speaks of "a coming version", and the note says that this is part of Armarius 1.0 ("Google's checklist", below). The home page's line was written the same day, as something to come ("The home page", below). Not written yet: the guide's, which speaks of a version nobody has.
 
 > **Armarius and your Google or Microsoft account**
 >
@@ -493,6 +493,55 @@ The take, the video and the script that cuts it (`montage.ps1`: the cuts, the fr
 What Google refuses a video for: a link that does not open, another application than the one sent for review, no consent page, the use of the scope not shown.
 
 **To look at before asking**: the policy also wants the privacy page easy to find in the application itself. Settings links to it since 2026-12-24 (`src/components/Privacy.tsx`): in About, under the guide, with its address written, and at the end of the sentence under the sign-in's buttons. A French window opens the French page, any other the English one, as for the guide.
+
+### Google's checklist (2026-12-28)
+
+On 2026-12-28 at 21:58 Google wrote to the maintainer, with `contact@armarius.app` in copy: "[Action Needed] Your Google APIs Verification Request", signed "The Third Party Data Safety Team". It is not a refusal and it names no fault of Armarius. It is the list a machine sends after a request ("This is an automated compliance notification"), in ten parts, and it says that the review goes on only once the mail is answered ("You must reply to this email"). It gives no day by which to answer.
+
+Read on 2026-12-29 against the site, the source and three pictures of the console the maintainer gave that day:
+
+| Part of the mail                     | Where Armarius stands                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Name, home page, domain           | `[seen]` `https://armarius.app/` answers over HTTPS without a redirect, is titled "Armarius: …" and links to `/privacy/`; the domain has a `google-site-verification` record. In the console: home page `https://armarius.app`, privacy page `https://armarius.app/privacy/`, authorised domain `armarius.app`, "Your branding has been verified and is being shown to users." |
+| 2. The privacy page                  | `[seen]` It has the five things asked: what is accessed, how it is used, who it is shared with, how it is protected, how long it is kept and how to delete it. One thing did not hold: below.                                                                                                                             |
+| 3. Scopes                            | `[seen]` The console has `openid` and `…/auth/userinfo.email` (not sensitive), `…/auth/gmail.send` (sensitive), no restricted scope, and the reason of 949 characters. The source asks for `openid email https://www.googleapis.com/auth/gmail.send`; `email` is the short name of `userinfo.email`.                        |
+| 4. Uses allowed                      | The risk written above stays: sending a file to an e-reader is not, to the letter, among the uses Google lists for Gmail's scopes.                                                                                                                                                                                         |
+| 5. The video                         | `[seen]` Its address is in the form.                                                                                                                                                                                                                                                                                       |
+| 6. A way in for whoever tests        | Armarius has no account of its own, so there is nothing to hand over. But the version one can download (0.9.3) has no sign-in: the answer says so, and offers a build.                                                                                                                                                     |
+| 7 and 9. Limited use, Google's terms | Nothing to change: no server, nothing passed on.                                                                                                                                                                                                                                                                           |
+| 8. Artificial intelligence           | `[seen]` No tool of the connector (`src-tauri/src/connector`) reads the mail account, the leave or a message. The sentence on Limited Use is on the privacy page.                                                                                                                                                         |
+| 10. CASA                             | Not asked: it is for restricted scopes, and `gmail.send` is a sensitive one.                                                                                                                                                                                                                                               |
+
+**What did not hold.** The mail wants a scope to serve a feature that is ready ("production-ready"), and refuses what is on a roadmap. The privacy page said "A coming version will be able to send books by e-mail", "are being prepared" and "Today, in version 0.9.3, Armarius has no sign-in with Google or Microsoft", while the home page speaks of it in the present. **Changed on 2026-12-29** in `armarius-site` (pull request 15, merged), in the four languages: Armarius can send books by mail "from version 1.0"; the note says that this is part of Armarius 1.0, that this version waits for Google to verify the sign-in before it is published, and that 0.9.3, "the one to download today", does not have it. That note goes when 1.0 is out, as the one before it had to. The site was built in its own checkout and **is not sent to its host by a session**: the answer below says the page was reworded, so the site goes online first.
+
+**The answer**, written on 2026-12-29, for the maintainer to send by "Reply" in the same thread, in English, once the site is online. The maintainer said that day that they answer with it; no session saw it leave.
+
+> Hello,
+>
+> I have completed the self-audit for project librarian-515416 (864541121990).
+>
+> Changes made: the privacy policy (https://armarius.app/privacy/) was reworded on (the day) to state that sending by e-mail and Sign in with Google are part of Armarius 1.0. No change was needed in the Cloud Console.
+>
+> 1. Branding: app name "Armarius"; homepage https://armarius.app; privacy policy https://armarius.app/privacy/, linked from the foot of every page; armarius.app is verified as a Domain property (DNS TXT) by the project owner. The only OAuth client is a "Desktop app" client. Publishing status: In production.
+>
+> 2. Privacy policy: the section "Your Google or Microsoft account" states what is accessed, how it is used, that it is shared with nobody, how it is protected, how long it is kept and how to delete it.
+>
+> 3. Scopes: openid, email and gmail.send, the same in the code and in the Console. gmail.send sends one message, with the book attached, that the user has just asked for, to the address of their own e-reader, and one short test message to themselves. Nothing is sent automatically or in bulk. No narrower scope can send a message with an attachment.
+>
+> 5. Demo video: (the video's address), unlisted.
+>
+> 6. App access: Armarius is a free, open-source desktop application (https://github.com/Maxciev/armarius). It has no account of its own, no paywall and no server, so there are no test credentials: any Google account can be used. To reach the OAuth flow: open Armarius > Settings > E-readers > "By mail" > "Sign in with Google". The system browser opens Google's consent page. Then, on a book's menu: "Send by mail to Kindle". "Sign out" in the same settings revokes the token.
+>    The feature is complete and is the one shown in the video. The public release that carries it (1.0) is held until verification is complete, so that users do not meet the unverified-app screen. I can send you a build for Windows, macOS or Linux on request.
+>
+> 7. Limited Use: Google user data (the e-mail address and the token) stays on the user's computer, in the system's secure store. It is never transferred to us or to any third party, and no person can read it. No advertising, no profiling.
+>
+> 8. AI/ML: Armarius uses no AI/ML model on Google user data and sends none of it to any AI provider. Its optional local connector for AI assistants reads the book library only and has no access to the Google account, the token or any message. The Limited Use statement is hosted at https://armarius.app/privacy/.
+>
+> 10. CASA: not applicable, no restricted scope is requested.
+
+**Not seen by a session**: what "Audience" says ("In production", which the answer states) and the domain in Search Console, both said in order by the maintainer on 2026-12-29; the video on YouTube; Google's own answer, which comes by mail.
+
+**If Google asks for a build.** None that has the button can be downloaded: 0.9.3 has no sign-in, and 1.0 waits for this review. A build put where Google can fetch it is a publication, so the maintainer's. The mail itself says not to give a scope that is not verified to everyone ("do not deploy unverified scopes to your production traffic"), which is what holding 1.0 does.
 
 ## Tried, and not tried
 
