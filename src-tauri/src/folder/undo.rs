@@ -422,6 +422,10 @@ struct Entry {
     /// a version that did not note it.
     #[serde(default)]
     back_as: u64,
+    /// Begun and not ended: a program killed while it took the gesture back (true), or did it again.
+    /// In the file's name alone, which changes at once and leaves what is in the file as it was.
+    #[serde(skip)]
+    begun: Option<bool>,
 }
 
 impl Entry {
@@ -434,7 +438,8 @@ impl Entry {
     }
 
     fn file_name(&self, number: u64) -> String {
-        format!("{number:010}{}{}.json", if self.done() { "-d" } else { "" }, if self.undone() { "-u" } else { "" })
+        let begun = self.begun.map_or("", |back| if back { "-back" } else { "-again" });
+        format!("{number:010}{}{}{begun}.json", if self.done() { "-d" } else { "" }, if self.undone() { "-u" } else { "" })
     }
 }
 
@@ -472,11 +477,18 @@ fn named(data: &Path) -> Vec<Named> {
 /// A gesture's file, read. One that cannot be read (cut while it was written) is taken away:
 /// the gesture loses its Ctrl+Z, and Ctrl+Z goes on to the one before.
 fn read_entry(path: &Path) -> Option<Entry> {
-    let entry = fs::read(path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
-    if entry.is_none() {
+    let entry: Option<Entry> = fs::read(path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
+    let Some(mut entry) = entry else {
         let _ = fs::remove_file(path);
-    }
-    entry
+        return None;
+    };
+    let name = path.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
+    entry.begun = name.split('-').find_map(|flag| match flag {
+        "back" => Some(true),
+        "again" => Some(false),
+        _ => None,
+    });
+    Some(entry)
 }
 
 /// Writes the entry under the name its state calls for, and takes away the file it had.
@@ -525,7 +537,8 @@ pub fn record(data: &Path, library: &Path, what: What, ways: Vec<Way>, now: i64)
             half.path = journal(data).join(entry.file_name(half.number));
         }
     }
-    let entry = Entry { library: library_key(library), at: card::iso(now), what, steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(), passed: false, back_as: 0 };
+    let entry =
+        Entry { library: library_key(library), at: card::iso(now), what, steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(), passed: false, back_as: 0, begun: None };
     write_entry(data, number, &entry, None)?;
     for old in all.iter().take((all.len() + 1).saturating_sub(KEPT)) {
         let _ = fs::remove_file(&old.path);
@@ -617,6 +630,16 @@ impl Turned {
     }
 }
 
+/// How a gesture is turned.
+#[derive(Clone, Copy)]
+struct Turning {
+    /// It is the next one: none made since is in its way.
+    in_turn: bool,
+    /// In its turn, and begun already by a program killed before the journal said what it had done:
+    /// the book may be as any of its steps leaves it.
+    cut: bool,
+}
+
 /// What a step done or taken back changed.
 enum Effect {
     Changed(Box<Book>),
@@ -670,6 +693,14 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
         return Ok(turned);
     }
+    let begun = entry.begun;
+    let turning = Turning { in_turn, cut: in_turn && begun == Some(back) };
+    {
+        // (its name not changed: turned all the same, a kill then is not known for one)
+        let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        entry.begun = Some(back);
+        let _ = fs::rename(&path, journal(data).join(entry.file_name(number)));
+    }
     let merge = entry.what.kind == Kind::Merge;
     if merge && !back {
         with_their_notes(library, data, &mut entry.steps);
@@ -694,13 +725,13 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
                 if !formats_are_kept(library, data, &entry.steps[..at], book) {
                     return Err(AppError::new("changedSince", title_of(&way)));
                 }
-                turn_way(library, data, &way, back, in_turn, now, bins)
+                turn_way(library, data, &way, back, turning, now, bins)
             }),
             // (the formats a merge brought stay while the book they came from is not back)
             Way::Files { files, on: true, .. } if merge && back && !other_has_them(library, data, &entry.steps[at..], files) => Err(AppError::new("changedSince", title_of(&way))),
             // (a file replaced stays when the one that took its place cannot come back)
             Way::Files { on: false, .. } if !back && !replacement_comes(library, data, &entry.steps[at..]) => Err(AppError::new("notInBin", title_of(&way))),
-            _ => turn_way(library, data, &way, back, in_turn, now, bins),
+            _ => turn_way(library, data, &way, back, turning, now, bins),
         };
         match turned_way {
             Ok((next, effects, left)) => {
@@ -726,7 +757,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
                 if entry.what.kind == Kind::Attach && !back && matches!(way, Way::Files { on: true, .. }) {
                     let state = entry.steps[at].state;
                     for step in entry.steps[..at].iter_mut().filter(|step| step.state == State::Done && matches!(step.way, Way::Files { on: false, .. })) {
-                        if let Ok((next, effects, _)) = turn_way(library, data, &step.way, true, true, now, bins) {
+                        if let Ok((next, effects, _)) = turn_way(library, data, &step.way, true, Turning { in_turn: true, cut: false }, now, bins) {
                             *step = Step { way: next, state };
                             turned.count = turned.count.saturating_sub(1);
                             turned.tell(effects);
@@ -737,6 +768,8 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
         progress(done, total);
     }
+    // (out of its turn, it left alone what it could not turn: what a kill left is still to be known)
+    entry.begun = if in_turn { None } else { begun };
     let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     // A gesture noted meanwhile may have dropped this one (too old, or wholly taken back), or given
     // its file another name. What is taken back is not done again on top of it (see `record`).
@@ -919,7 +952,7 @@ fn replacement_comes(library: &Path, data: &Path, from: &[Step]) -> bool {
 
 /// Takes one book back (`back`), or does it again. The way to turn it the other way next time,
 /// what changed, and (for a shelf) the books left alone.
-fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
     match way {
         Way::Card { id, book, title: _, kept, seen, folder } => {
             let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), now)?;
@@ -1016,7 +1049,9 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
             // turn: it keeps it. In its turn it comes back all the same, for it has no other way back.
             let other = |file: &BookFile| open.card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&file.format) && !files.iter().any(|own| same_file(f, own)));
             let named_now = |file: &BookFile| open.card.files.iter().any(|f| same_file(f, file));
-            if files.iter().any(|file| if present { !in_turn && other(file) } else { !named_now(file) && other(file) }) {
+            // (one the card no longer names, taken off it by a turn that was killed, had no other take its
+            // place: the other is the second file of its format this book has)
+            if files.iter().any(|file| if present { !turning.in_turn && other(file) } else { !turning.cut && !named_now(file) && other(file) }) {
                 return Err(AppError::new("changedSince", title));
             }
             let mut next_entries = Vec::new();
@@ -1036,7 +1071,15 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
                 let mut out: Vec<(&str, PathBuf)> = Vec::new();
                 for (file, entry) in named.iter_mut().zip(entries).filter(|(_, entry)| !entry.is_empty()) {
                     // (out already, by a program killed before it wrote the card)
-                    let already = if bin::holds(library, entry) { None } else { unnamed(&dir, &open.card, file) };
+                    // (or on the card too, killed before it wrote the journal)
+                    let back_whole = turning.cut && named_now(file) && card::own_file(&dir, &file.name).is_some();
+                    let already = if bin::holds(library, entry) {
+                        None
+                    } else if back_whole {
+                        Some(file.name.clone())
+                    } else {
+                        unnamed(&dir, &open.card, file)
+                    };
                     match already {
                         Some(name) => file.name = name,
                         None => out.push((entry.as_str(), dir.join(&file.name))),
@@ -1066,8 +1109,12 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
                         had.push(BookFile { name: name.clone(), ..file.clone() });
                         (None, name)
                     } else {
-                        let (entry, name) = bin::holding(library, &dir, file).ok_or_else(|| AppError::new("notInBin", &file.name))?;
-                        (Some(entry), name)
+                        match bin::holding(library, &dir, file) {
+                            Some((entry, name)) => (Some(entry), name),
+                            // (one replaced that was missing already, off the card when the turn was killed)
+                            None if turning.cut && !on => (Some(String::new()), file.name.clone()),
+                            None => return Err(AppError::new("notInBin", &file.name)),
+                        }
                     };
                     file.name = name;
                     away.push(entry);

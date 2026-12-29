@@ -5391,10 +5391,25 @@ The three cases the entry above had left: a card that gives one name to two file
 
 **Read by someone else** (`risk-reviewer`): `PASS`. Its 500 random runs of ten steps (one or two PDFs on the card, there or missing, names that differ by their case, files held, the program killed in one run of five) gave 85 faults on `main` and one here, which is on `main` too:
 
-- **Left**: a book with two PDFs, one of them replaced, the program killed at the first step of Ctrl+Z: the next Ctrl+Z refuses ("changed since"), for the second PDF passes for one that took the place of the new one. The new PDF stays in the folder unnamed, the one it replaced in the bin. The entry above says that a kill is made good when the same gesture is turned next: not for a book with two files of one format. If both PDFs were missing, the one replaced comes back to the card under the name of the new file. Letting through a file that `unnamed` finds in the folder would close it (not tried).
+- **Left** (put right in the next entry): a book with two PDFs, one of them replaced, the program killed at the first step of Ctrl+Z: the next Ctrl+Z refuses ("changed since"), for the second PDF passes for one that took the place of the new one. The new PDF stays in the folder unnamed, the one it replaced in the bin. The entry above says that a kill is made good when the same gesture is turned next: not for a book with two files of one format. If both PDFs were missing, the one replaced comes back to the card under the name of the new file. Letting through a file that `unnamed` finds in the folder would close it (not tried).
 - On Linux, where `É` and `é` are two files, a file attached beside such a name is called "… (2)" though it need not be: left so, for a library that may go to Windows (by reading).
 
 **Not tried**: the application's window; a real library; a Mac. Tests on made-up books only.
+
+### Ctrl+Z killed halfway, on a book with two PDFs (2026-12-29)
+
+What the entry above had left, and more than it said. A test kills the program at each step of a replacement taken back, or done again, on a book with two PDFs, each there or missing; it turns the gesture again, then three times more, and compares each turn with the same made without a kill. On `main` 96 turns differ, whatever the step and in both directions; none does now.
+
+- **The cause**: the journal did not know that a gesture was begun. The second PDF passed for one that had taken the place of the first, and the gesture was refused for good.
+- **Put right**: the gesture's file in the journal says that it is begun, by its name alone (`…-d-back.json`, `…-d-again.json`). What is in the file is not written again, so a cut leaves it whole. Turned again in its turn, such a gesture looks for each file where a kill may have left it. Before its turn it is refused as before, and the mark stays.
+- **Two others of the same cause**: a PDF replaced that was missing already counts as missing, and is no longer looked for in the bin; one wholly back before the kill is left where it is.
+- A version before this one reads such a file name too: it passes over what it does not know there (by reading).
+
+**Tests**: two new in `folder/merge.rs`; NNNN pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): READING
+
+**Not tried**: the application's window; a real library; a cut of the power (the program is killed, the computer is not); a Mac.
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
