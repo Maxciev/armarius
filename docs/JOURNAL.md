@@ -5592,7 +5592,7 @@ The eight sessions of the reader had each tried their part alone, most of them i
 - The page another computer reached is said when a book opens there, with that computer's name and "Back to where I was", which leads to the page this one had. Until now the book opened elsewhere without a word. When another computer writes its places while Armarius is open, they are asked again; a book that is open keeps its page.
 - The computer's typefaces are listed under the box where a name is typed (186 on this computer), each written in itself.
 
-**The steps.** `window-run.mjs pages` gains thirteen, `reader-*` (`scripts/reader-steps.mjs`), on two books the run makes. They look where a thing is kept (`notes.json`, `reading.json`, what the dictionary's stand-in was asked), not only at what the page says. Two minutes and a half for the thirteen. Run in six looks: light, dark and light oak, at the laptop's size (1,211 by 715) and at 900 by 600, in English or in German; 23 pictures each, looked at. No error in the page.
+**The steps.** `window-run.mjs pages` gains thirteen, `reader-*` (`scripts/reader-steps.mjs`), on two books the run makes. They look where a thing is kept (`notes.json`, `reading.json`, what the dictionary's stand-in was asked), not only at what the page says. Two minutes and a half for the thirteen. Run in six looks (light, dark and light oak), at the laptop's size (1,211 by 715) and at 900 by 600, in English or in German; 23 pictures each, looked at; then at 400 by 600 in German, where the bar takes three rows once there is a step back. No error in the page.
 
 **What it showed, and put right:**
 

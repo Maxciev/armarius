@@ -106,7 +106,7 @@ A release for Windows alone: name its tag in the condition of the job `macos-com
 
 ## Privacy
 
-Armarius has no account, no analytics and no server of its own: your library stays in your folder. It connects to other systems only for what follows.
+Armarius has no account, no analytics and no server of its own: your library stays in your folder. Your notes, and the page each book was left at with this computer's name, are kept in that folder too: they go where you copy or synchronize it. It connects to other systems only for what follows.
 
 - **When it starts**: it asks [armarius.app](https://armarius.app) whether a new version exists (nothing is downloaded until you say so), and, if your library has series, checks for their new releases at [Hardcover](https://hardcover.app) (when you have signed in or given a key), and at [ISFDB](https://www.isfdb.org) or [Wikidata](https://www.wikidata.org), sending the names of those series (to ISFDB, those of their authors). ISFDB is asked beside Hardcover too, for a series that lacks a volume or holds a book Hardcover's list does not name.
 - **When a Kobo's books are shown**: it asks Kobo's own server (api.kobobooks.com) whether newer software exists for that reader, sending its model, its reseller's code and the version of its software (not its serial number).
