@@ -840,6 +840,8 @@ const TEXT_SAID = (query) => `!document.querySelector(".text-books[data-awaited]
  */
 function wordOfTheText(library) {
   for (const file of epubsOf(library)) {
+    // (a library made without text has files of a few bytes, which are no EPUB)
+    if (statSync(file).size < 1000) continue;
     const words = textOf(file).split(/[^\p{L}\p{M}\p{N}]+/u);
     const word = words.slice(words.length >> 1).find((w) => /^[a-z]{6,}$/.test(w));
     if (words.length > 5000 && word) return word;
