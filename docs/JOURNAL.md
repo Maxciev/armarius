@@ -5365,7 +5365,15 @@ The four the entry above had left. All four were real, the three that had only b
 
 **Tests**: thirteen new in `folder/merge.rs`, two written again for what changes (the merge half taken back, the three books made one), and one that now counts the format left beside the book that did not come back. Two of the new ones kill the program for real, in another process, at each step of a replacement and of a merge with two formats, taken back and done again, then turn the gesture three or four times more: the card and the folder always say the same, and no format is lost. 1,098 pass in the Rust.
 
-**Read by someone else** (`risk-reviewer`): `PASS`, then `STOP`, then a third reading (below). First: no fault of the change, and four findings, all older, that its trials showed on `main` too. All four were put right: the program killed between the card and the bin, or between the bin and the card (a PDF then took the other's place); the earlier PDF that left for a step given up; the same for a new one that cannot come out of the bin. Second: that correction took the name of the file coming out of the bin from the card, and a card changed from outside could send it out of the library; the name is checked now. Two more findings, older, were put right with it: the PDF attached in place of a missing one, and a file held by another program after a kill, which the card did not name again.
+**Read by someone else** (`risk-reviewer`): `PASS`, then `STOP`, then `PASS`. First: no fault of the change, and four findings, all older, that its trials showed on `main` too. All four were put right: the program killed between the card and the bin, or between the bin and the card (a PDF then took the other's place); the earlier PDF that left for a step given up; the same for a new one that cannot come out of the bin. Second: that correction took the name of the file coming out of the bin from the card, and a card changed from outside could send it out of the library; the name is checked now. Two more findings, older, were put right with it: the PDF attached in place of a missing one, and a file held by another program after a kill, which the card did not name again.
+
+**Found by the third reading, tried on `main` too, and left**, all three when the card gives one name to two files, one of them missing:
+
+- A PDF attached in place of a missing one, open in another program at Ctrl+Z: the next Ctrl+Shift+Z sends it to the bin, and nothing is said. Ctrl+Z brings it back.
+- The missing one's name differs from the book's own by the case of an accented letter (`É`, `é`): the PDF attached goes to the bin at once. The names are compared by `eq_ignore_ascii_case`; `names::key` is made for it.
+- A card with two PDFs, the second missing and of the book's own name: the new one takes that name too. Nothing is lost.
+
+One correction would stop the first two: a file whose name the card gives to another is not moved.
 
 **Not tried**: the application's window; a real library; the system's real bin; a cut of the power. Tests on made-up books only.
 
