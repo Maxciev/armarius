@@ -2,6 +2,7 @@
   "licences": {
     "title": "Licencias",
     "free": "Armarius es software libre, bajo la GPL, versión 3 (GPL-3.0). Su código fuente:",
+    "isfdb": "Algunas listas de series proceden de la Internet Speculative Fiction Database (ISFDB), de la que Armarius conserva una parte, bajo la licencia CC BY 4.0:",
     "show": "Ver las licencias",
     "reading": "Leyendo…",
     "close": "Cerrar",

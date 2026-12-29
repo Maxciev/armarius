@@ -1,6 +1,6 @@
 //! Check tool for the release watch: asks every source (Hardcover when a key is saved, ISFDB,
 //! Wikidata) about the named series of the library, and prints each list found, then what the
-//! watch keeps. Nothing is written.
+//! watch keeps. Nothing is written but ISFDB's file, brought in the data folder.
 //!
 //! cargo run --release --example sources_check -- "<data folder>" <series>…
 
@@ -23,6 +23,10 @@ fn main() {
     let (units, _) = releases::units(&books);
     let shelf = releases::Shelf::new(&books);
     let http = Http::new();
+    let file = isfdb::Isfdb::brought(&data, &Default::default());
+    if file.is_none() {
+        println!("(no file of ISFDB's)");
+    }
     for unit in units.iter().filter(|u| args[1..].contains(&u.series)) {
         println!("{} — {:?}, {}, {} owned", unit.series, unit.authors, unit.language, unit.owned.len());
         if let Some(token) = &token {
@@ -36,7 +40,7 @@ fn main() {
         } else {
             println!("  (no Hardcover key)");
         }
-        match isfdb::find(&http, &unit.series, &unit.authors, &unit.language, &unit.owned) {
+        match file.as_ref().and_then(|file| isfdb::find(file, &unit.series, &unit.authors, &unit.language, &unit.owned).expect("ISFDB's file")) {
             Some(c) => show("ISFDB", &c),
             None => println!("  ISFDB: nothing"),
         }
@@ -45,7 +49,7 @@ fn main() {
             Ok(None) => println!("  Wikidata: nothing"),
             Err(e) => println!("  Wikidata: {e}"),
         }
-        match releases::check_one(&http, token.as_deref(), unit, &shelf) {
+        match releases::check_one(&http, file.as_ref(), token.as_deref(), unit, &shelf) {
             Ok(result) => {
                 println!("  kept: {:?} {:?}", result.source, result.source_name);
                 for v in &result.volumes {

@@ -5633,3 +5633,48 @@ The review NETWORK.md's decision 15 asks for before any version holds the server
 **How it was run.** The review built nothing. The program was the `serve_library` built for release at 10:58 that day in NW1's worktree, copied aside; that worktree's `served/*.rs`, `device/` and `settings.rs` were `main`'s byte for byte when compared, and the build's date is 39 minutes after the last commit that touched them. A made-up library of 300 books (`make_library`, seed 7), a data folder of its own, port 18391 on `127.0.0.1`; a Kobo's sync written by hand in that data folder. All of it was under the review's worktree and removed after. `H:` was absent.
 
 **Not tried**: a real reading application, browser, KOReader or Kobo; any network, so nothing from a second address, nothing of the firewall, no call from a public address; the window ("Who connected today" was read in the code); the reading page with a book written to do harm (NW3 tried it in Chromium); the engine that makes a KEPUB given a file written to do harm; the Mac and Linux. No test was run. 5,000 places were not written (it would have written some 50 GB): the 21 MB a call is worked out from 300. What a Kobo sends besides what Armarius reads is thought, not seen.
+
+### ISFDB read from its own backup (2026-12-29)
+
+The second opinion of the same morning never had an answer: ISFDB refuses every program. This takes its data where it gives them, in the backup it publishes of its whole database, about once a week.
+
+**Why it refuses** `[seen]`: on purpose. Since 2026-12-24 every page of its site is behind a check for robots, and its own blog says so. It is not to be got round, and no exception is to be asked for. The same blog lists the backups.
+
+**What was built**
+
+- **A tool** (`examples/isfdb_file.rs`, `releases/isfdb/backup.rs`) reads the backup (a MySQL dump in a zip) row by row, without MySQL, and writes a small SQLite file: the series, their titles, the authors with their pen names, and what each omnibus holds. Nothing of ISFDB's users is kept (a test holds it). It writes the file and its announcement (day, size, sha256) in the website's `releases/isfdb/`.
+- **Armarius** (`releases/isfdb/file.rs`) asks armarius.app, once a day at most and only when it checks series, whether a newer file is there; it downloads it, checks its sha256, and keeps the one it has when anything fails. The pages of ISFDB, their pauses and their cache are gone from "Missing books" and from the lists of a series. No author's name is sent to ISFDB for them any more.
+- **What an omnibus holds** is what more than half of its editions contain, completed by the numbers ISFDB writes. It was guessed from titles and numbers before.
+- **The credit**, in Settings > About, in the 17 languages, with links to ISFDB and to the licence.
+
+**A fault of the morning's code, put right.** An omnibus the library owns, whose contents no source says, made the volumes ISFDB adds after it "missing", when the omnibus may hold them. They are now left out, and the disagreement is kept (`mayBeHeld`). The morning's tests could not show it: they stood on pages written by hand, one of which was wrong (ISFDB has a "Volume Two" and a sixth Darkblade by another writer). Those pages are deleted; the tests now read real rows of the backup (`isfdb_pages/two_series.sql`).
+
+**Figures** `[measured]`, on the backup of 2026-12-26 (1.6 GB unpacked):
+
+| | |
+|---|---|
+| Making the file | 22 s |
+| Downloaded | 14.0 MB |
+| Kept on the disk | 29.0 MB |
+| Series, titles | 47,362 and 304,961 |
+| Omnibuses in a series, whose contents are known | 9,384 of 9,719 |
+
+Against the ten real pages of ISFDB kept for the tests, every novel and every collection is the same, title, number and year; only instalments in magazines, essays and an excerpt are not in the file, on purpose.
+
+**On a copy of the real library's index**, with the real Hardcover, 58 series checked with the file: 51 are as they were without it, 7 change.
+
+| Series | Without | With the file |
+|---|---|---|
+| Darkblade | 4 owned | 6 owned |
+| The Long Price Quartet | 2 owned, 2 missing | 4 owned |
+| Warhammer Heroes | 3 owned, 7 missing | 8 owned, 2 missing |
+| Lost Histories | 4 owned | 6 owned |
+| The Rogues | 3 owned | 4 owned |
+| Everness | 2 owned | 3 owned |
+| Kal Jerico | 1 owned, 1 missing | 1 owned, 2 missing |
+
+The 37 of the first series took 94.4 s without the file and 91.2 s with it, once each: no difference to be seen. The 21 others were compared with the morning's run, not with one made just before.
+
+**Not tried**: the file downloaded from armarius.app, where it is not yet (a stand-in on the computer answered: brought once, replaced, damaged, refused); Armarius's own window (the credit was looked at in a browser: light, dark and light oak, at 1,280 and 900 and 400 wide, in English and in German, not in every pairing); the other series of the library; a Mac or Linux. **The licence, CC BY 4.0, was read in another project's words, not at the foot of isfdb.org, which no session can open**: the maintainer reads it before anything is published (F24 of the check-list). Until the file is published, nothing changes on screen.
+
+**Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).
