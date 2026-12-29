@@ -117,8 +117,8 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 **The two joined (TX3, 2026-12-29).** The window's types were the Rust's, field for field. What was brought together:
 
 - **The box is sent with its last space**, so that a word typed whole is not looked for as the beginning of others; the space is not shown in "12 books contain…".
-- **`find` is `match`**, the words as they are in the book, not as they were typed: the reader's search compares letters. None is handed over when `match` is empty.
-- **A place asked for is looked at, not read.** The page where the book was left stays the one kept, in the reader's memory and on the card, until the reader has gone forward ten pages from the place opened (what already counts as reading, `TURNS_TO_COUNT`), or has come back to the page left: "Back to where I was" leads there, for a book already open and for one that was not. A book never opened is not begun by it. A book closed to make room for others while it is looked at comes back at the place looked at. This holds for every place asked through `readBook`, whoever asks.
+- **`find` is `match`**, the words as they are in the book, not as they were typed: a word half typed, or one with a wrong letter, is not there. None is handed over when `match` is empty. The reader's search (RD2) opens with them and goes to the first of them from the place on: the one the page showed.
+- **A place asked for is looked at, not read.** The page where the book was left stays the one kept, in the reader's memory and on the card, until ten pages in a row have been turned forward (what already counts as reading, `TURNS_TO_COUNT`; going from one place found to the next turns none), or the reader has come back to the page left: "Back to where I was" leads there, for a book already open and for one that was not. A book never opened is not begun by it. A book closed to make room for others while it is looked at comes back at the place looked at. This holds for every place asked through `readBook`, whoever asks.
 - **An address is asked only of the file it was found in**: opened in another of its formats, the book goes to `fraction`.
 - **The Library's line still asks a whole `text_find` for its total.** At 10,000 books a word answers in 26 ms, 400 ms after the last key: a question that only counts would spare nothing one can see.
 
@@ -145,7 +145,7 @@ By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_l
 - **The memory taken while it is made**: 379 MB at the most for the whole of `measure` at 10,000 books, the books' cards and the words it draws from included.
 - **On plain English** (the pages of `docs/`, 2.4 MB), the same table weighs 40 MB for 100 MB of text: the made-up words do not flatter it.
 - **The room left free in the file** while it is made, a fifth of it at 1,000 books on a loaded computer (215 MB for 176), is given back at the end.
-- **A ceiling to propose** (TX3, after ten runs): one word at 10,000 books, and the index's size for 100 MB of text.
+- **The ceilings** (TX3), in the workflow's job `budgets`: ten runs on ten of GitHub's Windows computers, on 10,000 books of 6,000 words (471 MB of text: with 60,000 the job would take some ten minutes more). The slowest of three words, medians of 15.1 to 21.3 ms: ceiling 42.6. A word being typed, 7.1 to 10.2: ceiling 20.4. The index, 43.6 to 43.8 MB for 100 MB of text (short books weigh more): ceiling 48. Made there in 19 to 50 s, one book at a time.
 
 ## Tried, and not tried
 

@@ -3193,6 +3193,11 @@ ConvertTo-Json -Compress @($out)`;
     await page.key("a", { modifiers: ctrl, commands: ["selectAll"] });
     for (const letter of inText) await page.key(letter);
     if (!(await until(`${W}.find("header.page-head button.link", ${JSON.stringify(words.like("text.also"))})`))) throw new Error("the Library does not say how many books hold the word in their text");
+    // (a narrow window: the column opened for its search is over the line, its head closes it)
+    if (await page.eval(`!!document.querySelector('.brand-button[aria-expanded="true"]')`)) {
+      await press(".brand-button");
+      await sleep(400);
+    }
     await picture("text-line");
     await press("header.page-head button.link", "text.also");
     if (!(await until(`document.querySelector("#text-box")?.value === ${JSON.stringify(inText)} && ${TEXT_SAID(inText)}`))) throw new Error("the line did not lead to the same words");
