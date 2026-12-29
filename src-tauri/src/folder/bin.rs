@@ -382,6 +382,7 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
         fs::create_dir_all(parent)?;
     }
     fs::rename(&item, &target)?;
+    super::cut_point();
     let _ = fs::remove_file(at.join(NOTE_FILE));
     let _ = fs::remove_dir(&at);
     let changed = match note.kind {

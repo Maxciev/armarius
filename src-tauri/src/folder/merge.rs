@@ -1562,6 +1562,96 @@ mod tests {
         }
     }
 
+    /// What a turn left: what was left alone; each book's folder, card and notes (but the ids, which
+    /// differ from one library to the next), the names of its files, the size of its cover; the bin.
+    fn all_of(place: &Place, turned: &undo::Turned) -> Value {
+        let without_ids = |mut value: Value| {
+            fn strip(value: &mut Value) {
+                match value {
+                    Value::Object(fields) => {
+                        fields.remove("id");
+                        fields.values_mut().for_each(strip);
+                    }
+                    Value::Array(all) => all.iter_mut().for_each(strip),
+                    _ => {}
+                }
+            }
+            strip(&mut value);
+            value
+        };
+        let mut books: Vec<Value> = index::load(&place.data)
+            .unwrap()
+            .into_iter()
+            .map(|book| {
+                let dir = place.library.join(&book.path);
+                let mut names: Vec<String> = fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n != "history").collect();
+                names.sort();
+                let json = |name: &str| fs::read(dir.join(name)).ok().map(|bytes| without_ids(serde_json::from_slice(&bytes).unwrap()));
+                serde_json::json!({ "at": book.path, "names": names, "card": json(card::CARD_FILE), "notes": json(notes::NOTES_FILE), "cover": fs::metadata(dir.join(COVER_FILE)).map(|m| m.len()).ok() })
+            })
+            .collect();
+        books.sort_by_key(|book| book["at"].to_string());
+        let mut binned: Vec<String> = bin::list(&place.library).unwrap().into_iter().map(|b| format!("{:?} {}", b.kind, b.from)).collect();
+        binned.sort();
+        serde_json::json!({ "left": turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>(), "books": books, "bin": binned })
+    }
+
+    /// A merge taken back, or done again, by a program killed at each step of it, then turned once
+    /// more: that turn, and the three after, leave all as if the program had not been killed. Of two
+    /// books, of two whose title, cover and notes come from the one that goes, and of three.
+    #[test]
+    fn a_merge_killed_at_each_step_is_made_good() {
+        let made = |which: usize, back: bool| {
+            let name = format!("merge-good-{which}-{back}");
+            let place = match which {
+                0 => {
+                    let (place, _) = two_formats_in_the_bin(&name);
+                    assert!(turn(&place, false).left.is_empty());
+                    place
+                }
+                1 => {
+                    let (place, first, second) = with_a_note(&name);
+                    notes::put(&place.library, &place.data, first, &notes::tests::highlight("the first's", 0.1), 1_795_500_000).unwrap();
+                    let picks = Picks { fields: [("title".to_string(), Pick::Other)].into(), cover: Some(Pick::Other) };
+                    let mut ways = Vec::new();
+                    merge_noted(&place.library, &place.data, first, second, &picks, 1_795_500_000, &|_| Err("no bin here".into()), &mut ways).unwrap();
+                    undo::record(&place.data, &place.library, What { kind: Kind::Merge, count: 2, name: "Mort".into() }, ways, 1_795_500_000).unwrap();
+                    place
+                }
+                _ => three_made_one(&name, true),
+            };
+            if !back {
+                assert!(turn(&place, true).left.is_empty());
+            }
+            place
+        };
+        let turns = |place: &Place, back: bool| [back, !back, back, !back].map(|back| all_of(place, &turn(place, back)));
+        let cut_at_each_step = |which: usize, back: bool| {
+            let whole = turns(&made(which, back), back);
+            assert!(whole.iter().all(|turn| turn["left"].as_array().unwrap().is_empty()), "{whole:#?}");
+            let mut wrong = Vec::new();
+            for at in 1.. {
+                let place = made(which, back);
+                if !killed_at(&place, back, at) {
+                    assert!(at > 6, "the steps of a merge");
+                    break;
+                }
+                for (n, (cut, whole)) in turns(&place, back).iter().zip(&whole).enumerate() {
+                    if cut != whole {
+                        let differ: Vec<&str> = ["left", "books", "bin"].into_iter().filter(|key| cut[key] != whole[key]).collect();
+                        wrong.push(format!("merge {which}, back: {back}, cut at {at}, turn {n}: {differ:?}, left {}\n  {}\n  {}", cut["left"], cut["books"], whole["books"]));
+                    }
+                }
+            }
+            wrong
+        };
+        let wrong: Vec<String> = std::thread::scope(|all| {
+            let running: Vec<_> = [(0, true), (0, false), (1, true), (1, false), (2, true), (2, false)].map(|(which, back)| all.spawn(move || cut_at_each_step(which, back))).into();
+            running.into_iter().flat_map(|one| one.join().unwrap()).collect()
+        });
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
     /// The entry of the library's bin that holds a file called `name`.
     fn binned_file(place: &Place, name: &str) -> String {
         bin::list(&place.library).unwrap().into_iter().find(|b| bin::dir(&place.library).join(&b.entry).join(name).is_file()).unwrap().entry

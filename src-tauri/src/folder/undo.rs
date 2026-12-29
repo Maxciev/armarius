@@ -1400,8 +1400,11 @@ fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_
     let change = |card: &mut Card| {
         *card = Card { format: card.format, id: card.id.clone(), files: card.files.clone(), renaming: card.renaming.clone(), ..before.clone() };
     };
+    super::cut_point();
     let folder = tidy_back(library, &location.folder, &mut open, change, folder_then)?;
+    super::cut_point();
     forget_entry(&library.join(&folder), kept);
+    super::cut_point();
     let next = Way::card_moved(id, &open.card, again, &location.folder, &folder);
     drop(open);
     Ok((next, index::refresh(library, data, id, &folder)?))
