@@ -1534,7 +1534,15 @@
       "alignment": "对齐方式",
       "justified": "两端对齐",
       "ragged": "不两端对齐",
-      "scrolled": "滚动"
+      "scrolled": "滚动",
+      "pagesAuto": "随窗口而定",
+      "direction": "阅读方向",
+      "ltr": "从左到右",
+      "rtl": "从右到左",
+      "fit": "页面大小",
+      "fitPage": "整页",
+      "fitWidth": "占满宽度",
+      "wholeKey": "恢复显示整页（漫画、PDF）"
     },
     "aloud": {
       "name": "朗读",

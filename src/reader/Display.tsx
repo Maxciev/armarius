@@ -3,10 +3,11 @@ import { FONTS, FONT_FACES, MARGINS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, SPAC
 import { bookLanguageKeys } from "../library";
 import { languageName } from "../sorting";
 import { OwnFont } from "./OwnFont";
+import { Pages } from "./Pages";
 import type { Reader } from "./reader";
 import { canSpeak, VOICES, voicesFor } from "./voices";
 
-/** The panel "Display": the paper, and for a book whose pages flow, the text and the white around it. */
+/** The panel "Display": the paper; for a book of pages, how they are shown (`Pages.tsx`); and for a book whose pages flow, the text and the white around it. */
 export default function Display({ reader }: { reader: Reader }) {
   const { t, i18n } = useTranslation();
   const { look, onLook, fixed, book, kept } = reader;
@@ -26,7 +27,10 @@ export default function Display({ reader }: { reader: Reader }) {
         </div>
       </div>
       {fixed ? (
-        <p className="muted small">{t("reading.fixedNote")}</p>
+        <>
+          <Pages reader={reader} />
+          <p className="muted small">{t("reading.fixedNote")}</p>
+        </>
       ) : (
         <>
           <div className="reading-choice">
