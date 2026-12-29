@@ -567,6 +567,11 @@
       "sharing": "Delen",
       "about": "Over"
     },
+    "computer": {
+      "title": "Deze computer",
+      "name": "Naam van deze computer",
+      "hint": "Is een boek hier verder gelezen, dan zeggen de andere computers van de bibliotheek dat met deze naam. Leeg gelaten is het de naam van het systeem."
+    },
     "advanced": "Geavanceerd"
   },
   "buy": {

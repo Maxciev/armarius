@@ -5772,3 +5772,17 @@ The 37 of the first series took 94.4 s without the file and 91.2 s with it, once
 **Not tried**: the file downloaded from armarius.app, where it is not yet (a stand-in on the computer answered: brought once, replaced, damaged, refused); Armarius's own window (the credit was looked at in a browser: light, dark and light oak, at 1,280 and 900 and 400 wide, in English and in German, not in every pairing); the other series of the library; a Mac or Linux. **The licence, CC BY 4.0, was read in another project's words, not at the foot of isfdb.org, which no session can open**: the maintainer reads it before anything is published (F24 of the check-list). Until the file is published, nothing changes on screen.
 
 **Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).
+
+### This computer named (from session EV3, 2026-12-29)
+
+Settings › My library has a last part, "This computer": one field, its name. It is the system's until another is given, kept with Enter or when the field is left; left empty, it is the system's again. The library's other computers say it when a book opens at the page reached here ("This is the page reached on “{{name}}”"). RD1 had made the Rust (`set_computer_name`) and RD9 had left its place in the window to EV3; it needs nothing of the people, so it is done apart, while EV2 waits for the maintainer.
+
+**Found on the way**: the sentence first written for it said that a note carries the computer's name too. It does not: a note's `from` is the program it was made with (`armarius`, `kobo`, `koreader`), and the window shows no computer beside one. The sentence now speaks of the page alone.
+
+**Tests**: the name given, taken back, not asked again when nothing changed; a refusal said, the former name put back. `window-run pages` gains the step `life-computer`, which reads `.armarius/computers/<id>/computer.json` in the library's folder. Run in the program built for release from this branch, on a copy of a made-up library of 1,000 books, in dark and in French, 900 by 600: no error in the page.
+
+**Looked at** in a browser on the stand-in: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German (18 pictures), and again once EV5's bar was in. The field goes under its label at 400. The run in the real window was made before EV5 came in.
+
+**The first file**: 543.65 kB at RD9, 543.72 here with EV1, before EV5 came in from `main` (threshold 580).
+
+**Not tried**: two real computers; a name that a sync tool brings to the other one. The 15 sentences in the languages other than English and French were read by no native speaker.
