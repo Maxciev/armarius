@@ -1054,7 +1054,8 @@ async function indexTheText(page) {
  * A page opened from the menu, and a book's page opened from its cover then left by Escape, to what
  * each shows drawn (session 56: the focus moved and the movement make nothing wait); then what comes
  * and goes over the page (lot H of the design audit). With each, the frames of the half second after
- * it, while what moves moves: those that missed the screen's refresh, and the longest.
+ * it, while what moves moves: those that missed the screen's refresh, and the longest; `rest`: when
+ * nothing of a book's page moves any more.
  */
 async function pagesOpened(page, out) {
   out.moves = {};
@@ -1062,12 +1063,15 @@ async function pagesOpened(page, out) {
     await page.eval(`(${W}.lastClick = 0, ${W}.keys.length = 0, 0)`);
     await press();
     // (the frames are counted from the one that shows it: the work before it is in its own time)
-    const when = await page.eval(`${W}.drawnWhen(() => ${drawn}).then((t) => (${W}.record(), t))`);
+    const when = await page.eval(
+      `${W}.drawnWhen(() => ${drawn}).then((t) => (${W}.record(), (${W}.rest = ${W}.drawnWhen(() => !document.querySelector(".book-layer")?.getAnimations({ subtree: true }).length)), t))`,
+    );
     const from = await page.eval(`${W}.lastClick || ${W}.keys[0]`);
     await sleep(500);
+    const rest = await page.eval(`${W}.rest`);
     const { long, longest } = framesOf(await page.eval(`${W}.stop()`), out.refresh);
     await sleep(300);
-    if (name) (out.moves[name] ??= []).push({ drawn: when - from, long, longest });
+    if (name) (out.moves[name] ??= []).push({ drawn: when - from, rest: rest - from, long, longest });
     return when - from;
   };
   // (the menu's entries by their sign; a build before session 56, by their place: home, library, series)
@@ -1318,6 +1322,7 @@ const LINES = [
   ["The Library opened from the menu, to a cover drawn", (r) => r.pageLibrary, ms],
   ["A book's page, from the click on its cover to its title drawn", (r) => r.bookPage, ms],
   ["… left by Escape, to the wall drawn", (r) => r.bookLeft, ms],
+  ["… opened, to the end of its movement (the median of five)", (r) => median([...r.moves.firstBook, ...r.moves.book].map((m) => m.rest)), ms],
   ...[
     ["The page of a book opened after the first (the median of four)", "book"],
     ["A book's page left (the median of five)", "bookLeft"],
@@ -1445,9 +1450,13 @@ async function time(options) {
     `Armarius in its window, ${today()}: ${app}${THEME ? `, theme ${THEME}` : ""}, ${runs} timed starts at each size after one not timed${home ? ", opening on its home page (three books being read): only the start is timed, the covers being the home page's" : ""}.`,
     `The screen refreshed every ${median(refresh).toFixed(1)} ms; a frame "missed the refresh" when it took more than one refresh and a half.`,
     `Screens (refresh rate, pixel ratio, size; GPU): ${screensOf(results)}.`,
-    `Words searched: ${Object.entries(results)
-      .map(([n, rs]) => `${n}: ${[...new Set(rs.map((r) => r.word))].join(", ")}`)
-      .join("; ")}.`,
+    ...(ONLY_PAGES
+      ? []
+      : [
+          `Words searched: ${Object.entries(results)
+            .map(([n, rs]) => `${n}: ${[...new Set(rs.map((r) => r.word))].join(", ")}`)
+            .join("; ")}.`,
+        ]),
     ...(options.text
       ? [
           `In the text: ${Object.entries(results)
