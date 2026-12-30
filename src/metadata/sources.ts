@@ -164,8 +164,8 @@ export const SOURCES: Source[] = [
     languages: ["de"],
     provides: ["identity", "series", "date", "isbn"],
     access: "open",
-    status: "planned",
-    note: "SRU (services.dnb.de/sru/dnb, MARC 21), no account, CC0. Gives the series, the number and the original title.",
+    status: "active",
+    note: "SRU (services.dnb.de/sru/dnb, MARC 21), without an account, CC0. Asked for every book in German.",
   },
   {
     id: "swisscovery",

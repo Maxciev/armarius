@@ -240,7 +240,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 ### Converting and sources, the rest
 
 - MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07; the pages that are not a picture alone are drawn since 2026-12-23, see the journal. CBR to CBZ, the same pictures in a zip: done 2026-12-23.)
-- Other national catalogues after the BnF and OPAC SBN (see "Sources by language").
+- Other national catalogues after the BnF, OPAC SBN and the DNB (see "Sources by language").
 - Comics and manga: the details a comic keeps in its own file (`ComicInfo.xml`) read when it is added, and sources of their own, each one's terms checked first (2026-12-28). "To organize" is made for novels today.
 - Non-fiction: a DOI as an identifier, Crossref asked by it, and the books shown exported as BibTeX (2026-12-28).
 - A damaged EPUB said to be so, and mended in a copy, the file as it was kept (2026-12-28). To decide: an editor of a book's text, as calibre and Sigil have; proposed as not built.
@@ -301,7 +301,7 @@ Themes, the bookcase, wallpapers, the accent, the size of covers and of the inte
 ## Sources by language
 
 - Everywhere: Wikidata, Wikipedia, Google Books, Open Library, Apple Books (the store of the book's language), ISFDB for science fiction, fantasy and horror.
-- National and community sources first when the language is known. Done: BnF (French), OPAC SBN (Italian). The other languages were surveyed on 2026-12-30, door by door: [CATALOGUES.md](CATALOGUES.md). Next, in this order: Deutsche Nationalbibliothek (German), Biblioteca Nacional de España (Spanish), Biblioteka Narodowa (Polish), which one reader of MARC 21 serves; then KB (Dutch), the National Library of Korea, FantLab (Russian). To ask first: the National Library of Israel, Bangumi (Chinese). Nothing good for Portuguese, Turkish and Arabic: Wikidata asked when organizing. noosfere for French science fiction, once its terms are checked.
+- National and community sources first when the language is known. Done: BnF (French), OPAC SBN (Italian), Deutsche Nationalbibliothek (German). The other languages were surveyed on 2026-12-30, door by door: [CATALOGUES.md](CATALOGUES.md). Next, in this order: Biblioteca Nacional de España (Spanish), Biblioteka Narodowa (Polish), in MARC 21 as the German one; then KB (Dutch), the National Library of Korea, FantLab (Russian). To ask first: the National Library of Israel, Bangumi (Chinese). Nothing good for Portuguese, Turkish and Arabic: Wikidata asked when organizing. noosfere for French science fiction, once its terms are checked.
 - Sources marked `verify` in `src/metadata/sources.ts` have their access terms checked before they are wired in.
 
 ## What Armarius will not do
