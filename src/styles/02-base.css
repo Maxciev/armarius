@@ -56,7 +56,6 @@
  * What WebKit (Linux, the Mac) draws its own way, drawn here as WebView2 draws it from the same page
  * (session 69; `-webkit-hyphens` is WebKit's alone, so Chromium never reads what follows):
  * - where the keyboard is: a blue of the system's; the ink of the page, as WebView2's black;
- * - what an empty field says: a grey at 2.3 to 1 on the sheet; the grey of the page's small words;
  * - a list to choose from: the system's own button, white and blue-grey on every theme; the ground
  *   and the ink its field gives it, and a chevron;
  * - what is ticked: the system's boxes, an empty one white in a dark theme too; boxes and rounds in the
@@ -72,9 +71,6 @@
     }
     :where(.sidebar) :focus-visible {
       outline-color: var(--sidebar-ink, var(--ink));
-    }
-    ::placeholder {
-      color: var(--muted);
     }
     /* (for a list no other rule dresses: the system's own is of 11 px, in a white line when dark) */
     :where(select) {
@@ -178,6 +174,32 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* What an empty field says, in the ink of the small words of what it stands on: the browsers' own
+   grey was 3.3 to 1 on a dark panel in Windows's, 2.3 on the sheet in WebKit, 1.7 on the oak. */
+::placeholder {
+  color: var(--muted);
+}
+
+/* The first stop of Tab (`ToPage.tsx`): past the menu, to the page's head. Out of sight until the
+   keyboard is on it, then over the window's corner. */
+.to-page {
+  position: fixed;
+  inset-block-start: calc(var(--clear-top) + var(--space-4));
+  inset-inline-start: calc(var(--clear-left) + var(--space-4));
+  z-index: 260;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-m);
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.to-page:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 /* A title, a path or a key read the other way stays on the page's side, among the lines about it. */
@@ -296,12 +318,12 @@ h1[tabindex="-1"]:focus-visible {
     transform: scale(1.06);
   }
 }
-/* (.book-layer's own is with its block, in 13-messages.css) */
+/* (.book-layer's own is with its block, in 13-messages.css, and so is what stills it: a rule here is
+   read before that one, and lost to it) */
 .book-card[data-back] .cover {
   animation: book-back var(--move);
 }
 @media (prefers-reduced-motion: reduce) {
-  .book-layer,
   .book-card[data-back] .cover {
     animation: none;
   }

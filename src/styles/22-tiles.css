@@ -220,7 +220,7 @@
     border-color: var(--accent);
   }
   /* a panel's title, and a part's: in the second colour, a rule running from it to the box's edge */
-  :root[data-panels-title="ruled"] :is(.panel > h2, .panel-head h2, .section-head h2, .settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
+  :root[data-panels-title="ruled"] :is(.panel > h2, .panel-head h2, .section-head h2, .settings-sub, .book-part-head, .filter-panel h2, .shelf-menu h3) {
     color: var(--second-ink, var(--tile-second));
   }
   :root[data-panels-title="ruled"] :is(.panel:not(.confirming) > h2, .settings-sub, .book-part-head) {

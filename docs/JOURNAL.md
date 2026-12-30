@@ -6359,6 +6359,36 @@ Asked by the maintainer: an audit of the design of the application, step by step
 
 **Not tried**: the real window (its feel, frames lost, a book dragged onto a shelf, the system's dialogs); a Mac and Linux; a screen reader; Windows' contrast themes; 100,000 books (the preview's page fell: its stand-in reads the 56 MB again at each request, which says nothing of the engine); Grimoire; the pages that came after `32f941d`. `main` was 282 commits past `32f941d` when this was merged: each session looks at its findings again first. The pictures and the scripts are in the session's scratch folder, not in the repository.
 
+### The debts of accessibility, lot E of the design audit (2026-12-30)
+
+The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for again on `main` before anything was changed; the figures were taken in the preview at 1,280 by 820, contrasts on the pixels of the pictures. "Before" is `main` at `23052a93`.
+
+- **Less movement (E1).** A book's page still played `book-open`, and a cover under the pointer still rose by 3 px. Both are still now; the rule stands beside the animation. The old test looked for words in the sheet; the new one works out which rule wins (weight, then order), in every theme that moves, and failed on `main`. The motions of The Grid, Neon City and the tiles stop with less movement, and were not touched: the flicker of The Grid stays, as decided.
+- **An empty field's words (E2).** Their colour was in the block only WebKit reads. It is in the open: at least 4.5 to 1 on every ground of every theme, checked by a test.
+- **Contrasts (E3)**, in the table below. The letter in an e-reader's dot is white or black, whichever reads on the dot's colour, which is the user's: the orange keeps its orange. A message's time and its details lose their opacity. On the palette's chosen line the small words take the line's ink.
+- **Lists, headings, fields (E4).** The rule between two parts of the menu is no longer an item of its list. The filters' headings are `h2` and look as they did. One's own paint is a field of colour with its label, no longer a choice around a field.
+- **Search, and the way to the page (E5).** The search box has a ring of 2 px in the ink, drawn inside the box in the narrow window's bar, which stands on the window's edge. The first Tab stop is "Go to the page", in the 17 languages, seen only when it has the focus: 16 stops of the menu (15 in oak) came before the page.
+- **What is pressed, and no rating (E6).** Stars 24 by 24 px (23 by 21.6), lines that unfold 24 (20.3), the search's input 26 (22.3), its box as high as before. Without a rating, the stars' group says "No rating", on the screen and to a screen reader.
+
+| Contrast, before → after | Light | Dark | Light oak | Light Terminal |
+| --- | --- | --- | --- | --- |
+| Words of the empty search field | 4.54 → 6.91 | 3.65 → 6.89 | 9.54, unchanged | 5.60, unchanged |
+| Time of a message | 4.39 → 6.89 | 6.08 → 8.57 | 3.49 → 4.57 | 3.99 → 5.98 |
+| Small words of the palette's chosen line | 5.10 → 12.32 | 4.69 → 9.39 | 5.24 → 13.05 | 4.23 → 12.26 |
+| Letter on the orange dot | 4.07 → 5.16 | the same | the same | the same |
+
+**axe-core 4.14.1**, on the home page, the library, the filters, a book and the messages: the menu's list was a serious fault on all five in the four themes, the filters' headings a moderate one, the message's time a serious one in all but dark. After: none, in the four themes. Settings, with one's own paint, and the palette: none after (light oak, German; not run before).
+
+**What no longer stood.** The light Terminal's muted text on the darker stripe (4.04 to 4.49 in the report): of the texts of every page, none on a stripe is under 4.5, and the stripes were left as they are; the only text in that range was the palette's chosen line, put right. The palette's chosen line in oak: 5.24 with the back of the same wood, not 3.2 to 3.9; it was under 4.5 in 429 other variants of the themes (3.31 on aluminium), put right with the rest.
+
+**Tests**: `accessible.test.tsx` (new), `systemAsks.test.tsx`, `readable.test.ts`. They fail on `main`: 10, 2 and 4 of them. An eleventh of the first file holds the look of the filters' headings, which this change had first altered (a theme gives `h2` a typeface and a size). The whole suite: 1,538 pass.
+
+**Looked at** in the preview: light, dark, light oak and light Terminal; at 1,280 by 820 in English, at 900 by 600 and 400 by 600 in German with less movement asked for. Nothing wider than the window.
+
+**Left**: in light oak, the series' name under a cover is at 4.29 to 1 on the darkest of the grain; it is not one of the lot's findings.
+
+**Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
+
 ### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
 
 Asked by the maintainer, once the website was in Simplified Chinese: the seven typefaces the reader ships draw no Chinese.
