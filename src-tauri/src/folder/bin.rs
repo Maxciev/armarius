@@ -254,6 +254,27 @@ pub(crate) fn file_away(library: &Path, dir: &Path, card: &Card, file: &BookFile
     Ok(entry.unwrap_or_default())
 }
 
+/// Puts a copy of a file of the book in `dir` in the library's own bin, the file staying where it is
+/// until another one takes its name: at no moment is the book without it. `sha256` is what it holds;
+/// nothing is done when the bin has it already. The copy is made whole in `beside`, a folder of the
+/// same disk, then goes to the bin like anything else.
+pub(crate) fn copy_away(library: &Path, dir: &Path, file: &BookFile, title: &str, beside: &Path) -> std::io::Result<()> {
+    let Some(path) = own_file(dir, &file.name) else { return Ok(()) };
+    if holding(library, dir, file).is_some() {
+        return Ok(());
+    }
+    let from = path.strip_prefix(library).map_err(std::io::Error::other)?;
+    let from = from.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+    fs::create_dir_all(beside)?;
+    let copy = beside.join(&file.name);
+    let mut to = fs::File::create(&copy)?;
+    std::io::copy(&mut fs::File::open(&path)?, &mut to)?;
+    crate::durable::sync(&to)?;
+    drop(to);
+    into_library_bin(library, &copy, Some(&from), Kind::File, title, "kept in the library, to be put back", now()).map_err(std::io::Error::other)?;
+    Ok(())
+}
+
 fn now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
@@ -261,10 +282,12 @@ fn now() -> i64 {
 /// Moves `path` into a new entry of the library's bin, with its note: the note is written first,
 /// then the thing is renamed into the entry. The entry's name.
 fn into_library_bin(library: &Path, path: &Path, from: Option<&str>, kind: Kind, name: &str, why: &str, now: i64) -> Result<String, String> {
-    let here = path.strip_prefix(library).map_err(|_| format!("{} is not in the library", path.display()))?;
     let from = match from {
         Some(from) => from.to_string(),
-        None => here.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"),
+        None => {
+            let here = path.strip_prefix(library).map_err(|_| format!("{} is not in the library", path.display()))?;
+            here.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+        }
     };
     let item = path.file_name().ok_or_else(|| format!("{} has no name", path.display()))?;
     let id = uuid::Uuid::new_v4().simple().to_string();

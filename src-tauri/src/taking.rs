@@ -168,8 +168,8 @@ struct Record {
     /// the bin, from the covers in reserve), are this device's own.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     placing: BTreeMap<String, String>,
-    /// The card about to be followed, written before the one here is and gone once all is in place
-    /// (`found::base_of_a_cut`).
+    /// The card about to be followed, with the files as they will have been given, written before the
+    /// one here is and gone once all is in place (`found::base_of_a_cut`, `pairing`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     next: Option<Card>,
 }
@@ -799,6 +799,9 @@ impl Taking<'_> {
         let mut mine = Card::read(dir)?;
         // (without what it was given as, everything that differs is taken as changed here)
         let mut record = record.unwrap_or_else(|| Record { id: theirs.id.clone(), library: self.source.to_string(), card: Card { id: theirs.id.clone(), ..Default::default() }, ..Default::default() });
+        // (what the disk keeps of it until all is in place. What a cut left is found out from it each
+        // time, and never written in it: a second cut would take that for what was given and named here.)
+        let mut kept = record.clone();
         // The files to bring: read before anything is held, since they may be long to come.
         pairing::name_what_a_cut_left(dir, &mut mine, &mut record)?;
         let looked = pairing::plan(dir, &mine, given, &record)?;
@@ -819,13 +822,11 @@ impl Taking<'_> {
         // The cover before anything is written: one that cannot be read now is not one that is not there.)
         let plan = pairing::plan(dir, &mine, given, &record)?;
         let cover_here = cover_print(dir)?;
-        // (what a file that comes replaces is the computer's, and is not kept. After a cut that is less
-        // sure, the user may have put it there since: it goes to the bin.)
-        let unsure = !record.placing.is_empty();
         // (first what is about to come: stopped in the middle, it is still known as the computer's)
         if !coming.files.is_empty() || coming.cover.is_some() {
             record.placing.extend(coming.prints());
-            self.keep(&record)?;
+            kept.placing.clone_from(&record.placing);
+            self.keep(&kept)?;
         }
         cut()?;
 
@@ -851,10 +852,18 @@ impl Taking<'_> {
                         files.extend(at.map(|at| mine.files[at].clone()));
                         continue;
                     };
-                    if let Some(at) = at.filter(|_| unsure) {
-                        let mut others = mine.clone();
-                        let replaced = others.files.remove(at);
-                        bin::file_away(self.library, dir, &others, &replaced, &mine.title)?;
+                    // (what it replaces goes to the library's bin: lost from the computer's disk before it
+                    // was replaced there, it is the last one there is, and nothing here can tell. A copy
+                    // goes: the book has the one until the other takes its name.)
+                    if let Some(old) = at.map(|at| &mine.files[at])
+                        && let Some(path) = own_file(dir, &old.name)
+                    {
+                        let (print, size) = create::hash_file(&path)?;
+                        if Some(&print) != came.sha256.as_ref() {
+                            let old = card::BookFile { size, sha256: Some(print), ..old.clone() };
+                            bin::copy_away(self.library, dir, &old, &mine.title, &coming.dir.join("replaced")).map_err(unwritten)?;
+                            cut()?;
+                        }
                     }
                     // (the name of the same file, by other capitals)
                     if let Some(old) = at.map(|at| &mine.files[at].name).filter(|old| *old != name)
@@ -909,25 +918,27 @@ impl Taking<'_> {
             out.cover = has_cover.then(|| COVER_FILE.to_string());
             Ok(out)
         };
+        // (a file missing there is still one that was given: removed here meanwhile, it does not come
+        // back. One that is late is still what it was the last time.)
+        let unsaid = |name: &str| as_given.iter().all(|file| names::key(&file.name) != names::key(name));
+        let still: Vec<card::BookFile> = record.card.files.iter().filter(|file| unsaid(&file.name) && (late.contains(&*file.name) || pairing::missing_there(given, file))).cloned().collect();
+        let as_given: Vec<card::BookFile> = as_given.into_iter().chain(still.iter().cloned()).collect();
         // (looked at once before the writing, which cannot fail in the middle)
         let next = written(&mine)?;
         if next != open.card {
-            record.next = Some(theirs.clone());
-            self.keep(&record)?;
+            kept.card = Card { files: kept.card.files, ..record.card.clone() };
+            kept.next = Some(Card { files: as_given.clone(), ..theirs.clone() });
+            self.keep(&kept)?;
             open.keep(self.now, false)?;
             open.write(|card| *card = written(card).unwrap_or_else(|_| next.clone()))?;
             changed = true;
         }
         cut()?;
-        // (a file missing there is still one that was given: removed here meanwhile, it does not come
-        // back. One that is late is still what it was the last time.)
-        let unsaid = |name: &str| as_given.iter().all(|file| names::key(&file.name) != names::key(name));
-        let still: Vec<card::BookFile> = record.card.files.iter().filter(|file| unsaid(&file.name) && (late.contains(&*file.name) || pairing::missing_there(given, file))).cloned().collect();
         let (no_cover, last_cover) = (!given.cover && theirs.cover.is_none(), record.cover);
         let mut now = self.as_given(given, theirs, cover_given);
         now.given.retain(|file| !late.contains(&*file.name));
         now.given.extend(record.given.into_iter().filter(|file| still.iter().any(|still| still.name == file.name)));
-        now.card.files = as_given.into_iter().chain(still).collect();
+        now.card.files = as_given;
         if !late.is_empty() {
             now.stamp.clear();
         }

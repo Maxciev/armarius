@@ -57,7 +57,7 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
                 saved.retain(|b| *b != old);
             }
         };
-        match (phone, rng.below(if phone { 11 } else { 10 })) {
+        match (phone, rng.below(11)) {
             (_, 0) => {
                 titles += 1;
                 let t = if rng.below(3) == 0 { "Same".to_string() } else { format!("T{titles}") };
@@ -199,18 +199,26 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
                     two.change(data, 1, |card| card.files.iter_mut().filter(|x| x.name == n.name).for_each(|x| *x = n.clone()));
                 }
             }
+            // (as "replace" does for a file whose bytes are lost: the same name, and no bin has the old one)
+            (false, 10) => {
+                if let Some(f) = card.files.iter().find(|f| !dir.join(&f.name).is_file()) {
+                    said.push(format!("computer replaces {}, which it lost", f.name));
+                    let n = file(&dir, &f.name, &f.format, &new);
+                    two.change(data, 1, |card| card.files.iter_mut().filter(|x| x.name == n.name).for_each(|x| *x = n.clone()));
+                }
+            }
             _ => {}
         }
         if rng.below(2) != 0 {
             continue;
         }
-        let at = if rng.below(3) == 0 { 1 + rng.below(6) } else { 0 };
+        let at = if rng.below(3) == 0 { 1 + rng.below(8) } else { 0 };
         let there = two.at(&two.computer, 1);
         let theirs: Vec<Vec<u8>> = Card::read(&there).unwrap().files.iter().filter_map(|f| fs::read(there.join(&f.name)).ok()).collect();
         earlier.extend(theirs.iter().cloned());
-        // what the computer names and has lost, and that is here
-        let missing: Vec<String> = Card::read(&there).unwrap().files.iter().filter(|f| !there.join(&f.name).is_file()).filter_map(|f| f.sha256.clone()).collect();
-        let last_copies: Vec<Vec<u8>> = folder_bytes(&two.here(1)).into_values().filter(|b| missing.contains(&print_of_bytes(b))).collect();
+        // every file of the book that is here, whoever it came from
+        let dir = two.here(1);
+        let were_here: Vec<Vec<u8>> = names_in(&dir).iter().filter(|n| n.contains('.') && *n != "book.json" && *n != COVER_FILE).map(|n| fs::read(dir.join(n)).unwrap()).collect();
         // (once the computer has the very same picture, it is the computer's)
         let same_there = own_cover.is_some() && cover(&two.computer) == own_cover;
         CUT.with(|cut| cut.set(at));
@@ -233,8 +241,8 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
         if saved.iter().any(|b| !on_disk.contains(b)) {
             wrong.push("a file saved here is nowhere".into());
         }
-        if last_copies.iter().any(|b| !on_disk.contains(b)) {
-            wrong.push("a file the computer lost was here, and is nowhere".into());
+        if were_here.iter().any(|b| !on_disk.contains(b)) {
+            wrong.push("a file that was here is nowhere, bin included".into());
         }
         if own_cover.as_ref().is_some_and(|own| fs::read(here.join(COVER_FILE)).ok().as_ref() != Some(own)) {
             wrong.push("the cover chosen here is another".into());
@@ -301,8 +309,8 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
 }
 
 /// Whatever is done on either side, and wherever the program ends: no file, cover or title of this
-/// device is lost or written over, no file is left without a name, and a book not touched here is what
-/// the computer has. (`MANY=300 FROM=1` for more of them; they are the same each time.)
+/// device is lost or written over, no file that was here is out of the bin too, no file is left without
+/// a name, and a book not touched here is what the computer has. (`MANY=300 FROM=1` for more of them; they are the same each time.)
 #[test]
 fn gestures_at_random_and_cuts_lose_nothing() {
     let from: u64 = std::env::var("FROM").ok().and_then(|s| s.parse().ok()).unwrap_or(1);

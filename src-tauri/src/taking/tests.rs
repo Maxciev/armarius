@@ -269,8 +269,8 @@ fn files_and_covers_follow_the_computer_s_but_for_what_is_this_device_s_own() {
     assert_eq!(files(&here), ["Book 0.pdf", "New.azw3", "Own.txt"]);
     assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(200, 300_000) && fs::read(here.join("Own.txt")).unwrap() == b"made here");
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(200));
-    assert!(bin::list(&two.phone.join(LIBRARY_DIR)).unwrap().is_empty(), "what came from the computer is the computer's to replace");
     let in_bin = |what: &[u8]| folder_bytes(&bin::dir(&two.phone.join(LIBRARY_DIR))).values().any(|bytes| bytes == what);
+    assert!(in_the_bin(&two) == 1 && in_bin(&bytes(100, 400_000)), "what the computer replaces is in the bin");
 
     // a file the computer now calls by other capitals, and one it adds under a name used here
     fs::remove_file(there.join("New.azw3")).unwrap();
@@ -300,8 +300,8 @@ fn files_and_covers_follow_the_computer_s_but_for_what_is_this_device_s_own() {
     assert_eq!((files(&here), here.join("NEW.azw3").exists()), (vec!["Book 0.pdf".to_string(), "Own.txt".to_string()], false));
     assert_eq!(fs::read(here.join("Book 0.pdf")).unwrap(), b"changed here", "a file changed here stays");
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(10), "a cover chosen here stays");
-    // the one taken back is in the library's bin
-    assert_eq!(bin::list(&two.phone.join(LIBRARY_DIR)).unwrap().len(), 1);
+    // the one taken back is in the library's bin, with the two replaced
+    assert_eq!(in_the_bin(&two), 3);
     assert!(in_bin(&bytes(4, 901)));
 
     // a cover that the computer has no more goes, where it was not changed here
@@ -410,8 +410,8 @@ fn a_change_stopped_between_the_files_and_the_card_is_the_computer_s_still() {
     two.take();
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(220));
     assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(301, 90_000));
-    // (after a cut, what is replaced goes to the bin: it is less sure whose it is)
-    assert!(record_of(&two.phone, &id(0)).unwrap().unwrap().placing.is_empty() && in_the_bin(&two) == 1);
+    // (what was replaced, each time, is in the bin)
+    assert!(record_of(&two.phone, &id(0)).unwrap().unwrap().placing.is_empty() && in_the_bin(&two) == 2);
 }
 
 #[test]
@@ -718,14 +718,14 @@ fn a_book_whose_title_is_changed_here_keeps_its_files() {
     put(&two, &two.computer, &bytes(300, 100_000));
     two.take();
     assert!(held(&two.here(0)) == [mine[0].clone(), (mine[1].0.clone(), bytes(300, 100_000))], "{:?}", names_in(&two.here(0)));
-    assert_eq!(in_the_bin(&two), 0);
+    assert_eq!(in_the_bin(&two), 1);
     // one lost there takes nothing away; one its user removed goes to the bin, and the other stays
     let there = two.at(&two.computer, 0);
     fs::remove_file(there.join("Été 100% #1.epub")).unwrap();
     remove_file_of(&two, &two.computer, 0, "Book 0.pdf");
     two.take();
     assert!(held(&two.here(0)) == mine[..1], "{:?}", names_in(&two.here(0)));
-    assert_eq!(in_the_bin(&two), 1);
+    assert_eq!(in_the_bin(&two), 2);
 }
 
 #[test]
@@ -904,7 +904,7 @@ fn a_book_changed_here_while_its_files_come_is_looked_at_again() {
     // the EPUB was not known to be wanted when the files were asked: it comes the next time
     assert_eq!(counts(&two.take()), (0, 1, 6, 0));
     assert!(held(&here) == [("Été 100% #1.epub".to_string(), bytes(0, 5_000)), ("Renamed.pdf".to_string(), bytes(300, 100_000))]);
-    assert_eq!((counts(&two.take()), in_the_bin(&two)), ((0, 0, 6, 0), 0));
+    assert_eq!((counts(&two.take()), in_the_bin(&two)), ((0, 0, 6, 0), 1));
 }
 
 #[test]
@@ -1086,14 +1086,15 @@ fn a_file_replaced_before_a_cut_is_still_the_computer_s() {
         let new = file(&there, "Été 100% #1.epub", "EPUB", what);
         two.change(&two.computer, 1, |card| card.files[0] = new.clone());
     };
+    // (1: what is to come is written down; 2: what it replaces is in the bin; 3: it is in its place)
     put_there(&bytes(31, 4_000));
-    cut_at(&two, 2);
+    cut_at(&two, 3);
     put_there(&bytes(32, 3_000));
     two.take();
     assert!(held(&two.here(1)) == [("My own title - Author 1.epub".to_string(), bytes(32, 3_000))], "{:?}", names_in(&two.here(1)));
     // and lost there after the cut, the card here says what the file is
     put_there(&bytes(33, 2_000));
-    cut_at(&two, 2);
+    cut_at(&two, 3);
     fs::remove_file(there.join("Été 100% #1.epub")).unwrap();
     two.take();
     let files = Card::read(&two.here(1)).unwrap().files;
@@ -1152,13 +1153,13 @@ fn a_file_given_back_changed_or_lost_there_after_a_cut_is_followed() {
     let is_here = |what: &[u8]| assert!(held(&two.here(1)) == [(NAME.to_string(), what.to_vec())], "{:?}", names_in(&two.here(1)));
     // the one before is put back there
     put_there(&bytes(31, 4_000));
-    cut_at(&two, 2);
+    cut_at(&two, 3);
     put_there(&bytes(1, 5_000));
     two.take();
     is_here(&bytes(1, 5_000));
     // lost there, taken to the end, then another in its place
     put_there(&bytes(32, 3_000));
-    cut_at(&two, 2);
+    cut_at(&two, 3);
     fs::remove_file(there.join(NAME)).unwrap();
     two.take();
     is_here(&bytes(32, 3_000));
@@ -1190,4 +1191,128 @@ fn a_file_put_back_from_the_bin_after_a_cut_is_not_lost() {
     two.take();
     let left: Vec<Vec<u8>> = folder_bytes(&library).into_values().collect();
     assert!(left.contains(&bytes(21, 900)) && left.contains(&bytes(22, 800)), "{:?}", names_in(&two.here(1)));
+}
+
+#[test]
+fn what_a_file_that_comes_replaces_is_in_the_bin() {
+    const NAME: &str = "Été 100% #1.epub";
+    let two = two("replaced");
+    without_the_first(&two);
+    two.take();
+    let there = two.at(&two.computer, 1);
+    let put_there = |what: &[u8]| {
+        let new = file(&there, NAME, "EPUB", what);
+        two.change(&two.computer, 1, |card| card.files[0] = new.clone());
+    };
+    let bin = bin::dir(&two.phone.join(LIBRARY_DIR));
+    let binned = || folder_bytes(&bin).into_iter().filter(|(name, _)| name.ends_with(".epub")).map(|(_, bytes)| bytes).collect::<Vec<_>>();
+    // lost there, and replaced before the phone knew of it: the copy here was the last one
+    fs::remove_file(there.join(NAME)).unwrap();
+    two.read_again(&two.computer);
+    put_there(&bytes(31, 4_000));
+    two.take();
+    assert!(held(&two.here(1)) == [(NAME.to_string(), bytes(31, 4_000))]);
+    assert!(binned() == [bytes(1, 5_000)], "the last copy there was");
+    // given back, then replaced again: the bin has one of each
+    put_there(&bytes(1, 5_000));
+    two.take();
+    put_there(&bytes(31, 4_000));
+    two.take();
+    let mut both = binned();
+    both.sort_by_key(Vec::len);
+    assert!(both == [bytes(31, 4_000), bytes(1, 5_000)], "{}", both.len());
+    assert!(!two.phone.join(COMING_DIR).exists());
+}
+
+#[test]
+fn a_book_is_never_without_the_file_that_is_replaced() {
+    const NAME: &str = "Été 100% #1.epub";
+    for (n, after) in ["nothing", "removed", "changed", "back", "lost"].into_iter().enumerate() {
+        let two = two(&format!("cut-replacing-{n}"));
+        without_the_first(&two);
+        two.take();
+        let there = two.at(&two.computer, 1);
+        let put_there = |what: &[u8]| {
+            let new = file(&there, NAME, "EPUB", what);
+            two.change(&two.computer, 1, |card| card.files = vec![new.clone()]);
+        };
+        // cut once with a file in its place that the card does not know, then between the bin and the name
+        put_there(&bytes(31, 4_000));
+        cut_at(&two, 3);
+        put_there(&bytes(32, 3_000));
+        cut_at(&two, 2);
+        assert!(fs::read(two.here(1).join(NAME)).unwrap() == bytes(31, 4_000), "until the other one takes its name");
+        match after {
+            "removed" => remove_file_of(&two, &two.computer, 1, NAME),
+            "changed" => put_there(&bytes(33, 2_000)),
+            "back" => put_there(&bytes(31, 4_000)),
+            "lost" => fs::remove_file(there.join(NAME)).unwrap(),
+            _ => {}
+        }
+        two.take();
+        let wanted = match after {
+            "removed" => vec![],
+            "changed" => vec![(NAME.to_string(), bytes(33, 2_000))],
+            "back" | "lost" => vec![(NAME.to_string(), bytes(31, 4_000))],
+            _ => vec![(NAME.to_string(), bytes(32, 3_000))],
+        };
+        assert!(held(&two.here(1)) == wanted, "{after}: {:?}", names_in(&two.here(1)));
+        // (one of each; and the one removed there with them)
+        assert_eq!(in_the_bin(&two), if after == "removed" { 3 } else { 2 }, "{after}");
+    }
+}
+
+#[test]
+fn a_file_removed_there_and_given_again_after_cuts_comes_again() {
+    const NEW: &str = "New.azw3";
+    // (the steps at which the first coming, the replacement with the removal, and the removal alone end)
+    for (n, cuts) in [vec![], vec![2], vec![2, 4], vec![0, 4], vec![0, 5], vec![0, 6], vec![2, 5], vec![2, 6]].into_iter().enumerate() {
+        let two = two(&format!("cut-again-{n}"));
+        without_the_first(&two);
+        two.take();
+        let there = two.at(&two.computer, 1);
+        let new = || {
+            let new = file(&there, NEW, "AZW3", &bytes(21, 900));
+            two.change(&two.computer, 1, |card| card.files.push(new.clone()));
+        };
+        let take = |at: usize| match cuts.get(at) {
+            Some(step) if *step > 0 => cut_at(&two, *step),
+            _ => drop(two.take()),
+        };
+        new();
+        take(0);
+        remove_file_of(&two, &two.computer, 1, NEW);
+        let other = file(&there, "Été 100% #1.epub", "EPUB", &bytes(31, 4_000));
+        two.change(&two.computer, 1, |card| card.files[0] = other.clone());
+        take(1);
+        assert!(!two.here(1).join(NEW).exists(), "{cuts:?}: gone with its removal there");
+        new();
+        two.take();
+        assert!(held(&two.here(1)) == [("Été 100% #1.epub".to_string(), bytes(31, 4_000)), (NEW.to_string(), bytes(21, 900))], "{cuts:?}: {:?}", names_in(&two.here(1)));
+        // (and one removed here does not come again)
+        remove_file_of(&two, &two.phone, 1, NEW);
+        two.change(&two.computer, 1, |card| card.rating = Some(2.0));
+        two.take();
+        assert_eq!(held(&two.here(1)).len(), 1, "{cuts:?}");
+    }
+}
+
+#[test]
+fn a_file_left_by_a_cut_and_removed_there_is_named_no_more() {
+    const NAME: &str = "Été 100% #1.epub";
+    let two = two("cut-named");
+    without_the_first(&two);
+    two.take();
+    let there = two.at(&two.computer, 1);
+    let new = file(&there, NAME, "EPUB", &bytes(31, 4_000));
+    two.change(&two.computer, 1, |card| card.files[0] = new.clone());
+    cut_at(&two, 3);
+    // removed there, with another one that comes: cut once the first is in the bin
+    fs::remove_file(there.join(NAME)).unwrap();
+    let other = file(&there, "Other.pdf", "PDF", &bytes(41, 700));
+    two.change(&two.computer, 1, |card| card.files = vec![other.clone()]);
+    cut_at(&two, 3);
+    assert!(!two.here(1).join(NAME).exists());
+    two.take();
+    assert!(held(&two.here(1)) == [("Other.pdf".to_string(), bytes(41, 700))]);
 }

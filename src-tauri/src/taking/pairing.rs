@@ -57,9 +57,18 @@ fn on_disk(dir: &Path, name: &str) -> AppResult<Option<String>> {
 
 /// Puts in `mine`, the card of the book here, what a program ended in the middle had put in the folder
 /// and not on the card: a file no card names yet, or the bytes of one that was replaced. Each is then,
-/// in `record`, what the computer gave last under its name. Nothing is written, and nothing looked at
-/// unless there was such a cut.
+/// in `record`, what the computer gave last under its name; and what the computer had removed, and that
+/// went, is no more in it: given again, it is a file that comes, not one removed here. Nothing is
+/// written, and nothing looked at unless there was such a cut. (`record` as it is on the disk stays
+/// without all this, to be found out again as long as cuts follow each other: `Taking::change`.)
 pub(super) fn name_what_a_cut_left(dir: &Path, mine: &mut Card, record: &mut Record) -> AppResult<()> {
+    if let Some(next) = &record.next {
+        let same = |one: &BookFile, other: &BookFile| same_name(&one.name, &other.name) || (one.sha256.is_some() && one.sha256 == other.sha256);
+        let went = |file: &BookFile| !next.files.iter().any(|other| same(file, other)) && mine.files.iter().all(|here| here.sha256 != file.sha256);
+        let (went, stay): (Vec<_>, Vec<_>) = std::mem::take(&mut record.card.files).into_iter().partition(went);
+        record.card.files = stay;
+        record.given.retain(|file| went.iter().all(|gone| !same_name(&gone.name, &file.name)));
+    }
     let placed = |print: &str| record.placing.get(print).is_some_and(|name| name != COVER_FILE);
     if !record.placing.values().any(|name| name != COVER_FILE) {
         return Ok(());
