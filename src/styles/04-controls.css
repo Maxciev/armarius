@@ -119,6 +119,7 @@ h2 {
 /* (a theme's rule under the head) */
 .library-head::after {
   grid-column: 1 / -1;
+  margin-block-start: var(--space-3);
 }
 /* (one line: what has no room on it is cut with "…", the readers' names first) */
 .head-notes {

@@ -320,6 +320,10 @@
     font-size: var(--text-xs);
     letter-spacing: calc(6 * var(--title-tracking));
   }
+  /* (the reading tabs stand where it is) */
+  :root[data-window-bar="stamp"] .tabs + .workspace-body .page-head::before {
+    content: none;
+  }
   :root[data-titles-rule="broken"] .page-head::after {
     content: "";
     flex: 0 0 100%;
