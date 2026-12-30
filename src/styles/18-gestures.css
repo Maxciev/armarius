@@ -280,6 +280,28 @@ kbd.menu-keys {
 .palette-item[aria-selected="true"] {
   background: color-mix(in srgb, var(--ink) 10%, var(--surface));
 }
+/* a box that completes itself (`NameBox.tsx`): nothing of its own in the layout; its list, over a dialog too */
+.name-box {
+  display: contents;
+}
+.name-list {
+  min-width: 0;
+}
+.name-list .palette-item {
+  flex: none;
+  padding: var(--space-3) var(--space-5);
+}
+.name-list .palette-item > :first-child {
+  flex: 1 1 auto;
+}
+.name-list .palette-item .muted {
+  flex: none;
+}
+@media (hover: hover) {
+  .name-list .palette-item:hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  }
+}
 .palette-none {
   margin: 0;
   padding: var(--space-7) var(--space-6);

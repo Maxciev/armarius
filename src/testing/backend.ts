@@ -15,6 +15,7 @@
 
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
+import { namesLocally } from "../completing";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
 import { CONNECTOR_OFF } from "../connector";
@@ -582,6 +583,8 @@ export class Backend {
         const wanted = new Set((args.uuids as string[]) ?? []);
         return this.books.flatMap((b) => (b.uuid && wanted.has(b.uuid) ? [[b.uuid, b.id]] : []));
       }
+      case "library_names":
+        return namesLocally(this.books, args.kind as string);
       case "library_facets":
         return facetsLocally(this.books, this.own.answers());
       case "library_ask":

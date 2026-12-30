@@ -5414,12 +5414,30 @@ What the entry above had left, and more than it said. A test kills the program a
 
 **Found by the same reading, tried on `main` too, and left**:
 
-- **Without any kill**: edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
+- **Without any kill** (put right in the next entry): edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
 - After a kill made good, an edit made after the attachment cannot be done again: the same date.
 - **A merge killed after a book has moved is not made good**: taken back, the next Ctrl+Z says that the bin has no such entry though the book is back; done again, the other book stays in the library's bin and Ctrl+Z does not bring it back. Every book and format was in the library or in its bin.
 - Killed between the writing of the journal's new file and the removal of the old one, the gesture is offered once more and does nothing.
 
 **Not tried**: the application's window; a real library; a cut of the power (the program is killed, the computer is not); a Mac.
+
+### An edit made before a file was replaced, taken back after it (2026-12-29)
+
+Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: the second said "changed since" and the edit stayed, without any accident. An edit is taken back when the card is to the letter the one it left (`undo.rs`, `held`), and the replacement taken back left another card, for two causes. The first was found by the reader of the entry above.
+
+- **The date the files changed** was read once the card had the new one: Ctrl+Z put back the date of the replacement. It is read before.
+- **The place of the file on the card**: the file replaced came back last. A book with an EPUB and a PDF whose EPUB is replaced had this fault too. The journal keeps the place of each file (`at`), and the file takes it again.
+- A gesture noted by a version before this one has neither: its Ctrl+Z does as before.
+
+**Tests**: one new in `folder/merge.rs`: an edit, a replacement, an edit, taken back and done again twice, the card compared to the letter at each turn, with the file replaced first, second or last on the card. With the date alone read too late 40 turns of 60 are wrong, with the place alone not kept 24, with both put right none. 1,157 pass in the Rust (one, `waiting_for_the_sources_holds_nobody`, failed that evening here and in the CI: it fetched ISFDB's real file, just put online; put right in #338).
+
+**Read by someone else** (`risk-reviewer`): `PASS`. 250 random walks of edits and attachments taken back and done again, each point compared with what it was: 246 differ on `main`, 28 here, no file lost, unnamed or under another's name in either. Three things left, the first and the last the same on `main`:
+
+- **A book with two PDFs, one replaced, then its title edited**: Ctrl+Z twice, and the PDF replaced does not come back ("not in the bin"). It is in the library's bin, and only the bin's window brings it back: the other PDF took its name when the title was edited, and keeps it.
+- After a kill made good, an edit made after the replacement cannot be done again (said above already); this now holds too for a kill once all is written and before the journal says it.
+- Two PDFs with no SHA-256 on the card, the one replaced already missing from the disk, the title edited after: Ctrl+Z does not bring its line back on the card, and does not say so.
+
+**Not tried**: the application's window; a real library.
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
@@ -5966,3 +5984,47 @@ The second reading ended on `PASS`, with three remarks. One is put right: a book
 **Published the same evening** by the maintainer, who read "Creative Commons Attribution 4.0 International License" at the foot of isfdb.org. The two files on armarius.app are, to the byte, those the tool made. The Rust that looks for the file, started on an empty data folder, fetched it from there, unpacked it and answered on a first book in 2.0 s (a build that is not optimized; one time). A task planned on the maintainer's computer makes the file again on the 1st of each month; sending it stays theirs. No published version reads it yet. Still not tried: the application's own window.
 
 **The publication broke two tests**, the same evening: they asked the real armarius.app, without a word, and had been living on its "404". A batch asks its sources on threads of its own, where the server a test puts in place of the internet does not stand. Once the file was there, each such test fetched 25 MB, and on GitHub's machines two of them ran out of time. In a test, a client that has no such server now refuses any address but this computer's (`net.rs`): over the whole suite only armarius.app had been asked, nine times. A third test that leaned on it keeps an empty file of its own.
+
+### The boxes typed by hand complete themselves (2026-12-29)
+
+Asked by the maintainer, after calibre: a name typed by hand is filled in from those the library knows.
+
+**What was done.** In a book's form, in the dialog of several books and in "My choice" of "To organize", the boxes of the authors, the series, the cycle, the tags and the publisher (in the first two), and of the library's own fields that hold a text or a list, write the rest of the name ahead, chosen, and list up to eight names with their number of books. The names come from the index (`library_names`), read when the box is entered.
+
+- **What is written ahead is not typed yet.** Enter, Tab, End or the arrow that goes on take it, and it is then written as the library writes it; a click in the list too. Escape, Backspace, a click elsewhere leave what was typed. A key that types goes over it: "war" shows "Warhammer", and "War and Peace" can still be typed.
+- **Which name comes first**: the one the most books carry, but a shorter known name at its beginning comes before it. "War" gives "Warhammer"; taken, and a space after it, "Warhammer 40,000".
+- A name is found by its words further on as well ("black com" lists "The Black Company"), and then only listed.
+- Nothing is written ahead of a name known already, whatever its capitals: a name being put right by hand is not put back.
+- In a box that holds several (tags, authors), the one being typed is completed, and those already there are not offered.
+
+**Two faults found on the way**, both of which lost a letter. The last letter of a name typed over the same letter written ahead was lost (a test of the own fields saw it). And in a true browser nothing could be typed at all, while every test passed: React drew the old text over the new one between the two phases of the event, which jsdom does not show. The box now listens in the other phase.
+
+**[measured]**, the matching alone, on 60,000 made-up names, on a busy computer: 404 ms once, when the names come; then 7 to 24 ms a key.
+
+**Seen** in a browser, on the interface's stand-in and a made-up library: light and the light oak bookcase at 1,280 by 820 in English, dark at 900 by 600 and light at 400 by 600 in German, and the dialog of several books. The list is wider than its box where the box is narrow.
+
+**Not tried**: Armarius's own window; WebKit (Mac, Linux); a real library; "My choice" of "To organize" drawn in a browser; a method that composes letters (Japanese, Chinese), but for a test that plays its events; a language read from right to left; a screen reader; how long the index takes to give the names at 100,000 books.
+
+### The Kobo of the Linux run had no number yet (2026-12-29)
+
+`a_reader_is_told_from_the_other_disks` failed on `main` (run 52614031651, commit `231bb87`, job `linux`, "Rust, on a real Linux, the disks"): the key of the made-up Kobo was `KOBO eReader-KOBO eReader@…` where it begins by `70A0-0070-`, the number its disk is made with. Once in the 132 runs of the CI that ended on `main` since 2026-12-21; no change merged since the last green run touches `device.rs`.
+
+- **Where the number comes from** [seen]. On Linux a disk's number is read in `/dev/disk/by-uuid`, where the system (udev) names each disk; a disk that is not named there is given the name of its folder instead (`device.rs`, `mounted`). The key that failed is that name written twice: the disk was mounted and not named.
+- **The system names a disk after it is mounted, and now and then a second after** [measured]. On a branch that is never merged, a workflow mounted the step's five disks as the step does, a hundred times a job, on 24 of GitHub's computers (Ubuntu 26.04, 4 processors), half of them with every processor kept busy as when `cargo` starts (run 52620963745). When the last disk was mounted, the Kobo had no name yet 29 times in 2,400 (23 at rest, 6 busy); it came more than 500 ms later 17 times, and 1,149 ms at the latest. Once named it stayed named.
+- **In the run that failed** the test began about a second after the mounts, by the times of its log (the packages installed at 21:22:29.07, the test at 21:22:31.13). That it fell in that second is the conclusion: the run kept nothing of `/dev/disk/by-uuid`.
+- **A first trial said nothing.** One mount a job on 24 computers: the name was there every time, 4 to 9 ms after the last mount. 24 was too few for a thing seen once in 132.
+- **The workflow now waits** before the two tests: `udevadm settle`, then until the Kobo's name is there, 30 seconds at most, and lists `/dev/disk/by-uuid` if it never comes. The second wait is for what the first series saw once: the system's queue found empty 65 ms before the name was there, asked without waiting.
+
+| `[measured]`, 2,400 mounts each series | Before | With the wait |
+|---|--:|--:|
+| The Kobo not named when the tests begin | 29 | 0 |
+| Waited, on average | 0 | 60 ms at rest, 74 ms busy |
+| Waited, at most | 0 | 1,214 ms |
+
+The second series (run 52622853285) counted the same 29 unnamed at the last mount (18 at rest, 11 busy), and none after `udevadm settle` alone.
+
+**The application is left as it is** [thought]. An e-reader that is plugged in is named by the system before a desktop mounts it. The second without a name is that of a file mounted as a disk by hand, and "Use it as an e-reader" pressed within it would be kept under the folder's name, then asked again.
+
+**Checked**: the job `linux` started by hand on this branch, the step and its two tests passing.
+
+**Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.

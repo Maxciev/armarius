@@ -1310,6 +1310,14 @@ async fn library_facets(app: AppHandle) -> AppResult<folder::find::Facets> {
     tauri::async_runtime::spawn_blocking(move || folder::find::facets(&data)).await.map_err(join_error)?
 }
 
+/// The names of one kind the library's books carry, the most books first: what the boxes typed by
+/// hand complete themselves with (see `folder::find::names`).
+#[tauri::command]
+async fn library_names(app: AppHandle, kind: String) -> AppResult<Vec<folder::find::Count>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::names(&data, &kind)).await.map_err(join_error)?
+}
+
 /// The library's shelves, each with the books on it now.
 #[tauri::command]
 async fn shelves(app: AppHandle) -> AppResult<Vec<folder::shelves::Shelf>> {
@@ -3082,6 +3090,7 @@ pub fn run() {
             library_authors,
             library_tags,
             library_facets,
+            library_names,
             shelves,
             shelf_create,
             shelf_change,
