@@ -6106,7 +6106,7 @@ EV6 stood as a draft after two readings by someone else, `STOP` twice; the maint
 - The first found a file put back from the bin and a cover taken from the reserve written over, a book taken twice when its card could not be read, a record that could not be read taken for none. Put right, a test each.
 - The second passed. It left what a program ended in the middle leaves behind; that was put right too, and is what the two readings after it are about.
 - The third found the last copy of a file written over, when the computer names it still and another came under its name. Put right, with what a cut leaves being followed again.
-- The fourth found the same loss by another way, and it needs no cut: a file is lost from the computer's disk, its user replaces it there by another, the computer's card names the lost one no more, and the phone writes the new one over the last copy. **Not put right**: by the rule of this repository the session stops at the second `STOP` in a row. The reader's proposal, not tried: what is replaced goes to the phone's bin every time. Two smaller ones, after two cuts in a row on one book, are open as well.
+- The fourth found the same loss by another way, and it needs no cut: a file is lost from the computer's disk, its user replaces it there by another, the computer's card names the lost one no more, and the phone writes the new one over the last copy. Not put right in that session, nor two smaller ones after two cuts in a row on one book: by the rule of this repository it stopped at the second `STOP` in a row. They are the next entry's.
 
 **Gestures at random.** The reader wrote walks: gestures of both sides on one book in any order, takings between them, one in three ended at one of its steps. They are kept as a test (16 walks; `MANY` and `FROM` for more). 400 of them on the first version found six faults: one of the program, five of the walks' own counting. On the version kept, 320 pass (3,170 takings to the end, 397 cuts). They do not make the loss of the fourth reading: no gesture of theirs replaces a file once it is lost.
 
@@ -6115,6 +6115,25 @@ EV6 stood as a draft after two readings by someone else, `STOP` twice; the maint
 **Checked**: 1,198 tests of the Rust and 1,549 of the window on this branch with `main` in it. The two programs were built without the whole-program optimisation of the one that is published, which takes half an hour each.
 
 **Not tried**: a phone; two real computers, the house's Wi-Fi; a real power cut or a full disk; the program ended while a book comes for the first time was tried once a run, wherever it fell.
+
+### What a file replaces on the phone goes to its bin (2026-12-30)
+
+The maintainer asked for the fault left open on EV6 above, then for the merge if the reading passed. It did not: EV6 stays a draft.
+
+**The loss.** A file lost from the computer's disk and replaced there was written over on the phone, and that copy was the last. What a coming file replaces now goes to the library's bin each time: a copy, unless the bin has those bytes, so that the book keeps the one until the other takes its name. It costs the room of each file replaced, until the user empties the bin.
+
+**After a cut**, the record on the disk is no longer given what a cut left: it is found out again each time. The record to come is written whole before the card. A file removed there and given again comes, after one cut (found while writing the tests) as after two; the card no longer names a file that went; a file removed on the phone once the card was written stays removed.
+
+**Read by someone else, twice more.** `STOP`, `STOP`.
+
+- The first saw a file put back from the bin while its book was brought up to date written over, and nowhere after: 1 of 10 timings with two threads and no hook. The copy to the bin had made that moment longer. `bin::put_back` now waits for the book, and a name is looked at again before a file takes it: 0 of 10. It also tried every way between small states of a book with one cut at each step: 232 of 2,925 left something wrong, no bytes lost. **0 of 2,925** now.
+- The second lost no bytes in any of its takings. It saw a book come **twice** when its title is changed on the phone while a taking begins: 12 takings of 122 begun beside a batch of eight titles. It is there since the first version of EV6, and four readings had not seen it. **Not put right**: by the rule of this repository the session stops at the second `STOP`. EVERYWHERE.md, "Tried, and not tried", says it, with three rarer ones.
+
+**The walks** gained a gesture (a file replaced once it is lost) and a rule (every file here before a taking is somewhere after, bin included). With the correction taken out, 5 walks of 16 fail. With it, on the code kept, 300 pass (2,983 takings, 271 cuts).
+
+**Checked**: 1,211 tests of the Rust, 1,549 of the window, clippy, the examples; `scripts/taking-run.mjs` to its end, 13 steps, 132 files the same, the program that takes built again (the one that gives is that of the entry above: nothing changed on its side). `scripts/risk.mjs` names `taking/` too.
+
+**Not tried**: the same as above, and a phone whose bin fills its disk.
 
 ### 2026-12-30 — A test that failed between midnight and one in the morning
 
