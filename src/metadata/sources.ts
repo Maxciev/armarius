@@ -2,11 +2,13 @@
 // the national and community sources to ask first, then the universal ones.
 //
 // "status" records what we know today:
-//   active   used by the current engine (the Python reference scripts)
+//   active   used by the current engine
 //   planned  open access confirmed, not wired in yet
-//   verify   exists, but access terms or API details still need checking
+//   verify   its door answers or is documented, but its terms or its answers still need checking
 //   partner  needs an account with conditions (sales volume, contract)
-//   closed   no usable public access; listed so nobody spends time on it
+//   closed   no door for programs, or a key Armarius has no place for; listed so nobody spends time on it
+//
+// Each national source was tried on 2026-12-30: docs/CATALOGUES.md says how, and what it answered.
 
 export type Field = "identity" | "series" | "date" | "summary" | "cover" | "tags" | "isbn";
 
@@ -115,20 +117,22 @@ export const SOURCES: Source[] = [
     name: "MangaUpdates",
     url: "https://www.mangaupdates.com",
     languages: ["ja", "ko", "zh"],
-    provides: ["identity", "series", "date", "tags"],
+    provides: ["identity", "date", "tags"],
     access: "open",
-    status: "verify",
+    status: "planned",
     genres: ["manga", "manhwa", "manhua"],
+    note: "JSON API without a key, about two searches a second, with a link and a contact. Whole works, not their volumes.",
   },
   {
     id: "anilist",
     name: "AniList",
     url: "https://anilist.co",
     languages: ["ja", "ko", "zh"],
-    provides: ["identity", "series", "summary", "cover", "tags"],
+    provides: ["identity", "summary", "cover", "tags"],
     access: "open",
     status: "verify",
     genres: ["manga", "light novels"],
+    note: "GraphQL without a key, 30 requests a minute; whole works, not their volumes. Its terms allow non-commercial use: to ask, Armarius earning on some store links.",
   },
 
   // ---- French ----
@@ -160,18 +164,29 @@ export const SOURCES: Source[] = [
     languages: ["de"],
     provides: ["identity", "series", "date", "isbn"],
     access: "open",
-    status: "verify",
-    note: "SRU interface; access terms to confirm.",
+    status: "planned",
+    note: "SRU (services.dnb.de/sru/dnb, MARC 21), no account, CC0. Gives the series, the number and the original title.",
+  },
+  {
+    id: "swisscovery",
+    name: "swisscovery (SLSP)",
+    url: "https://swisscovery.slsp.ch",
+    languages: ["de"],
+    provides: ["identity", "series", "date", "isbn"],
+    access: "open",
+    status: "planned",
+    note: "SRU of the Swiss libraries, no account, free use. Knows series the DNB leaves out.",
   },
   // ---- Spanish ----
   {
     id: "bne",
     name: "Biblioteca Nacional de España",
-    url: "https://datos.bne.es",
+    url: "https://catalogo.bne.es",
     languages: ["es"],
-    provides: ["identity", "date", "isbn"],
+    provides: ["identity", "series", "date", "isbn"],
     access: "open",
-    status: "verify",
+    status: "planned",
+    note: "SRU of the catalogue (MARC 21), no account. Gives the series, the number and the original title, not on every edition. datos.bne.es refuses programs.",
   },
   // ---- Italian ----
   {
@@ -179,9 +194,10 @@ export const SOURCES: Source[] = [
     name: "OPAC SBN (ICCU)",
     url: "https://opac.sbn.it",
     languages: ["it"],
-    provides: ["identity", "series", "date", "isbn"],
+    provides: ["identity", "series", "date", "isbn", "summary"],
     access: "open",
-    status: "verify",
+    status: "active",
+    note: "Z39.50 (opac.sbn.it:3950), without an account; not encrypted, the protocol having no other way. Asked for every book in Italian. Its newer REST API needs an account for each program.",
   },
   // ---- Portuguese ----
   {
@@ -190,8 +206,19 @@ export const SOURCES: Source[] = [
     url: "https://www.bn.gov.br",
     languages: ["pt"],
     provides: ["identity", "date", "isbn"],
+    access: "closed",
+    status: "closed",
+    note: "No door for programs found. BrasilAPI answers by ISBN, without series nor original title, and its terms refuse going through many books.",
+  },
+  {
+    id: "porbase",
+    name: "PORBASE (Biblioteca Nacional de Portugal)",
+    url: "https://www.porbase.org",
+    languages: ["pt"],
+    provides: ["identity", "date", "isbn"],
     access: "open",
-    status: "verify",
+    status: "planned",
+    note: "One record by ISBN (urn.porbase.org, UNIMARC), no account, CC0; up to 8 s. The original title is in a note, the series rarely.",
   },
   // ---- Russian and Ukrainian ----
   {
@@ -201,9 +228,9 @@ export const SOURCES: Source[] = [
     languages: ["ru", "uk"],
     provides: ["identity", "series", "date", "summary", "cover"],
     access: "open",
-    status: "verify",
+    status: "planned",
     genres: ["science fiction", "fantasy"],
-    note: "The Russian-language counterpart of ISFDB; an API exists but is not documented.",
+    note: "JSON API without a key (api.fantlab.ru, documented on GitHub). Series and original title, no number; its rules want a link to the site.",
   },
   {
     id: "rsl",
@@ -211,8 +238,9 @@ export const SOURCES: Source[] = [
     url: "https://search.rsl.ru",
     languages: ["ru"],
     provides: ["identity", "date", "isbn"],
-    access: "open",
-    status: "verify",
+    access: "closed",
+    status: "closed",
+    note: "No door for programs, and its robots.txt closes the search to them.",
   },
   // ---- Polish ----
   {
@@ -222,17 +250,19 @@ export const SOURCES: Source[] = [
     languages: ["pl"],
     provides: ["identity", "series", "date", "isbn"],
     access: "open",
-    status: "verify",
+    status: "planned",
+    note: "REST API (data.bn.org.pl/api, JSON or MARC), no account, CC0. Gives the series, the number and the original title.",
   },
   // ---- Dutch ----
   {
     id: "kb",
     name: "KB, Koninklijke Bibliotheek",
-    url: "https://www.kb.nl",
+    url: "https://data.bibliotheken.nl",
     languages: ["nl"],
-    provides: ["identity", "date", "isbn"],
+    provides: ["identity", "series", "date", "isbn"],
     access: "open",
-    status: "verify",
+    status: "planned",
+    note: "SPARQL (data.bibliotheken.nl/sparql), no account, CC0. Gives the original title and the series, not the number.",
   },
   // ---- Turkish ----
   {
@@ -241,8 +271,9 @@ export const SOURCES: Source[] = [
     url: "https://www.mkutup.gov.tr",
     languages: ["tr"],
     provides: ["identity", "date", "isbn"],
-    access: "open",
-    status: "verify",
+    access: "closed",
+    status: "closed",
+    note: "No door for programs found, and the site did not answer.",
   },
   // ---- Japanese ----
   {
@@ -252,8 +283,40 @@ export const SOURCES: Source[] = [
     languages: ["ja"],
     provides: ["identity", "series", "date", "isbn"],
     access: "open",
+    status: "verify",
+    note: "SRU and OpenSearch, documented; answered 503 to every request of 2026-12-30. An application is wanted when a program earns money or asks all the time.",
+  },
+  {
+    id: "openbd",
+    name: "openBD",
+    url: "https://openbd.jp",
+    languages: ["ja"],
+    provides: ["identity", "date", "isbn"],
+    access: "open",
     status: "planned",
-    note: "SRU and OpenSearch; continuous or commercial use may need an application form.",
+    note: "JSON by ISBN, without a key. Its series is the publisher's imprint: the volume is in the title.",
+  },
+  {
+    id: "madb",
+    name: "Media Arts Database",
+    url: "https://mediaarts-db.artmuseums.go.jp",
+    languages: ["ja"],
+    provides: ["identity", "series", "date", "isbn"],
+    access: "open",
+    status: "planned",
+    genres: ["manga"],
+    note: "No live door: a file of volumes each month on GitHub, with the series and the number, free to use again.",
+  },
+  {
+    id: "ranobedb",
+    name: "RanobeDB",
+    url: "https://ranobedb.org",
+    languages: ["ja"],
+    provides: ["identity", "series", "date", "summary", "cover", "isbn"],
+    access: "open",
+    status: "verify",
+    genres: ["light novels"],
+    note: "JSON API without a key, 60 requests a minute; series in order and original title. Its terms allow non-commercial use: to ask.",
   },
   {
     id: "rakuten-books",
@@ -262,17 +325,19 @@ export const SOURCES: Source[] = [
     languages: ["ja"],
     provides: ["identity", "summary", "cover", "isbn"],
     access: "key",
-    status: "verify",
+    status: "closed",
+    note: "Needs a key of its own, which Armarius has no place for.",
   },
   // ---- Korean ----
   {
     id: "nl-korea",
     name: "National Library of Korea",
-    url: "https://www.nl.go.kr",
+    url: "https://lod.nl.go.kr",
     languages: ["ko"],
-    provides: ["identity", "date", "isbn"],
-    access: "key",
-    status: "verify",
+    provides: ["identity", "series", "date", "isbn"],
+    access: "open",
+    status: "planned",
+    note: "SPARQL (lod.nl.go.kr/sparql) without a key; the original title, the volume beside the ISBN. No licence is shown there. Its ISBN API needs a key.",
   },
   {
     id: "aladin",
@@ -281,7 +346,8 @@ export const SOURCES: Source[] = [
     languages: ["ko"],
     provides: ["identity", "summary", "cover", "isbn"],
     access: "key",
-    status: "verify",
+    status: "closed",
+    note: "Needs a key of its own, which Armarius has no place for.",
   },
   // ---- Chinese ----
   {
@@ -297,12 +363,23 @@ export const SOURCES: Source[] = [
   {
     id: "ncl-tw",
     name: "National Central Library (Taiwan)",
-    url: "https://isbn.ncl.edu.tw",
+    url: "https://data.gov.tw/dataset/7502",
     languages: ["zh"],
     provides: ["identity", "date", "isbn"],
     access: "open",
+    status: "planned",
+    note: "No live door: lists of new books as files, open data. Traditional Chinese editions, recent ones; its series are mostly publishers' collections.",
+  },
+  {
+    id: "bangumi",
+    name: "Bangumi",
+    url: "https://bgm.tv",
+    languages: ["zh", "ja"],
+    provides: ["identity", "series", "date", "summary", "cover", "isbn"],
+    access: "open",
     status: "verify",
-    note: "Traditional Chinese editions.",
+    genres: ["novels", "light novels", "manga"],
+    note: "JSON API without a key (api.bgm.tv); series without a number, original title. The licence of its data is not said.",
   },
   // ---- Hebrew ----
   {
@@ -310,9 +387,32 @@ export const SOURCES: Source[] = [
     name: "National Library of Israel",
     url: "https://www.nli.org.il",
     languages: ["he"],
-    provides: ["identity", "date", "isbn"],
-    access: "key",
+    provides: ["identity", "series", "date", "isbn"],
+    access: "open",
     status: "verify",
+    note: "SRU (nli.alma.exlibrisgroup.com) answers without a key, with the series, the number and the original title; no page of theirs offers it: to ask first.",
+  },
+  // ---- Arabic ----
+  {
+    id: "sudoc",
+    name: "Sudoc (ABES)",
+    url: "https://www.sudoc.abes.fr",
+    languages: ["ar"],
+    provides: ["identity", "date", "isbn"],
+    access: "open",
+    status: "verify",
+    note: "SRU (UNIMARC), no account; titles in Arabic script. No series nor original title seen, its licence to confirm.",
+  },
+  // ---- English ----
+  {
+    id: "loc",
+    name: "Library of Congress",
+    url: "https://catalog.loc.gov",
+    languages: ["en"],
+    provides: ["identity", "series", "date", "isbn"],
+    access: "open",
+    status: "planned",
+    note: "SRU (lx2.loc.gov:210), no account, not encrypted; 30 requests a minute at most, then three days shut out.",
   },
 ];
 

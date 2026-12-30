@@ -703,6 +703,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF（最も古い版）",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}}（最も古い版）",
       "bnfOriginalTitle": "原題「{{title}}」の翻訳。",
       "fromTitle": "タイトルから読み取り",
       "wookSummary": "Wookieepedia（出版社の紹介文）",
