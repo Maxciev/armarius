@@ -5916,6 +5916,13 @@ Four tests, one for each finding of the fifth reading, failed before and pass no
 
 **Not tried**: a real Kobo refused in the middle of its sync (that it says again what was refused is **[thought]**), a real sync tool, two real computers, the window.
 
+**The sixth reading: `STOP`**, of `bbb9d785`. Four findings; none is put right, which waits for the maintainer's word.
+
+1. **The first person is still the answer in one case** `[seen]`, by a run of the reader's and in the code. `shelf::owner_now` asks the list and the marker whether the library ever had two people, and answers "the first's" before it opens the reader's record. When both files are another computer's, one that had not heard of Zoé yet (there, the first person was given a name, and the number of earlier cards kept was changed), her Kobo is told that its books are gone, though its record names her. With one of the two files only, the sync is refused, as meant. The likely cure, not tried: a record that names someone is enough to say that there are several people, and so is a folder in `.armarius/people/`.
+2. Her `marks.json` replaced by another computer's version: with a smart shelf by what is read, her Kobo loses the books that version does not put there `[seen]`, by a run of the reader's. The shelf does what the file says. The cure is to put two versions of that file together, as EV1 does the others.
+3. The undoing of a merge, killed after her mark was put back and before the journal said so, then the merge done again: her days are no longer joined, and nothing says it `[seen]`, by a run of the reader's. No book is lost.
+4. A title and stars changed together for another person than the first: if her marks cannot be written once the card is, the change of the card has no Ctrl+Z `[thought]`.
+
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 
 ### The window in a hand (session EV5, 2026-12-29)
