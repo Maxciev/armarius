@@ -1382,3 +1382,46 @@ fn a_file_removed_here_once_the_card_was_written_does_not_come_again() {
     two.take();
     assert!(!two.here(1).join(NEW).exists() && Card::read(&two.here(1)).unwrap().files.len() == 1);
 }
+
+#[test]
+fn a_file_whose_name_another_took_is_known_after_a_cut_between_the_two() {
+    let (x, y, z) = (bytes(11, 1_000), bytes(12, 2_000), bytes(13, 3_000));
+    let (a, b) = ("A.epub", "B.epub");
+    // what the computer has, then has, then has again: the second taking ends at each of its steps
+    type State<'a> = Vec<(&'a str, &'a [u8])>;
+    let ways: [[State; 3]; 3] = [
+        [vec![(a, &x), (b, &y)], vec![(a, &y), (b, &z)], vec![(a, &y), (b, &z)]],
+        [vec![(a, &x)], vec![(a, &y), (b, &x)], vec![(a, &z), (b, &y)]],
+        [vec![(a, &x), (b, &y)], vec![(a, &z), (b, &x)], vec![(b, &x)]],
+    ];
+    for (n, [first, second, third]) in ways.iter().enumerate() {
+        for step in 0..=4 {
+            let two = two(&format!("cut-took-{n}-{step}"));
+            without_the_first(&two);
+            let there = two.at(&two.computer, 1);
+            let are_there = |files: &State| {
+                for name in names_in(&there).iter().filter(|name| name.ends_with(".epub")) {
+                    fs::remove_file(there.join(name)).unwrap();
+                }
+                let files: Vec<BookFile> = files.iter().map(|(name, what)| file(&there, name, "EPUB", what)).collect();
+                two.change(&two.computer, 1, |card| card.files = files.clone());
+            };
+            are_there(first);
+            two.take();
+            are_there(second);
+            if step > 0 {
+                cut_at(&two, step)
+            } else {
+                drop(two.take())
+            }
+            are_there(third);
+            two.take();
+            // (`held` reads each file the card names: none is absent)
+            let mut here: Vec<Vec<u8>> = held(&two.here(1)).into_iter().map(|(_, bytes)| bytes).collect();
+            here.sort();
+            let mut wanted: Vec<Vec<u8>> = third.iter().map(|(_, bytes)| bytes.to_vec()).collect();
+            wanted.sort();
+            assert!(here == wanted, "way {n}, step {step}: {:?}", names_in(&two.here(1)));
+        }
+    }
+}

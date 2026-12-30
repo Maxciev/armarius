@@ -113,11 +113,13 @@ fn name_what_a_cut_left(dir: &Path, mine: &mut Card, record: &mut Record) -> App
     for (print, name) in record.placing.iter().filter(|(_, name)| *name != COVER_FILE) {
         let Some(here) = mine.files.iter().find(|file| file.sha256.as_ref() == Some(print)) else { continue };
         let given = BookFile { name: name.clone(), ..here.clone() };
-        match record.card.files.iter_mut().find(|file| same_name(&file.name, name)) {
-            Some(last) if last.sha256.as_ref() == Some(print) => continue,
-            Some(last) => *last = given,
-            None => record.card.files.push(given),
+        if record.card.files.iter().any(|file| same_name(&file.name, name) && file.sha256.as_ref() == Some(print)) {
+            continue;
         }
+        // (the one it had the name of may be here still, under another: it is known by its bytes)
+        let is_here = |file: &BookFile| file.sha256.is_some() && mine.files.iter().any(|here| here.sha256 == file.sha256);
+        record.card.files.retain(|file| !same_name(&file.name, name) || is_here(file));
+        record.card.files.insert(0, given);
         record.given.retain(|file| !same_name(&file.name, name));
     }
     Ok(())
