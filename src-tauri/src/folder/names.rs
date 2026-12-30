@@ -467,7 +467,7 @@ mod tests {
         // the title changed
         let mut open = crate::folder::card::Open::at(&library.join(&book.path)).unwrap();
         let title = "책".repeat(80);
-        let folder = crate::folder::apply::tidy(&library, &book.path, &mut open, |card| card.title = title.clone()).unwrap();
+        let folder = crate::folder::apply::tidy(&library, &data, &book.path, &mut open, |card| card.title = title.clone()).unwrap();
         drop(open);
         assert_eq!(folder, wanted(&book.authors, &title));
         assert_eq!(files(&folder), [format!("{}.epub", file_stem(&book.authors, &title))]);
@@ -605,7 +605,7 @@ mod tests {
         let folder = index::by_id(&data, mort.id).unwrap().unwrap().folder;
         let mut open = crate::folder::card::Open::at(&library.join(&folder)).unwrap();
         let reading = read_for(&library.join(&folder).join("cover.jpg"), 100);
-        let named = crate::folder::apply::tidy(&library, &folder, &mut open, |card| card.title = "Mort, again".into()).unwrap();
+        let named = crate::folder::apply::tidy(&library, &data, &folder, &mut open, |card| card.title = "Mort, again".into()).unwrap();
         reading.join().unwrap();
         assert_eq!(named, "Terry Pratchett/Mort, again");
         assert!(library.join(&named).join(CARD_FILE).is_file() && !library.join(&folder).exists());
@@ -615,7 +615,7 @@ mod tests {
             let held = fs::File::open(library.join(&named).join("cover.jpg")).unwrap();
             let mut open = crate::folder::card::Open::at(&library.join(&named)).unwrap();
             let started = std::time::Instant::now();
-            assert_eq!(crate::folder::apply::tidy(&library, &named, &mut open, |card| card.title = "Mort".into()).unwrap(), named);
+            assert_eq!(crate::folder::apply::tidy(&library, &data, &named, &mut open, |card| card.title = "Mort".into()).unwrap(), named);
             assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
             drop(held);
         }

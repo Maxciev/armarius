@@ -399,7 +399,7 @@ impl Open {
             if !dir.join(&new).exists()
                 && let Some(from) = to_rename(&dir, &self.card, &new, &old)
             {
-                fs::rename(from, dir.join(&new))?;
+                durable::rename_waiting(&from, &dir.join(&new), true)?;
             }
         }
         self.write(|card| card.renaming.clear())?;
