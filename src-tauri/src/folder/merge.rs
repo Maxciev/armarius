@@ -1685,6 +1685,41 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
+    /// Found by the reader of #339: a replacement whose turn was killed at any step, then made good,
+    /// gives back the card as it was to the letter; the edit made after it is done again, as the one
+    /// made before it is taken back.
+    #[test]
+    fn an_edit_after_a_replacement_is_done_again_once_a_kill_is_made_good() {
+        for back in [true, false] {
+            for at in 1.. {
+                let (place, id, _) = two_morts(&format!("edit-after-kill-{back}"));
+                with_a_pdf_named(&place, id, "scan0001.pdf");
+                for publisher in ["None", "One"] {
+                    edited(&place, id, publisher);
+                }
+                attached(&place, id, b"the new PDF");
+                edited(&place, id, "Two");
+                for _ in 0..if back { 1 } else { 2 } {
+                    assert!(turn(&place, true).left.is_empty());
+                }
+                if !killed_at(&place, back, at) {
+                    assert!(at > 3, "the steps of a replacement");
+                    break;
+                }
+                let turns: &[(bool, &str)] = if back {
+                    &[(true, "One"), (true, "None"), (false, "One"), (false, "One"), (false, "Two")]
+                } else {
+                    &[(false, "One"), (false, "Two"), (true, "One"), (true, "One"), (true, "None")]
+                };
+                for (n, (back_now, publisher)) in turns.iter().enumerate() {
+                    let left = turn(&place, *back_now).left;
+                    let now = edit::details(&place.library, &place.data, id).unwrap();
+                    assert!(left.is_empty() && now.publisher.as_deref() == Some(*publisher), "back: {back}, cut at {at}, turn {n}: {left:?}, {:?}", now.publisher);
+                }
+            }
+        }
+    }
+
     /// The entry of the library's bin that holds a file called `name`.
     fn binned_file(place: &Place, name: &str) -> String {
         bin::list(&place.library).unwrap().into_iter().find(|b| bin::dir(&place.library).join(&b.entry).join(name).is_file()).unwrap().entry

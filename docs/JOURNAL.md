@@ -5416,7 +5416,7 @@ What the entry above had left, and more than it said. A test kills the program a
 
 - **Without any kill** (put right in the next entry): edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
 - After a kill made good, an edit made after the attachment cannot be done again: the same date.
-- **A merge killed after a book has moved is not made good**: taken back, the next Ctrl+Z says that the bin has no such entry though the book is back; done again, the other book stays in the library's bin and Ctrl+Z does not bring it back. Every book and format was in the library or in its bin.
+- **A merge killed after a book has moved is not made good** (put right below, 2026-12-30): taken back, the next Ctrl+Z says that the bin has no such entry though the book is back; done again, the other book stays in the library's bin and Ctrl+Z does not bring it back. Every book and format was in the library or in its bin.
 - Killed between the writing of the journal's new file and the removal of the old one, the gesture is offered once more and does nothing.
 
 **Not tried**: the application's window; a real library; a cut of the power (the program is killed, the computer is not); a Mac.
@@ -5434,6 +5434,24 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 **Read by someone else** (`risk-reviewer`): READING
 
 **Not tried**: the application's window; a real library.
+
+### A merge of two books killed halfway through its Ctrl+Z (2026-12-30)
+
+Left by "Ctrl+Z killed halfway" above. The program killed while it took back a merge, or did it again: the next Ctrl+Z said "not in the bin" of a book that was back, the next Ctrl+Shift+Z "not in the library" of one that was in the bin, and the merge stayed half turned for good. No book nor format was lost: each was in the library or in its bin.
+
+- **The journal is written after each step of a merge** (`undo.rs`, `keep_so_far`): a kill leaves one step at most that it does not know of. The other gestures are still written once, at their end.
+- **That step is known for what it is** when the gesture is turned again: a book sent away or brought back (`moved_already`), a card put back, its cover changed before it or not (`swapped`, `entry_of`), files brought or taken (`left_changed`: when the files changed as the gesture left it), notes brought or taken out.
+- **The other key pressed after the kill** (Ctrl+Z killed, then Ctrl+Shift+Z): that one step is ended first (`settled`), then the merge is turned the way asked for. And a merge half taken back comes before the gestures taken back earlier (`back_as`).
+- **A replacement killed, then made good, gives back the date the files changed as it was**: an edit made after it is done again (left by the two entries above).
+- A merge noted by a version before this one, and killed by it, is turned as well as that version's journal allows: its files' date may then come back otherwise.
+
+**Tests**: one new in `folder/merge.rs`, `a_merge_killed_at_each_step_is_made_good`: a merge of two books (title, cover and notes of the one that goes), the same with the other key pressed first, and a merge of three, killed at each step in both directions, turned again twice, and compared with the same merge not killed: cards, notes, covers, names of files, bin. A first form of it (four turns, without the other key) had 169 turns wrong on the code before; none now. Each part taken away alone makes it fail. It takes 59 s alone on this computer, and the whole Rust suite 140 s where it took 101. And `an_edit_after_a_replacement_is_done_again_once_a_kill_is_made_good`. 1,160 pass in the Rust.
+
+**Seen beside it, not touched**: `a_day_before_the_book_came_is_not_believed` (the Kobo server) fails between midnight and one o'clock in France: it compares the day here with the day of a moment in universal time. The CI, in universal time, never sees it.
+
+**Read by someone else** (`risk-reviewer`): READING
+
+**Not tried**: the application's window; a real library; a cut of the power; the system's recycle bin (the tests stand in for it: the books go to the library's own).
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
