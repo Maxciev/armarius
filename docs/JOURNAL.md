@@ -5932,6 +5932,13 @@ Four tests, one for each finding of the fifth reading, failed before and pass no
 
 A library put back whole from a copy older than the second person is that of one person again: nothing in it says otherwise.
 
+**The seventh reading: `PASS`**, of `1d1311dd`, by reading the code alone: that reader built nothing and ran no test. Four remarks, none that loses a book. EV2 is merged as it was read, and they are put right with EV3, which is read in its turn; until then no window reaches any of it.
+
+1. A `people.json` lost for good is put back by hand only (EVERYWHERE.md says how): nothing in the application begins it again `[seen]`.
+2. "Update" on a Kobo asks whose the reader is, and what they read, after it chose the books to mark: a mark taken back or a reader given to someone else in between, and a book is said read that is not `[thought]`. On `main` too for the mark taken back.
+3. A second version of a person's `marks.json`, or one cut while it was written, is not listed among what the folder holds `[seen]`.
+4. While the list of people is away, `readers_known` shows no reader as nobody's `[seen]`.
+
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 
 ### The window in a hand (session EV5, 2026-12-29)
