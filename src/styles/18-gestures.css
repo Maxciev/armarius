@@ -98,12 +98,18 @@
     transform: translateY(var(--space-6));
   }
 }
+@keyframes bar-goes {
+  to {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .selection-bar {
     animation: bar-comes var(--enter);
   }
   .leaving > .selection-bar {
-    animation: bar-comes var(--enter) reverse forwards !important;
+    animation: bar-goes var(--enter) forwards !important;
   }
 }
 .selection-bar .secondary {
