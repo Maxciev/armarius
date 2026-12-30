@@ -213,7 +213,7 @@
   }
 
   /* ---- panels, cards: a box drawn in one line ---- */
-  :root[data-panels-frame="box"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table, .dup-book) {
+  :root[data-panels-frame="box"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table) {
     border: var(--weight) solid var(--tile-edge);
   }
   :root[data-panels-frame="box"] .series-card:hover {

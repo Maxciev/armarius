@@ -124,7 +124,7 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound, com
   // none found: nothing is shown (what is at nought is not, on "To organize")
   if (!error && !groups?.length) return null;
   return (
-    <section className="panel" aria-labelledby="t-duplicates">
+    <section className="panel working" aria-labelledby="t-duplicates">
       <div className="section-head">
         <h2 id="t-duplicates" tabIndex={-1}>
           {t("nav.duplicates")}
@@ -146,7 +146,7 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound, com
               <strong>{group.reasons.map((reason) => t(REASONS[reason] ?? reason)).join(" · ")}</strong>
             </p>
             {group.cautions.map((caution) => (
-              <p key={caution} className="banner banner-error">
+              <p key={caution} className="dup-caution">
                 {t(CAUTIONS[caution] ?? caution)}
               </p>
             ))}
@@ -168,38 +168,46 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound, com
                       <strong>
                         <bdi>{b.title}</bdi>
                       </strong>
-                      <span className="muted small">
+                      <span className="small">
                         <bdi>{b.authors.join(", ")}</bdi>
+                        {b.series ? (
+                          <>
+                            {" · "}
+                            <bdi>{seriesText(t, b.series, b.seriesIndex)}</bdi>
+                          </>
+                        ) : null}
                       </span>
-                      {b.series ? (
-                        <span className="small">
-                          <bdi>{seriesText(t, b.series, b.seriesIndex)}</bdi>
-                        </span>
-                      ) : null}
-                      <span className="small">{twin.files.map((file) => `${file.format} · ${fmtBytes(file.size)}`).join(", ")}</span>
                       <span className="muted small">
-                        {[twin.cover ? `${t("sort.cover")} ${nf.format(twin.cover.w)} × ${nf.format(twin.cover.h)} px` : "", twin.isbn ? `ISBN ${twin.isbn}` : ""].filter(Boolean).join(" · ")}
+                        {[
+                          ...twin.files.map((file) => `${file.format} · ${fmtBytes(file.size)}`),
+                          twin.cover ? `${t("sort.cover")} ${nf.format(twin.cover.w)} × ${nf.format(twin.cover.h)} px` : "",
+                          twin.isbn ? `ISBN ${twin.isbn}` : "",
+                          date ? t("dup.added", { date }) : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
-                      {date ? <span className="muted small">{t("dup.added", { date })}</span> : null}
                       {b.organized || b.read ? (
                         <span className="dup-badges">
                           {b.organized ? <span className="badge-ok">{t("dup.badgeOrganized")}</span> : null}
                           {b.read ? <span className="badge-ok">{t("dup.badgeRead")}</span> : null}
                         </span>
                       ) : null}
-                      <button
-                        type="button"
-                        className="link small dup-read"
-                        onClick={() => onRead(b)}
-                        disabled={!readableFormat(b)}
-                        title={readableFormat(b) ? undefined : t("reading.cannot", { formats: b.formats.join(", ") })}
-                      >
-                        {t("reading.read")}
-                      </button>
-                      <label className="dup-keep">
-                        <input type="radio" name={`keep-${key}`} checked={chosen === b.id} onChange={() => setPicked((all) => ({ ...all, [key]: b.id }))} disabled={busy} />
-                        {t("dup.keepThis")}
-                      </label>
+                      <span className="dup-choice">
+                        <label className="dup-keep">
+                          <input type="radio" name={`keep-${key}`} checked={chosen === b.id} onChange={() => setPicked((all) => ({ ...all, [key]: b.id }))} disabled={busy} />
+                          {t("dup.keepThis")}
+                        </label>
+                        <button
+                          type="button"
+                          className="link small dup-read"
+                          onClick={() => onRead(b)}
+                          disabled={!readableFormat(b)}
+                          title={readableFormat(b) ? undefined : t("reading.cannot", { formats: b.formats.join(", ") })}
+                        >
+                          {t("reading.read")}
+                        </button>
+                      </span>
                       {b.id === group.keep ? (
                         <span className="muted small">{group.keepWhy.length ? t("dup.proposed", { why: group.keepWhy.map((why) => t(WHYS[why] ?? why)).join(", ") }) : t("dup.proposedOldest")}</span>
                       ) : null}
@@ -208,8 +216,8 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound, com
                 );
               })}
             </div>
-            <p className="muted small">{t("dup.keepNote")}</p>
             <div className="dup-actions">
+              <p className="muted small">{t("dup.keepNote")}</p>
               <button type="button" className="secondary" onClick={() => apart(group)} disabled={busy}>
                 {t("dup.apart")}
               </button>

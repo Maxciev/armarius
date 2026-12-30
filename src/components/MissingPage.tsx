@@ -24,6 +24,23 @@ interface Props {
   onOpenBook: (id: number) => void;
 }
 
+/** A list's title, and what the edge round its numbers means: brown for a volume that is out, green for one announced. */
+function ListHead({ id, title, hint, sign }: { id: string; title: string; hint?: string; sign?: "out" | "soon" }) {
+  const { t } = useTranslation();
+  return (
+    <div className="panel-head">
+      <h2 id={id}>{title}</h2>
+      {hint ? <span className="muted small">{hint}</span> : null}
+      {sign ? (
+        <span className={sign === "soon" ? "number-key upcoming" : "number-key"}>
+          <span className="number-key-sign" aria-hidden="true" />
+          {t(sign === "soon" ? "missing.keySoon" : "missing.keyOut")}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function MissingPage(props: Props) {
   const { t, i18n } = useTranslation();
   const { store, query, onOpenSeries } = props;
@@ -101,9 +118,8 @@ export function MissingPage(props: Props) {
       {!checkedAnything ? null : (
         <>
           {recent.length ? (
-            <section className="panel" aria-labelledby="t-recent">
-              <h2 id="t-recent">{t("missing.newReleases")}</h2>
-              <p className="muted">{t("missing.newHint")}</p>
+            <section className="panel working" aria-labelledby="t-recent">
+              <ListHead id="t-recent" title={t("missing.newReleases")} hint={t("missing.newHint")} sign="out" />
               <ul className="volumes">
                 {recent.map(({ unit, volume }) => (
                   <VolumeRow key={unit.key + volume.title} unit={unit} volume={volume} series={unit.series} onOpenSeries={onOpenSeries} />
@@ -113,8 +129,8 @@ export function MissingPage(props: Props) {
           ) : null}
 
           {upcoming.length ? (
-            <section className="panel" aria-labelledby="t-upcoming">
-              <h2 id="t-upcoming">{t("missing.upcoming")}</h2>
+            <section className="panel working" aria-labelledby="t-upcoming">
+              <ListHead id="t-upcoming" title={t("missing.upcoming")} sign="soon" />
               <ul className="volumes">
                 {upcoming.map(({ unit, volume }) => (
                   <VolumeRow key={unit.key + volume.title} unit={unit} volume={volume} series={unit.series} onOpenSeries={onOpenSeries} />
@@ -123,48 +139,50 @@ export function MissingPage(props: Props) {
             </section>
           ) : null}
 
-          <section className="panel" aria-labelledby="t-series">
-            <h2 id="t-series">{t("missing.fromSeries")}</h2>
+          <section className="panel working" aria-labelledby="t-series">
+            <ListHead id="t-series" title={t("missing.fromSeries")} sign={groups.length ? "out" : undefined} />
             {groups.length === 0 ? <p className="muted">{words.length ? t("missing.noMatch", { query: query.trim() }) : t("missing.none")}</p> : null}
-            {groups.map((group) => (
-              <div key={group.series} className="missing-group">
-                <div className="missing-group-head">
-                  <span>
-                    {group.names.map((name, i) => (
-                      <span key={name}>
-                        {i ? <span className="muted"> / </span> : null}
-                        <button type="button" className="link series-link" onClick={() => onOpenSeries(name)}>
-                          <bdi>{name}</bdi>
-                        </button>
-                      </span>
-                    ))}
-                  </span>
-                  <span className="muted">
-                    {t("missing.ownedOf", { owned: group.owned, total: group.total })}
-                    {numbering(group.units) ? ` · ${numbering(group.units)}` : null}
-                  </span>
-                </div>
-                {group.main.length ? (
-                  <ul className="volumes">
-                    {group.main.map(({ unit, volume }) => (
-                      <VolumeRow key={unit.key + volume.title} unit={unit} volume={volume} />
-                    ))}
-                  </ul>
-                ) : null}
-                {group.extras.length ? (
-                  <details className="extras">
-                    <summary>
-                      {t("missing.extras")} · {group.extras.length}
-                    </summary>
+            <div className="missing-groups">
+              {groups.map((group) => (
+                <div key={group.series} className="missing-group">
+                  <div className="missing-group-head">
+                    <span>
+                      {group.names.map((name, i) => (
+                        <span key={name}>
+                          {i ? <span className="muted"> / </span> : null}
+                          <button type="button" className="link series-link" onClick={() => onOpenSeries(name)}>
+                            <bdi>{name}</bdi>
+                          </button>
+                        </span>
+                      ))}
+                    </span>
+                    <span className="muted">
+                      {t("missing.ownedOf", { owned: group.owned, total: group.total })}
+                      {numbering(group.units) ? ` · ${numbering(group.units)}` : null}
+                    </span>
+                  </div>
+                  {group.main.length ? (
                     <ul className="volumes">
-                      {group.extras.map(({ unit, volume }) => (
+                      {group.main.map(({ unit, volume }) => (
                         <VolumeRow key={unit.key + volume.title} unit={unit} volume={volume} />
                       ))}
                     </ul>
-                  </details>
-                ) : null}
-              </div>
-            ))}
+                  ) : null}
+                  {group.extras.length ? (
+                    <details className="extras">
+                      <summary>
+                        {t("missing.extras")} · {group.extras.length}
+                      </summary>
+                      <ul className="volumes">
+                        {group.extras.map(({ unit, volume }) => (
+                          <VolumeRow key={unit.key + volume.title} unit={unit} volume={volume} />
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
+                </div>
+              ))}
+            </div>
           </section>
         </>
       )}
