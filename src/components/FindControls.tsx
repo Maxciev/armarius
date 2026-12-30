@@ -69,7 +69,7 @@ export function PickList({
   ];
   return (
     <section>
-      <h3 dir="auto">{label}</h3>
+      <h2 dir="auto">{label}</h2>
       {counts.length > 10 ? <input type="search" dir="auto" value={typed} placeholder={placeholder} aria-label={placeholder} onChange={(e) => setTyped(e.currentTarget.value)} /> : null}
       <div className="filter-list">
         {rows.map((row) => (
@@ -133,7 +133,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
       {open && facets ? (
         <div className="filter-panel" {...OVER} role="dialog" aria-label={t("find.filters")}>
           <section>
-            <h3>{t("book.readingLabel")}</h3>
+            <h2>{t("book.readingLabel")}</h2>
             <div className="chips">
               {READING.map((mark) =>
                 chip(mark, filters.read === mark, t(mark === "reading" ? "book.reading" : mark === "aside" ? "readingLife.aside" : `library.${mark}`), () =>
@@ -154,7 +154,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
               />
             ) : (
               <section>
-                <h3>{t("library.language")}</h3>
+                <h2>{t("library.language")}</h2>
                 <div className="chips">
                   {languages.map((l) =>
                     chip(
@@ -175,7 +175,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
           ) : null}
           {facets.formats.length > 1 || filters.formats?.length ? (
             <section>
-              <h3>{t("table.formats")}</h3>
+              <h2>{t("table.formats")}</h2>
               <div className="chips">
                 {facets.formats.map((f) =>
                   chip(
@@ -191,7 +191,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
             </section>
           ) : null}
           <section>
-            <h3>{t("book.rating")}</h3>
+            <h2>{t("book.rating")}</h2>
             <div className="chips">
               {[5, 4, 3, 2, 1].map((stars) =>
                 chip(
@@ -206,7 +206,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
             </div>
           </section>
           <section>
-            <h3>{t("sort.fields.pubdate")}</h3>
+            <h2>{t("sort.fields.pubdate")}</h2>
             <div className="filter-years">
               <label>
                 <span>{t("find.yearFrom")}</span>
@@ -231,14 +231,14 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
             </div>
           </section>
           <section>
-            <h3>{t("table.added")}</h3>
+            <h2>{t("table.added")}</h2>
             <div className="chips">
               {ADDED.map((days) => chip(String(days), filters.addedDays === days, t(`find.added${days}`), () => set({ addedDays: filters.addedDays === days ? undefined : days })))}
             </div>
           </section>
           {organizable ? (
             <section>
-              <h3>{t("find.organization")}</h3>
+              <h2>{t("find.organization")}</h2>
               <div className="chips">
                 {chip("yes", filters.organized === true, t("find.organized"), () => set({ organized: filters.organized === true ? undefined : true }))}
                 {chip("no", filters.organized === false, t("nav.toSort"), () => set({ organized: filters.organized === false ? undefined : false }))}
@@ -261,7 +261,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
           ) : null}
           {readers.length ? (
             <section>
-              <h3>{t("nav.reader")}</h3>
+              <h2>{t("nav.reader")}</h2>
               <div className="chips">
                 {readers.map((r) => chip(r.key, filters.reader === r.key, <bdi>{readerLabel(r)}</bdi>, () => set({ reader: filters.reader === r.key ? undefined : r.key })))}
                 {chip(NO_READER, filters.reader === NO_READER, t("find.onNoReader"), () => set({ reader: filters.reader === NO_READER ? undefined : NO_READER }))}

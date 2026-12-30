@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
 import { askPeople, atWindow, isShared, personColour, personName, sitDown, usePeople } from "../people";
-import { readerInitial } from "../readers";
+import { dotStyle, readerInitial } from "../readers";
 import type { Settings } from "../types";
 import { cardBusy } from "../view";
 import type { Menu } from "./ContextMenu";
@@ -14,7 +14,7 @@ import type { Menu } from "./ContextMenu";
 /** The round of a person: their colour, and their initial. */
 export function PersonDot({ colour, name }: { colour: string; name: string }) {
   return (
-    <span className="person-dot" style={{ background: colour }} aria-hidden="true">
+    <span className="person-dot" style={dotStyle(colour)} aria-hidden="true">
       {readerInitial(name)}
     </span>
   );

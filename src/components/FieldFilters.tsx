@@ -50,7 +50,7 @@ function OneField({ field, facets, filter, onChange }: { field: Field; facets: F
     };
     return (
       <section>
-        <h3 dir="auto">{field.name}</h3>
+        <h2 dir="auto">{field.name}</h2>
         <div className="chips">
           {chip(
             <>
@@ -96,7 +96,7 @@ function OneField({ field, facets, filter, onChange }: { field: Field; facets: F
     );
     return (
       <section role="group" aria-label={field.name}>
-        <h3 dir="auto">{field.name}</h3>
+        <h2 dir="auto">{field.name}</h2>
         <div className="filter-years">
           {box("from", t("find.yearFrom"))}
           {box("to", t("find.yearTo"))}

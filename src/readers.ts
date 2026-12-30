@@ -1,6 +1,7 @@
 import { createContext } from "react";
 import i18n from "i18next";
 import { CYCLE_COLORS } from "./library";
+import { contrast } from "./themes";
 
 /** An e-reader the library knows, with the books it held when last seen (index ids). */
 export interface KnownReader {
@@ -196,6 +197,12 @@ export function readerLetters(readers: readonly Pick<KnownReader, "key" | "name"
 
 /** The colours a reader's owner can choose from: those of the cycles, and four more. */
 export const READER_COLORS = [...CYCLE_COLORS, "#e06c9f", "#5f9e2f", "#3949ab", "#4b4b4b"];
+
+/** The ink of a letter on one of these colours, or on any other: white where it reads (4.5 to 1), else black, which then does. */
+export const letterOn = (color: string): string => (contrast("#ffffff", color) >= 4.5 ? "#ffffff" : "#000000");
+
+/** A reader's dot that holds a letter. */
+export const dotStyle = (color: string) => ({ background: color, color: letterOn(color) });
 
 /** The colour the app gives a reader nobody chose one for: the place of its name among the readers known. */
 export function autoReaderColor(readers: KnownReader[], key: string): string {

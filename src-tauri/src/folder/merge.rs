@@ -1847,7 +1847,12 @@ mod tests {
                     }
                     [first, second].into_iter().for_each(|id| drop(marks::set_read(library, data, id, false, None, NOW, &mut ways).unwrap()));
                 }
-                Kind::Rated => [first, second].into_iter().for_each(|id| drop(marks::rate(library, data, id, Some(4.5), NOW, &mut ways).unwrap())),
+                // (and put on a shelf, as readings brought in are)
+                Kind::Rated => {
+                    [first, second].into_iter().for_each(|id| drop(marks::rate(library, data, id, Some(4.5), NOW, &mut ways).unwrap()));
+                    shelves::put(library, data, &to_read, &[first, second], true, NOW).unwrap();
+                    ways.push(undo::Way::Shelf { shelf: to_read.clone(), name: "To read".into(), books: shelves::hand_books(library, &to_read).unwrap(), on: true });
+                }
                 // (calibre's column, made a field first: the gesture's first step)
                 _ => {
                     let column = fields::Column { label: "#bought".into(), name: "Bought".into(), kind: fields::Kind::Text, choices: vec![], stars: false };
@@ -1915,6 +1920,148 @@ mod tests {
             let running: Vec<_> = kinds.into_iter().flat_map(|(kind, zoe)| [true, false].map(|back| all.spawn(move || cut_at_each_step(kind, zoe, back)))).collect();
             running.into_iter().flat_map(|one| one.join().unwrap()).collect()
         });
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    /// Found by the reader of #351: a cover deleted, and another of its name in the reserve since. That
+    /// one is never taken for it: not after a kill, when an earlier version did not say which picture
+    /// went, nor when the deletion is done again.
+    #[test]
+    fn another_cover_of_the_same_name_is_not_taken_for_the_one_deleted() {
+        for said in [true, false] {
+            let (place, id, _) = two_morts(&format!("spare-other-{said}"));
+            let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+            let [other, spare] = [60, 70].map(|width| bookfile::to_jpeg(&png(width, 100)).unwrap());
+            let elsewhere = place.tmp.join("system-bin");
+            let take = |path: &Path| fs::rename(path, &elsewhere).map_err(|e| e.to_string());
+            let restore = |path: &Path| if path.exists() { Err("taken".to_string()) } else { fs::rename(&elsewhere, path).map_err(|e| e.to_string()) };
+            let bins = Bins { take: &take, restore: &restore };
+            folder::apply::save_spare(&dir, &spare).unwrap();
+            let name = edit::spares(&place.library, &place.data, id).unwrap()[0].name.clone();
+            let mut ways = Vec::new();
+            edit::delete_cover_noted(&place.library, &place.data, id, Some(&name), 1_795_500_000, &take, &mut ways).unwrap();
+            if !said {
+                let undo::Way::Spare { seen, .. } = &mut ways[0] else { panic!("{ways:?}") };
+                *seen = None;
+            }
+            noted(&place, Kind::CoverDeleted, ways);
+            // killed before it asked the bin; the other picture has its name
+            folder::apply::save_spare(&dir, &other).unwrap();
+            assert_eq!(edit::spares(&place.library, &place.data, id).unwrap()[0].name, name);
+            assert!(killed_at(&place, true, 1));
+            assert_eq!(turn_with(&place, None, true, &bins).left.len(), 1);
+            assert_eq!((fs::read(dir.join(&name)).unwrap(), fs::read(&elsewhere).unwrap()), (other.clone(), spare.clone()));
+            // back at last, then another in its place once more: it does not go to the bin
+            fs::remove_file(dir.join(&name)).unwrap();
+            folder::apply::save_spare(&dir, &spare).unwrap();
+            fs::remove_file(&elsewhere).unwrap();
+            let mut ways = Vec::new();
+            edit::delete_cover_noted(&place.library, &place.data, id, Some(&name), 1_795_500_000, &take, &mut ways).unwrap();
+            noted(&place, Kind::CoverDeleted, ways);
+            assert!(turn_with(&place, None, true, &bins).left.is_empty());
+            fs::write(dir.join(&name), &other).unwrap();
+            assert_eq!(turn_with(&place, None, false, &bins).left[0].error.code, "changedSince");
+            assert_eq!(fs::read(dir.join(&name)).unwrap(), other);
+        }
+    }
+
+    /// Found by the reader of #347: what the killed turn wrote beside the journal is not there (an
+    /// earlier version, a cut of the power). With the other key, a mark that turn had changed cannot be
+    /// known: it is said, not passed over; one it had not come to is as the journal says.
+    #[test]
+    fn a_mark_killed_and_not_written_down_is_said() {
+        for back in [true, false] {
+            for at in 1.. {
+                let (place, first, second) = two_morts(&format!("mark-not-said-{back}"));
+                let mut ways = Vec::new();
+                for id in [first, second] {
+                    marks::rate(&place.library, &place.data, id, Some(4.5), 1_795_500_000, &mut ways).unwrap();
+                }
+                noted(&place, Kind::Rated, ways);
+                if !back {
+                    assert!(turn(&place, true).left.is_empty());
+                }
+                if !killed_at(&place, back, at) {
+                    assert!(at > 6, "{at} steps to be cut at");
+                    break;
+                }
+                for found in walk(&place.data).into_iter().filter(|path| path.extension().is_some_and(|extension| extension == "doing")) {
+                    fs::remove_file(found).unwrap();
+                }
+                let left = turn(&place, !back).left;
+                let rating = |id: i64| Card::read(&place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder)).unwrap().rating;
+                let wrong = [first, second].into_iter().filter(|id| rating(*id) != back.then_some(4.5)).count();
+                assert_eq!((left.len(), left.iter().all(|left| left.error.code == "changedSince")), (wrong, true), "back: {back}, cut at {at}");
+            }
+        }
+    }
+
+    fn walk(dir: &Path) -> Vec<PathBuf> {
+        let found = fs::read_dir(dir).into_iter().flatten().flatten().map(|entry| entry.path());
+        found.flat_map(|path| if path.is_dir() { walk(&path) } else { vec![path] }).collect()
+    }
+
+    /// A cover of the reserve deleted, then taken back or done again by a program killed at any step;
+    /// then either key. It is in the reserve or in the bin, once, as the last key asked. The system's
+    /// bin as well: a kill just after it took the picture, or gave it back.
+    #[test]
+    fn a_cover_of_the_reserve_killed_is_known_by_either_key() {
+        let mut wrong = Vec::new();
+        for (system, back) in [(false, true), (false, false), (true, true), (true, false)] {
+            for at in 1.. {
+                let mut ended = false;
+                for other_key in [false, true] {
+                    let (place, id, _) = two_morts(&format!("spare-killed-{system}-{back}"));
+                    let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+                    // (one deleted before it, of the same name: it stays in the library's bin)
+                    let [older, spare] = [60, 70].map(|width| bookfile::to_jpeg(&png(width, 100)).unwrap());
+                    let elsewhere = place.tmp.join("system-bin");
+                    let take = |path: &Path| if system { fs::rename(path, &elsewhere).map_err(|e| e.to_string()) } else { Err("no bin here".into()) };
+                    let restore = |path: &Path| fs::rename(&elsewhere, path).map_err(|e| e.to_string());
+                    let bins = Bins { take: &take, restore: &restore };
+                    let mut ways = Vec::new();
+                    let mut names = Vec::new();
+                    for (picture, take) in [(&older, refusing().take), (&spare, bins.take)] {
+                        folder::apply::save_spare(&dir, picture).unwrap();
+                        names.push(edit::spares(&place.library, &place.data, id).unwrap()[0].name.clone());
+                        ways.clear();
+                        edit::delete_cover_noted(&place.library, &place.data, id, names.last().map(String::as_str), 1_795_500_000, take, &mut ways).unwrap();
+                    }
+                    assert_eq!(names[0], names[1]);
+                    noted(&place, Kind::CoverDeleted, ways);
+                    let there = dir.join(&names[1]);
+                    if !back {
+                        assert!(turn_with(&place, None, true, &bins).left.is_empty());
+                    }
+                    if !killed_at(&place, back, at) {
+                        ended = true;
+                        break;
+                    }
+                    if system {
+                        // (the process killed has no such bin: what it was about to do is done here)
+                        if back {
+                            restore(&there).unwrap()
+                        } else {
+                            take(&there).unwrap()
+                        };
+                    }
+                    let first = if other_key { !back } else { back };
+                    for (n, key) in [first, !first, first].into_iter().enumerate() {
+                        let left: Vec<&str> = turn_with(&place, None, key, &bins).left.iter().map(|left| left.error.code).collect();
+                        let in_bins = bin::list(&place.library).unwrap().len() + usize::from(elsewhere.exists());
+                        let here = fs::read(&there).ok();
+                        if !left.is_empty() || here != key.then(|| spare.clone()) || in_bins != if key { 1 } else { 2 } {
+                            wrong.push(format!("system: {system}, back: {back}, other key: {other_key}, cut at {at}, turn {n}: there {}, in the bins {in_bins}, left {left:?}", here.is_some()));
+                        }
+                    }
+                }
+                // (with the system's bin, one moment alone: just before it is asked)
+                if ended || system {
+                    assert!(system || at > 2, "{at} steps to be cut at");
+                    break;
+                }
+            }
+        }
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 

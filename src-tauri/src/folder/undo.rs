@@ -144,9 +144,18 @@ pub enum Way {
     Notes { id: i64, book: String, title: String, other: String, another_file: Vec<String>, brought: notes::Brought },
     /// A cover of the book's reserve deleted (`name`, relative to the book's folder): in the
     /// library's bin (`entry`), or the system's (None). Taken back, it comes out of the bin to
-    /// where it was; done again, it goes to the bin again.
+    /// where it was; done again, it goes to the bin again. `seen`: the picture, by which a turn
+    /// killed halfway is known (`spare_moved`); not said by a version that knew nothing of it.
     #[serde(rename_all = "camelCase")]
-    Spare { id: i64, book: String, title: String, name: String, entry: Option<String> },
+    Spare {
+        id: i64,
+        book: String,
+        title: String,
+        name: String,
+        entry: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        seen: Option<String>,
+    },
     /// Values of fields of one's own given to a book (`edit::give_each`): each field as it was, and
     /// the entry of `history/` that holds the card before. The card is not put back whole, as
     /// `Card` does: a value of the user's own renames neither the folder nor the files.
@@ -319,6 +328,11 @@ impl Way {
     /// holds the one that was there, and the bytes now.
     pub(super) fn together(id: i64, card: &Card, file: &str, kept: String, now: &[u8]) -> Way {
         Way::Together { id, book: card.id.clone(), title: card.title.clone(), file: file.into(), kept, seen: letters_of(now) }
+    }
+
+    /// A cover of the reserve of this card's book gone to a bin (`entry`: see `Way::Spare`).
+    pub(super) fn spare(id: i64, card: &Card, name: &str, entry: Option<String>, picture: Option<&[u8]>) -> Way {
+        Way::Spare { id, book: card.id.clone(), title: card.title.clone(), name: name.into(), entry, seen: picture.map(letters_of) }
     }
 
     /// The book it touches (its card's id), or those of a shelf.
@@ -558,7 +572,7 @@ fn write_entry(data: &Path, number: u64, entry: &Entry, was: Option<&Path>) -> A
 
 /// What the steps of the gesture being turned are about to make of their books, written down one by
 /// one before each card is (`N.doing`, beside the journal). A mark of reading, a value of one's own
-/// field, are kept nowhere once their card is written, and the journal is noted at the gesture's end,
+/// field, which of two versions put together is there, are kept nowhere once their card is written, and the journal is noted at the gesture's end,
 /// which may be a thousand books: the program killed before it, this says which were turned, and how
 /// they are turned the other way (`marked_already`).
 ///
@@ -599,8 +613,8 @@ impl Doing {
         Doing { path, back, known }
     }
 
-    /// The step is about to be turned; `way` is how it is turned the other way. (Not written: a
-    /// kill just then leaves the step as it did before there was such a file.)
+    /// The step is about to be turned; `way` is how it is turned the other way. (Not written: after a
+    /// kill just then the step is not known for turned, and says "changed since".)
     fn note(&self, step: usize, way: &Way) {
         use std::io::Write;
         let Ok(mut line) = serde_json::to_vec(&Planned { step, back: self.back, way: way.clone() }) else { return };
@@ -1138,6 +1152,9 @@ fn replacement_comes(library: &Path, data: &Path, from: &[Step]) -> bool {
 /// What sending a book away, or bringing it back, did, when a turn that was killed did it: the book is
 /// in the library, and no longer in its bin (`back`), or the other way round. None when it did not.
 fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<StepTurned> {
+    if let Way::Spare { .. } = way {
+        return spare_moved(library, data, way, back);
+    }
     let Way::Bin { id, book, title, folder, entry } = way else { return None };
     let there = index::by_card_id(data, book).ok()?.filter(|at| library.join(&at.folder).join(card::CARD_FILE).is_file());
     let way = |id: i64, folder: String, entry: Option<String>| Way::Bin { id, book: book.clone(), title: title.clone(), folder, entry };
@@ -1158,10 +1175,44 @@ fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<S
     Some((next, vec![Effect::Gone(*id)], vec![]))
 }
 
-/// What turning a mark of reading, or a value of one's own field, did, when a turn that was killed did
+/// The same of a cover of the reserve: the picture is where it was, and no longer in its bin (`back`),
+/// or the other way round.
+fn spare_moved(library: &Path, data: &Path, way: &Way, back: bool) -> Option<StepTurned> {
+    // (not said by an earlier version: another picture may have the name)
+    let Way::Spare { id, book, title, name, entry, seen: Some(seen) } = way else { return None };
+    let location = still_named(library, data, *id, book).ok()?;
+    let at = library.join(&location.folder).join(name);
+    let is_it = |path: &Path| fs::read(path).is_ok_and(|bytes| letters_of(&bytes) == *seen);
+    let entry = if back {
+        if !is_it(&at) || entry.as_ref().is_some_and(|entry| bin::holds(library, entry)) {
+            return None;
+        }
+        None
+    } else {
+        if at.exists() {
+            return None;
+        }
+        // (in the library's bin, or else the system's took it)
+        bin::holding_file(library, &format!("{}/{name}", location.folder), is_it)
+    };
+    let next = Way::Spare { id: *id, book: book.clone(), title: title.clone(), name: name.clone(), entry, seen: Some(seen.clone()) };
+    Some((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder).ok()?))], vec![]))
+}
+
+/// What turning a mark of reading, a value of one's own field, or a version put back, did, when a turn that was killed did
 /// it: the card is the one it was about to write (`planned`). What was left to do is done. None when
 /// the card is not that one; what that turn kept of it in `history/`, for nothing, is taken away.
-fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: bool, now: i64) -> AppResult<Option<StepTurned>> {
+fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: bool, turning: &Turning, now: i64) -> AppResult<Option<StepTurned>> {
+    if let (Way::Together { book, file, kept, seen: seen_then, .. }, Way::Together { kept: kept_after, seen: seen_after, .. }) = (way, planned) {
+        // (three versions put together: that turn wrote the file again, for a step it came to after this one)
+        let over = |now: &String| {
+            turning.doing.is_some_and(|(doing, step)| {
+                let after = |other: usize| if back { other < step } else { other > step };
+                doing.known.iter().any(|(other, way)| after(*other) && matches!(way, Way::Together { book: its, file: of, seen, .. } if (its, of, seen) == (book, file, now)))
+            })
+        };
+        return version_already(library, data, (book, file), [kept, kept_after], [seen_then, seen_after], planned, over);
+    }
     let person = if let Way::Reading { person, .. } = way { person.as_deref() } else { None };
     let of = |way: &Way| match way {
         Way::Reading { id, book, seen, rated, marks, .. } => {
@@ -1190,6 +1241,46 @@ fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: b
     let mut effects = to_read_too(library, way, &mut next, back, now);
     effects.push(Effect::Changed(Box::new(index::refresh(library, data, id, &location.folder)?)));
     Ok(Some((next, effects, vec![])))
+}
+
+/// The same of a version of a file of the book put back (`version_back`): the file is what that turn
+/// was about to write, or what it wrote `over` that. `kept`, `seen`: before that turn, and after it.
+fn version_already(library: &Path, data: &Path, (book, file): (&str, &str), kept: [&String; 2], seen: [&String; 2], planned: &Way, over: impl Fn(&String) -> bool) -> AppResult<Option<StepTurned>> {
+    let Some(at) = index::by_card_id(data, book)? else { return Ok(None) };
+    let (location, open) = Open::book(library, data, at.id)?;
+    let now = if file == notes::NOTES_FILE { fs::read(open.dir.join(file)).ok().map(|bytes| letters_of(&bytes)) } else { Some(letters_of(open.bytes())) };
+    if !now.as_ref().is_some_and(|now| now == seen[1] || over(now)) || seen[0] == seen[1] {
+        // (of the notes, the same version is never kept twice: that entry is the one to come)
+        if now.as_ref() == Some(seen[0]) && file != notes::NOTES_FILE && kept[0] != kept[1] {
+            forget_entry(&open.dir, kept[1]);
+        }
+        return Ok(None);
+    }
+    drop(open);
+    Ok(Some((planned.clone(), vec![Effect::Changed(Box::new(index::refresh(library, data, at.id, &location.folder)?))], vec![])))
+}
+
+/// Whether this mark of reading, value or version is still as the gesture left it. Not one of them, or
+/// not to be read: no.
+fn is_as_left(library: &Path, data: &Path, way: &Way) -> bool {
+    let as_left = || -> AppResult<bool> {
+        Ok(match way {
+            Way::Reading { id, book, person, seen: then, .. } => {
+                let open = Held::of(Open::book(library, data, *id)?.1, library, person.as_deref())?;
+                open.book().id == *book && seen(open.card()) == *then
+            }
+            Way::Values { id, book, seen: then, .. } => {
+                let open = Open::book(library, data, *id)?.1;
+                open.card.id == *book && seen(&open.card) == *then
+            }
+            Way::Together { book, file, seen: then, .. } => match index::by_card_id(data, book)? {
+                Some(at) => letters_of(&fs::read(library.join(at.folder).join(file))?) == *then,
+                None => false,
+            },
+            _ => false,
+        })
+    };
+    as_left().unwrap_or(false)
 }
 
 /// Whether the library has this field now: one taken away is kept, and is not one of them.
@@ -1228,7 +1319,7 @@ fn turn_step(library: &Path, data: &Path, steps: &[Step], at: usize, merge: bool
         return Ok(already);
     }
     if let Some(planned) = turning.planned()
-        && let Some(already) = marked_already(library, data, way, planned, back, now)?
+        && let Some(already) = marked_already(library, data, way, planned, back, &turning, now)?
     {
         return Ok(already);
     }
@@ -1276,13 +1367,14 @@ fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64,
 /// stays as noted, and is told in `left`. Whether it was stopped (`cancel`) before the last.
 #[allow(clippy::too_many_arguments)]
 fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, cancel: &AtomicBool, bins: &Bins, doing: &Doing, left: &mut Vec<LeftAlone>) -> bool {
+    let mut not_come_to: HashSet<(String, String)> = HashSet::new();
     for at in to_turn_in_order(&entry.steps, back) {
         if cancel.load(Ordering::SeqCst) {
             return true;
         }
-        // (a book the killed turn did not move is where the journal says: moved now, it would only be
-        // moved back at once, and the system's bin may not give it back)
-        if matches!(entry.steps[at].way, Way::Bin { .. }) && moved_already(library, data, &entry.steps[at].way, back).is_none() {
+        // (a book, or a cover, the killed turn did not move is where the journal says: moved now, it
+        // would only be moved back at once, and the system's bin may not give it back)
+        if matches!(entry.steps[at].way, Way::Bin { .. } | Way::Spare { .. }) && moved_already(library, data, &entry.steps[at].way, back).is_none() {
             continue;
         }
         // (nor a field it did not take away, or bring back)
@@ -1291,8 +1383,14 @@ fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, c
         {
             continue;
         }
-        // (nor a mark or a value the killed turn had not come to)
-        if matches!(entry.steps[at].way, Way::Reading { .. } | Way::Values { .. }) && !doing.known.contains_key(&at) {
+        // (nor a mark, a value or a version the killed turn had not come to. Not written down, and no
+        // longer as left: that turn did it, or something since; it is asked, refused, and so said)
+        // (three versions of a card put together are two steps on one file: that turn had not come to the
+        // second when it had not to the first, and the file is as the first left it)
+        let on_file = if let Way::Together { book, file, .. } = &entry.steps[at].way { Some((book.clone(), file.clone())) } else { None };
+        let after_another = on_file.as_ref().is_some_and(|on| not_come_to.contains(on));
+        if !doing.known.contains_key(&at) && (after_another || is_as_left(library, data, &entry.steps[at].way)) {
+            not_come_to.extend(on_file);
             continue;
         }
         match turn_step(library, data, &entry.steps, at, false, back, Turning { in_turn: true, cut: true, doing: Some((doing, at)) }, now, bins) {
@@ -1375,13 +1473,17 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             for uuid in books {
                 match ids.get(uuid) {
                     Some(id) if there.contains(uuid) != target => moved.push(*id),
+                    // (the turn that was killed did it)
+                    Some(_) if turning.cut => {}
                     Some(_) => left.push(LeftAlone { title: name.clone(), error: AppError::new("changedSince", name) }),
                     None => left.push(LeftAlone { title: name.clone(), error: AppError::new("bookNotInLibrary", name) }),
                 }
             }
+            super::cut_point();
             if !moved.is_empty() {
                 shelves::put(library, data, shelf, &moved, target, now)?;
             }
+            super::cut_point();
             Ok((way.clone(), vec![Effect::Shelf], left))
         }
         Way::Values { id, book, title: _, back: were, seen, kept } => {
@@ -1391,7 +1493,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
         Way::Together { book, title, file, kept, seen, .. } => {
-            let (next, book) = version_back(library, data, book, title, file, kept, seen, now)?;
+            let (next, book) = version_back(library, data, book, title, file, kept, seen, turning, now)?;
             Ok((next, vec![Effect::Changed(Box::new(book))], vec![]))
         }
         Way::Field { field, name, on } => {
@@ -1583,7 +1685,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             let next = Way::Notes { id, book: book.clone(), title: title.clone(), other: other.clone(), another_file: another_file.clone(), brought };
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, id, &location.folder)?))], vec![]))
         }
-        Way::Spare { id, book, title, name, entry } => {
+        Way::Spare { id, book, title, name, entry, seen } => {
             let location = still_named(library, data, *id, book)?;
             let dir = library.join(&location.folder);
             // only ever a cover of the reserve, in the book's folder
@@ -1591,6 +1693,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             if name.contains("..") || at.parent().is_none_or(|parent| !parent.starts_with(&dir)) {
                 return Err(AppError::new("notFound", name));
             }
+            super::cut_point();
             let next_entry = if back {
                 // out of the bin, to where it was
                 if let Some(parent) = at.parent() {
@@ -1602,12 +1705,15 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                 }
                 None
             } else {
-                if !at.is_file() {
+                // (another picture may have its name since)
+                let is_it = fs::read(&at).is_ok_and(|bytes| seen.as_ref().is_none_or(|seen| letters_of(&bytes) == *seen));
+                if !is_it {
                     return Err(AppError::new("changedSince", title));
                 }
                 bin::away_noted(library, &at, None, bin::Kind::File, title, bins.take).map_err(|e| AppError::new("trashFailed", e))?.1
             };
-            let next = Way::Spare { id: *id, book: book.clone(), title: title.clone(), name: name.clone(), entry: next_entry };
+            super::cut_point();
+            let next = Way::Spare { id: *id, book: book.clone(), title: title.clone(), name: name.clone(), entry: next_entry, seen: seen.clone() };
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
     }
@@ -1801,11 +1907,12 @@ fn mark_held(library: &Path, data: &Path, id: i64, book: &str, person: Option<&s
 /// Puts back the version of `file` the entry `kept` holds, if the file is still as it was left
 /// (`seen_then`). The files of the book stay as the card says now, and nothing is renamed.
 #[allow(clippy::too_many_arguments)]
-fn version_back(library: &Path, data: &Path, book: &str, title: &str, file: &str, kept: &str, seen_then: &str, now: i64) -> AppResult<(Way, Book)> {
+fn version_back(library: &Path, data: &Path, book: &str, title: &str, file: &str, kept: &str, seen_then: &str, turning: Turning, now: i64) -> AppResult<(Way, Book)> {
     let id = index::by_card_id(data, book)?.ok_or_else(|| AppError::new("bookNotInLibrary", title))?.id;
     let (location, mut open) = Open::book(library, data, id)?;
     let next = if file == notes::NOTES_FILE {
-        let again = notes::put_back(&open.dir, kept, |bytes| letters_of(bytes) == seen_then, now)?;
+        let about_to = |again: &str, notes: &[u8]| turning.note(&Way::together(id, &open.card, file, again.into(), notes));
+        let again = notes::put_back(&open.dir, kept, |bytes| letters_of(bytes) == seen_then, about_to, now)?;
         Way::together(id, &open.card, file, again, &fs::read(open.dir.join(file))?)
     } else {
         let changed = || AppError::new("changedSince", title);
@@ -1820,12 +1927,15 @@ fn version_back(library: &Path, data: &Path, book: &str, title: &str, file: &str
         let mut back = Card { files: open.card.files.clone(), renaming: open.card.renaming.clone(), ..before };
         changed_back(&mut back, "files", &open.card.changed.get("files").cloned());
         let again = open.keep(now, false)?;
+        super::cut_point();
+        turning.note(&Way::together(id, &back, file, again.clone(), &card::json_bytes(&back)?));
         if !open.replace(&back)? {
             return Err(changed());
         }
         Way::together(id, &open.card, file, again, open.bytes())
     };
     drop(open);
+    super::cut_point();
     Ok((next, index::refresh(library, data, id, &location.folder)?))
 }
 

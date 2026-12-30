@@ -12,7 +12,8 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
 import { FIRST, atWindow, isShared, ownerOf, personColour, type Person } from "./people";
-import { READER_COLORS, type KnownReader } from "./readers";
+import { READER_COLORS, letterOn, type KnownReader } from "./readers";
+import { PersonDot } from "./components/WhoReads";
 
 afterEach(() => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
@@ -327,4 +328,12 @@ it("who a reader is, and who is at the window", () => {
   expect([atWindow(all, null).name, atWindow(all, "person-1").name, atWindow(all, "gone").name]).toEqual(["Ada", "Zoé", "Ada"]);
   expect([isShared([ADA], null), isShared([ADA], "gone"), isShared(all, null)]).toEqual([false, true, true]);
   expect([personColour(all, FIRST), personColour(all, "person-1")]).toEqual([READER_COLORS[0], "#111111"]);
+});
+
+it("the initial of a person is in the ink that reads on their colour", () => {
+  render(READER_COLORS.map((colour) => <PersonDot key={colour} colour={colour} name="Zoé" />));
+  const inks = [...document.querySelectorAll<HTMLElement>(".person-dot")].map((dot) => dot.style.color);
+  const written = { "#ffffff": "rgb(255, 255, 255)", "#000000": "rgb(0, 0, 0)" } as Record<string, string>;
+  expect(inks).toEqual(READER_COLORS.map((colour) => written[letterOn(colour)]));
+  expect(new Set(inks).size).toBe(2);
 });

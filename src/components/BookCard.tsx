@@ -1,7 +1,7 @@
 import { memo, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
-import { ReaderDots, readerLabel } from "../readers";
+import { ReaderDots, dotStyle, readerLabel } from "../readers";
 import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
 import { itemProps, menuPoint, type ListHandlers, type ListPlace, type Point } from "../bookList";
 import { pressBook } from "../dragging";
@@ -100,7 +100,7 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
           // (each dot says its reader by a letter too, not by its colour alone: see `readerLetters`)
           <span className="reader-dots" aria-hidden="true">
             {dots.map((d) => (
-              <span key={d.key} className="reader-dot reader-dot-initial" style={{ background: d.color }}>
+              <span key={d.key} className="reader-dot reader-dot-initial" style={dotStyle(d.color)}>
                 {d.letter}
               </span>
             ))}

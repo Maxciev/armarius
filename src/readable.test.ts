@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { rulesOf, stylesheet, type Rule } from "./testing/stylesheet";
 import { LISTS } from "./dress";
 import { NOTE_COLOURS } from "./notes";
+import { READER_COLORS, letterOn } from "./readers";
 import { READY_MADE_FILES, READY_MADE_ORDER, readyMade } from "./readyMade";
 import { attribute, DRAWN } from "./testing/drawn";
 import { MADE } from "./testing/madeThemes";
@@ -407,8 +408,8 @@ const NO_WORDS: Record<string, string> = {
   ".palette-layer": "the shade behind the palette: the words are on the palette",
   ".connector-dot": "the dot of an assistant connected: its name is beside it",
   ".settings .connector-dot": "the dot of an assistant connected: its name is beside it",
-  ".reader-dot-initial": "a letter on the e-reader's own colour, chosen in Settings, white with a shadow (session 50)",
-  ".person-dot": "a letter on the person's own colour, chosen in Settings, white with a shadow, as an e-reader's is",
+  ".reader-dot-initial": "a letter on the e-reader's own colour, in the ink that reads on it (`letterOn`), measured below",
+  ".person-dot": "a letter on the person's own colour, in the ink that reads on it, as an e-reader's",
   ".reading-turn:hover, .reading-turn:focus-visible": "the arrow at the edge of the book's page, on the book's own paper",
   '.hang-preview[aria-busy="true"]': "a picture being drawn",
 };
@@ -618,6 +619,81 @@ describe("every word readable", () => {
       // painted again on a bookcase by a block of its own
       .filter((name) => !RULES.some((r) => !r.media && /\[data-skin\]/.test(r.selector) && r.selector.endsWith(`.${name}`) && paints(r)));
     expect(bare).toEqual([]);
+  });
+
+  // ---- what the design audit of December 2026 measured on the pixels, and the blocks above do not say
+
+  /** The least contrast of `of` over the themes, with the theme it is in. */
+  const least = (of: (theme: Theme) => number | null) =>
+    THEMES.map((theme) => ({ name: theme.name, ratio: of(theme) }))
+      .filter((x): x is { name: string; ratio: number } => x.ratio !== null && x.ratio < 4.495)
+      .map((x) => `${x.name} ${x.ratio.toFixed(2)}`);
+  const column = (theme: Theme) => inherit(theme.root, { ...declsOf(".sidebar"), ...declsOf(theme.skin ? ":root[data-skin] .sidebar" : ":root:not([data-skin]) .sidebar") });
+  const seen = (value: string, vars: Vars, ground: Rgba) => over(colour(substitute(value, vars)!, ground)!, ground);
+
+  it("writes a field's example in an ink that reads, on every system and on every ground a field has", () => {
+    // (in the open, not in the block WebKit alone reads: on Windows it kept Chromium's grey)
+    const rule = RULES.find((r) => r.selector === "::placeholder" && !r.media);
+    expect(rule?.decls.color).toBe("var(--muted)");
+    const white: Rgba = [255, 255, 255, 1];
+    expect(
+      least((theme) => {
+        const panel = theme.skin ? inherit(theme.root, PANEL) : theme.root;
+        const places: [Vars, string][] = [
+          [column(theme), "var(--surface)"],
+          [theme.root, "var(--bg)"],
+          [panel, "var(--surface)"],
+          [panel, "var(--bg)"],
+        ];
+        return Math.min(...places.map(([vars, value]) => ((ground) => ratio(seen(rule!.decls.color, vars, ground), ground))(seen(value, vars, white))));
+      }),
+    ).toEqual([]);
+  }, 30_000);
+
+  it("keeps the time and the detail of a message readable, one done and one that failed", () => {
+    for (const part of [".said-time", ".said-detail"])
+      for (const state of ["ok", "error"])
+        expect(
+          least(
+            (theme) =>
+              measure(
+                RULES.find((r) => r.selector === part && !r.media)!,
+                at(state, theme.root, `var(--${state}-bg)`, `var(--${state}-ink)`)!,
+                {},
+              )?.ratio ?? null,
+          ),
+          `${part} ${state}`,
+        ).toEqual([]);
+  });
+
+  it("keeps the small words readable on the line chosen in the palette", () => {
+    const CHOSEN_LINE = '.palette-item[aria-selected="true"]';
+    const rules = (end: string, theme: Theme): Vars =>
+      Object.assign(
+        {},
+        ...RULES.filter((r) => !/forced-colors/.test(r.media ?? "") && args(r.selector).some((one) => one.endsWith(end) && appliesIn({ ...r, selector: one, media: undefined }, theme))).map(
+          (r) => r.decls,
+        ),
+      );
+    expect(
+      least((theme) => {
+        const panel = theme.skin ? inherit(theme.root, PANEL) : theme.root;
+        const line = rules(CHOSEN_LINE, theme);
+        const vars = inherit(panel, line);
+        const under = seen("var(--surface)", panel, [255, 255, 255, 1]);
+        const value = substitute(line.background, vars)!;
+        const ground = colour(value, under);
+        if (!ground) return null;
+        const words = (rules(`${CHOSEN_LINE} .muted`, theme).color ?? "var(--muted)").replace("inherit", line.color ?? "var(--ink)");
+        return ratio(seen(words, vars, over(ground, under)), over(ground, under));
+      }),
+    ).toEqual([]);
+  }, 30_000);
+
+  it("writes the letter in an e-reader's dot in the ink that reads on its colour", () => {
+    // (white alone was 4.1 to 1 on the orange, 3.2 on the pink)
+    for (const color of [...READER_COLORS, "#ffffff", "#000000", "#777777", "#102030"]) expect(ratio(hex(letterOn(color))!, hex(color)!), color).toBeGreaterThanOrEqual(4.5);
+    expect(letterOn("#2263a0")).toBe("#ffffff");
   });
 
   it("gives the column's small words 4.5 to 1 on its colour", () => {

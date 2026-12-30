@@ -128,6 +128,9 @@
   .book-card:focus-visible .cover {
     outline-color: CanvasText;
   }
+  .search:has(> input:focus-visible) {
+    outline-color: Highlight;
+  }
   .book-card[data-chosen] .cover,
   .book-table-row[data-chosen] {
     outline: 3px solid Highlight;
@@ -135,6 +138,7 @@
   }
   .chip[aria-pressed="true"],
   .chip[aria-checked="true"],
+  .chip:has(> [aria-current="true"]),
   .nav-item.active,
   .settings-parts [aria-current="page"],
   [role="tab"][aria-selected="true"] {
@@ -202,12 +206,6 @@
     --shelf-front: #5a3b23;
     --shelf-edge: #3f2716;
   }
-}
-
-/* a field's hint in the ink of what it stands on: the system's grey was 1.7 to 1 on the oak's field
-   (a shelf's name to type, session 75f; WebKit has had it since `02-base.css`) */
-:root[data-skin] ::placeholder {
-  color: var(--muted);
 }
 
 /* An Armarius theme: the column has its own ink, on its wood, paper or metal. */
