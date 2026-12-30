@@ -68,7 +68,7 @@ describe("sourcesFor", () => {
   it("asks Germany's national library first for a German book", () => {
     const plan = sourcesFor("de");
     expect(plan.national[0]).toMatchObject({ id: "dnb", status: "active", access: "open" });
-    expect(plan.appleStorefront).toBe("de");
+    expect(plan.appleStorefronts).toEqual(["de", "us"]);
   });
 
   it("says why of each source it does not ask", () => {

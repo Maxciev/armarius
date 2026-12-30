@@ -10,6 +10,7 @@ import type { useAdding } from "../useAdding";
 import type { useUpdates } from "../updates";
 import type { LibraryView } from "../types";
 import { LibraryChooser } from "./LibraryChooser";
+import { NavIcon, type NavIconName } from "./NavIcon";
 import { UpdateBanner } from "./UpdateNotice";
 import { AddResult } from "./AddResult";
 import { AdoptResult } from "./AdoptResult";
@@ -91,11 +92,14 @@ export function readAhead(): () => void {
 }
 
 /** A page while it is loaded, or while the library opens: its head, and nothing under it yet. */
-export function PageFrame({ title }: { title: string }) {
+export function PageFrame({ title, sign }: { title: string; sign?: NavIconName }) {
   return (
     <header className="page-head" aria-busy="true">
       <div>
-        <h1>{title}</h1>
+        <h1 className={sign && "signed"}>
+          {sign ? <NavIcon name={sign} /> : null}
+          {title}
+        </h1>
       </div>
     </header>
   );

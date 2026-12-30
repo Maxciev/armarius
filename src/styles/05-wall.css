@@ -329,11 +329,26 @@
   white-space: nowrap;
 }
 
+.card-name {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-top: var(--space-3);
+  font-size: var(--text-xl);
+}
+/* (in the middle of the name's first line) */
+.card-name .nav-icon {
+  width: 16px;
+  height: 16px;
+  margin-block-start: calc(0.5lh - 8px);
+  color: var(--accent);
+}
 .series-name {
   font-family: var(--font-title);
   font-size: var(--text-xl);
   font-weight: 600;
-  margin-top: var(--space-3);
+  min-width: 0;
   /* (two lines, the whole name under the pointer: a longer one stretched its whole row of cards) */
   display: -webkit-box;
   -webkit-line-clamp: 2;

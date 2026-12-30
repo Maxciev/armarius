@@ -15,6 +15,7 @@ import type { SettingsPart } from "../view";
 import { conversionsAsked, sendBooks } from "../sending";
 import { drawnSaid } from "../useConvert";
 import { BOXES, useTicking } from "../useTicking";
+import { Asks, type Ask } from "./Asks";
 import { Beginning } from "./Beginning";
 import { READ_MARKS } from "./BookCard";
 import { ReaderPerson } from "./People";
@@ -563,6 +564,20 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   const held = heldCount(shelf?.books ?? [], sentNow);
   const latest = shelf?.latestFirmware ?? null;
 
+  /** The brand of a disk nobody recognised, said by the user. */
+  const family = (of: ReaderDevice) => (
+    <label className="book-field reader-family">
+      <span>{t("reader.family")}</span>
+      <select value={of.profile} onChange={(e) => setFamily(e.currentTarget.value)} disabled={busy}>
+        {profiles.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name || t("reader.familyOther")}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   /** One cover of the side-by-side view. */
   const tile = (book: Book, side: "library" | "reader") => {
     const thumb = lib ? thumbUrl(lib, book) : null;
@@ -607,10 +622,90 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     );
   };
 
+  const owned = readers.find((r) => r.key === device?.key)?.owner;
+  const firmwareOld = !!device?.firmware && !!latest && newer(latest, device.firmware);
+  // what somebody has to do, before what is only good to know: a device that does not answer, one
+  // whose brand or whose owner is not known, books to refresh, a firmware to install, a phone
+  const asks: Ask[] = [
+    ...stuck.map((name) => ({ key: `stuck-${name}`, said: t("reader.stuck", { name }) })),
+    ...refused.map(({ name, why }) => ({ key: `refused-${name}`, said: t(why === "denied" ? "reader.denied" : "reader.held", { name }) })),
+    ...(device?.recognised === "none" ? [{ key: "family", said: t(device.transport === "mtp" ? "reader.unknownHintMtp" : "reader.unknownHint"), act: family(device) }] : []),
+    // (nobody's: said here too, where its books are looked at)
+    ...(device && known?.nobodys ? [{ key: "person", said: <ReaderPerson reader={known} onChanged={onReadersChanged} /> }] : []),
+    ...(device && outdated.length
+      ? [
+          {
+            key: "outdated",
+            said: count("reader.outdated", outdated.length),
+            more: (
+              <>
+                <p className="muted small">{device.profile === "kobo" ? t("reader.outdatedHintKobo") : t("reader.outdatedHint")}</p>
+                {/* (up to 300 titles: there to be opened, not read out as they come) */}
+                <details className="small" aria-live="off">
+                  <summary>{t("reader.seeList")}</summary>
+                  <ul className="reader-outdated">
+                    {outdated.slice(0, 300).map((b) => (
+                      <li key={b.path}>
+                        <bdi>{inLibrary?.get(b.book!)?.title ?? b.title}</bdi> <span className="muted small">— {b.outdated.map((what) => t(CHANGED_LABELS[what])).join(", ")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </>
+            ),
+            act: sending?.refresh ? (
+              transferBar
+            ) : (
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                onClick={() =>
+                  transfer(
+                    outdated.map((b) => b.book!),
+                    true,
+                  )
+                }
+              >
+                {count("reader.refresh", outdated.length)}
+              </button>
+            ),
+          },
+        ]
+      : []),
+    ...(firmwareOld
+      ? [
+          {
+            key: "firmware",
+            said: t("reader.firmware", { version: device.firmware }),
+            more: <p className="muted small">{t("reader.firmwareOld", { version: latest })}</p>,
+          },
+        ]
+      : []),
+    ...others.map((o) => ({
+      key: `other-${o.key}`,
+      said: t(o.fixed ? "reader.otherDisk" : "reader.other", { name: o.name }),
+      act: (
+        <button type="button" className="link small" onClick={() => allow(o.key, true)} disabled={busy}>
+          {t("reader.useAsReader")}
+        </button>
+      ),
+    })),
+  ];
+
   return (
     <>
       <header className="page-head">
         <h1>{t("reader.title")}</h1>
+        {devices && devices.length > 1 ? (
+          <div className="chips" role="radiogroup" aria-label={t("reader.which")}>
+            {devices.map((d) => (
+              <button key={d.root} type="button" role="radio" className="chip" aria-checked={d.root === device?.root} onClick={() => setChosen(d.root)} disabled={busy}>
+                <bdi>{d.name || d.root}</bdi>
+              </button>
+            ))}
+          </div>
+        ) : null}
       </header>
       {error ? (
         <p className="banner banner-error" role="alert">
@@ -623,22 +718,13 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
         </p>
       ) : null}
 
-      <section className="panel settings" aria-live="polite">
+      <section className="panel working settings" aria-live="polite">
         {device ? (
           <>
-            {devices && devices.length > 1 ? (
-              <div className="chips" role="radiogroup" aria-label={t("reader.which")}>
-                {devices.map((d) => (
-                  <button key={d.root} type="button" role="radio" className="chip" aria-checked={d.root === device.root} onClick={() => setChosen(d.root)} disabled={busy}>
-                    <bdi>{d.name || d.root}</bdi>
-                  </button>
-                ))}
-              </div>
-            ) : null}
             <div className="section-head">
               <h2>
                 <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" />{" "}
-                <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.familyOther"))}</bdi>
+                <bdi>{readerLabel({ name: device.name, owner: owned }, t("reader.familyOther"))}</bdi>
               </h2>
               {ejectable(device) ? (
                 <button type="button" className="secondary" onClick={eject} disabled={busy || !!reading}>
@@ -646,45 +732,49 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 </button>
               ) : null}
             </div>
-            <p className="muted">
-              {device.transport === "mtp" ? t("reader.mtp") : <span dir="ltr">{device.root}</span>}
-              {device.freeBytes !== null && device.totalBytes !== null ? ` · ${t("reader.free", { free: fmtBytes(device.freeBytes), total: fmtBytes(device.totalBytes) })}` : ""}
-            </p>
-            {device.firmware ? (
-              <p className={latest && newer(latest, device.firmware) ? "" : "muted"}>
-                {t("reader.firmware", { version: device.firmware })} {latest ? (newer(latest, device.firmware) ? t("reader.firmwareOld", { version: latest }) : t("reader.firmwareCurrent")) : ""}
+            <Asks asks={asks} />
+            {marked ? (
+              <p className="reader-marked" role="status">
+                {count("reader.markedRead", marked)}
               </p>
             ) : null}
-            <div>
-              <button type="button" className="link small" onClick={() => onOpenSettings("readers")}>
-                {t("settings.readerColors")}
-              </button>
-            </div>
-            {/* (nobody's: said here too, where its books are looked at) */}
-            {known?.nobodys ? (
-              <div>
-                <ReaderPerson reader={known} onChanged={onReadersChanged} />
-              </div>
-            ) : null}
-            {device.recognised === "auto" ? null : (
-              <label className="book-field reader-family">
-                <span>{t("reader.family")}</span>
-                <select value={device.profile} onChange={(e) => setFamily(e.currentTarget.value)} disabled={busy}>
-                  {profiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name || t("reader.familyOther")}
-                    </option>
-                  ))}
-                </select>
-                <span className="muted small">{device.recognised === "chosen" ? t("reader.chosenHint") : t(device.transport === "mtp" ? "reader.unknownHintMtp" : "reader.unknownHint")}</span>
-              </label>
-            )}
-            {/* a device used on the user's word: an MTP device not recognised, a disk of the computer */}
-            {device.fixed || (device.transport === "mtp" && device.recognised !== "auto") ? (
-              <div>
-                <button type="button" className="link small" onClick={() => allow(device.key, false)} disabled={busy}>
-                  {t("reader.stopUsing")}
+            {/* what is good to know, all in one look */}
+            <ul className="reader-facts">
+              <li>{device.transport === "mtp" ? t("reader.mtp") : <span dir="ltr">{device.root}</span>}</li>
+              {device.freeBytes !== null && device.totalBytes !== null ? <li>{t("reader.free", { free: fmtBytes(device.freeBytes), total: fmtBytes(device.totalBytes) })}</li> : null}
+              {device.firmware && !firmwareOld ? (
+                <li>
+                  {t("reader.firmware", { version: device.firmware })} {latest ? t("reader.firmwareCurrent") : ""}
+                </li>
+              ) : null}
+              {shelf && reading !== "shown" ? (
+                <>
+                  <li>{count("reader.holds", held.all, { mine: nf.format(held.mine) })}</li>
+                  <li>
+                    <button type="button" className="link small" onClick={() => readShelf(device.key, device.root)} disabled={busy || !!reading}>
+                      {t("reader.reload")}
+                    </button>
+                  </li>
+                </>
+              ) : null}
+              <li>
+                <button type="button" className="link small" onClick={() => onOpenSettings("readers")}>
+                  {t("settings.readerColors")}
                 </button>
+              </li>
+              {/* a device used on the user's word: an MTP device not recognised, a disk of the computer */}
+              {device.fixed || (device.transport === "mtp" && device.recognised !== "auto") ? (
+                <li>
+                  <button type="button" className="link small" onClick={() => allow(device.key, false)} disabled={busy}>
+                    {t("reader.stopUsing")}
+                  </button>
+                </li>
+              ) : null}
+            </ul>
+            {device.recognised === "chosen" ? (
+              <div className="reader-chosen">
+                {family(device)}
+                <span className="muted small">{t("reader.chosenHint")}</span>
               </div>
             ) : null}
             {reading === "shown" ? (
@@ -692,22 +782,11 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 <span>{t("reader.reading")}</span>
                 <progress />
               </div>
-            ) : shelf ? (
-              <div className="section-head">
-                <p>{count("reader.holds", held.all, { mine: nf.format(held.mine) })}</p>
-                <button type="button" className="link small" onClick={() => readShelf(device.key, device.root)} disabled={busy || !!reading}>
-                  {t("reader.reload")}
-                </button>
-              </div>
-            ) : null}
-            {marked ? (
-              <p className="banner banner-ok" role="status">
-                {count("reader.markedRead", marked)}
-              </p>
             ) : null}
           </>
         ) : (
           <>
+            <Asks asks={asks} />
             <Beginning
               said={t("empty.reader")}
               action={{
@@ -726,24 +805,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             ) : null}
           </>
         )}
-        {stuck.map((name) => (
-          <p key={name}>{t("reader.stuck", { name })}</p>
-        ))}
-        {refused.map(({ name, why }) => (
-          <p key={name}>{t(why === "denied" ? "reader.denied" : "reader.held", { name })}</p>
-        ))}
-        {others.map((o) => (
-          <p key={o.key} className="muted">
-            {t(o.fixed ? "reader.otherDisk" : "reader.other", { name: o.name })}{" "}
-            <button type="button" className="link small" onClick={() => allow(o.key, true)} disabled={busy}>
-              {t("reader.useAsReader")}
-            </button>
-          </p>
-        ))}
       </section>
 
       {!device && readers.length ? (
-        <section className="panel settings" aria-labelledby="t-known">
+        <section className="panel working settings" aria-labelledby="t-known">
           <h2 id="t-known">{t("reader.known")}</h2>
           <p className="muted">
             {t("reader.dotsHint")}{" "}
@@ -811,43 +876,6 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
         </div>
       ) : null}
 
-      {device && outdated.length ? (
-        <section className="panel settings" aria-labelledby="t-outdated">
-          <h2 id="t-outdated">{t("reader.outdatedTitle")}</h2>
-          <p>{count("reader.outdated", outdated.length)}</p>
-          <p className="muted">{device.profile === "kobo" ? t("reader.outdatedHintKobo") : t("reader.outdatedHint")}</p>
-          <details>
-            <summary>{t("reader.seeList")}</summary>
-            <ul className="reader-outdated">
-              {outdated.slice(0, 300).map((b) => (
-                <li key={b.path}>
-                  <bdi>{inLibrary?.get(b.book!)?.title ?? b.title}</bdi> <span className="muted small">— {b.outdated.map((what) => t(CHANGED_LABELS[what])).join(", ")}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-          {sending?.refresh ? (
-            transferBar
-          ) : (
-            <div className="folder-actions">
-              <button
-                type="button"
-                className="primary"
-                disabled={busy}
-                onClick={() =>
-                  transfer(
-                    outdated.map((b) => b.book!),
-                    true,
-                  )
-                }
-              >
-                {count("reader.refresh", outdated.length)}
-              </button>
-            </div>
-          )}
-        </section>
-      ) : null}
-
       {device && shelf && reading !== "shown" ? (
         <ReaderBooks
           root={device.root}
@@ -870,7 +898,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
       ) : null}
 
       {device ? (
-        <section className="panel reader-pick" aria-labelledby="t-pick">
+        <section className="panel working reader-pick" aria-labelledby="t-pick">
           <div className="section-head">
             <h2 id="t-pick">{focus ? t("reader.compareTitle") : t("reader.pick")}</h2>
             {focus ? null : (

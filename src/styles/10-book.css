@@ -162,26 +162,35 @@
   min-width: 0;
   align-content: start;
 }
+/* (a wide window: the book as a title page reads at the left, and beside it, where nothing was, its
+   files and the other volumes of its series) */
+@media (min-width: 1400px) {
+  main.book-main:has(> .book-heading) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: var(--space-20);
+  }
+  .book-main > :is(.book-heading, .book-summary-part, .book-about, .rating-card) {
+    grid-column: 1;
+  }
+  .book-main > :is(.book-files, .book-volumes) {
+    grid-column: 2;
+    align-self: start;
+  }
+  .book-main > .book-files {
+    grid-row: 1;
+  }
+  .book-main > .book-volumes {
+    grid-row: 2 / span 3;
+  }
+}
 .book-heading {
   display: grid;
   gap: var(--space-3);
   justify-items: start;
 }
-.book-title-line {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-8);
-  width: 100%;
-}
-.book-title-line h1 {
-  margin: 0;
+.book-heading h1 {
   font-size: var(--title);
   overflow-wrap: anywhere;
-}
-.book-edit {
-  flex: none;
-  margin-top: var(--space-1);
 }
 .book-authors {
   margin: 0;
@@ -297,9 +306,8 @@ span.book-tag {
 .book-part-head {
   margin: 0 0 var(--space-4);
   font-family: var(--font-ui);
-  font-size: var(--text-s);
+  font-size: var(--text);
   font-weight: 600;
-  color: var(--muted);
 }
 .book-files {
   display: grid;
