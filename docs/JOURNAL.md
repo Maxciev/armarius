@@ -6466,6 +6466,43 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for ag
 
 **Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
 
+### What moves under the hand, and the small window (2026-12-30)
+
+Lot D of [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was measured on `main` at `2d407fef` before anything was changed, and again after, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars shown, in French, light. At 130 % the page has the window's size divided by 1.3, as the web view's own zoom does: 900 by 600 is 692 by 462.
+
+| `[measured]`, in px, before → after | Title from the top | Height of the head | Wall in sight | Title pushed by the first book opened | "Table" moved by pressing it |
+|---|--:|--:|--:|--:|--:|
+| 1,440 by 900 | 42 → 50 | 85 → 67 | 749 → 761 | 38 → 0 | 135 → 0 |
+| 1,280 by 820 | 42 → 49 | 143 → 117 | 611 → 631 | 38 → 0 | 278, and 58 up → 0 |
+| 900 by 600 | 42 → 51 | 143 → 67 | 391 → 473 | 38 → 0 | 2.5 → 0 |
+| 400 by 600 | 24 → 64 | 261 → 126 | 235 → 346 | 52 → 0 | 2.5 → 0 |
+| 1,440 by 900 at 130 % | 42 → 51 | 143 → 67 | 483 → 565 | 38 → 0 | 2.5 → 0 |
+| 1,280 by 820 at 130 % | 42 → 51 | 143 → 67 | 422 → 504 | 38 → 0 | 2.5 → 0 |
+| 900 by 600 at 130 % | 34 → 51 | 194 → 67 | 211 → 335 | 38 → 0 | 2.5 → 0 |
+| 400 by 600 at 130 % | 24 → 64 | 261 → 180 | 97 → 154 | 52 → 0 | 2.5 → 0 |
+
+A search took 21.5 px off the head in every size: 0 after. With a book open, in a search and in the table, the head is at the same place to a tenth of a pixel. Covers wholly in sight at 900 by 600 and 130 %: 0 before, 3 after; at 400 by 600: 0, then 2.
+
+- **The reading tabs (D1)** stand in the page's own margin. Keeping their 38 px free above every page would have cost them for good, book open or not: 38 of 600. The strip is 36 px high now, and the page's margin is what is left under it: a title begins 7 to 9 px lower than before (17 at 900 by 600 and 130 %) and never moves. At 400 px, where a finger's strip is 48 px high, it begins 40 px lower. The page scrolled halfway stays where it was too.
+- **The Library's head (D2)**. "Group by" is off with the table, and says why under the pointer (a new line, in the 17 languages). A button keeps the width of the longest thing it says in its place. What the head says of the books is one line, always there: numbers, result of a search, readers; what has no room ends with "…", a reader's name goes whole or not at all.
+- **A low window (D3)**, under 720 px high: the head is one row. What does not fit folds, in this order: "Group by" goes into "⋯", "Add books…" becomes "+", the order goes into "⋯" (`headLine.ts` decides from measured widths, not from the window's). A higher window puts the controls on a row of their own instead, whole, the same row in both views: at 1,280 by 820 in French and in German; in English everything is on one row.
+- **The menu (D3)**: at 900 by 600 it had 13 px to scroll and "E-reader" under the fade; it has none. At 130 % four entries are still to be scrolled to (123 px, for 151), the bar beside them. The fade is 14 px high in a low window.
+- **The book's page (D3)**: in a low window the cover is narrower (144 px for 200 at 900 by 600): "Send to…" ends at 496 of 600, for 577.
+- **The foot of the lists (D4)**: while the selection bar or a message is over the page, the page has that much more room under its last row (`footRoom.ts`), and keeps it, when they leave, until one scrolls up. The last row, scrolled to: the message covered 3 to 118 px of it; it is 13 to 52 px clear, on the wall, the table and the series.
+- **The themes' own marks**: the rule under the head of The Grid, Neon City and Omarchy keeps off the line of numbers. The stamp of Neon City (version and day) stood where the tabs now are: it is not drawn while they are there.
+
+**What no longer stood, or not as written.** The menu had its bar all along: the tool of the audit hid it. "Send to…" was not under the edge at 900 by 600 but 23 px above it, under the message of the start. The selection bar did not cover the last covers at 1,440, 1,280 and 900 px (21 px clear); it did at 900 by 600 and 130 % (37 px) and at 400 px (92, and 140 at 130 %). The 330 px of the head at 130 % came from the preview's own zoom, which the style sheet's conditions do not see; as the web view zooms, 194.
+
+**Speed.** Nothing the job `budgets` measures is touched (no Rust). The first file: 561.41 → 564.86 kB, of 600.
+
+**Tests**: `still.test.tsx`, six, all failing on `main`; `headLine.test.ts` written again; `footRoom.test.ts`. One test of `App.test.tsx` held that "Group by" was gone with the table: it now holds that it is off. The whole suite: 1,619 pass.
+
+**Looked at**: light in French, light oak in German, dark in English, at 1,280 by 820, 900 by 600 (and at 130 %) and 400 by 600; the menus opened, in French and German; the light Terminal, Neon City, The Grid and Omarchy at 1,280 by 820 and 900 by 600, a book open. No picture goes with the pull request: the preview's covers are real ones.
+
+**Left**: at 400 by 600 and 130 %, the controls take two rows. On the book's page at 400 px, "Read" becomes "Continue" once the book has been opened, goes to a line of its own in German, and in French at 130 %, and pushes the title by 50 px, as on `main`.
+
+**Not tried**: the application's window; a Mac and Linux, whose WebKit has other scroll bars; the theme Grimoire, set aside; a language written from right to left; a frame rate on a wall of 10,000 books.
+
 ### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
 
 Asked by the maintainer, once the website was in Simplified Chinese: the seven typefaces the reader ships draw no Chinese.

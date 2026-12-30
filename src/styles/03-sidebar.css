@@ -284,6 +284,10 @@
   .sidebar.rail :is(.brand-button, .search) {
     min-height: 32px;
   }
+  /* (its rows are closer: what is under the search does not go up onto it) */
+  .sidebar.rail .search-tips {
+    margin-top: calc(-1 * var(--space-4));
+  }
   /* (the fade leaves the entries readable; the bar beside them says that there are more) */
   .sidebar-scroll[data-more="below"] {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
