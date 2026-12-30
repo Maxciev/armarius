@@ -6053,14 +6053,6 @@ The second series (run 52622853285) counted the same 29 unnamed at the last moun
 
 **Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.
 
-### 2026-12-30 — A test that failed between midnight and one in the morning
-
-`served::tests::kobo::a_day_before_the_book_came_is_not_believed` failed on the maintainer's computer in the first hour of the day. It read the day off a moment kept in universal time and held it against the day here. GitHub's machines are at universal time and never saw it. The application is right (a card keeps the moment in universal time and the day as it is here); the test now asks that the moment be that of the call, and the day finished the day here of that moment.
-
-`[measured]` The fault shows at any hour with `TZ=AAA-20` or `TZ=AAA+12` before the test: failed in both before, passes in both and in the computer's own zone after.
-
-**Looked for elsewhere**: the whole Rust suite in those two zones. No other test depends on the hour it runs at. Three with days written in them fail there (`the_days_a_file_has_are_those_the_card_lacks`, `a_year_is_made_of_two_computers_journals`, `what_it_read_is_on_the_card_and_given_back`), and pass at 5 and 8 hours behind universal time, and at 9 and 13 ahead: left as they are.
-
 ### A phone that takes its books keeps what is done to them there (2026-12-30)
 
 EV6 stood as a draft after two readings by someone else, `STOP` twice; the maintainer asked for its three open faults to be put right.
@@ -6093,3 +6085,30 @@ EV6 stood as a draft after two readings by someone else, `STOP` twice; the maint
 **Checked**: 1,198 tests of the Rust and 1,549 of the window on this branch with `main` in it. The two programs were built without the whole-program optimisation of the one that is published, which takes half an hour each.
 
 **Not tried**: a phone; two real computers, the house's Wi-Fi; a real power cut or a full disk; the program ended while a book comes for the first time was tried once a run, wherever it fell.
+
+### 2026-12-30 — A test that failed between midnight and one in the morning
+
+`served::tests::kobo::a_day_before_the_book_came_is_not_believed` failed on the maintainer's computer in the first hour of the day. It read the day off a moment kept in universal time and held it against the day here. GitHub's machines are at universal time and never saw it. The application is right (a card keeps the moment in universal time and the day as it is here); the test now asks that the moment be that of the call, and the day finished the day here of that moment.
+
+`[measured]` The fault shows at any hour with `TZ=AAA-20` or `TZ=AAA+12` before the test: failed in both before, passes in both and in the computer's own zone after.
+
+**Looked for elsewhere**: the whole Rust suite in those two zones. No other test depends on the hour it runs at. Three with days written in them fail there (`the_days_a_file_has_are_those_the_card_lacks`, `a_year_is_made_of_two_computers_journals`, `what_it_read_is_on_the_card_and_given_back`), and pass at 5 and 8 hours behind universal time, and at 9 and 13 ahead: left as they are.
+
+### A look at ISFDB's file waits for its own data folder only (2026-12-30)
+
+Found while reading why `checks` failed on 2026-12-29, and not the cause of it (that was the tests asking the real armarius.app, pull request 338). `Isfdb::brought` kept one lock for the whole program while it asked whether a newer file is published, a request that may last 30 seconds.
+
+- **The fault** [measured]. A look for one data folder waited for the look of another, whose site held its answer: the whole 30 seconds the other is allowed. The test `a_look_does_not_wait_for_another_data_folders` shows it and fails on `main`.
+- **Now one lock a data folder.** Two looks for the same folder still go one after the other, as they write the same `series.zip.part`: `two_looks_for_one_data_folder_go_one_after_the_other`, which fails when nothing holds the second back (tried, with a lock a thread).
+
+| `[measured]`, a build that is not optimized | One lock for all | One a data folder |
+|---|--:|--:|
+| A look, while another folder's is held | 30.03 s and 30.08 s (the code of the 29th, today's) | 0.04 to 0.10 s (three runs) |
+
+**For whom.** The application has one data folder: nothing changes for it. The tests have one each and run together: one whose server holds its answer no longer keeps the others waiting, which the refusal of pull request 338 does not cover (a server on this computer may hold as well).
+
+**Left as it is**: within one data folder, a "To organize" that is stopped still waits for a file "Missing books" is bringing, since the look is ended by the flag of whoever began it. A folder named in two ways (a link, another case) would get two locks; the application names its own in one place.
+
+**Checked**: the two tests, in five runs of the seven tests of the file; the whole Rust suite (1,164 tests, none failing, twice); `cargo fmt --check`; clippy.
+
+**Not tried**: the application's window; a real download in the middle of which a second look begins.
