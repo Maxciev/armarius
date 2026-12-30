@@ -140,7 +140,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 ### The design audit of 2026-12-30
 
-[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. To start on the maintainer's word: H (the movement).
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. All eight are done; what waits is in [CHECKLIST-1.0.md](CHECKLIST-1.0.md), section N.
 
 ### Before it is called 1.0
 

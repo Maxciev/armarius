@@ -6720,6 +6720,48 @@ Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a m
 
 **Not tried**: the application's window (its touchpad on the strip of tabs, its WebView); a Mac and Linux, whose WebKit draws the strip and the cut lines its own way; a screen reader; oak in German; the other themes.
 
+### Movement, lot H of the design audit (2026-12-30)
+
+The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `main` at `ad7560ea`, which is "before" below `[seen]`.
+
+- **The cover travels (H4).** A book's page leaves from its cover: that one picture is moved and sized by a `transform`, from its place on the wall to its place on the page, in 150 ms, and the rest of the page fades in around it. The page's ground is there at once: the wall and the page are no longer read one through the other. On `main` the fade began at the click, before the book was read; now the page waits, unseen, until the book is read, 100 ms at most, and moves then. Longer than that, it is shown as it is and does not move. What is measured is in `src/coming.ts`, the movement in `13-messages.css`.
+- **From where.** From the cover pressed, by the mouse or by Enter; else from the book's first cover in sight on the page under. With none (scrolled away, the table, a book without a picture, another book's page), the whole page fades in. A cover of another shape than 2 for 3 leaves from its own picture (lot B). The arithmetic of the old origin and `book-open` are gone.
+- **What comes in has its own value (H3)**: `--enter`, 150 ms with `cubic-bezier(0.23, 1, 0.32, 1)`. `--move` and its `ease` stay for what follows the pointer.
+- **What comes and goes (H5)**: a message, a dialog with its veil, the bar of the books chosen (from below), 150 ms each way. React takes what is closed off the page at once; `src/leaving.ts` puts that same piece back, out of reach of the pointer, the keyboard and a screen reader, for as long as it fades. Nothing waits for it. A message that takes another's place has it at once. The viewer of a cover, which has no veil, and "What is new" do not fade.
+- **The Grid**: its light along the title's rule is moved by `translateX` (H2). Compared with the old way at six moments, in English and in Arabic: the same at both ends, and between them the light's edge differs by less than a pixel. Its flicker stays (H1), its dialogs' too, and the note of `themeFormat.ts` says where it plays.
+- **Less movement**: none of it plays when the system asks for less. The rules stand inside `prefers-reduced-motion: no-preference`, so nothing has to be stilled.
+
+**Timed** in the window built for release, on 1,000 made-up books: `main`, the branch, and the branch with its fade alone, turn about, two series of five starts each. The computer's own screen, 120 Hz, 2×. Each series began with the processor at 11 or 12% (15 at the most) and no Rust build seen before or during it. Medians of the ten starts, the smallest and the largest, in ms:
+
+| | `main` | the cover travels (kept) | the fade alone |
+| --- | --- | --- | --- |
+| the first book's page, from the click to its title drawn | 41.1 (37.3–50.3) | 39.7 (36.4–41.3) | 39.4 (37.7–41.2) |
+| the four after it | 30.0 (20.2–59.1) | 29.5 (21.6–38.4) | 30.4 (19.0–37.7) |
+| from the click to the end of the movement, first book | 165 (160–174) | 189 (183–202) | 194 (182–200) |
+| … the four after it | 162 (154–174) | 182 (173–192) | 185 (168–197) |
+| openings that lost a frame in the half second after, of 50 | 1 | 1 | 0 |
+| the selection bar come | 15.7 (11.9–20.9) | 18.7 (11.8–20.1) | 17.4 (11.8–18.8) |
+| … gone | 9.2 (8.9–11.4) | 11.4 (10.8–11.9) | 11.4 (11.1–12.8) |
+| a dialog come | 312 (309–316) | 314 (309–318) | 314 (310–319) |
+| … gone | 8.7 (5.9–12.7) | 9.2 (7.8–15.5) | 8.6 (7.7–12.8) |
+| a message come | 39.1 (33.8–42.6) | 36.9 (34.1–47.3) | 35.4 (33.3–39.5) |
+| … gone | 7.2 (5.5–13.1) | 11.8 (6.6–13.6) | 12.0 (8.1–13.9) |
+
+- **The travel is kept**: the title is drawn no later than on `main`, and the fade alone is no quicker. A frame is 8.3 ms.
+- **What the first line does not say**: the title is drawn at the start of its fade, where on `main` the fade was already under way. The movement ends 20 to 24 ms later than on `main`. The new value is quicker at first: the page is at nine tenths of its ink some 85 ms after the click, for some 105 on `main` (worked out from the curves and the ends above, not measured).
+- **What comes and goes (H5)** costs less than a frame: 5 ms at the most, for a message closed. Of ten starts, one lost two frames as the dialog came.
+- **What was timed** is the branch before lots F and G were taken in.
+
+**`window-run.mjs time`** gives, with each page opened, the frames of the half second after it, and times the bar, a dialog and a message, come and gone. `--only-pages` times only these.
+
+**Tests**: `movement.test.tsx` (new, 16), which reads the style in force with lot E's tool: 10 fail on `main`'s code, the six others hold what must not break (nothing plays with less movement, nothing is left behind). Two of `systemAsks.test.tsx` were written again for the new rules.
+
+**Looked at** in the preview: light, dark, oak, The Grid and Neon City, over 1,280 by 820, 900 by 600 and 400 by 600, not every theme at every size; in English, and in German for four of them; by the mouse and by Enter.
+
+**Seen, not touched**: in The Grid at 400 by 600, the foot of the selection bar is under the menu's bar (30 px), on `main` too.
+
+**Not tried**: a Mac and Linux; a screen at 60 Hz; 100,000 books; a real library; the feel of it in the hand.
+
 ### What is a button, and whole covers: lot B and C8 of the design audit (2026-12-30)
 
 The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `main` at `8e946391`, which is "before" below. Ten plates of pictures, before and after, were shown to the maintainer before anything was committed: a book's page, the selection bar, the reader's bar and Settings in light, dark, light oak, light Terminal and Omarchy; the links, the states and the messages; the 13 px on the wall, the table and a book's page in French and in German; the wall at three sizes. The answer was yes, as it was.
