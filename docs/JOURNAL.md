@@ -5460,7 +5460,7 @@ A PDF of the book open in another program, and the title edited, taken back or d
 
 **Tests**: `a_file_held_open_gets_its_name_once_let_go_of`: a PDF held through ten stretches of three titles and six keys, let go of before a key or before a start. 51 wrong before, none now; a file held for 100 ms has its name at once. Windows alone: the other systems rename an open file. `a_name_that_waits_is_given_for_its_title_alone` (below; 31 wrong before) and `a_name_taken_meanwhile_is_not_replaced`. 1,215 tests pass in the Rust.
 
-**Read by someone else** (`risk-reviewer`): `STOP`, then SECOND. What it found, all put right, each with its test but the last:
+**Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. What it found first, all put right, each with its test but the last:
 
 - a name kept did not say for which title: the title changed since by another computer, a backup or a turn killed, and the next start gave the book the name of the title before. It says so now, with the authors, and is given for that title alone;
 - a cover changed while the name waited, then Ctrl+Z on the cover: the file took its old name again;
@@ -5469,6 +5469,8 @@ A PDF of the book open in another program, and the title edited, taken back or d
 - a kill while the start gives a name could leave the index on a folder that is gone: the book is marked first, as for the other changes of name (read, not tried).
 
 - **Left**: a file closed while Armarius stays open keeps its name until the next of these; nothing watches for it.
+- **Left**: a start that cannot write the card of a book whose name waits marks it to be read again each time: the opening is longer, nothing else.
+- **Left**, as on `main`: two covers given in the same second, Ctrl+Z on the second killed at one step: the next key says the earlier version is gone from the history.
 - **Left**: two versions of a card put together without asking are taken back only if the card's file is the same to the byte: a name given since says "changed since".
 
 **Not tried**: the application's window; a real reader of PDF; a synced folder.

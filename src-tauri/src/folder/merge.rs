@@ -2692,7 +2692,7 @@ mod tests {
                 let mut was = vec![state()];
                 given(TITLES[1]);
                 was.push(state());
-                let mut held = (from == 0).then(&hold);
+                let mut held = (from == 0).then(hold);
                 given(TITLES[2]);
                 if from > 0 {
                     was.push(state());
