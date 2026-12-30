@@ -83,6 +83,16 @@ A theme's look: its pictures are shown to the maintainer before anything is comm
 | B5 | P3 | A status pill ("40 livres possédés") has a button's shape; "Où l'acheter" and "Voir sur Wikidata", side by side, have two looks; the messages' three bare buttons; "Ouvrir son dossier" does not say whose. `[seen on the captures]` | One look for a link, one for a status. |
 | B6 | P3 | 12 px (`--text-s`: the line under a title, a count, a badge) carries 18% of the characters on screen, 29% in Omarchy. `[measured]` | **Decided**: 13 px. `--text-s` and `--text-m` are then one size (six sizes of text, not seven); a line that is cut is cut two letters sooner ("Amber…" becomes "Amb…" under a cover). |
 
+**Done on 2026-12-30**, once the maintainer had said yes to the pictures (the figures are in the [journal](JOURNAL.md), "What is a button, and whole covers"). Every finding still stood on `main`.
+
+- B1: 6% of the ink and `--line-strong` in light, dark, the bookcases and both Terminals. Omarchy, The Grid and Neon City keep their own; Neon City gives its quiet buttons no edge, and they stay bare words. Grimoire's are left as they were.
+- B2: no dashes on what is off, in the menus too. B3: as written above, still with less movement.
+- B4: 25 px, the words where they were.
+- B5: a state has one size; "Where to buy" is a link, with the sign of what unfolds; the messages' button names the error log, in the 17 languages.
+- B6: six sizes of text. In light, no line is cut that was not, in French and in German, at 1,280 and at 400 px. **In Omarchy, whose letters are all of one width, 13 of the wall's 30 lines under a title are cut at 1,280 px, for 2 before**; in no other theme is there one more.
+- B2, B3, B4 and B6 hold in every theme, Grimoire included.
+- Not tried: the real window, a Mac, Linux, the bookcases other than oak and walnut one by one.
+
 ### Lot C. Long titles and large numbers
 
 The maintainer's answers of 29 December are in it.
@@ -109,7 +119,7 @@ A title of 370 characters is 11 lines on the book's page: **decided**, it runs o
 - C5: a cut cell says the whole under the pointer; "Title" 233 px of 940 for 200; each handle says its value; heads 0 px off their cells. The weak mark of the handles is left (contrasts are lot E's).
 - C6, C7: every author, no comma begins a line; six tags, then "58 others"; 151 volumes in one stop of Tab and a box of three rows, on the volume shown.
 - C9: "…" after a long word; "3199"; "n° 1" after an Arabic name; the button's words shortened in seven languages.
-- **C8 waits for lot B**: both change the look of a theme, and their pictures are shown to the maintainer first.
+- C8, done the same day with lot B, after the maintainer's yes on its pictures: a wide or a square cover is lower than its place, a tall one narrower, all whole and standing on the same line.
 
 ### Lot D. What moves under the hand, and the small window
 

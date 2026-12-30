@@ -131,7 +131,7 @@ h2 {
   background: color-mix(in srgb, var(--ink) 11%, var(--surface));
 }
 /* (in the plain themes a shade of the ink over whatever it stands on: the sheet, a panel) */
-:root:not([data-skin]) .chip {
+:root:not([data-skin]) .chip:where(:not(:disabled)) {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 :root:not([data-skin]) .chip:hover:not(:disabled) {

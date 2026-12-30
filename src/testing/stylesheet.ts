@@ -125,7 +125,7 @@ let sheetRules: Rule[] | undefined;
  * The value in force on `element` for the first of `names` declared last and heaviest (a shorthand
  * and its long form are given together), as the browser chooses among the rules: their weight, then
  * their order. `lessMovement`: the system asks for it. An element under the pointer carries
- * `data-pointed`, which stands for `:hover`. `not (forced-colors: active)` is
+ * `data-pointed`, which stands for `:hover`; one held down, `data-pressed`, for `:active`. `not (forced-colors: active)` is
  * answered, the other media queries are not.
  */
 export function inForce(element: Element, names: string[], { lessMovement = false } = {}): string | null {
@@ -138,7 +138,7 @@ export function inForce(element: Element, names: string[], { lessMovement = fals
     if (media?.includes("-webkit-hyphens")) continue;
     const important = decls[name].endsWith("!important");
     for (const one of parts(selector)) {
-      if (/::|:-webkit/.test(one) || !element.matches(one.replaceAll(":hover", "[data-pointed]"))) continue;
+      if (/::|:-webkit/.test(one) || !element.matches(one.replaceAll(":hover", "[data-pointed]").replaceAll(":active", "[data-pressed]"))) continue;
       const weight = weightOf(one);
       const order = won ? Number(important) - Number(won.important) || heavier(weight, won.weight) : 1;
       if (order >= 0) won = { weight, important, value: decls[name].replace(/\s*!important$/, "") };
