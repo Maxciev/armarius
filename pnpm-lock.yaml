@@ -35,6 +35,9 @@ importers:
       '@fontsource/michroma':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/noto-serif-sc':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/oxanium':
         specifier: ^5.3.1
         version: 5.3.1
@@ -62,6 +65,9 @@ importers:
       i18next:
         specifier: ^27.2.2
         version: 27.2.2(typescript@6.0.3)
+      lxgw-wenkai-webfont:
+        specifier: 1.7.0
+        version: 1.7.0
       pdfjs-dist:
         specifier: 5.5.207
         version: 5.5.207
@@ -295,6 +301,9 @@ packages:
 
   '@fontsource/michroma@5.3.1':
     resolution: {integrity: sha512-02TsooD/EBlsHUoYR2XUrr3oyAivHKzzOtf9oF1p6qAtjY6PbwlMzNZ1FysB6GO8Ze7DKu7UK4zrm+DUuLt3KQ==}
+
+  '@fontsource/noto-serif-sc@6.0.1':
+    resolution: {integrity: sha512-2KFXOPnI6fZhP4bJmp7zOerN4Drdl1vVD4NCIDjeVtVikgvQL7KPSzLaR/kYfREgMQj0bLthJxGqU6eX7QyTjQ==}
 
   '@fontsource/oxanium@5.3.1':
     resolution: {integrity: sha512-7//0RvfzRHXf5CS0nQ0R3Ccov1PYr3EhUyOIYBDmxlpXkFjdpnBJH+oh82TKmu3AUaGT+QUUxvJ/jJAUXvHqqg==}
@@ -1498,6 +1507,9 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
+  lxgw-wenkai-webfont@1.7.0:
+    resolution: {integrity: sha512-kVJmT4xMAyOLhG6q0w63wJkVU7RP8UMQRGoAWj9tnpzL7sWFFYiEHBdUQyW9myqBQFa5SQfWfa2VLYF4IJBL5g==}
+
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
     hasBin: true
@@ -2184,6 +2196,8 @@ snapshots:
   '@fontsource/literata@5.3.0': {}
 
   '@fontsource/michroma@5.3.1': {}
+
+  '@fontsource/noto-serif-sc@6.0.1': {}
 
   '@fontsource/oxanium@5.3.1': {}
 
@@ -3381,6 +3395,8 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
+
+  lxgw-wenkai-webfont@1.7.0: {}
 
   lz-string@1.5.0: {}
 
