@@ -1683,6 +1683,59 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
+    /// Found by the reader of #341: a merge killed while it was taken back, then a book edited. The
+    /// merge is not done again on top of that edit; the edit taken back, it is, and so is the merge.
+    #[test]
+    fn a_gesture_made_after_a_kill_is_not_covered_by_the_merge_done_again() {
+        let made = |back: bool| {
+            let (place, first, second) = two_morts(&format!("edit-after-merge-{back}"));
+            // (an edit names a book's files anew: done here, the one made after the kill does not)
+            for id in [first, second] {
+                edited(&place, id, "Old");
+            }
+            merge_recorded(&place, first, second, &|_| Err("no bin here".into()));
+            if !back {
+                assert!(turn(&place, true).left.is_empty());
+            }
+            (place, first)
+        };
+        let next = |place: &Place, back: bool| undo::last(&place.data, &place.library, back).unwrap().map(|last| last.what.kind);
+        let whole = {
+            let (place, _) = made(true);
+            all_of(&place, &turn(&place, true))
+        };
+        let mut still = 0;
+        for at in 1.. {
+            let (place, first) = made(true);
+            if !killed_at(&place, true, at) {
+                assert!(at > 6 && still + 4 > at, "the steps of a merge: {still} of {at} left some of it to turn");
+                break;
+            }
+            // the book that had gone, when it is back; else the one kept
+            let edits = index::load(&place.data).unwrap().into_iter().map(|book| book.id).max_by_key(|id| *id != first).unwrap();
+            edited(&place, edits, "New");
+            assert_eq!(next(&place, false), None, "cut at {at}");
+            let edit_back = turn(&place, true);
+            assert!(edit_back.left.is_empty(), "cut at {at}");
+            assert_eq!(next(&place, false), Some(Kind::Edit), "cut at {at}");
+            // (killed once all of it was back, the merge is a gesture taken back: the edit dropped it)
+            let turned = if next(&place, true) == Some(Kind::Merge) {
+                still += 1;
+                let merge_back = turn(&place, true);
+                assert_eq!(next(&place, false), Some(Kind::Merge), "cut at {at}");
+                merge_back
+            } else {
+                edit_back
+            };
+            assert_eq!(all_of(&place, &turned), whole, "cut at {at}");
+        }
+        // killed at the first step of its doing again: given up whole, it keeps no place in the journal
+        let (place, first) = made(false);
+        assert!(killed_at(&place, false, 1));
+        edited(&place, first, "New");
+        assert_eq!(fs::read_dir(place.data.join("gestures")).unwrap().count(), 3, "the three edits");
+    }
+
     /// Found by the reader of #339: a replacement whose turn was killed at any step, then made good,
     /// gives back the card as it was to the letter; the edit made after it is done again, as the one
     /// made before it is taken back.

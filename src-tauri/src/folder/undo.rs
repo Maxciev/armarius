@@ -443,6 +443,9 @@ struct Entry {
     /// In the file's name alone, which changes at once and leaves what is in the file as it was.
     #[serde(skip)]
     begun: Option<bool>,
+    /// A gesture was made since it was begun: what was taken back of it is not done again.
+    #[serde(default)]
+    given_up: bool,
 }
 
 impl Entry {
@@ -459,7 +462,7 @@ impl Entry {
         // (a merge begun may have a step turned that is not known of (`keep_so_far`): each key finds it)
         let merge = self.what.kind == Kind::Merge;
         let done = self.done() || (merge && self.begun == Some(false) && self.undone());
-        let undone = self.undone() || (merge && self.begun == Some(true) && self.done());
+        let undone = self.undone() || (merge && self.begun == Some(true) && self.done() && !self.given_up);
         format!("{number:010}{}{}{begun}.json", if done { "-d" } else { "" }, if undone { "-u" } else { "" })
     }
 }
@@ -543,23 +546,35 @@ pub fn record(data: &Path, library: &Path, what: What, ways: Vec<Way>, now: i64)
     fs::create_dir_all(journal(data))?;
     let mut all = named(data);
     let number = all.last().map_or(1, |n| n.number + 1);
-    all.retain(|n| {
-        let gone = n.undone && !n.done;
-        if gone {
+    all.retain_mut(|n| {
+        if !n.undone {
+            return true;
+        }
+        let mut entry = if n.done { read_entry(&n.path) } else { None };
+        if let Some(entry) = &mut entry {
+            give_up(entry);
+        }
+        // (nothing left to turn: a merge killed at the first step of its doing again is such a one)
+        let Some(entry) = entry.filter(Entry::done) else {
             let _ = fs::remove_file(&n.path);
-        }
-        !gone
-    });
-    for half in all.iter_mut().filter(|n| n.undone) {
-        let Some(mut entry) = read_entry(&half.path) else { continue };
-        give_up(&mut entry);
+            return false;
+        };
         // (not written: the new gesture is noted all the same)
-        if write_entry(data, half.number, &entry, Some(&half.path)).is_ok() {
-            half.path = journal(data).join(entry.file_name(half.number));
+        if write_entry(data, n.number, &entry, Some(&n.path)).is_ok() {
+            n.path = journal(data).join(entry.file_name(n.number));
         }
-    }
-    let entry =
-        Entry { library: library_key(library), at: card::iso(now), what, steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(), passed: false, back_as: 0, begun: None };
+        true
+    });
+    let entry = Entry {
+        library: library_key(library),
+        at: card::iso(now),
+        what,
+        steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(),
+        passed: false,
+        back_as: 0,
+        begun: None,
+        given_up: false,
+    };
     write_entry(data, number, &entry, None)?;
     for old in all.iter().take((all.len() + 1).saturating_sub(KEPT)) {
         let _ = fs::remove_file(&old.path);
@@ -572,6 +587,7 @@ fn give_up(entry: &mut Entry) {
     for step in entry.steps.iter_mut().filter(|s| s.state == State::Undone) {
         step.state = State::Left;
     }
+    entry.given_up = true;
 }
 
 /// The newest gesture Ctrl+Z would take back, as the window offers it.
@@ -736,6 +752,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         // (its name not changed: turned all the same, a kill then is not known for one)
         let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         entry.begun = Some(back);
+        entry.given_up = false;
         if back && entry.what.kind == Kind::Merge {
             entry.back_as = next_back(data);
         }
