@@ -236,7 +236,7 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 
 Le rapport : [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Vos réponses des 29 et 30 décembre y sont ; plus rien n'y attend une décision.
 
-- [ ] **N1 [S]** Les lots A (le formulaire et la sortie du lecteur au clavier), C (titres longs et grands nombres) et E (dettes d'accessibilité), lancés le 30 décembre : une session par lot, qui regarde d'abord si chaque constat tient encore sur `main`.
+- [ ] **N1 [S]** Les lots A (le formulaire et la sortie du lecteur au clavier), C (titres longs et grands nombres) et E (dettes d'accessibilité), lancés le 30 décembre : une session par lot, qui regarde d'abord si chaque constat tient encore sur `main`. C est fait le 30 décembre, sauf C8 (la couverture entière du mur), qui attend le lot B.
 - [ ] **N2 [M]** Les lots B (ce qui est un bouton, le texte de 13 px), D (ce qui bouge sous la main, la petite fenêtre), F (les pages de travail), G (le premier regard, la palette, l'aide) et H (le mouvement) : à lancer sur votre mot. B et la couverture entière du mur (C8) montrent leurs images avant d'être commités.
 - [ ] **N3 [S]** La couverture qui voyage vers la fiche (H4) : chronométrée dans la fenêtre de publication, avant et après ; si elle coûte une image, le fondu seul.
 - [ ] **N4 [M]** Dans la vraie fenêtre, ce que l'audit n'a vu que dans l'aperçu : le mouvement sous la main, un livre glissé sur une étagère, les dialogues du système, puis 100 000 livres inventés.

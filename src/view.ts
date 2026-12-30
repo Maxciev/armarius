@@ -1,5 +1,7 @@
 // The window's pages, as the routing of `App.tsx` knows them, and what "back" keeps of each.
 
+import type { TFunction } from "i18next";
+import type { Shelf } from "./finding";
 import type { ShelfBy } from "./library";
 import type { Stop as TrailStop } from "./stop";
 import { onPhone } from "./phone";
@@ -38,6 +40,49 @@ export const settingsParts = (): readonly SettingsPart[] => (onPhone() ? SETTING
 
 /** A page under a book's page: every page but a book's. */
 export type Page = Exclude<View, { kind: "book" }>;
+
+/** What a page is called; `own` when the name is the user's (a series, an author, a shelf), not Armarius's. */
+export interface PageName {
+  name: string;
+  own?: boolean;
+}
+
+/** The name of a page, as the menu has it; a series', an author's or a shelf's page has the name of what it shows. */
+export function pageName(t: TFunction, page: Page, shelves: readonly Pick<Shelf, "id" | "name">[]): PageName {
+  switch (page.kind) {
+    case "home":
+      return { name: t("nav.home") };
+    case "library":
+      return { name: t("nav.library") };
+    case "series":
+      return { name: t("nav.series") };
+    case "authors":
+      return { name: t("nav.authors") };
+    case "tags":
+      return { name: t("nav.tags") };
+    case "text":
+      return { name: t("text.title") };
+    case "serie":
+    case "shelf":
+      return { name: page.name, own: true };
+    case "shelves":
+      return { name: t("shelves.title") };
+    case "userShelf": {
+      const shelf = shelves.find((one) => one.id === page.id);
+      return shelf ? { name: shelf.name, own: true } : { name: t("shelves.title") };
+    }
+    case "myReading":
+      return { name: t("readingLife.title") };
+    case "missing":
+      return { name: t("nav.missing") };
+    case "sort":
+      return { name: t("nav.toSort") };
+    case "reader":
+      return { name: t("nav.reader") };
+    case "settings":
+      return { name: t("nav.settings") };
+  }
+}
 
 /** A page as it was left: what "back" and "forward" bring again (see `stop.ts`). */
 export type Stop = TrailStop<View>;

@@ -1423,6 +1423,9 @@
     "sources": "De onde vêm estas informações",
     "summaryMore": "Continuar lendo",
     "summaryLess": "Recolher",
+    "moreTags_one": "mais {{n}}",
+    "moreTags_many": "mais {{n}}",
+    "moreTags_other": "mais {{n}}",
     "stars_one": "{{n}} estrela",
     "stars_many": "{{n}} estrelas",
     "stars_other": "{{n}} estrelas",
@@ -1691,7 +1694,7 @@
   },
   "reading": {
     "read": "Ler",
-    "resume": "Continuar lendo ({{percent}})",
+    "resume": "Continuar ({{percent}})",
     "cannot": "O Armarius ainda não consegue mostrar este formato ({{formats}}).",
     "fileToRead": "Arquivo para ler",
     "fileToReadNow": "Arquivo para ler: {{format}}",

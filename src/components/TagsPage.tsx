@@ -94,7 +94,7 @@ export function TagsPage({ lib, lines, events, query, library, actions, setView,
         card={(tag) => (
           <>
             <CardStack lib={lib} lines={lines} ids={tag.firsts} />
-            <span className="series-name" dir="auto">
+            <span className="series-name" dir="auto" title={tag.name}>
               {tag.name}
             </span>
             <span className="pill">{t("count.books", { count: tag.books })}</span>
