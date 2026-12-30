@@ -64,6 +64,14 @@ function headOf(view: View, scrollRef: RefObject<HTMLElement | null>): HTMLEleme
   return page?.querySelector<HTMLElement>("#text-box") ?? page?.querySelector<HTMLElement>("h1") ?? null;
 }
 
+/** The head of the book being read. */
+const readingHead = () => document.querySelector<HTMLElement>(".reading-layer:not([data-away]) .reading-title");
+
+/** Puts the keyboard at the head of what is shown, asked by the first stop of Tab (`ToPage.tsx`). */
+export function focusHead(view: View, reading: boolean, scrollRef: RefObject<HTMLElement | null>) {
+  focusWhenThere(() => (reading ? readingHead() : headOf(view, scrollRef)));
+}
+
 /**
  * Moves the focus as the page changes (see the head of this file). `reading` is the book whose
  * tab is shown, if one is: its key among the tabs, and its number in the library.
@@ -80,7 +88,7 @@ export function usePageFocus(view: View, reading: { key: string; id: number } | 
     // a book's tab shown: the keyboard in the reader, on the book's title
     if (reading) {
       if (reading.key === before.reading?.key) return;
-      return focusWhenThere(() => document.querySelector<HTMLElement>(".reading-layer:not([data-away]) .reading-title"));
+      return focusWhenThere(readingHead);
     }
     if (key === before.key && !before.reading) return;
     // (another part of Settings: the keyboard stays on the list of parts)

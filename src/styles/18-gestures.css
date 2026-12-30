@@ -280,6 +280,11 @@ kbd.menu-keys {
 .palette-item[aria-selected="true"] {
   background: color-mix(in srgb, var(--ink) 10%, var(--surface));
 }
+/* (its small words in the line's ink: theirs is at the least that reads on the panel, and this
+   ground is darker) */
+.palette-item[aria-selected="true"] .muted {
+  color: inherit;
+}
 /* a box that completes itself (`NameBox.tsx`): nothing of its own in the layout; its list, over a dialog too */
 .name-box {
   display: contents;
@@ -300,6 +305,9 @@ kbd.menu-keys {
 @media (hover: hover) {
   .name-list .palette-item:hover {
     background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  }
+  .name-list .palette-item:hover .muted {
+    color: inherit;
   }
 }
 .palette-none {

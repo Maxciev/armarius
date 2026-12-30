@@ -5439,6 +5439,27 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Not tried**: the application's window; a real library.
 
+### Two versions put together, a cover of the reserve, and a program killed (2026-12-30)
+
+The last two steps of a gesture that did not know a killed turn had done them, and the two things the reader of #347 had left.
+
+- **Two versions put together** (a card, notes), taken back or done again by a program killed halfway: "changed since" at the next key, and the version there stayed. The turn now writes in `N.doing`, before the file, the version it is about to put back, as it does for a mark (below).
+- **A cover of the reserve deleted**: "not in the bin" or "changed since", and the picture stayed where the killed turn had left it. It is now looked for where the gesture leaves it, in the reserve or in the library's bin; in neither, the system's took it. The gesture keeps a print of the picture (`seen` of `Way::Spare`), so that another of the same name is not taken for it. A gesture of an earlier version has none: after a kill it says "not in the bin" or "changed since", as before.
+- **The lines of `N.doing` missing** (killed under an earlier version, a cut of the power), then the other key: a mark the killed turn had changed was passed over without a word. "Changed since" is said again. The mark is still not found.
+- **A shelf an import put books on**: after a kill all was right, and "changed since" was said all the same. No longer.
+
+**Tests**: `two_versions_killed_are_known_by_either_key` (40 turns wrong before), `a_cover_of_the_reserve_killed_is_known_by_either_key` (25; the system's bin is a folder of the test's), a shelf added to `a_mark_killed_is_made_good_by_either_key` (28), `a_mark_killed_and_not_written_down_is_said`. None wrong now. 1,210 tests pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, by reading alone, its trials not built in time. Three findings, put right, each with its test:
+
+- a cover deleted under an earlier version, a kill, and another picture of the same name in the reserve since: that one was taken for it;
+- the deletion of a cover done again sent to the bin another picture that had its name since, as on `main`: "changed since" is said;
+- three versions of a card put together at once are two steps on one file: when the killed turn had done both, the first said "changed since" (37 turns wrong with three versions, none now). With the other key, a killed turn that had not come to them said it too.
+
+Its trials, run here afterwards: marks, a field, an import, one person or another, killed at each of 8 to 16 steps in both directions, no difference; two versions killed once or twice, the card always as asked; the card changed by another computer after the kill, kept.
+
+**Not tried**: the application's window; a real library; the system's own recycle bin; a cut of the power.
+
 ### A mark of reading taken back by a program killed halfway (2026-12-30)
 
 What the readings of #341 and #344 had left. A book marked as read, its days, its stars, or a value of one's own field brought from calibre: the program killed while Ctrl+Z took it back (or Ctrl+Shift+Z did it again), and the next key said "changed since". The mark stayed as the killed turn had left it, for good. Of a gesture on many books, all those turned before the kill.
@@ -5453,9 +5474,9 @@ These marks are kept nowhere once the card is written, and the journal of gestur
 
 **Test** (`a_mark_killed_is_made_good_by_either_key`, `folder/merge.rs`): two books read on a day and taken off the shelf "To read", two whose marks and days are taken off, two given stars, two given a value from calibre; killed at each step in both directions, then either key, compared with the same not killed. 128 turns wrong before, none now. The same for the marks and the stars of another person than the library's first (#323, merged meanwhile): none wrong; not run without the change. And for the field calibre's column became, the gesture's first step: "changed since" said by most turns before, none now. 1,206 tests pass in the Rust.
 
-**Left**: killed just after the card was kept in `history/` and before the line is written, that entry stays there, one more than needed; the mark is right. A cover of the reserve deleted, and two versions put together, still do not know a step that a killed turn had done.
+**Left**: killed just after the card was kept in `history/` and before the line is written, that entry stays there, one more than needed; the mark is right.
 
-**Read by someone else** (`risk-reviewer`), twice, #323 having changed the same functions between the two. The first reading found the field (above). The second: `PASS`; 90 random runs with 421 kills, 5 of them different, none by this change. Two things left:
+**Read by someone else** (`risk-reviewer`), twice, #323 having changed the same functions between the two. The first reading found the field (above). The second: `PASS`; 90 random runs with 421 kills, 5 of them different, none by this change. Two things left, put right since (above):
 
 - the lines of `N.doing` missing (killed under an earlier version, a cut of the power): with the other key, the mark stays as the killed turn left it, as on `main`, and nothing says so, where `main` said "changed since";
 - an import of readings that puts a book on "To read": after a kill all is right, and the shelf says "changed since" all the same, as on `main`.
@@ -6363,6 +6384,36 @@ The seven findings of lot A of [DESIGN-AUDIT.md](DESIGN-AUDIT.md), each looked a
 **Seen, and left as it is**: a word that is not a number, in a "Number" box, is dropped without a word at saving; the menu of the side leaves a form typed in without asking; "Change the cover" is outside `main`, with no heading of its own; the five stars of the rating go 10 px past the form in a window of 400.
 
 **Not tried**: a Mac; a screen reader; Linux; a published build; a phone; a comic or a PDF in the real window.
+
+### The debts of accessibility, lot E of the design audit (2026-12-30)
+
+The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for again on `main` before anything was changed; the figures were taken in the preview at 1,280 by 820, contrasts on the pixels of the pictures. "Before" is `main` at `23052a93`.
+
+- **Less movement (E1).** A book's page still played `book-open`, and a cover under the pointer still rose by 3 px. Both are still now; the rule stands beside the animation. The old test looked for words in the sheet; the new one works out which rule wins (weight, then order), in every theme that moves, and failed on `main`. The motions of The Grid, Neon City and the tiles stop with less movement, and were not touched: the flicker of The Grid stays, as decided.
+- **An empty field's words (E2).** Their colour was in the block only WebKit reads. It is in the open: at least 4.5 to 1 on every ground of every theme, checked by a test.
+- **Contrasts (E3)**, in the table below. The letter in an e-reader's dot is white or black, whichever reads on the dot's colour, which is the user's: the orange keeps its orange. A message's time and its details lose their opacity. On the palette's chosen line the small words take the line's ink.
+- **Lists, headings, fields (E4).** The rule between two parts of the menu is no longer an item of its list. The filters' headings are `h2` and look as they did. One's own paint is a field of colour with its label, no longer a choice around a field.
+- **Search, and the way to the page (E5).** The search box has a ring of 2 px in the ink, drawn inside the box in the narrow window's bar, which stands on the window's edge. The first Tab stop is "Go to the page", in the 17 languages, seen only when it has the focus: 16 stops of the menu (15 in oak) came before the page.
+- **What is pressed, and no rating (E6).** Stars 24 by 24 px (23 by 21.6), lines that unfold 24 (20.3), the search's input 26 (22.3), its box as high as before. Without a rating, the stars' group says "No rating", on the screen and to a screen reader.
+
+| Contrast, before → after | Light | Dark | Light oak | Light Terminal |
+| --- | --- | --- | --- | --- |
+| Words of the empty search field | 4.54 → 6.91 | 3.65 → 6.89 | 9.54, unchanged | 5.60, unchanged |
+| Time of a message | 4.39 → 6.89 | 6.08 → 8.57 | 3.49 → 4.57 | 3.99 → 5.98 |
+| Small words of the palette's chosen line | 5.10 → 12.32 | 4.69 → 9.39 | 5.24 → 13.05 | 4.23 → 12.26 |
+| Letter on the orange dot | 4.07 → 5.16 | the same | the same | the same |
+
+**axe-core 4.14.1**, on the home page, the library, the filters, a book and the messages: the menu's list was a serious fault on all five in the four themes, the filters' headings a moderate one, the message's time a serious one in all but dark. After: none, in the four themes. Settings, with one's own paint, and the palette: none after (light oak, German; not run before).
+
+**What no longer stood.** The light Terminal's muted text on the darker stripe (4.04 to 4.49 in the report): of the texts of every page, none on a stripe is under 4.5, and the stripes were left as they are; the only text in that range was the palette's chosen line, put right. The palette's chosen line in oak: 5.24 with the back of the same wood, not 3.2 to 3.9; it was under 4.5 in 429 other variants of the themes (3.31 on aluminium), put right with the rest.
+
+**Tests**: `accessible.test.tsx` (new), `systemAsks.test.tsx`, `readable.test.ts`. They fail on `main`: 10, 2 and 4 of them. An eleventh of the first file holds the look of the filters' headings, which this change had first altered (a theme gives `h2` a typeface and a size). The whole suite: 1,538 pass.
+
+**Looked at** in the preview: light, dark, light oak and light Terminal; at 1,280 by 820 in English, at 900 by 600 and 400 by 600 in German with less movement asked for. Nothing wider than the window.
+
+**Left**: in light oak, the series' name under a cover is at 4.29 to 1 on the darkest of the grain; it is not one of the lot's findings.
+
+**Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
 
 ### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
 

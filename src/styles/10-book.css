@@ -203,9 +203,12 @@
 /* the rating: five stars, set with a click (the one set takes it away) */
 .book-rating {
   display: flex;
+  align-items: center;
   margin-inline-start: calc(-1 * var(--space-2));
 }
 .book-star {
+  min-width: 24px;
+  min-height: 24px;
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-s);
@@ -224,6 +227,11 @@
 }
 .book-star:focus-visible {
   outline: 2px solid var(--accent);
+}
+/* (no star set: said beside them, so that five empty stars are not read as a rating of zero) */
+.book-unrated {
+  margin-inline-start: var(--space-3);
+  color: var(--muted);
 }
 /* the same five stars in the forms that edit one book or several (`StarsChoice.tsx`), "None" beside
    them and, for several books, "No change" before them; the stars the books have now, quieter, while

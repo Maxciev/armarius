@@ -597,8 +597,9 @@ pub fn delete_cover_noted(library: &Path, data: &Path, id: i64, spare: Option<&s
     let gone = match spare {
         Some(name) => {
             let path = spare_file(&dir, name)?;
+            let picture = fs::read(&path).ok();
             let (gone, entry) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| AppError::new("coverTrashFailed", e))?;
-            noted.push(Way::Spare { id, book: open.card.id.clone(), title, name: name.to_string(), entry });
+            noted.push(Way::spare(id, &open.card, name, entry, picture.as_deref()));
             gone
         }
         None => {

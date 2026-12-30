@@ -120,6 +120,10 @@
 .sidebar.hand .search {
   min-height: 44px;
 }
+/* (the bar stands on the window's edge: the ring is drawn inside the box, or its lower side is cut) */
+.sidebar.hand.typing .search {
+  outline-offset: -2px;
+}
 /* what is under way: its bars alone, over the bar; a press on them opens the column, where it is said */
 .sidebar.hand:not(.open) .under-way {
   position: absolute;

@@ -141,6 +141,14 @@ Small, and mostly in the sheets.
 | E5 | P2 | The search field's mark is a change of 1 px in a border's colour (`outline: none` on the input). 16 stops of the menu come before the page, with no way to jump. | A ring as elsewhere; a "go to the page" link, first stop. |
 | E6 | P3 | Stars of the rating, 23 by 22 px; `summary` lines, 20 px; the search's input, 22 px high. Five empty stars read as a rating of zero. | 24 px; "Pas de note" said by the stars themselves. |
 
+**Done on 2026-12-30** (the figures are in the [journal](JOURNAL.md), "The debts of accessibility"):
+
+- E1, E2, E4, E5 and E6 as written above. The Grid's flicker was not touched.
+- E3: the orange stays, its letter is black; the message's time without its opacity (and its details, 3.75 to 1 in oak); on the palette's chosen line the small words take the line's ink, its ground is not changed.
+- **No longer stood**: the light Terminal's muted text on the darker stripe. Of all the pages' text none on a stripe is under 4.5 to 1; the stripes were left as they are.
+- Tests read the style in force, in every theme.
+- Not tried: a screen reader, Windows' contrast themes, a Mac, Linux, the real window.
+
 ### Lot F. The working pages
 
 | | | Finding | Correction |

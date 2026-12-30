@@ -234,7 +234,7 @@ describe("the filters", () => {
     const { backend, id } = filled();
     const { user } = await open(backend);
     await user.click(await screen.findByRole("button", { name: /^Filters/ }));
-    const part = async (name: string) => (await screen.findByRole("heading", { level: 3, name })).closest("section")!;
+    const part = async (name: string) => (await screen.findByRole("heading", { level: 2, name })).closest("section")!;
     const clear = async () => {
       await user.click(screen.getByRole("button", { name: "Clear all" }));
       await waitFor(() => expect(onWall()).toHaveLength(8));
