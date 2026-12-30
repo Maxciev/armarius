@@ -5439,6 +5439,22 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Not tried**: the application's window; a real library.
 
+### A folder that kept its old name (2026-12-30)
+
+A title edited, or taken back by Ctrl+Z, gives the book's folder another name. Windows refuses while any file in the folder is open, were it only read: a cover read for its thumbnail, a file an antivirus looks at. The folder then kept its old name, and nothing said so. "Rename every folder" said the book was in use.
+
+- **The name is asked for again** (`durable::rename_folder`): six times more, after 5, 10, 20, 40, 80 and 160 ms, a third of a second in all. On Windows only: the other systems do not refuse for that.
+- A file open for longer (the book read in another program) leaves the folder its name, as before; the next change of the book tries again.
+- "Rename every folder" waits so for the first 30 folders in use, and no longer after them: on a disk that refuses every folder, 10,000 books would take 50 minutes more.
+
+**Test** (`folder/names.rs`): a cover held open for 100 ms, every folder renamed, then a title edited. Without the change the first already fails ("in use"). A cover held all the while: the folder keeps its name, in under 5 s. 1,167 tests pass in the Rust.
+
+**Left**: a book removed while its cover is read is still refused at once, and that one is said (`folder/bin.rs`, by reading).
+
+**Read by someone else** (`risk-reviewer`): READING
+
+**Not tried**: the application's window; a real antivirus; a synced folder.
+
 ### The two faults of Ctrl+Z left by the readings (2026-12-30)
 
 Both were found by the readers of #339 and #341, and were on `main` before them.
@@ -5458,7 +5474,7 @@ Both were found by the readers of #339 and #341, and were on `main` before them.
 
 **Found by the test on the way**: once the other PDF had the freed name, a replacement killed and turned again sent that one to the bin, when the card does not give the content. That is why its steps are noted one by one.
 
-**Seen once in the whole suite, and tried**: a merge turned after a kill left a folder its old name. A cover was being read for its thumbnail, and Windows gives no folder another name while a file in it is open (tried with a cover held open: the title comes back, the folder keeps its name, nothing is said). The tests now wait for the thumbnails; the application is put right on its own.
+**Seen once in the whole suite, and tried**: a merge turned after a kill left a folder its old name. A cover was being read for its thumbnail, and Windows gives no folder another name while a file in it is open (tried with a cover held open: the title comes back, the folder keeps its name, nothing is said). The tests now wait for the thumbnails; the application is put right in the entry above.
 
 **Left**: a mark of reading, a value of one's own field, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
 
