@@ -152,7 +152,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     let book_langs = book_languages(c);
     let foreign = is_foreign(&book_langs);
     let lang = book_langs.first().cloned().unwrap_or_else(|| "eng".into());
-    let bnf: Vec<&evidence::BnfEdition> = if foreign { c.bnf.as_ref().map(|b| b.editions.iter().collect()).unwrap_or_default() } else { Vec::new() };
+    // (the national catalogue of its language, when it was asked and has the book)
+    let national = c.catalogue.as_ref().filter(|found| foreign && !found.editions.is_empty());
+    let from_national = |oldest: bool| vec![catalogue::of_answer(national.map_or("", |found| &found.catalogue)).source(oldest)];
     let mut prop = Proposed {
         title: super::collect::strip_leading_number(TITLE_NUMBER.replace(&cur.title, "").trim()),
         authors: cur.authors.clone(),
@@ -414,15 +416,15 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
     }
 
-    // --- The BnF (books in French): the title as the edition prints it, the series under its
-    // French name, the original title of a translation, and the date of a book written in French
-    if let Some(best) = bnf.first().filter(|_| guess.is_none()) {
+    // --- The national catalogue (the BnF for a book in French, OPAC SBN for one in Italian): the
+    // title as the edition prints it, the series under its name in that language, the original title
+    // of a translation, and the date of a book written in that language
+    if let Some((found, best)) = national.and_then(|found| Some((found, found.editions.first()?))).filter(|_| guess.is_none()) {
         if let Some(t) = title_within(&prop.title, &best.title) {
             prop.title = t;
-            sources.insert("title".into(), src("bnf"));
+            sources.insert("title".into(), from_national(false));
         }
-        let named = bnf.iter().flat_map(|e| e.series.iter()).find(|s| !s.name.trim().is_empty());
-        if let Some(s) = named {
+        if let Some(s) = found.series() {
             // the user's spelling of the same name stays
             let name = match prop.series.as_deref() {
                 Some(mine) if norm(mine) == norm(&s.name) => mine.to_string(),
@@ -430,8 +432,8 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             };
             let num = s.number.as_deref().and_then(parse_num);
             if Some(name.as_str()) != prop.series.as_deref() || num.is_some_and(|n| Some(n) != prop.series_index) || said.contains("series") {
-                sources.insert("series".into(), src("bnf"));
-                sources.insert("seriesIndex".into(), src("bnf"));
+                sources.insert("series".into(), from_national(false));
+                sources.insert("seriesIndex".into(), from_national(false));
             }
             let another = another_series(config, &prop.series, &name);
             prop.series = Some(name);
@@ -439,14 +441,17 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                 prop.series_index = num;
             }
         }
-        let translated = bnf.iter().any(|e| !e.original_titles.is_empty() || !e.translators.is_empty() || e.original_language.as_deref().is_some_and(|o| Some(o) != e.language.as_deref()));
-        if let Some(original) = bnf.iter().flat_map(|e| e.original_titles.iter()).next() {
-            notes.push(m("bnfOriginalTitle").with("title", original.as_str()));
+        let translated = found
+            .editions
+            .iter()
+            .any(|e| e.translated || !e.original_titles.is_empty() || !e.translators.is_empty() || e.original_language.as_deref().is_some_and(|o| Some(o) != e.language.as_deref()));
+        if let Some(original) = found.original_title() {
+            notes.push(m("bnfOriginalTitle").with("title", original));
         }
-        // written in French: the oldest edition in the national catalogue is the first publication,
+        // written in that language: the oldest edition in the national catalogue is the first publication,
         // when it is older than the date the book has (the catalogue may lack the first editions)
         let from_ol = sources.get("pubdate").and_then(|s| s.first()).is_some_and(|s| s.code.starts_with("openLibrary"));
-        let oldest = bnf.iter().filter_map(|e| e.year.as_deref()).filter(|y| y.len() == 4).min();
+        let oldest = found.editions.iter().filter_map(|e| e.year.as_deref()).filter(|y| y.len() == 4).min();
         let known = head(prop.pubdate.as_deref().unwrap_or(""), 4).to_string();
         if !translated && oldest.is_some_and(|y| y == head(cur_pubdate, 4) && known != y) {
             // (another source moved it; the oldest edition says the book's own year was right)
@@ -458,7 +463,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             && (known.len() != 4 || year < known.as_str())
         {
             prop.pubdate = Some(format!("{year}-01-01"));
-            sources.insert("pubdate".into(), src("bnfOldest"));
+            sources.insert("pubdate".into(), from_national(true));
         }
     }
 
@@ -674,16 +679,17 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         ranked.extend(apple.iter().copied().filter(|a| stores.contains(&a.store.as_str()) && !is_mine(a)));
         let tl = |a: &evidence::AppleEntry| text_len(opt_str(&a.description));
         let long = ranked.iter().copied().find(|a| tl(a) >= 400);
-        let national = bnf.iter().find(|e| e.mine && text_len(opt_str(&e.summary)) >= 150).or_else(|| bnf.iter().find(|e| text_len(opt_str(&e.summary)) >= 150));
+        let told = || national.iter().flat_map(|found| found.editions.iter()).filter(|e| text_len(opt_str(&e.summary)) >= 150);
+        let of_an_edition = told().find(|e| e.mine).or_else(|| told().next());
         let shorter = first_max(ranked.iter().copied().filter(|a| tl(a) >= 150), |a| tl(a));
         let two = super::collect::two_letters(&lang);
         let gb_best = first_max(c.gbooks.iter().filter(|g| text_len(opt_str(&g.description)) >= 150 && g.language.as_deref() == Some(two)), |g| char_len(opt_str(&g.description)));
         if let Some(best) = long {
             prop.comments_html = Some(clean_html(opt_str(&best.description)));
             sources.insert("comments".into(), vec![m("apple").with("store", best.store.to_uppercase())]);
-        } else if let Some(e) = national {
+        } else if let Some(e) = of_an_edition {
             prop.comments_html = Some(paragraphs(opt_str(&e.summary)));
-            sources.insert("comments".into(), src("bnf"));
+            sources.insert("comments".into(), from_national(false));
         } else if let Some(best) = shorter {
             prop.comments_html = Some(clean_html(opt_str(&best.description)));
             sources.insert("comments".into(), vec![m("apple").with("store", best.store.to_uppercase())]);

@@ -747,6 +747,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF (המהדורה הוותיקה ביותר)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}} (המהדורה הוותיקה ביותר)",
       "bnfOriginalTitle": "תורגם מ„{{title}}”.",
       "fromTitle": "נקרא מהכותרת",
       "wookSummary": "Wookieepedia (טקסט ההוצאה)",

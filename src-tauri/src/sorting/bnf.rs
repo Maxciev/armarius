@@ -6,7 +6,8 @@
 //! the way the French edition names it ("Les annales du Disque-monde ; 4"), the original title of
 //! a translation ("Mort"), and often the publisher's summary. Records come in UNIMARC, read here.
 
-use super::collect::{Net, Service, before, norm, same_person};
+use super::catalogue::{Editions, Field, isbns, people, sub, year};
+use super::collect::{Net, Service, before, same_person};
 use serde_json::{Value, json};
 
 const SRU: &str = "https://catalogue.bnf.fr/api/SRU";
@@ -26,26 +27,6 @@ fn sru_url(query: &str) -> String {
             .collect()
     };
     format!("{SRU}?version=1.2&operation=searchRetrieve&recordSchema=unimarcxchange&maximumRecords=20&query={}", encode(query))
-}
-
-/// A UNIMARC field: its subfields in order.
-type Field = Vec<(char, String)>;
-
-fn sub(field: &Field, code: char) -> Option<&str> {
-    field.iter().find(|(c, _)| *c == code).map(|(_, v)| v.as_str()).filter(|v| !v.is_empty())
-}
-
-fn subs(field: &Field, code: char) -> impl Iterator<Item = &str> {
-    field.iter().filter(move |(c, _)| *c == code).map(|(_, v)| v.as_str())
-}
-
-/// "Pratchett" + "Terry" → "Terry Pratchett".
-fn name(field: &Field) -> Option<String> {
-    let last = sub(field, 'a')?;
-    Some(match sub(field, 'b') {
-        Some(first) => format!("{first} {last}"),
-        None => last.to_string(),
-    })
 }
 
 /// A series name as the catalogue writes it, cleaned: no final full stop, and the capital that
@@ -91,41 +72,22 @@ pub fn parse(xml: &str) -> Vec<Value> {
         let kind = first("200").and_then(|f| sub(f, 'b')).unwrap_or("");
         // printed or electronic text; not a recording, a game or a box of things
         let text = kind.is_empty() || kind.starts_with("Texte") || kind.contains("lectronique") || kind.contains("Internet");
-        let mut isbns: Vec<String> = all("010")
-            .filter_map(|f| sub(f, 'a'))
-            .chain(all("073").filter_map(|f| sub(f, 'a')))
-            .map(|i| i.chars().filter(|c| c.is_ascii_digit() || *c == 'X').collect::<String>())
-            .filter(|i| i.len() == 10 || i.len() == 13)
-            .collect();
-        isbns.dedup();
-        // role codes: 070 author, 730 translator, 440 illustrator (UNIMARC relator codes)
-        let people = |roles: &[&str], tags: &[&'static str]| -> Vec<String> {
-            tags.iter()
-                .flat_map(|t| all(t))
-                .filter(|f| {
-                    let r: Vec<&str> = subs(f, '4').collect();
-                    roles.iter().any(|x| r.contains(x)) || (roles.contains(&"070") && r.is_empty())
-                })
-                .filter_map(name)
-                .collect()
-        };
-        let authors = people(&["070"], &["700", "701"]);
-        let translators = people(&["730"], &["700", "701", "702"]);
-        let year = first("100").and_then(|f| sub(f, 'a')).and_then(|a| a.get(9..13)).filter(|y| y.chars().all(|c| c.is_ascii_digit())).map(str::to_string);
+        let authors = people(all("700").chain(all("701")), &["070"]);
+        let translators = people(all("700").chain(all("701")).chain(all("702")), &["730"]);
         let publisher = all("214").chain(all("210")).find_map(|f| sub(f, 'c')).map(str::to_string);
         let series: Vec<Value> = all("461").filter_map(|f| sub(f, 't').map(|t| json!({ "name": series_name(t), "number": sub(f, 'v') }))).collect();
         // publishers' collections ("Folio SF", "Pocket"): not series, but they say the genre
         let collections: Vec<String> =
             all("410").filter_map(|f| sub(f, 't')).chain(all("225").filter(|f| sub(f, 'v').is_none()).filter_map(|f| sub(f, 'a'))).map(|c| c.trim_end_matches('.').to_string()).collect();
         out.push(json!({
-            "ark": record.attribute("id"),
+            "id": record.attribute("id"),
             "title": title,
             "subtitle": first("200").and_then(|f| sub(f, 'e')),
             "text": text,
-            "isbns": isbns,
+            "isbns": isbns(all("010").chain(all("073"))),
             "authors": authors,
             "translators": translators,
-            "year": year,
+            "year": year(first("100")),
             "publisher": publisher,
             "language": first("101").and_then(|f| sub(f, 'a')),
             "original_language": first("101").and_then(|f| sub(f, 'c')),
@@ -163,43 +125,16 @@ fn titles_by_isbn(xml: &str) -> Vec<(String, String)> {
 
 /// The editions of the book in the catalogue: by its ISBNs, and by title and author (the other
 /// editions give the first publication and the series when the book's own edition does not).
-/// Only text, by one of the book's authors, under one of its titles: an ISBN that leads to
-/// another title (an omnibus the file was taken from) is not the book. The edition with the very
-/// ISBN of the book comes first ("mine"); the others follow from the oldest.
 pub fn lookup(net: &Net, variants: &[String], authors: &[String], isbns: &[String]) -> Value {
-    let by_author = |e: &Value| authors.is_empty() || e["authors"].as_array().is_some_and(|a| a.iter().filter_map(Value::as_str).any(|x| authors.iter().any(|ours| same_person(ours, x))));
-    let same_title = |e: &Value| {
-        let t = norm(e["title"].as_str().unwrap_or(""));
-        variants.iter().any(|v| norm(v) == t || norm(&before(v, &[':', '('])) == t)
-    };
-    // the same title, or one held in ours ("Skyward 1 - Vers les étoiles" holds "Vers les étoiles")
-    let related = |e: &Value| {
-        let t = norm(e["title"].as_str().unwrap_or(""));
-        t.chars().count() >= 3 && variants.iter().any(|v| norm(v).contains(&t))
-    };
-    let mut found: Vec<Value> = Vec::new();
+    let mut editions = Editions { titles: variants, authors, isbns, same_author: same_person, found: Vec::new() };
     let mut asked = 0;
-    // (how many records of the answer are the book's, counting those already known)
-    let add = |records: Vec<Value>, by_isbn: bool, found: &mut Vec<Value>| -> usize {
-        let mut ours = 0;
-        for mut e in records.into_iter().filter(|e| e["text"] == json!(true) && by_author(e) && if by_isbn { related(e) } else { same_title(e) }) {
-            ours += 1;
-            if found.iter().any(|f| f["ark"] == e["ark"]) {
-                continue;
-            }
-            let mine = e["isbns"].as_array().is_some_and(|ids| ids.iter().filter_map(Value::as_str).any(|i| isbns.iter().any(|known| known == i)));
-            e["mine"] = json!(mine);
-            found.push(e);
-        }
-        ours
-    };
     let ask = |query: &str| -> Result<Vec<Value>, String> { net.get(Service::Bnf, &sru_url(query)).map(|bytes| parse(&String::from_utf8_lossy(&bytes))) };
     let isbn_query: Vec<String> = isbns.iter().take(4).map(|i| format!("bib.isbn all \"{}\"", cql(i))).collect();
     if !isbn_query.is_empty() {
         asked += 1;
         match ask(&isbn_query.join(" or ")) {
             Ok(records) => {
-                add(records, true, &mut found);
+                editions.add(records, true);
             }
             Err(e) => return json!({ "error": e }),
         }
@@ -217,19 +152,18 @@ pub fn lookup(net: &Net, variants: &[String], authors: &[String], isbns: &[Strin
         asked += 1;
         match ask(&q) {
             Ok(records) => {
-                if add(records, false, &mut found) > 0 {
+                if editions.add(records, false) > 0 {
                     break;
                 }
             }
-            Err(e) if found.is_empty() => return json!({ "error": e }),
+            Err(e) if editions.found.is_empty() => return json!({ "error": e }),
             Err(_) => break,
         }
     }
-    if found.is_empty() {
+    if editions.found.is_empty() {
         return json!({ "error": "no matching record", "asked": asked });
     }
-    found.sort_by_key(|e| (e["mine"] != json!(true), e["year"].as_str().unwrap_or("9999").to_string()));
-    json!({ "editions": found })
+    json!({ "editions": editions.sorted() })
 }
 
 #[cfg(test)]

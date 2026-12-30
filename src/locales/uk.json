@@ -754,6 +754,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF (найдавніше видання)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}} (найдавніше видання)",
       "bnfOriginalTitle": "Переклад книги «{{title}}».",
       "fromTitle": "Взято з назви",
       "wookSummary": "Wookieepedia (текст видавця)",
