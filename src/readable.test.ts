@@ -409,6 +409,7 @@ const NO_WORDS: Record<string, string> = {
   ".connector-dot": "the dot of an assistant connected: its name is beside it",
   ".settings .connector-dot": "the dot of an assistant connected: its name is beside it",
   ".reader-dot-initial": "a letter on the e-reader's own colour, in the ink that reads on it (`letterOn`), measured below",
+  ".person-dot": "a letter on the person's own colour, in the ink that reads on it, as an e-reader's",
   ".reading-turn:hover, .reading-turn:focus-visible": "the arrow at the edge of the book's page, on the book's own paper",
   '.hang-preview[aria-busy="true"]': "a picture being drawn",
 };

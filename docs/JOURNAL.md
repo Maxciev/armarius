@@ -6039,6 +6039,45 @@ A library put back whole from a copy older than the second person is that of one
 
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 
+### People, in the window (session EV3, 2026-12-30)
+
+What EV2 put in the Rust now has its window. A library of one person shows one thing more, the part "People" of Settings.
+
+**What was done.**
+
+- **Settings › People**: add someone, give a name and a colour, remove. The first time, both first names are asked, for the first person has none until then.
+- **Whose each e-reader is, asked in the same form**: the first person's, unless its first name is that of who joins. The first's are written before the second person is there, so that no reader is nobody's in between. Without it the first person's own Kobo would have been nobody's from the moment someone joined, and nothing read on it kept.
+- **A reader that is nobody's is said to be**, in Settings › E-readers and on the reader's own page, with what it costs.
+- **Who is reading**, at the foot of the menu once there are several: pressed, it offers the others.
+- **The list of people lost for good is begun again** from the window (`people_begin_again`), once the user says that it is lost. Until now it was put back by hand.
+
+**The four remarks of EV2's last reading**, put right:
+
+1. The list begun again, as above. A list that can be read is left as it is; a damaged one is kept beside (`people-damaged-<time>.json`). Whoever was removed comes back too, for nothing left says that they were: they are removed again by hand. A name comes back when an e-reader's record has it, else the person is there without one.
+2. "Update" on a Kobo looks at the mark again when it writes it. That a book whose mark was taken back meanwhile is said read was `[thought]`; the test shows it `[seen]`.
+3. A second version of a person's `marks.json`, or one cut while it was written, is listed among what the folder holds.
+4. While the list is away, a reader whose record does not say the first person's is shown as nobody's.
+
+Remarks 2, 3 and 4 each have a test that failed before.
+
+**What the real window showed** (built as a release, 1,000 made-up books): two people added, each with their marks, the list taken away and begun again. Someone who came back without a first name could be removed, with the promise that the same name brings them back: there is no name to give. "Remove" now waits for one.
+
+**Read by someone else, first reading: `STOP`**, of `00965229`, five findings, all right and all put right:
+
+1. The list begun again while someone's marks were away too: they were taken for someone who had said nothing, and their Kobo was told to let go of its books `[seen]`, by a run of the reader's. They are now awaited.
+2. Someone whose folder comes after the list was begun again could not be put back in it `[seen]`. Settings › People says it, with a button.
+3. Adding a second person gave the first the e-reader of a third, and wrote over its first name `[seen]`. It is left as it is, for whoever has that name.
+4. A Kobo given to someone else in Settings did not say that books would leave it `[seen]`. It is asked first.
+5. A copy of someone's marks kept in "My library" was not what the window showed until the next opening. `[thought]` by the reader, `[seen]` by the test written for it. The page also says whose marks they are, where it gave an identity alone.
+
+**Second reading: `PASS`**, of `39a41722`: the five are closed. Three remarks on what closed them, none that loses a book or a mark, put right too, each with its test: "Put them in the list" could begin the whole list again without asking, had the list gone away meanwhile; the form that adds a person stopped the page when who was chosen for an e-reader was removed on the same page; the names at the foot of the menu stayed the old ones when a copy of the list of people was kept. What closed them was read in its turn (`e84013df`): `PASS`, nothing new.
+
+**Checked.** Before the three remarks of the second reading: 1,205 Rust tests, 1,557 of the interface, clippy. After them, the tests they touch here, and the whole on GitHub. In the real window, built as a release at `e84013df`, on 1,000 made-up books and a folder made to look like a Kobo: the step `life-people` of `window-run.mjs`, 29 seconds, no error but the one expected while the list is away (the Kobo stays the first person's, and gives their name back to the list begun again). In the development page: light, dark and light oak, English and German, at 1,280 by 820, 900 by 600 and 400 by 600; the words of the people's pages in the 17 languages. Once, in French at 900 by 600, the library's page was seen scrolling sideways; three runs more did not show it, and why is not known.
+
+**Not tried**: in the real window, someone put back in the list, a Kobo given to someone else while it syncs, a copy of someone's marks kept (tests alone); a real e-reader (a folder made to look like a Kobo), two real computers, a real sync tool, a real family; these are lines M-EV3 and E3 of the check-list.
+
+**Left**: two versions of one person's marks are listed, not put together. In Arabic, the line under "Library" that names an e-reader and whose it is ("Kobo Libra 2" first) is laid out from left to right; that line is as it was on `main`.
+
 ### The window in a hand (session EV5, 2026-12-29)
 
 A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.

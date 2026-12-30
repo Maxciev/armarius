@@ -58,7 +58,7 @@ describe("the system's contrast", () => {
     const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
     expect(forced).toMatch(/\.book-card\[data-chosen\] \.cover[^{]*\{[^}]*outline: 3px solid Highlight/);
     expect(forced).toMatch(/\.chip\[aria-pressed="true"\][^{]*\{[^}]*outline/);
-    expect(forced).toMatch(/\.reader-dot \{[^}]*forced-color-adjust: none/);
+    expect(forced).toMatch(/\.reader-dot,\s*\.person-dot \{[^}]*forced-color-adjust: none/);
   });
 });
 

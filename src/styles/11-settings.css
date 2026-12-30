@@ -127,6 +127,18 @@
   margin-inline-start: var(--space-5);
   font-weight: 400;
 }
+.owner-field select,
+.person-readers select {
+  min-width: 0;
+  max-width: 14rem;
+  font: inherit;
+  font-size: var(--text-m);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-4);
+}
 .owner-field input {
   width: 9rem;
   font: inherit;
@@ -456,6 +468,89 @@
     flex: 0 1 16rem;
     min-width: 0;
   }
+}
+
+/* The people of the library, each on a line with their colours. */
+.people {
+  margin-block: var(--space-6);
+}
+.person-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.person-line .owner-field {
+  margin-inline-start: 0;
+}
+.person-line .person-remove {
+  margin-inline-start: auto;
+}
+.person-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-5);
+}
+.person-add label {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+.person-add input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+/* Whose the e-readers are, asked with who is added. */
+.person-readers {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.person-readers legend {
+  font-weight: 600;
+  padding: 0;
+}
+.person-readers p {
+  margin: 0;
+}
+.person-readers label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  max-width: none;
+}
+.person-readers label > span {
+  flex: 0 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reader-nobodys {
+  flex-basis: 100%;
+  font-weight: 400;
+}
+
+/* Someone who has read here and is not in the list: what it is, and the way back in it. */
+.people-left-out {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.people-left-out p {
+  margin: 0;
 }
 
 /* A Kobo's own sync, under its line in Settings › E-readers. */

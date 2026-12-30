@@ -5,10 +5,11 @@
 // dressed as the others, where Safari drew them as the system's grey squares.
 import "../testing/window";
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "../i18n";
 import i18n from "i18next";
+import { askPeople } from "../people";
 import { FolderFound, Value, cardLabel } from "./FolderFound";
 import { tellFields } from "../ownFields";
 import { Backend } from "../testing/backend";
@@ -75,6 +76,32 @@ describe("the folder's page", () => {
     expect(one.textContent).toContain("the fields that only the other has are added to it");
     await userEvent.setup().click(within(one).getByRole("button", { name: "Keep that one" }));
     expect(asked).toEqual([{ copy, keep: "copy", picks: {} }]);
+  });
+
+  it("says whose marks two versions are of, and asks who there is again once one is chosen", async () => {
+    const seen = (path: string) => ({ path, size: 900, modified: Date.UTC(2026, 11, 28, 10) });
+    const folder = ".armarius/people/person-1";
+    const conflict = {
+      copy: seen(`${folder}/marks (conflicted copy).json`),
+      of: "other",
+      original: seen(`${folder}/marks.json`),
+      book: null,
+      fields: [],
+      same: 0,
+      copyUnreadable: false,
+      originalUnreadable: false,
+    };
+    const backend = new Backend()
+      .answer("library_found", () => ({ conflicts: [conflict], unfinished: [], unreadable: [], copies: [], left: [] }))
+      .answer("library_settle_conflict", () => ({ changed: { books: [], gone: [], whole: true }, gone: "systemBin" }));
+    backend.people.answer("person_add", { name: "Zoé" });
+    backend.install();
+    await askPeople();
+    render(<FolderFound readings={0} onChanged={() => {}} onBinned={() => {}} />);
+    expect(await screen.findByText("Zoé")).toBeTruthy();
+    const before = backend.asked("people").length;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Keep that one" }));
+    await waitFor(() => expect(backend.asked("people")).toHaveLength(before + 1));
   });
 
   it("says a field of the user's own by its name and in its words, where two cards differ", () => {

@@ -219,6 +219,8 @@ export interface Settings {
   served: Served;
   /** True when the password it asks for is saved: it never comes back to the window. */
   hasServedPassword: boolean;
+  /** Who is at the window of this computer (`people.ts`); null is the library's first. */
+  person?: string | null;
 }
 
 /** What an assistant may do, each its own switch. */

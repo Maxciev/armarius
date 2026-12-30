@@ -4,7 +4,7 @@
 // export says of four books, and ask and tell a stand-in for Hardcover (`hardcover-stand-in.mjs`). Each step is checked in the index
 // or in the files, never by what the page says alone.
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Seconds a book is kept open: a stretch under twenty is not kept. */
@@ -315,6 +315,97 @@ export async function lifeSteps(kit) {
     return `${list_.length} books proposed to Hardcover, ${sent} writings`;
   });
 
+  await step(
+    "life-people",
+    "a second person added in Settings, the e-readers staying the first's; put at the window from the foot of the menu: her marks are her own, in her file; then the first again; the list of people lost, and begun again; and she is removed",
+    async () => {
+      await toLibrary();
+      await clearSaid();
+      const [hers, his] = await fresh(2);
+      await page.eval(`${W}.invoke("book_set_read", { id: ${his}, read: true }).then(() => 0)`);
+      await says(his, `l.read === "read"`);
+      // (the run's e-reader seen once, for the form to ask whose it is)
+      await nav("nav.reader");
+      await until(`${W}.invoke("readers_known").then((all) => all.length > 0)`, 15_000);
+      if (await page.eval(`!!document.querySelector(".who-reads")`)) throw new Error("with one person, the menu asks who is reading");
+      await settingsPart("people");
+      if (!(await until(`document.querySelectorAll(".person-add input").length === 2`))) throw new Error("no form to add a person");
+      await picture("life-people-alone");
+      await set(".person-add label:nth-of-type(1) input", "Maxime");
+      await set(".person-add label:nth-of-type(2) input", "Zoé");
+      const readers = () => page.eval(`${W}.invoke("readers_known")`);
+      const asked = await page.eval(`document.querySelectorAll(".person-readers select").length`);
+      if (asked !== (await readers()).length) throw new Error(`${asked} e-readers asked about, of ${(await readers()).length}`);
+      if (asked) await picture("life-people-readers");
+      await press(".person-add button", "people.add");
+      if (!(await until(`document.querySelectorAll(".people > li").length === 2 && document.querySelector(".who-reads")`, 10_000))) throw new Error(`not added: ${await page.eval(`${W}.toasts()`)}`);
+      const loose = (await readers()).filter((r) => r.nobodys || r.person !== "first");
+      if (loose.length) throw new Error(`not the first's: ${JSON.stringify(loose)}`);
+      await clearSaid();
+      await picture("life-people");
+      const zoe = (await page.eval(`${W}.invoke("people")`)).find((p) => p.name === "Zoé").id;
+      const sit = async (who, person) => {
+        await page.clickOn(".who-reads");
+        if (!(await until(`document.querySelector('.context-menu button[data-key="${who}"]')`))) throw new Error("no menu at who is reading");
+        await sleep(300);
+        if (who === zoe) await picture("life-people-who");
+        await page.clickOn(`.context-menu button[data-key="${who}"]`);
+        if (!(await until(`${W}.invoke("get_settings").then((s) => s.person === ${JSON.stringify(person)})`, 10_000))) throw new Error(`not at the window: ${await page.eval(`${W}.toasts()`)}`);
+      };
+      await toLibrary();
+      await sit(zoe, zoe);
+      await says(his, `!l.read`);
+      // (the wall is drawn again for her: her covers there, without his marks)
+      if (!(await until(`document.querySelector('[data-book="${hers}"] .cover') && document.querySelectorAll("main .read-mark").length === 0`, 10_000)))
+        throw new Error("the wall is not drawn again, or still shows his marks");
+      await coverMenu(hers, "markRead");
+      await says(hers, `l.read === "read"`);
+      const card = cardOf(await line(hers));
+      const marks = JSON.parse(readFileSync(join(copy.library, ".armarius", "people", zoe, "marks.json"), "utf8")).marks;
+      if (card.reading || marks[card.id]?.status !== "read") throw new Error(`the card says ${JSON.stringify(card.reading)}, her file ${JSON.stringify(marks[card.id])}`);
+      await clearSaid();
+      await sleep(500);
+      await picture("life-people-hers");
+      await sit("first", null);
+      await says(his, `l.read === "read"`);
+      await says(hers, `!l.read`);
+      await settingsPart("people");
+      await until(`document.querySelector(".person-remove")`);
+      // the list lost, as by what syncs the folder: said, nothing taken for the first's, then begun again
+      const list = join(copy.library, ".armarius", "people.json");
+      renameSync(list, `${list}.aside`);
+      await page.eval(`(window.dispatchEvent(new Event("focus")), 0)`);
+      const again = "#t-people ~ .folder-actions .link";
+      if (!(await until(`document.querySelector('${again}')`, 10_000))) throw new Error("the list lost is not said");
+      await picture("life-people-away");
+      await page.clickOn(again);
+      if (!(await until(`document.querySelectorAll(".people > li").length === 2`, 15_000))) throw new Error(`the list is not begun again: ${await page.eval(`${W}.toasts()`)}`);
+      const back = await page.eval(`${W}.invoke("people")`);
+      if (back.length !== 2 || back[1].id !== zoe || JSON.parse(readFileSync(list, "utf8")).people.length !== 2) throw new Error(`begun again with ${JSON.stringify(back)}`);
+      await clearSaid();
+      await picture("life-people-again");
+      await sit(zoe, zoe);
+      await says(hers, `l.read === "read"`);
+      await sit("first", null);
+      await settingsPart("people");
+      // (her name went with the list: given again, then she can be removed)
+      const nameless = ".people > li:nth-child(2) .person-line input";
+      if (!(await until(`document.querySelector('${nameless}')`))) throw new Error("she is not in the list begun again");
+      if (!back[1].name) {
+        if (await page.eval(`!!document.querySelector(".person-remove")`)) throw new Error("someone without a name can be removed, never to come back");
+        await page.eval(`(document.querySelector('${nameless}').focus(), 0)`);
+        await set(nameless, "Zoé");
+        await page.key("Enter");
+      }
+      if (!(await until(`document.querySelector(".person-remove")`))) throw new Error("no way to remove her");
+      await page.clickOn(".person-remove");
+      if (!(await until(`document.querySelectorAll(".people > li").length === 0 && !document.querySelector(".who-reads")`, 15_000))) throw new Error("she was not removed");
+      if (!existsSync(join(copy.library, ".armarius", "people", zoe, "marks.json"))) throw new Error("her marks went with her");
+      await clearSaid();
+      await toLibrary();
+      return "two people, a book each";
+    },
+  );
   await step("life-computer", "this computer named in Settings: kept, said in the library's folder for the others; then left empty, the system's name again", async () => {
     await toLibrary();
     await clearSaid();
