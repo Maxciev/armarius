@@ -1290,6 +1290,7 @@
     "sources": "這些資訊的來源",
     "summaryMore": "繼續閱讀",
     "summaryLess": "收合",
+    "moreTags_other": "另外 {{n}} 個",
     "stars_other": "{{n}} 顆星",
     "edit": "編輯",
     "changeCover": "更換封面…",

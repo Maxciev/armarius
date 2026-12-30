@@ -81,7 +81,9 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
         {src && failed !== src ? (
           <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => (src === sharp && plain && sharpLost(plain, src)) || setFailed(src)} />
         ) : (
-          <span className="cover-missing">{book.title}</span>
+          <span className="cover-missing" dir="auto">
+            <span>{book.title}</span>
+          </span>
         )}
         {badge ? <span className="badge">{badge}</span> : null}
         {pickable ? (

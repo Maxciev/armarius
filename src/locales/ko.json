@@ -1290,6 +1290,7 @@
     "sources": "정보의 출처",
     "summaryMore": "더 읽기",
     "summaryLess": "접기",
+    "moreTags_other": "{{n}}개 더 보기",
     "stars_other": "별 {{n}}개",
     "edit": "편집",
     "changeCover": "표지 변경…",

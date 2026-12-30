@@ -568,8 +568,8 @@ describe("the reader's frame", () => {
       within(tabs)
         .getAllByRole("tab")
         .map((tab) => tab.textContent),
-    ).toEqual(["Library", "Book 007", "Book 009"]);
-    expect(within(tabs).getByRole("tab", { name: "Library", selected: true })).toBeTruthy();
+    ).toEqual(["Home", "Book 007", "Book 009"]);
+    expect(within(tabs).getByRole("tab", { name: "Home", selected: true })).toBeTruthy();
   });
 });
 
