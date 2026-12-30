@@ -11,12 +11,11 @@
 //! number of a publisher's collection ("La memoria ; 303", field 410) is never a series'. And what
 //! the editions disagree on is weighed: the series and the original title most of them give.
 
-use super::catalogue::{Editions, Field, isbns, name, people, sub, subs, year};
+use super::catalogue::{Editions, Field, both_lengths, isbns, most_said, name, people, sub, subs, year};
 use super::collect::{Net, Service, before, norm, part_number, person, same_person};
 use crate::z3950::{Attributes, Door, Query};
 use regex::Regex;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
@@ -36,20 +35,6 @@ const OLDER: usize = 3;
 fn words(text: &str) -> String {
     let bare: String = text.nfkd().filter(|c| !is_combining_mark(*c)).map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
     bare.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
-}
-
-/// An ISBN in its other length too: the catalogue holds the one its book has printed.
-fn both_lengths(isbn: &str) -> Vec<String> {
-    let mut out = vec![isbn.to_string()];
-    if let Some(nine) = isbn.strip_prefix("978").filter(|rest| rest.len() == 10).and_then(|rest| rest.get(..9)) {
-        let sum: u32 = nine.chars().filter_map(|c| c.to_digit(10)).zip((2..=10).rev()).map(|(d, weight)| d * weight).sum();
-        let check = match (11 - sum % 11) % 11 {
-            10 => "X".to_string(),
-            n => n.to_string(),
-        };
-        out.push(format!("{nine}{check}"));
-    }
-    out
 }
 
 // ---------------------------------------------------------------- A record
@@ -208,20 +193,6 @@ fn is_series(whole: &Value, titles: &[String], last: &str) -> bool {
     let name = words(whole["name"].as_str().unwrap_or(""));
     let by_them = whole["by"].as_array().into_iter().flatten().filter_map(Value::as_str).any(|by| words(by).split(' ').any(|word| word == last));
     !name.is_empty() && by_them && !WORKS.is_match(&name) && !titles.iter().any(|t| words(t) == name || words(&before(t, &[':', '('])) == name)
-}
-
-/// What most say: the first of those said most often.
-fn most_said<'a>(said: impl Iterator<Item = &'a str>, same: impl Fn(&str) -> String) -> Option<(&'a str, usize)> {
-    let mut counts: Vec<(&str, usize)> = Vec::new();
-    let mut at: HashMap<String, usize> = HashMap::new();
-    for one in said {
-        let n = *at.entry(same(one)).or_insert_with(|| {
-            counts.push((one, 0));
-            counts.len() - 1
-        });
-        counts[n].1 += 1;
-    }
-    counts.into_iter().rev().max_by_key(|(_, count)| *count)
 }
 
 /// The editions of the book in the catalogue, by its ISBNs, and by title and author, with the series

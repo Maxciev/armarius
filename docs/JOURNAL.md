@@ -6740,7 +6740,45 @@ The survey of the entry below found it: ten of the seventeen languages of the wi
 
 **Tests**: four more. Three fail on `main`: a text in Dutch taken for Spanish and one in Portuguese, the languages of the window, eight neighbours told as nothing. The fourth holds the lead: a text half in one language, half in another.
 
-**Not tried**: Armarius's own window; real books of a reader in these languages, and what Apple's American store, Google Books and Open Library then answer for them; Arabic on more than three articles and one old book; Persian, Urdu and Kurdish are told as nothing, not as themselves. The links to buy (`sources.ts`) still name the stores that sell little: a thing to look at apart.
+**Not tried**: Armarius's own window; real books of a reader in these languages, and what Apple's American store, Google Books and Open Library then answer for them; Arabic on more than three articles and one old book; Persian, Urdu and Kurdish are told as nothing, not as themselves.
+### Where to buy: two of Apple's stores, that of the book's language and the American one (2026-12-30)
+
+"Where to buy" asked one Apple store, that of the book's language, and offered it only when it had the book. For the seven languages whose store has next to nothing (the entry above), Apple Books was hardly ever there. The maintainer chose to offer both, for every language: the store of the language first, the American one as what is left when it has nothing.
+
+- `appleStorefronts` (`metadata/sources.ts`) gives one or two stores; `BuyPanel` asks them at once and shows each as it answers, "Apple Books (FR)" then "Apple Books (US)", with its price. A book in English, or of no known language, has the American one alone, as before, without its country. One store that does not answer takes nothing from the other.
+- **Two requests, not one**, when the panel of a book is opened. Organizing is as it was: there each store more is a request for every book.
+- **An Apple account buys in its own country's store alone** `[thought]`: hence the country in the name. The American offer serves whoever has an American account, or wants to know that the ebook exists.
+- **Tests**: three more, failing on `main`. Looked at in a browser with made-up offers: dark at 1,280 by 820 in French, light oak at 900 by 600 in English; at 400 wide, light, in German, nothing passes the edge, measured and not seen.
+- **Not tried**: Armarius's own window, with Apple's real answers.
+
+### Books in German, asked of the Deutsche Nationalbibliothek (2026-12-30)
+
+The first of the three catalogues the survey named, the same day.
+
+- **The door** `[read]`. `services.dnb.de/sru/dnb`, over https: "free of charge and without registration", the records under CC0. No limit of speed is written. `[measured]` It answers "too many requests" now and then: seen twice in some 300 questions, once to the first one after minutes of silence; the next one had its answer. Every source has two tries more, 2 then 5 seconds later: no book of the trials was left without an answer.
+- **What was written.** `sorting/dnb.rs`, which asks and reads MARC 21, and its line in the table. `most_said` and `both_lengths`, written for Italy, went to `catalogue.rs` for both. Titles are compared with "ß" read as "ss" ("Der Prozeß", "Der Prozess"). No text to translate.
+- **What tells a series there.** The DNB files a series under its author's name (field 800), or the book as a part of a whole (245); a publisher's collection is under no one's (830: "dtv 8637", "Piper 6767") and is not read as a series. Left out by their name: collected works ("Gesammelte Werke", "Stockholmer Gesamtausgabe"). "Harry Potter" and "Die Harry-Potter-Serie" are one series, under the name most editions write.
+- **One question a book** when that is enough: the ISBN and the title go together. A classic with more than fifty editions costs a second one, for the oldest. A title written after its series ("Eragon - Der Auftrag des Ältesten") is looked for alone first.
+- **No summary is taken**: the records link to the publishers' texts, whose terms the DNB does not say.
+
+**Tried on 26 real books in German** (classics, novels, translations, volumes of series; half with an ISBN), the program of before and this one, one after the other, against the real sources. The list and the answers are in `D:/Armarius/work/german-trial`.
+
+| | Before | With the DNB |
+|---|--:|--:|
+| A series and its number, of the 17 volumes of a series | 0 | 12 |
+| The first title, of the 10 translations | 0 | 9 |
+| Date put right | | 3 |
+| Books the catalogue knows | | 26 |
+| Time a book, on average | 6.0 and 6.9 s (two runs) | 7.4 s, of which the DNB 1.1 (5.0 at most) |
+
+- The five series it does not give: the Discworld (*Gevatter Tod*), *Die Zwerge*, *Die Elfen*, *Erbarmen*, *Der Wüstenplanet*. The records name none, or the series has the very name of the book, which is not believed.
+- The dates: *Der nasse Fisch* 2007, for 2008, by its oldest edition; *Harry Potter und der Stein der Weisen* 1997, for 2021, and *Das Lied der Dunkelheit* 2008, for 2009, by ISFDB, which knew them once asked under their first title.
+- **Faults the trial showed, put right, each with its test**: *Das Parfum* dated 1984 by a printing of Larousse, in France (an edition printed abroad after 1950 dates nothing); *Die Verwandlung* taken for a translation, for one record "from the German into German"; "L' amica geniale", with its space.
+- Twenty-two harder ones, of the catalogue alone: second volumes, titles with their series, a book that does not exist. No series nor first title seen wrong. *Winnetou I* would be dated 2025 there, when no other source gives a date: the old editions are filed otherwise.
+
+**Nothing changed for the others** `[measured]`: the catalogue alone, by the two programs, on the 25 books in Italian and the 15 in French and English: the same answers.
+
+**Not tried**: Armarius's own window; a whole library of books in German; a day when the DNB refuses every try (the book then keeps what the other sources say, as with the others); electronic books that were never printed, but by the code that asks for them.
 
 ### Books in Italian, asked of OPAC SBN; and which catalogue for the sixteen other languages (2026-12-30)
 

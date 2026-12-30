@@ -55,14 +55,20 @@ describe("sourcesFor", () => {
     const plan = sourcesFor("fr");
     expect(plan.national.map((s) => s.id)).toContain("bnf");
     expect(plan.universal.map((s) => s.id)).toEqual(expect.arrayContaining(["apple-books", "amazon", "wikidata"]));
-    expect(plan.appleStorefront).toBe("fr");
+    expect(plan.appleStorefronts).toEqual(["fr", "us"]);
     expect(plan.amazonMarketplace).toBe("amazon.fr");
   });
 
   it("asks Italy's catalogue first for an Italian book", () => {
     const plan = sourcesFor("it");
     expect(plan.national[0]).toMatchObject({ id: "sbn", status: "active", access: "open" });
-    expect(plan.appleStorefront).toBe("it");
+    expect(plan.appleStorefronts).toEqual(["it", "us"]);
+  });
+
+  it("asks Germany's national library first for a German book", () => {
+    const plan = sourcesFor("de");
+    expect(plan.national[0]).toMatchObject({ id: "dnb", status: "active", access: "open" });
+    expect(plan.appleStorefront).toBe("de");
   });
 
   it("says why of each source it does not ask", () => {
@@ -78,7 +84,7 @@ describe("sourcesFor", () => {
   it("uses the Japanese national library and storefronts for Japanese books", () => {
     const plan = sourcesFor("ja");
     expect(plan.national.map((s) => s.id)).toEqual(expect.arrayContaining(["openbd", "ndl"]));
-    expect(plan.appleStorefront).toBe("jp");
+    expect(plan.appleStorefronts).toEqual(["jp", "us"]);
     expect(plan.amazonMarketplace).toBe("amazon.co.jp");
   });
 
@@ -86,7 +92,12 @@ describe("sourcesFor", () => {
     const plan = sourcesFor(null);
     expect(plan.national).toEqual([]);
     expect(plan.universal.length).toBeGreaterThan(3);
-    expect(plan.appleStorefront).toBe("us");
+    expect(plan.appleStorefronts).toEqual(["us"]);
+  });
+
+  it("asks Apple's store of the language, then the American one, never the same twice", () => {
+    expect(sourcesFor("ru").appleStorefronts).toEqual(["ru", "us"]);
+    expect(sourcesFor("en").appleStorefronts).toEqual(["us"]);
   });
 
   it("has unique identifiers", () => {
