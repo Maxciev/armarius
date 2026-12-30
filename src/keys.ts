@@ -123,6 +123,8 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
       { keys: [["ctrl", "shift", "U"]], does: "reading.aloud.name" },
       { keys: [["ctrl", "0"]], does: "reading.display.wholeKey" },
       { keys: [["F11"]], does: "reading.fullScreen" },
+      { keys: [["ctrl", "W"]], does: "shortcuts.closeBook" },
+      { keys: [["Alt", "←"]], does: "shortcuts.leaveBook" },
       { keys: [["ctrl", "shift", "N"]], does: "reader.notes.keyList", ofNotes: true },
       { keys: [["ctrl", "B"]], does: "reader.notes.keyMark", ofNotes: true },
     ],

@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -19,6 +19,8 @@ import { sayPut, type Shelves } from "../finding";
 import { NameForm } from "./Shelves";
 import { usePlugged } from "../plugged";
 import { onPhone } from "../phone";
+import { useEscape } from "../popover";
+import { atPageFoot } from "../pageFoot";
 import type { KnownReader } from "../readers";
 import { sendItems, sendLabel, sendTargets, type SendTarget } from "../sending";
 import { PAGE_FORMATS, useConvert } from "../useConvert";
@@ -145,6 +147,29 @@ function toForm(d: BookDetails, fields: readonly Field[]): Form {
   };
 }
 
+/** Whether something was typed in the form: what it holds is no longer what the book holds. */
+function typedIn(form: Form, d: BookDetails, fields: readonly Field[]): boolean {
+  const { own, ...rest } = toForm(d, fields);
+  return (Object.keys(rest) as (keyof typeof rest)[]).some((key) => form[key] !== rest[key]) || fields.some(({ id }) => (form.own[id] ?? "") !== (own[id] ?? ""));
+}
+
+/** Whether a first publication is one the card takes, as `tidy_date` (`folder/edit.rs`) reads it: a year, a month, a day. */
+function isPublished(text: string): boolean {
+  const [, year, month, day] = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(text.trim()) ?? [];
+  const within = (part: string | undefined, most: number) => part === undefined || (Number(part) >= 1 && Number(part) <= most);
+  return !!year && within(year, 2999) && within(month, 12) && within(day, 31);
+}
+
+/** The boxes that keep the form from being saved, in its order, each with what is wrong (a key of the translations). */
+function wrongIn(form: Form, d: BookDetails, fields: readonly Field[]): { title?: string; published?: string } {
+  const date = form.published.trim();
+  return {
+    ...(form.title.trim() ? {} : { title: "book.formTitleMissing" }),
+    // (a date left as the card holds it is sent back as it is)
+    ...(!date || date === toForm(d, fields).published || isPublished(date) ? {} : { published: "fields.badDate" }),
+  };
+}
+
 /** No reader known. */
 const NO_READERS: readonly KnownReader[] = [];
 
@@ -211,6 +236,10 @@ export function BookPage({
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
+  const formId = useId();
+  // the boxes whose fault is said: those left, and all of them once "Save" was pressed (a word
+  // half typed is no fault yet)
+  const [left, setLeft] = useState<{ title?: boolean; published?: boolean }>({});
   const [working, setBusy] = useState(false);
   // (while the folder is being taken in, what would write in it waits: session N3 of the audit)
   const busy = working || !!lib.takingIn;
@@ -295,6 +324,27 @@ export function BookPage({
     attachLatest.current = attach;
   }, [attach]);
   useEffect(() => takeDrops({ at: () => page.current, over: setDropOn, take: (paths) => void attachLatest.current(paths) }), []);
+
+  // The form opened: the keyboard on its title; put away: on the button that opened it. (On a
+  // phone the box would bring the keyboard drawn on the screen over the form.)
+  const editing = form !== null;
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (editing === wasEditing.current) return;
+    wasEditing.current = editing;
+    if (!editing) page.current?.querySelector<HTMLElement>(".book-edit")?.focus();
+    else if (!onPhone()) page.current?.querySelector<HTMLElement>(".book-form input")?.focus();
+  }, [editing]);
+  /** Puts the form away, or asks first when something was typed in it; false when it stays. */
+  const leaveForm = async (): Promise<boolean> => {
+    if (form && details && typedIn(form, details, fields) && !(await confirmFirst(t("book.formLeave"), { yes: t("book.formLeaveYes"), no: t("book.formLeaveNo"), danger: true }))) return false;
+    setForm(null);
+    return true;
+  };
+  // (not of a form under the book being read, nor while it is being saved)
+  useEscape(editing && !working, () => {
+    if (!page.current?.closest("[inert]")) void leaveForm();
+  });
 
   // the book's own covers: the one in use, with its size, and those kept in reserve
   const [own, setOwn] = useState<OwnCovers | null>(null);
@@ -422,8 +472,16 @@ export function BookPage({
   const rtl = i18n.dir() === "rtl" ? "\u200f" : "";
   const stars = (b.rating ?? 0) / 2;
 
+  const wrong = form ? wrongIn(form, details, fields) : {};
   const save = async () => {
     if (!form) return;
+    // (what is wrong is said beside its box, where the keyboard goes)
+    const first = wrong.title ? "title" : wrong.published ? "published" : null;
+    if (first) {
+      setLeft({ title: true, published: true });
+      document.getElementById(`${formId}-${first}`)?.focus();
+      return;
+    }
     if (await change(() => invoke("book_update", { id, edit: toEdit(form, details, fields) }), t("book.saved"))) {
       setForm(null);
       onSaved(form.title.trim());
@@ -452,7 +510,6 @@ export function BookPage({
   /** Asks the sources for covers of this book; the panel shows them as they are known. */
   const searchCovers = async () => {
     const run = ++coverRun.current;
-    setForm(null);
     setError(null);
     setCovers({ searching: true, source: "", found: null, chosen: null });
     const unlisten = await listen<string>("book-cover-search", (e) => {
@@ -624,18 +681,38 @@ export function BookPage({
   const field = (key: Exclude<keyof Form, "own">, label: string, { hint, wide, names, separator }: { hint?: string; wide?: boolean; names?: NameKind; separator?: RegExp } = {}) => {
     const value = String(form?.[key] ?? "");
     const type = (text: string) => setForm((f) => (f ? { ...f, [key]: text } : f));
+    const id = `${formId}-${key}`;
+    const checked = key === "title" || key === "published" ? key : null;
+    const said = checked && left[checked] ? wrong[checked] : undefined;
+    const own = {
+      id,
+      type: "text",
+      dir: "auto",
+      "aria-invalid": said ? true : undefined,
+      "aria-describedby": [said ? `${id}-wrong` : "", hint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined,
+      onBlur: checked ? () => setLeft((now) => (now[checked] ? now : { ...now, [checked]: true })) : undefined,
+    } as const;
     return (
-      <label className={wide ? "book-field book-field-wide" : "book-field"}>
-        <span>{label}</span>
+      <div className={wide ? "book-field book-field-wide" : "book-field"}>
+        <label htmlFor={id}>{label}</label>
         {names ? (
           <NameBox kind={names} label={label} separator={separator} value={value} onText={type}>
-            {(box, onText) => <input type="text" dir="auto" {...box} onChange={(e) => onText(e.currentTarget.value)} />}
+            {(box, onText) => <input {...own} {...box} onChange={(e) => onText(e.currentTarget.value)} />}
           </NameBox>
         ) : (
-          <input type="text" dir="auto" value={value} onChange={(e) => type(e.currentTarget.value)} />
+          <input {...own} value={value} onChange={(e) => type(e.currentTarget.value)} />
         )}
-        {hint ? <span className="muted small">{hint}</span> : null}
-      </label>
+        {said ? (
+          <span className="own-error small" id={`${id}-wrong`} role="alert">
+            {t(said)}
+          </span>
+        ) : null}
+        {hint ? (
+          <span className="muted small" id={`${id}-hint`}>
+            {hint}
+          </span>
+        ) : null}
+      </div>
     );
   };
 
@@ -662,7 +739,7 @@ export function BookPage({
 
   return (
     <>
-      <button type="button" className="link small" onClick={onBack}>
+      <button type="button" className="link small" onClick={() => void leaveForm().then((gone) => gone && onBack())}>
         {t("book.back")}
       </button>
       {error ? (
@@ -690,7 +767,7 @@ export function BookPage({
               ) : null}
             </div>
           )}
-          <button type="button" className="secondary book-change-cover" onClick={searchCovers} disabled={busy || !!covers} aria-controls={covers ? "t-covers-panel" : undefined}>
+          <button type="button" className="secondary book-change-cover" onClick={searchCovers} disabled={busy || !!covers || editing} aria-controls={covers ? "t-covers-panel" : undefined}>
             {t("book.changeCover")}
           </button>
           {viewing !== null && viewCovers.length ? (
@@ -704,7 +781,7 @@ export function BookPage({
           ) : null}
           <div className="book-do">
             <div className="book-read">
-              <button type="button" className="primary" onClick={() => onRead(b)} disabled={!readableFormat(b)}>
+              <button type="button" className="primary" onClick={() => onRead(b)} disabled={editing || !readableFormat(b)}>
                 {readAt && readAt > 0 && readAt < 1 ? t("reading.resume", { percent: new Intl.NumberFormat(i18n.language, { style: "percent" }).format(readAt) }) : t("reading.read")}
               </button>
               <button
@@ -713,6 +790,7 @@ export function BookPage({
                 aria-haspopup="menu"
                 aria-label={t("selection.more")}
                 title={t("selection.more")}
+                disabled={editing}
                 onClick={(e) => setMenu({ at: under(e), title: b.title, items: bookMenu() })}
               >
                 <span aria-hidden="true">⋯</span>
@@ -726,6 +804,7 @@ export function BookPage({
                 type="button"
                 className="secondary book-read-in"
                 aria-haspopup="menu"
+                disabled={editing}
                 onClick={(e) =>
                   setMenu({
                     at: under(e),
@@ -740,10 +819,10 @@ export function BookPage({
             ) : null}
             {details.notes === undefined ? null : (
               <Suspense fallback={null}>
-                <BookNotes book={id} count={details.notes} onOpen={readNow ? () => onRead(b, { notes: true }) : undefined} onChanged={() => void load()} />
+                <BookNotes book={id} count={details.notes} onOpen={readNow ? () => onRead(b, { notes: true }) : undefined} disabled={editing} onChanged={() => void load()} />
               </Suspense>
             )}
-            <button type="button" className="secondary" onClick={setRead} disabled={busy}>
+            <button type="button" className="secondary" onClick={setRead} disabled={busy || editing}>
               {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
             </button>
             {targets.length && onSend ? (
@@ -751,6 +830,7 @@ export function BookPage({
                 type="button"
                 className="secondary"
                 aria-haspopup={targets.length > 1 ? "menu" : undefined}
+                disabled={editing}
                 onClick={(e) => (targets.length === 1 ? onSend(targets[0]) : setMenu({ at: under(e), title: t("menu.sendTo", { name: "…" }), items: sendItems(targets, (to) => onSend(to)) }))}
               >
                 {targets.length === 1 ? sendLabel(targets[0]) : t("menu.sendTo", { name: "…" })}
@@ -881,62 +961,68 @@ export function BookPage({
             )}
           </section>
         ) : form ? (
-          <form
-            className="panel book-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save();
-            }}
-          >
-            {field("title", t("book.formTitle"), { wide: true })}
-            <label className="book-field book-field-wide">
-              <span>{t("book.formAuthors")}</span>
-              <NameBox kind="authors" label={t("book.formAuthors")} separator={/\n/} value={form.authors} onText={(authors) => setForm((f) => (f ? { ...f, authors } : f))}>
-                {(box, onText) => <textarea dir="auto" rows={Math.max(2, form.authors.split("\n").length)} {...box} onChange={(e) => onText(e.currentTarget.value)} />}
-              </NameBox>
-              <span className="muted small">{t("book.formAuthorsHint")}</span>
-            </label>
-            {field("series", t("book.formSeries"), { names: "series" })}
-            {field("seriesIndex", t("book.formNumber"))}
-            {field("cycle", t("book.formCycle"), { hint: t("book.formCycleHint"), names: "cycles" })}
-            {field("cycleIndex", t("book.formNumber"))}
-            {field("published", t("book.formPublished"), { hint: t("book.formPublishedHint") })}
-            {field("publisher", t("book.publisher"), { names: "publishers" })}
-            <label className="book-field">
-              <span>{t("book.formLanguage")}</span>
-              <select value={form.language} onChange={(e) => setForm({ ...form, language: e.currentTarget.value })}>
-                <option value="">{t("book.formLanguageNone")}</option>
-                {[...new Set([...(form.language ? [form.language] : []), ...LANGUAGE_CODES])].map((code) => (
-                  <option key={code} value={code}>
-                    {languageName(code)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="book-field">
-              <span id="t-rating">{t("book.rating")}</span>
-              <StarsChoice value={Math.round(form.rating)} onChange={(n) => setForm({ ...form, rating: n ?? 0 })} labelledBy="t-rating" />
-            </div>
-            {field("tags", t("book.formTags"), { hint: t("book.formTagsHint"), wide: true, names: "tags", separator: COMMAS })}
-            {fields.length ? (
-              <Suspense fallback={null}>
-                <FieldInputs fields={fields} books={[b]} drafts={form.own} onDraft={(own, typed) => setForm((f) => (f ? { ...f, own: { ...f.own, [own]: typed ?? "" } } : f))} />
-              </Suspense>
-            ) : null}
-            <label className="book-field book-field-wide">
-              <span>{t("book.formSummary")}</span>
-              <textarea dir="auto" rows={10} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.currentTarget.value })} />
-              <span className="muted small">{t("book.formSummaryHint")}</span>
-            </label>
-            <div className="book-form-actions">
-              <button type="button" className="secondary" onClick={() => setForm(null)} disabled={busy}>
-                {t("book.cancel")}
-              </button>
-              <button type="submit" className="primary" disabled={busy || !form.title.trim()}>
-                {t("book.save")}
-              </button>
-            </div>
-          </form>
+          <main className="book-main">
+            <h1 className="sr-only" id={formId}>
+              {t("book.formHeading", { title: b.title })}
+            </h1>
+            <form
+              className="panel book-form"
+              aria-labelledby={formId}
+              onSubmit={(e) => {
+                e.preventDefault();
+                save();
+              }}
+            >
+              {field("title", t("book.formTitle"), { wide: true })}
+              <label className="book-field book-field-wide">
+                <span>{t("book.formAuthors")}</span>
+                <NameBox kind="authors" label={t("book.formAuthors")} separator={/\n/} value={form.authors} onText={(authors) => setForm((f) => (f ? { ...f, authors } : f))}>
+                  {(box, onText) => <textarea dir="auto" rows={Math.max(2, form.authors.split("\n").length)} {...box} onChange={(e) => onText(e.currentTarget.value)} />}
+                </NameBox>
+                <span className="muted small">{t("book.formAuthorsHint")}</span>
+              </label>
+              {field("series", t("book.formSeries"), { names: "series" })}
+              {field("seriesIndex", t("book.formSeriesNumber"))}
+              {field("cycle", t("book.formCycle"), { hint: t("book.formCycleHint"), names: "cycles" })}
+              {field("cycleIndex", t("book.formCycleNumber"))}
+              {field("published", t("book.formPublished"), { hint: t("book.formPublishedHint") })}
+              {field("publisher", t("book.publisher"), { names: "publishers" })}
+              <label className="book-field">
+                <span>{t("book.formLanguage")}</span>
+                <select value={form.language} onChange={(e) => setForm({ ...form, language: e.currentTarget.value })}>
+                  <option value="">{t("book.formLanguageNone")}</option>
+                  {[...new Set([...(form.language ? [form.language] : []), ...LANGUAGE_CODES])].map((code) => (
+                    <option key={code} value={code}>
+                      {languageName(code)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="book-field">
+                <span id="t-rating">{t("book.rating")}</span>
+                <StarsChoice value={Math.round(form.rating)} onChange={(n) => setForm({ ...form, rating: n ?? 0 })} labelledBy="t-rating" />
+              </div>
+              {field("tags", t("book.formTags"), { hint: t("book.formTagsHint"), wide: true, names: "tags", separator: COMMAS })}
+              {fields.length ? (
+                <Suspense fallback={null}>
+                  <FieldInputs fields={fields} books={[b]} drafts={form.own} onDraft={(own, typed) => setForm((f) => (f ? { ...f, own: { ...f.own, [own]: typed ?? "" } } : f))} />
+                </Suspense>
+              ) : null}
+              <label className="book-field book-field-wide">
+                <span>{t("book.formSummary")}</span>
+                <textarea dir="auto" rows={10} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.currentTarget.value })} />
+                <span className="muted small">{t("book.formSummaryHint")}</span>
+              </label>
+              <div className="book-form-actions book-form-foot" ref={atPageFoot}>
+                <button type="button" className="secondary" onClick={() => setForm(null)} disabled={working}>
+                  {t("book.cancel")}
+                </button>
+                <button type="submit" className="primary" disabled={busy}>
+                  {t("book.save")}
+                </button>
+              </div>
+            </form>
+          </main>
         ) : (
           <main className="book-main">
             {asking && b.read === "read" ? (
@@ -957,7 +1043,15 @@ export function BookPage({
                 <h1>
                   <bdi>{b.title}</bdi>
                 </h1>
-                <button type="button" className="secondary book-edit" onClick={() => setForm(toForm(details, fields))} disabled={busy}>
+                <button
+                  type="button"
+                  className="secondary book-edit"
+                  onClick={() => {
+                    setLeft({});
+                    setForm(toForm(details, fields));
+                  }}
+                  disabled={busy}
+                >
                   {t("book.edit")}
                 </button>
               </div>

@@ -613,6 +613,7 @@ function App() {
                       key={view.id}
                       lib={lib}
                       view={view}
+                      covered={!!readingBook}
                       leaveTo={leaveTo}
                       setView={setView}
                       setQuery={setQuery}

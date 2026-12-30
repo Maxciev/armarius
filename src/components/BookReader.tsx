@@ -164,7 +164,7 @@ export function BookReader({
     else return false;
     return true;
   };
-  useKeys({ hear, showing, tools, onTool: use, onFull: phone ? unkept : toggleFull, onEscape: escape, arrow, turn, line });
+  useKeys({ hear, showing, tools, onTool: use, onFull: phone ? unkept : toggleFull, onClose, onEscape: escape, arrow, turn, line });
   const onTurned = () => setBars(false);
   const finger = useFinger({ hear, view, stage, side, turn, onTurned });
   // (a computer's window as narrow as a phone, its screen touched: the menu and the tabs step aside)
