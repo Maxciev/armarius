@@ -6079,3 +6079,32 @@ Found while reading why `checks` failed on 2026-12-29, and not the cause of it (
 **Checked**: the two tests, in five runs of the seven tests of the file; the whole Rust suite (1,164 tests, none failing, twice); `cargo fmt --check`; clippy.
 
 **Not tried**: the application's window; a real download in the middle of which a second look begins.
+
+### The Rust build folders: 673 GB, and a build five times lighter (2026-12-30)
+
+Asked by the maintainer: disk D: was 90 % full. Each checkout keeps its own `src-tauri/target`, and nothing ever removed one.
+
+- **What they held** `[measured]`. 29 checkouts had a build folder: 673.4 GB together, from 8.2 GB to 112.3 GB each. D: had 143.7 GB free of 1.9 TB.
+- **Why one grows** `[seen]`. A build of the tests and of the 49 examples, from nothing, was 49.3 GB, of which 35.3 GB in 193 `.pdb` files: what a debugger reads, written once for each test program and each example. A worktree the application gives to one session after another keeps what each built: one held two `armarius_lib.lib` of 2.7 and 2.8 GB side by side, made two days apart.
+- **Removed**: the build folder of 12 checkouts, 319.8 GB (463.5 GB free afterwards). Each had no session running, nothing that is not in `main`, nothing uncommitted, no compiler started from it, and no build since the day before at 17:24; the main checkout's was of 2026-12-07.
+- **Left**, for the maintainer (CHECKLIST-1.0, K9): those of the four sessions then at work (209 GB), two built that morning by no session the list shows (62 GB), the trial build's (47 GB), `work/s41` (7 GB), and one of 8.8 GB built the evening before.
+
+**Lighter from now on.** `[profile.dev]` keeps the file and the line of Armarius's own code and nothing else a debugger reads (`debug = "line-tables-only"`); the crates it uses keep nothing (`debug = false`). A release is built as before.
+
+| `[measured]`, at `6e9fdc47`, from an empty build folder, one run each | Before | After |
+|---|--:|--:|
+| The build folder, tests and examples built | 49.29 GB | 10.28 GB |
+| of which `.pdb` | 35.29 GB | 3.13 GB |
+| of which what the compiler keeps to build again faster (`incremental`) | 5.07 GB | 2.43 GB |
+| `cargo test --lib --bins --no-run -j 6` | 921 s | 375 s |
+| `cargo build --examples -j 3` | 428 s | 222 s |
+
+The times are one run each, on a computer where other sessions were compiling: the sizes are exact, the times say the direction and no more.
+
+**What is lost**: a debugger no longer shows the variables, nor the lines inside a crate Armarius uses. `CARGO_PROFILE_DEV_DEBUG=true` gives the first back for one build. A panic's trace still names the file and the line: seen with `examples/isfdb_file.rs:19`, started without its arguments.
+
+**At the end of a session** (CLAUDE.md, "The user's books, and what a run leaves"): `cargo clean -p armarius` once the pull request is merged. `[measured]` It removed 8.2 GB of the 10.28 and left 2.09 GB, the crates Armarius uses; the tests were then built in 242 s instead of 375 s from nothing, the examples in 216 s.
+
+**Checked**: the whole Rust suite with the new setting (1,164 tests, none failing, 6 ignored).
+
+**Not tried**: Linux and the Mac (their jobs run it); `tauri dev` and the application's window; a debugger; a release build, whose settings are not touched; how long a session takes to build in a worktree another left full, against one emptied by `cargo clean -p armarius`. A shared cache of what is compiled (`sccache`) would save time and no room: not installed, not tried.
