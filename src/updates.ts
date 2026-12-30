@@ -7,6 +7,8 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 export interface AppInfo {
   version: string;
   updates: boolean;
+  /** On a phone, which opens no folder: its library is taken from a computer (`taking.ts`). */
+  phone?: boolean;
 }
 
 export type UpdateState =

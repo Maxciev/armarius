@@ -64,6 +64,7 @@ pub mod settings;
 pub mod setup;
 pub mod sorting;
 pub mod stores;
+pub mod taking;
 pub mod titles;
 pub mod vault;
 #[cfg(windows)]
@@ -273,6 +274,9 @@ struct AppInfo {
     /// False for a build that does not know where its updates are published, or how to check
     /// that they are genuine (a development build): it never looks for one.
     updates: bool,
+    /// On a phone, which opens no folder: its library is taken from a computer (`taking`).
+    /// `ARMARIUS_AS_PHONE` says so on a computer, for a run to show what a phone does.
+    phone: bool,
 }
 
 #[tauri::command]
@@ -280,7 +284,7 @@ fn app_info(app: AppHandle) -> AppInfo {
     let updater = app.config().plugins.0.get("updater");
     let known = |key: &str| updater.and_then(|u| u.get(key));
     let updates = cfg!(desktop) && known("pubkey").and_then(|k| k.as_str()).is_some_and(|k| !k.trim().is_empty()) && known("endpoints").and_then(|e| e.as_array()).is_some_and(|e| !e.is_empty());
-    AppInfo { version: app.package_info().version.to_string(), updates }
+    AppInfo { version: app.package_info().version.to_string(), updates, phone: cfg!(mobile) || std::env::var_os("ARMARIUS_AS_PHONE").is_some_and(|said| said == "1") }
 }
 
 // ---------------------------------------------------------------- The journal of faults
@@ -3032,6 +3036,7 @@ pub fn run() {
         .manage(GestureState::default())
         .manage(RenameState::default())
         .manage(ReadingsState::default())
+        .manage(commands::taking::TakingHeld::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         // (a command a phone does not have says so here: docs/EVERYWHERE.md, "What a phone does not have")
         // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
@@ -3281,6 +3286,12 @@ pub fn run() {
             commands::text::text_index_pause,
             commands::text::text_find,
             commands::text::text_places,
+            // the books taken from a computer (`commands/taking.rs`)
+            commands::taking::taking_state,
+            commands::taking::taking_look,
+            commands::taking::taking_start,
+            commands::taking::taking_cancel,
+            commands::taking::taking_forget,
             #[cfg(desktop)]
             commands::served::set_served,
             #[cfg(desktop)]

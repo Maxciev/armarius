@@ -101,12 +101,45 @@ Built by EV4 (2026-12-29). `desktop` and `mobile` are set by Tauri's own build: 
 | The window's place, its profile, its desktop, the data of the builds named Librarian | `window_place.rs`, `profile.rs`, `desktop.rs`, `migrate.rs` |
 | The watch on the folder | not started; `folder/watch.rs` stays, for its `hold` |
 | The system's bin | the library's own is the only one |
-| The system's secure store | not asked: the keys stay in the settings file, in the application's own folder (EV6 is to look at Android's own store before a phone keeps a password) |
+| The system's secure store | not asked: the keys stay in the settings file, in the application's own folder (what EV6 made of it is below, "A password on a phone") |
+| A folder to choose | the first page asks for the computer to take books from (`taking.rs`, `components/Taking.tsx`) |
 
 **The window knows that it is on a phone** (EV5) by what the web view says of itself: `onPhone()`, in `src/phone.ts`. An iPad says it is a Mac: its fingers tell. It then shows neither what calls the commands above, nor a folder in the system's file manager, nor the search for an update. For the next sessions:
 
 - **Something new in the window that calls a command a phone does not have** is not drawn there: `onPhone() ? null : …`. `src/phone.test.tsx` reads the list in `lib.rs`, opens every page and every part of Settings as a phone, and fails when one of those commands is asked. It opens no dialog.
 - **A phone and a narrow window are two things.** `useHand()` (`src/narrow.ts`) is a window under 480 points, a computer's too: the menu is a bar at the bottom. `onPhone()` is a phone or a tablet of any width: a book has the whole window. `<html data-finger>` is either: what is pressed is about 44 points high (`src/styles/25-hand.css`).
+
+**Books are asked of a computer, not of a folder** (EV6), on the first page and in Settings › My library, when the Rust says that it is a phone: `app_info` (`phone`). On a computer, `ARMARIUS_AS_PHONE=1` says the same, for the runs. On a phone both say so; the two are apart because a run on a computer has the commands `onPhone()` hides.
+
+## How a phone takes its books
+
+Built by EV6 (2026-12-29). `src-tauri/src/taking.rs`; what is asked is in NETWORK.md, "By EV6". It is not under `cfg(mobile)`: a computer runs the same code, and that is how it is tried.
+
+```
+<data>/library/              the library made here: folders and cards like any other's
+<data>/taking.json           the computer: its address, its name, its library, the shelves chosen, the last time. Never the password
+<data>/taken/<print>.json    each book as it was last given: what tells the computer's changes from the phone's
+<data>/taking/<print>/       a book on its way, removed once it is in its place
+```
+
+- **It writes in the library it made and in no other.** With another one open, it refuses (`takingOther`), so a computer's own library cannot be reached by it.
+- **A book comes whole.** Its folder is made apart, then takes its place in one move, its card in it. A phone stopped in the middle leaves no half book.
+- **A cut is gone on with**: three tries, begun anew each time something came, then it stops and says so. What came of a file is kept, and the next time asks for the rest of it if the computer's file is still the same; a file put together of two pieces is compared with the print on the card, and asked again whole when it differs.
+- **Asked again, it takes what changed.** A card changed on both sides takes each field from the side that changed it, and the phone's where both did. (A value the same on both sides is no longer the phone's: the computer's next change of it is followed.) A file or a cover changed on the phone stays, whatever the computer does with its own: what is on the disk is read, and only the bytes the computer gave last are replaced. So a file put back from the bin, or a cover from the reserve, is the phone's own. A file the computer's user removed goes to the library's bin on the phone, unless it was changed there.
+- **A file is known by its bytes before its name** (`taking/pairing.rs`). A title changed renames a book's files, on the phone as on the computer, and a file can take the name another had. One renamed on the phone is still the one the computer gave: it is not brought again, nor taken for a file removed, and a new one of the computer's takes its place under the name it has there. One renamed on the computer is not brought again, and keeps its name on the phone. A file both changed and renamed on the phone is the phone's own: when the computer's changes in turn, it comes beside it. The price: once a book's files are renamed on one side, a change of its card reads them whole, twice.
+- **A cover deleted on the phone stays deleted**, until the computer has another one.
+- **What cannot be read is not taken for nothing**: a file, a cover, a card or a record the system refuses for a moment leaves the book as it is, said among those that failed, and it is asked again the next time.
+- **A file missing on the computer is not one that was removed.** The computer says which files its card names and its disk has not; the phone keeps its copy, and asks for that book again each time until it is whole.
+- **Nothing is removed by it.** A book that left the shelves chosen, or the library, stays on the phone and is counted. One removed on the phone comes back while it is among what is taken: choose fewer shelves. The version removed stays in the phone's bin: once the book has come again it is not put back beside it, from the bin's page or by Ctrl+Z (`binPlaceTaken`), as two folders of one card would hide one of the two. To have it back, remove the one that came, then put it back.
+- **A book taken before is looked for on the disk** before it is held for absent: the index can miss it, or name a folder that changed its name since. The cards are read once for a whole taking, and only when a book given before is not where the index says.
+- **Not taken**: the shelves themselves, the fields of one's own that the library defines (a card's values come), the notes, the reading places.
+- **Ended in the middle, it leaves nothing behind.** What is about to come, the card and the print of each file, is written in the record first (`placing`, `next`): the next time knows a file put in its place and not yet on the card, and a card written before its record. When every file is in its place, the record to come is kept whole beside the old one, before the card is written. Nothing of what a cut left is written in the record as given: it is found out again as long as cuts follow each other. One limit: a field that followed the computer just before the cut, and that the user sets back by hand to what it was, follows the computer once more.
+- **What a file replaces goes to the library's bin, every time.** A file lost from the computer's disk and replaced there may have its last copy on the phone, and nothing the phone is told says so. A copy goes to the bin, unless the bin has those bytes already; the book keeps the one until the other takes its name. The price: the room of each file replaced, until the bin is emptied, which only the user does.
+- **A file put back from the bin waits** for whoever writes in its book, here as on a computer (`bin::put_back`): a name seen free is free for one writer at a time. When the book's new file took that name first, it is said, and the one put back stays in the bin.
+- **The last copy is not replaced**, as long as the computer still names it. A file whose bytes are those of one the computer names and has lost stays, and another file of its name comes beside it (`Title (2).epub`).
+- **A card damaged for good** holds back its own book only: that one comes again, in a folder of its own, and the damaged folder is left as it is.
+
+**A password on a phone.** The sharing's password stays in `settings.json`, not encrypted, in the application's private folder. Android's own store (its Keystore) is reached through Java, and nobody could run it here: code for it would have been written blind, and a fault there loses the password or refuses to start. What makes it bearable `[thought]`: Android lets no other application read that folder and encrypts it with the phone's lock; the password opens the sharing alone, from the house alone; the window says where it is kept, and "Forget this computer" removes it. For the session that makes the Android project: try the crate `android-native-keyring-store`; set `allowBackup` to false, else the settings file can go with Google's backup; ask for `INTERNET`, and see whether the Android version aimed at wants a leave of its own for the local network.
 
 ## What is kept, and where
 
@@ -146,6 +179,8 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 **A phone (EV4).** Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
 
+**By EV6: a phone does not give back its own files yet.** Decision 13 says that it does (its places, its journal, its notes). What a phone changes is written on the phone, in its library's `.armarius/computers/<its own>/` as on any computer, and stays there: the window says so before books are taken. Giving it back needs the server to write in the library for a caller, which it does for nothing but the part read; that is read again by the review of the server (NWR) first, and what is given back has to be put together as EV1 does it. It is a line of the roadmap.
+
 **EV2**, on 2026-12-29. Built before EV1 was merged, and brought together with it since. The commands are as the contract says.
 
 - **The first person is listed first**, always, with the identity `first` (as in `goals.json`) and an empty name until one is given with `person_change("first", …)`. They cannot be removed. `set_person("first")` is `set_person(null)`.
@@ -161,7 +196,7 @@ PublicSettings gains   person: string | null        who is at the window; null i
 - **An e-reader** is of whom its record names (`person`; `first` for the first), and that is written by the user's own gesture alone: `reader_set_person`; the first name typed for it (`reader_set_owner`), when someone has it; a person added whose first name a reader that is nobody's has already. **One whose record names nobody is nobody's**: what it says is written nowhere, it is told of nobody's reading, and a Kobo keeps the books it has. That is every reader without the new person's name when a second person is added, the first person's own included, one never seen before, and one an earlier version saw since (0.9.3 lets go of `person`, and leaves the first name). EV3's window asks whose they are. A reader of someone removed is nobody's too.
 - **Not known now is not nobody's.** When the list of people, a reader's record or a person's marks are away, a Kobo that syncs by the network is refused, and asks again. One that is nobody's gets its books, from a shelf that is neither "To read" nor a search; that it finished a book is refused until the user says whose it is, which ends its sync there, rather than taken and lost. By the cable, all of it is read again the next time.
 - **A first name an e-reader has already, given to a person added, makes that reader theirs at once** (decision 9), unless it is someone's. A Kobo that syncs by the network with "To read", or with a smart shelf by what is read or by the stars, then holds the books of that person's shelf: the others leave it at its next sync. EV3's window says it before the person is added.
-- **The home server**: a KOReader's user name that is a person's says that what it read is theirs. Alone, any name is the first's, as before; among several people, **a name nobody has writes on no card** (the devices still agree), the first's own included until they have it in the window. The catalogue's shelves are those of the person whose name is given with the password; for another name, everyone's.
+- **The home server**: a KOReader's user name that is a person's says that what it read is theirs. Alone, any name is the first's, as before; among several people, **a name nobody has writes on no card** (the devices still agree), the first's own included until they have it in the window. The catalogue's shelves are those of the person whose name is given with the password; for another name, everyone's. The same for a phone that takes its books (EV6), which gives no one's name yet: among several people it is shown everyone's shelves, and neither "To read" nor a person's own. The card it is given has the first's marks, as the card always has.
 - **Not watched**: a mark another computer writes for a person shows at the next opening, or at "Read the folder again". The event `people-changed` is EV1's, and nothing sends it.
 
 ## Tried, and not tried
@@ -191,6 +226,15 @@ PublicSettings gains   person: string | null        who is at the window; null i
 - Tried in Edge, 400 by 800 and 360 by 640, with its emulation of a touch screen and an Android phone's name; the window of a computer at 400 by 600.
 - **Not tried: a phone.** Neither Android's own web view nor an iPhone's was opened. What is not known: the system's menu beside a passage selected, the keyboard that comes up, the places a phone draws over (`safe-area-inset`), how fast a page turns.
 - **Seen missing**: Android's "Back" leaves the application, as the window keeps no page in the web view's history. An iPhone gives no `contextmenu` for a cover held down: its menu cannot be opened there, nor several books chosen.
+
+**A phone takes its books (EV6, 2026-12-30)**
+
+- Tried: `taking.rs` against the real server, in the tests, gestures at random and cuts among them (`taking/tests/walks.rs`); and two Armarius in release, without the whole-program optimisation of the one published, each in its window on this computer, one of them as a phone at 400 by 600 (`scripts/taking-run.mjs`, on `127.0.0.1` and 60 made-up books): a shelf taken over a line cut every 60,000 bytes, a title changed on each side, the whole library with the program ended in the middle, the computer away. Every file compared byte for byte.
+- **A book twice: put right, but for two narrow ways** nobody met without making them by hand. A title changed while the phone's library is being read takes the book out of the index for a moment; its older version put back from the bin in that moment goes beside it. And a book put back while the index cannot be written, with a taking under way that brings the same book, is brought beside it. The library then shows one of the two and "My library" lists the other; no bytes are lost. Beside every gesture at once (titles, removals, put back, every folder renamed, the library read again), 0 books twice in 235 takings, then in 108 by someone else.
+- **Seen wrong, not put right, and rare**: a file does not come after two cuts at precise steps and the same bytes given back; nor when the computer lost a file from its disk and names were exchanged around it (3 walks of 40 made for that, no cut needed); a card can name a file the computer names and has lost. No bytes are lost.
+- A taking begun beside an edit can stop at once with "database is locked" (20 of those 122): asked again, it works.
+- On Android: it compiles (`phone.yml`). **Not tried: running it there**, so neither its folder, nor its network, nor what Android does to a taking when the screen goes dark `[thought: it stops it, and the next one goes on]`.
+- Not tried: the house's Wi-Fi; two real computers; a large library, or books of hundreds of megabytes.
 
 ### What only hands can do
 

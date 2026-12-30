@@ -67,6 +67,8 @@ interface Props {
   updates: Updates;
   adoption: Adoption;
   onAdopt: (target: string, columns: string[]) => void;
+  /** The library books are taken into from a computer, on a phone. */
+  onLibrary: (view: LibraryView) => void;
   rescan: () => Promise<ScanReport | null>;
   /** What the window shows of the library changed, from "My library". */
   onLibraryChanged: (changed: LibraryChanged) => void;
@@ -97,6 +99,7 @@ export function SettingsPage({
   updates,
   adoption,
   onAdopt,
+  onLibrary,
   rescan,
   onLibraryChanged,
   onShelvesChanged,
@@ -117,7 +120,17 @@ export function SettingsPage({
     case "library":
       shown = (
         <>
-          <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} hardcover={!!settings?.hardcoverShelves} />
+          <LibraryFolder
+            lib={lib}
+            phone={!!updates.info?.phone}
+            onLibrary={onLibrary}
+            adoption={adoption}
+            onAdopt={onAdopt}
+            rescan={rescan}
+            onChanged={onLibraryChanged}
+            onShelvesChanged={onShelvesChanged}
+            hardcover={!!settings?.hardcoverShelves}
+          />
           {lib ? <ThisComputer /> : null}
         </>
       );

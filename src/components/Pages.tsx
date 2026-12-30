@@ -2,12 +2,13 @@
 // for, the frame a page shows meanwhile, the welcome of a window with no library yet, and what
 // stands at the top of every page.
 
-import { lazy, useState, type ComponentProps, type ReactNode } from "react";
+import { Suspense, lazy, useState, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useTyped } from "../typed";
 import { LANGUAGES } from "../i18n";
 import type { useAdding } from "../useAdding";
 import type { useUpdates } from "../updates";
+import type { LibraryView } from "../types";
 import { LibraryChooser } from "./LibraryChooser";
 import { UpdateBanner } from "./UpdateNotice";
 import { AddResult } from "./AddResult";
@@ -33,6 +34,7 @@ const loadSortPage = () => import("./SortPage");
 const loadReaderPage = () => import("./ReaderPage");
 const loadMissingPage = () => import("./MissingPage");
 const loadTagsPage = () => import("./TagsPage");
+const loadTaking = () => import("./Taking");
 const loadTextPage = () => import("./TextPage");
 // (the home page too: when Armarius opens on it, its file is read as soon as that is known, with
 // the library, see `useOpening`)
@@ -48,6 +50,7 @@ export const MissingPage = lazy(() => loadMissingPage().then((m) => ({ default: 
 export const TagsPage = lazy(() => loadTagsPage().then((m) => ({ default: m.TagsPage })));
 export const HomePage = lazy(() => loadHomePage().then((m) => ({ default: m.HomePage })));
 export const TextPage = lazy(() => loadTextPage().then((m) => ({ default: m.TextPage })));
+const Taking = lazy(() => loadTaking().then((m) => ({ default: m.Taking })));
 // (the Library's line of the text, read when the text's index is first there to answer)
 export const AlsoInText = lazy(() => import("./AlsoInText").then((m) => ({ default: m.AlsoInText })));
 const loadMyReading = () => import("./MyReading");
@@ -103,8 +106,14 @@ export function WithWords({ children }: { children: (words: string) => ReactNode
   return <>{children(useTyped())}</>;
 }
 
-/** No library yet: the language, and the folder to choose or to make. */
-export function Welcome({ adoption, onAdopt }: Pick<ComponentProps<typeof LibraryChooser>, "adoption" | "onAdopt">) {
+interface WelcomeProps extends Pick<ComponentProps<typeof LibraryChooser>, "adoption" | "onAdopt"> {
+  phone: boolean;
+  /** The library books are taken into, on a phone. */
+  onLibrary: (view: LibraryView) => void;
+}
+
+/** No library yet: the language, and the folder to choose or to make; on a phone, the computer to take books from. */
+export function Welcome({ adoption, onAdopt, phone, onLibrary }: WelcomeProps) {
   const { t, i18n } = useTranslation();
   return (
     <section className="empty welcome">
@@ -118,11 +127,23 @@ export function Welcome({ adoption, onAdopt }: Pick<ComponentProps<typeof Librar
           ))}
         </select>
       </label>
-      <h1>{t("welcome.title")}</h1>
-      <p className="lead">{t("welcome.intro")}</p>
-      <LibraryChooser adoption={adoption} onAdopt={onAdopt} first />
-      <p className="welcome-tip">{t("welcome.backup")}</p>
-      <p className="muted">{t("welcome.none")}</p>
+      {phone ? (
+        <>
+          <h1>{t("taking.title")}</h1>
+          <p className="lead">{t("taking.intro")}</p>
+          <Suspense fallback={null}>
+            <Taking onLibrary={onLibrary} />
+          </Suspense>
+        </>
+      ) : (
+        <>
+          <h1>{t("welcome.title")}</h1>
+          <p className="lead">{t("welcome.intro")}</p>
+          <LibraryChooser adoption={adoption} onAdopt={onAdopt} first />
+          <p className="welcome-tip">{t("welcome.backup")}</p>
+          <p className="muted">{t("welcome.none")}</p>
+        </>
+      )}
     </section>
   );
 }

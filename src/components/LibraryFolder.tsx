@@ -11,10 +11,14 @@ import { OrganizeRules } from "./OrganizeRules";
 import { OwnFields } from "./OwnFields";
 import { Readings } from "./Readings";
 import { RenameFolders } from "./RenameFolders";
+import { Taking } from "./Taking";
 import { TextIndexKept } from "./TextIndex";
 
 interface Props {
   lib: LibraryView | null;
+  /** On a phone, no folder is chosen: books are taken from a computer. */
+  phone: boolean;
+  onLibrary: (view: LibraryView) => void;
   adoption: Adoption;
   onAdopt: (target: string, columns: string[]) => void;
   rescan: () => Promise<ScanReport | null>;
@@ -32,8 +36,9 @@ interface Props {
  * books, calibre's columns brought in as such, the rules for "To organize",
  * what was read brought from elsewhere, the index of the books' text, how
  * many earlier versions each book keeps, every folder renamed Author/Title, choosing another folder.
+ * On a phone, the computer the books are taken from comes first.
  */
-export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShelvesChanged, hardcover }: Props) {
+export function LibraryFolder({ lib, phone, onLibrary, adoption, onAdopt, rescan, onChanged, onShelvesChanged, hardcover }: Props) {
   const { t } = useTranslation();
   const [scanning, setScanning] = useState(false);
   // (each reading, and each thing sent to the library's bin, asks what is shown again)
@@ -47,6 +52,14 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
     setReadings((n) => n + 1);
   };
 
+  const taking = (
+    <section className="panel settings folder" aria-labelledby="t-taking">
+      <h2 id="t-taking">{t("taking.title")}</h2>
+      {lib ? null : <p>{t("taking.intro")}</p>}
+      <Taking onLibrary={onLibrary} />
+    </section>
+  );
+  if (!lib && phone) return taking;
   if (!lib) {
     return (
       <section className="panel settings folder" aria-labelledby="t-folder">
@@ -58,7 +71,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
     );
   }
 
-  return (
+  const folder = (
     <section className="panel settings folder" aria-labelledby="t-folder">
       <h2 id="t-folder">{t("folder.title")}</h2>
       <p>{t("folder.current")}</p>
@@ -88,7 +101,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
         </>
       ) : null}
       {/* (a phone keeps its books in the application's own folder: no other is chosen) */}
-      {onPhone() ? null : (
+      {phone || onPhone() ? null : (
         <>
           <hr className="folder-rule" />
           <p className="muted">{t("welcome.change")}</p>
@@ -96,5 +109,13 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
         </>
       )}
     </section>
+  );
+  return phone ? (
+    <>
+      {taking}
+      {folder}
+    </>
+  ) : (
+    folder
   );
 }
