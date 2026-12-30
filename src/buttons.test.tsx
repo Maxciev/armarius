@@ -66,6 +66,13 @@ describe("a quiet button", () => {
     expect(last(ground)).toBe(last(drawn(chip, ["background"])));
   });
 
+  it("stands on the line of the buttons beside it", () => {
+    for (const row of ["folder-actions", "book-form-actions", "dup-actions", "head-actions", "sort-actions"]) {
+      const quiet = button(`<div class="${row}"><button class="secondary">Cancel</button><button class="primary">Save</button></div>`);
+      expect(inForce(quiet, ["margin", "margin-top"]), row).toBe("0");
+    }
+  });
+
   it("keeps what a dressed theme draws: its edge, and no ground", () => {
     applyTheme("tiles");
     const quiet = button('<button class="secondary">Edit</button>');

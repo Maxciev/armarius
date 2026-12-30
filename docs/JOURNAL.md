@@ -6554,6 +6554,7 @@ Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a m
 The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `main` at `8e946391`, which is "before" below. Ten plates of pictures, before and after, were shown to the maintainer before anything was committed: a book's page, the selection bar, the reader's bar and Settings in light, dark, light oak, light Terminal and Omarchy; the links, the states and the messages; the 13 px on the wall, the table and a book's page in French and in German; the wall at three sizes. The answer was yes, as it was.
 
 - **A quiet button (B1)** has the chips' ground, 6% of the ink, and `--line-strong` round it. On a bookcase and in the Terminals the ground is laid over the panels' tint and takes the panels' inks, as a chip does. The dressed themes keep the edge they had and no ground. Grimoire waits for the maintainer: its quiet buttons are told by its scene, the drawn sky, since the stylesheet names no theme.
+- **On one line**: a quiet button stood 3 px lower than the main one beside it ("Cancel" and "Save" at the foot of lot A's form, two copies, a folder's findings), which its edge now showed. Of 21 screens looked through, none has one out of line any more. Seen once lot A was merged, after the plates.
 - **Turned off (B2)**: 4% of the ink, the small words' ink at 80%, no edge. The dashes are left to a missing volume, a cover not there and a place to drop something. The test found that a chip turned off kept the ground of a live one in light and dark, by a heavier rule: put right.
 - **Held down (B3)**: `scale(0.97)` in `--move`, nothing with less movement.
 - **Links (B4)**: 4 px above and below, taken back from the margins.
@@ -6575,7 +6576,7 @@ Those left were stars and lines that unfold, put right by lot E the same day.
 
 **The wall of 10,000 books**, scrolled by 120 steps of 60 px in the preview, three runs a side turn about, the middle one: 2,256 ms of work before, 2,306 after (2% more, less than two runs of one side differ by); 33 and 34 frames late, the longest 50 and 52 ms. All forty made-up books were of eight shapes, which is the hard case. A first way of doing it drew the whole card again for each picture, and cost 14% more script: the cover's place alone is drawn again. The `budgets` job measures the Rust side, which was not touched.
 
-**Tests**: `buttons.test.tsx` (new, 28): 26 fail on `8e946391`, the two others hold what was right already. They read the style in force, with lot E's tool, which now answers for a button held down too. `App.test.tsx` and `settings.test.tsx` ask for the new name of the messages' button.
+**Tests**: `buttons.test.tsx` (new, 29): 27 fail on `8e946391`, the two others hold what was right already. They read the style in force, with lot E's tool, which now answers for a button held down too. `App.test.tsx` and `settings.test.tsx` ask for the new name of the messages' button.
 
 **Not tried**: Armarius's own window, and the wall on a real library in it; a Mac and Linux; the dressed themes page by page (Omarchy was, on four; Neon City, The Grid and Grimoire on a book's page, the selection, a series and the form); the bookcases other than oak and walnut; the feel of the press.
 

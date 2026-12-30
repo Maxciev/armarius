@@ -253,6 +253,13 @@ h2 {
 .secondary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) var(--quiet-shade-over, 11%), var(--quiet-under, transparent));
 }
+/* (in a row of buttons its edge stands on the line of the others: the room above is the row's) */
+:is(.folder-actions, .book-form-actions, .dup-actions) > .secondary {
+  margin-top: 0;
+}
+:is(.folder-actions, .book-form-actions, .dup-actions):has(> .secondary) {
+  padding-top: var(--space-3);
+}
 /* (what a bookcase's chips and quiet buttons are laid over) */
 :where(:root[data-skin]) .chip,
 :where(:root[data-skin]:not([data-drawn], [data-scene="sky"])) :is(.primary, .secondary) {
