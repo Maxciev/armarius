@@ -125,9 +125,19 @@ pub fn in_use(error: &io::Error) -> bool {
 /// and what reads one mostly has it for a moment (a cover for its thumbnail, an antivirus): with
 /// `wait`, the name is asked for again a few times before the refusal is taken for an answer.
 pub fn rename_folder(from: &Path, to: &Path, wait: bool) -> io::Result<()> {
+    asked_again(wait, || fs::rename(from, to))
+}
+
+/// `rename`, asked for again as `rename_folder` is: a file open elsewhere, on Windows, mostly is for
+/// a moment.
+pub fn rename_waiting(from: &Path, to: &Path, wait: bool) -> io::Result<()> {
+    asked_again(wait, || rename(from, to))
+}
+
+fn asked_again(wait: bool, rename: impl Fn() -> io::Result<()>) -> io::Result<()> {
     let mut pauses = PAUSES.iter().filter(|_| cfg!(windows) && wait);
     loop {
-        match fs::rename(from, to) {
+        match rename() {
             Err(error) if in_use(&error) => match pauses.next() {
                 Some(pause) => std::thread::sleep(std::time::Duration::from_millis(*pause)),
                 None => return Err(error),

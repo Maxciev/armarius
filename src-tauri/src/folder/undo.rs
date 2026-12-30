@@ -32,10 +32,11 @@
 //! file it replaced comes back), and every folder renamed (`names::rename_all`: each folder takes
 //! its earlier name again, where that name is still free).
 
-use super::apply::{room_for, tidy_back, write_cover};
+use super::apply::{Names, room_for, tidy_back, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
 use super::create::hash_file;
 use super::marks::{Held, Holds};
+use super::waiting::{self, Called};
 use super::{bin, edit, fields, find, index, names, notes, people, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -73,6 +74,10 @@ pub enum Way {
         seen: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         folder: Option<String>,
+        /// The names the files should have had then, when a program that held one had kept them from it
+        /// (`waiting.rs`): the card in `history/` has those they had.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        files: Vec<String>,
     },
     /// A mark of reading put back (no entry of `history/` is kept for one), and the stars when
     /// the gesture gave some with it (`rated`: a rating brought from another service, which has its
@@ -248,14 +253,14 @@ pub(super) fn changed_back(card: &mut Card, field: &str, when: &Option<String>) 
 impl Way {
     /// A card changed: `kept` is the entry the writer put in `history/`, `card` the card as written.
     pub fn card(id: i64, card: &Card, kept: String) -> Way {
-        Way::Card { id, book: card.id.clone(), title: card.title.clone(), kept, seen: seen(card), folder: None }
+        Way::Card { id, book: card.id.clone(), title: card.title.clone(), kept, seen: seen(card), folder: None, files: Vec::new() }
     }
 
-    /// A card changed whose writing moved the book's folder from `before` to `after`: taking it
-    /// back puts the folder back at `before`.
-    pub fn card_moved(id: i64, card: &Card, kept: String, before: &str, after: &str) -> Way {
-        let folder = (names::key(before) != names::key(after)).then(|| before.to_string());
-        Way::Card { id, book: card.id.clone(), title: card.title.clone(), kept, seen: seen(card), folder }
+    /// A card changed whose writing gave the book's folder and files other names: called `before`, then
+    /// `after`. Taking it back gives them those of `before` again.
+    pub fn card_moved(id: i64, card: &Card, kept: String, before: Called, after: &Called) -> Way {
+        let folder = (names::key(&before.folder) != names::key(&after.folder)).then_some(before.folder);
+        Way::Card { id, book: card.id.clone(), title: card.title.clone(), kept, seen: seen(card), folder, files: before.files }
     }
 
     /// A mark of reading changed, from the card `before` to the card `after`.
@@ -368,9 +373,17 @@ impl Way {
 }
 
 /// What a card is, in a few letters: the same card gives the same letters on every run and
-/// every version (FNV-1a over its bytes as Armarius writes them).
+/// every version (FNV-1a over its bytes as Armarius writes them). The names of its files are left
+/// out: a program that holds one open keeps it from the name it should have, or lets it have it later.
 pub fn seen(card: &Card) -> String {
-    letters_of(&card::json_bytes(card).unwrap_or_default())
+    let mut card = card.clone();
+    card.files.iter_mut().for_each(|file| file.name.clear());
+    letters_of(&card::json_bytes(&card).unwrap_or_default())
+}
+
+/// Whether the card is the one `seen` said, or said before 1.0, when the files' names were in it.
+fn is_as(card: &Card, seen_then: &str) -> bool {
+    seen(card) == seen_then || letters_of(&card::json_bytes(card).unwrap_or_default()) == seen_then
 }
 
 fn letters_of(bytes: &[u8]) -> String {
@@ -639,7 +652,7 @@ impl Doing {
 /// What the name of such a file ends with.
 const DOING: &str = ".doing";
 
-fn library_key(library: &Path) -> String {
+pub(super) fn library_key(library: &Path) -> String {
     library.to_string_lossy().into_owned()
 }
 
@@ -1220,9 +1233,8 @@ fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: b
         return Ok(None);
     }
     let open = Held::of(open, library, person)?;
-    let seen_now = seen(open.card());
-    if seen_now != seen_after || seen_after == seen_then {
-        if seen_now == seen_then {
+    if !is_as(open.card(), &seen_after) || seen_after == seen_then {
+        if is_as(open.card(), &seen_then) {
             kept_after.iter().filter(|entry| !kept.contains(entry)).for_each(|entry| open.forget(entry));
         }
         return Ok(None);
@@ -1259,11 +1271,11 @@ fn is_as_left(library: &Path, data: &Path, way: &Way) -> bool {
         Ok(match way {
             Way::Reading { id, book, person, seen: then, .. } => {
                 let open = Held::of(Open::book(library, data, *id)?.1, library, person.as_deref())?;
-                open.book().id == *book && seen(open.card()) == *then
+                open.book().id == *book && is_as(open.card(), then)
             }
             Way::Values { id, book, seen: then, .. } => {
                 let open = Open::book(library, data, *id)?.1;
-                open.card.id == *book && seen(&open.card) == *then
+                open.card.id == *book && is_as(&open.card, then)
             }
             Way::Together { book, file, seen: then, .. } => match index::by_card_id(data, book)? {
                 Some(at) => letters_of(&fs::read(library.join(at.folder).join(file))?) == *then,
@@ -1407,8 +1419,8 @@ fn keep_so_far(data: &Path, number: u64, entry: &Entry) {
 /// what changed, and (for a shelf) the books left alone.
 fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<StepTurned> {
     match way {
-        Way::Card { id, book, title: _, kept, seen, folder } => {
-            let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), turning.cut, now)?;
+        Way::Card { id, book, title: _, kept, seen, folder, files } => {
+            let (next, book) = swap_card(library, data, *id, book, kept, seen, (folder.as_deref(), files), turning.cut, now)?;
             Ok((next, vec![Effect::Changed(Box::new(book))], vec![]))
         }
         Way::Reading { id, book, title: _, back: mark, back_changed, seen, rated, marks, person, left: as_left } => {
@@ -1715,7 +1727,7 @@ fn mark_turned(library: &Path, data: &Path, way: &Way) -> AppResult<Option<(Way,
     let left = left.as_card(book);
     let mut turned = left.clone();
     put_mark_back(&mut turned, &left, back, back_changed, marks.as_deref(), rated.as_ref());
-    if seen(open.card()) == *seen_then || seen(&people::Mark::of(&turned).as_card(book)) != seen(open.card()) {
+    if is_as(open.card(), seen_then) || seen(&people::Mark::of(&turned).as_card(book)) != seen(open.card()) {
         return Ok(None);
     }
     let next = if rated.is_some() { Way::rated(*id, &left, open.card(), String::new()) } else { Way::reading(*id, &left, open.card()) };
@@ -1863,7 +1875,7 @@ fn held(library: &Path, data: &Path, id: i64, book: &str, seen_then: &str) -> Ap
     if open.card.id != book {
         return Err(AppError::new("bookNotInLibrary", id));
     }
-    if seen(&open.card) != seen_then {
+    if !is_as(&open.card, seen_then) {
         return Err(AppError::new("changedSince", &open.card.title));
     }
     Ok((location, open))
@@ -1882,7 +1894,7 @@ fn mark_held(library: &Path, data: &Path, id: i64, book: &str, person: Option<&s
         return Err(AppError::new("bookNotInLibrary", id));
     }
     let open = Held::of(open, library, person)?;
-    if seen(open.card()) != seen_then {
+    if !is_as(open.card(), seen_then) {
         return Err(AppError::new("changedSince", &open.book().title));
     }
     Ok((location, open))
@@ -1928,11 +1940,14 @@ fn version_back(library: &Path, data: &Path, book: &str, title: &str, file: &str
 /// goes back to `folder_then` when the gesture moved it from there (and that name is free), else
 /// is named as the card put back calls for.
 #[allow(clippy::too_many_arguments)]
-fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, folder_then: Option<&str>, cut: bool, now: i64) -> AppResult<(Way, Book)> {
+fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, (folder_then, files_then): (Option<&str>, &[String]), cut: bool, now: i64) -> AppResult<(Way, Book)> {
     if cut && let Some(done) = swapped(library, data, id, book, kept, seen_then, folder_then)? {
         return Ok(done);
     }
+    // (a file held open the last time may not be any more)
+    let _ = waiting::again(library, data, id, true);
     let (location, mut open) = held(library, data, id, book, seen_then)?;
+    let called = waiting::called(library, data, &open.card, &location.folder);
     let dir = open.dir.clone();
     let entry = history(&dir).into_iter().find(|e| e.stamp == kept).ok_or_else(|| AppError::new("historyGone", &open.card.title))?;
     let before = Card::parse(&dir, &fs::read(&entry.card)?)?;
@@ -1968,11 +1983,12 @@ fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_
     // who the book is and its files stay as they are now (given back the names they had: `tidy_back`)
     let change = |card: &mut Card| *card = with_its_files(&before, card);
     super::cut_point();
-    let folder = tidy_back(library, &location.folder, &mut open, change, folder_then, &before.files)?;
+    let had = Called { folder: String::new(), files: files_then.to_vec() }.name(&before.files);
+    let folder = tidy_back(library, data, &location.folder, &mut open, change, &Names { folder: folder_then, files: &had, wait: true })?;
     super::cut_point();
     forget_entry(&library.join(&folder), kept);
     super::cut_point();
-    let next = Way::card_moved(id, &open.card, again, &location.folder, &folder);
+    let next = Way::card_moved(id, &open.card, again, called, &waiting::called(library, data, &open.card, &folder));
     drop(open);
     Ok((next, index::refresh(library, data, id, &folder)?))
 }
@@ -1984,7 +2000,7 @@ fn with_its_files(then: &Card, card: &Card) -> Card {
 
 /// The newest entry of the `history/` of the book in `dir`, but `kept`, that holds the card `seen_then`.
 fn entry_of(dir: &Path, kept: &str, seen_then: &str) -> Option<card::HistoryEntry> {
-    let holds = |entry: &card::HistoryEntry| fs::read(&entry.card).ok().and_then(|bytes| Card::parse(dir, &bytes).ok()).is_some_and(|card| seen(&card) == seen_then);
+    let holds = |entry: &card::HistoryEntry| fs::read(&entry.card).ok().and_then(|bytes| Card::parse(dir, &bytes).ok()).is_some_and(|card| is_as(&card, seen_then));
     history(dir).into_iter().rev().find(|entry| entry.stamp != kept && holds(entry))
 }
 
@@ -1993,7 +2009,7 @@ fn entry_of(dir: &Path, kept: &str, seen_then: &str) -> Option<card::HistoryEntr
 /// folder's) is done. None when the card is not such a one.
 fn swapped(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, folder_then: Option<&str>) -> AppResult<Option<(Way, Book)>> {
     let (location, mut open) = Open::book(library, data, id)?;
-    if open.card.id != book || seen(&open.card) == seen_then {
+    if open.card.id != book || is_as(&open.card, seen_then) {
         return Ok(None);
     }
     // (its files' names are on the card as that turn wrote it, those they had: see `tidy_back`. Read,
@@ -2006,9 +2022,10 @@ fn swapped(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_th
         }
     }
     let Some(again) = entry_of(&open.dir, kept, seen_then) else { return Ok(None) };
-    let folder = tidy_back(library, &location.folder, &mut open, |_| {}, folder_then, &named)?;
+    let called = waiting::called(library, data, &open.card, &location.folder);
+    let folder = tidy_back(library, data, &location.folder, &mut open, |_| {}, &Names { folder: folder_then, files: &named, wait: true })?;
     forget_entry(&library.join(&folder), kept);
-    let next = Way::card_moved(id, &open.card, again.stamp, &location.folder, &folder);
+    let next = Way::card_moved(id, &open.card, again.stamp, called, &waiting::called(library, data, &open.card, &folder));
     drop(open);
     Ok(Some((next, index::refresh(library, data, id, &folder)?)))
 }
@@ -2494,6 +2511,39 @@ mod tests {
         assert_eq!(again(&place).number, Some(numbers[2]));
         assert_eq!(again(&place).number, None);
         assert_eq!(title(&place, id), "One");
+    }
+
+    /// What tells a card changed no longer holds the names of its files: a gesture an earlier version
+    /// kept, where it does, is taken back and done again all the same; and a card changed since still
+    /// is not, by either.
+    #[test]
+    fn a_gesture_kept_by_an_earlier_version_is_known() {
+        for (n, (earlier, changed)) in [(true, false), (true, true), (false, true)].into_iter().enumerate() {
+            let (place, ids) = library(&format!("earlier-seen-{n}"), 1);
+            let id = ids[0];
+            let mut ways = Vec::new();
+            edit::update_noted(&place.library, &place.data, id, &edit::Edit { title: "Mortality".into(), ..form(&place, id) }, 1_795_429_800, &mut ways).unwrap();
+            let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+            let mut card = Card::read(&dir).unwrap();
+            let Way::Card { seen: kept, .. } = &mut ways[0] else { panic!("{ways:?}") };
+            let whole = letters_of(&card::json_bytes(&card).unwrap());
+            assert_ne!(*kept, whole);
+            if earlier {
+                *kept = whole;
+            }
+            record(&place.data, &place.library, what(Kind::Edit, 1), ways, 1_795_429_800).unwrap();
+            if changed {
+                card.files[0].size += 1;
+                card.write(&dir).unwrap();
+            }
+            assert_eq!(back(&place).left.iter().map(|left| left.error.code).collect::<Vec<_>>(), if changed { vec!["changedSince"] } else { vec![] });
+            let title = || edit::details(&place.library, &place.data, id).unwrap().book.title;
+            assert_eq!(title(), if changed { "Mortality" } else { "Mort 0" });
+            if !changed {
+                assert_eq!(again(&place).count, 1);
+                assert_eq!(title(), "Mortality");
+            }
+        }
     }
 
     #[test]

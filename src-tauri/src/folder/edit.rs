@@ -10,7 +10,7 @@ use super::bin::{self, Gone};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, SeriesRef, history};
 use super::marks::{Held, Holds};
 use super::undo::Way;
-use super::{days, fields, find, index, marks, people, shelves};
+use super::{days, fields, find, index, marks, people, shelves, waiting};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -187,10 +187,11 @@ fn write_noted(library: &Path, data: &Path, id: i64, now: i64, noted: &mut Vec<W
         return Ok(index::view(id, &location.folder, &people::as_shown(library, data, open.card.clone())?, open.dir.join(COVER_FILE).is_file()));
     }
     let kept = open.keep(now, false)?;
-    let folder = tidy(library, &location.folder, &mut open, |card| {
+    let called = waiting::called(library, data, &open.card, &location.folder);
+    let folder = tidy(library, data, &location.folder, &mut open, |card| {
         change(card);
     })?;
-    noted.push(Way::card_moved(id, &open.card, kept, &location.folder, &folder));
+    noted.push(Way::card_moved(id, &open.card, kept, called, &waiting::called(library, data, &open.card, &folder)));
     index::refresh(library, data, id, &folder)
 }
 

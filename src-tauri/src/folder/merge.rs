@@ -24,7 +24,7 @@ use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
 use super::undo::{Way, changed_back, files_back};
-use super::{bin, edit, index, lock, marks, names, notes, people};
+use super::{bin, edit, index, lock, marks, names, notes, people, waiting};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::durable;
@@ -356,8 +356,9 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
         // (its folder renamed when the title or the author chosen is the other's, as an edit does:
         // marked in the index first, so that a cut before the index is told reads it again)
         index::moving(data, &[keep])?;
-        folder = tidy(library, &kept_at.folder, &mut open, |card| *card = whole(card))?;
-        noted.push(Way::card_moved(keep, &open.card, kept, &kept_at.folder, &folder));
+        let called = waiting::called(library, data, &open.card, &kept_at.folder);
+        folder = tidy(library, data, &kept_at.folder, &mut open, |card| *card = whole(card))?;
+        noted.push(Way::card_moved(keep, &open.card, kept, called, &waiting::called(library, data, &open.card, &folder)));
         super::cut_point();
     }
     let brought = notes::bring(&library.join(&folder), Some(&from), &another_file, &notes::Brought::new(), false, now)?;
@@ -479,7 +480,7 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
                 card.renaming.insert(wanted.clone(), was.clone());
             })?;
             super::cut_point();
-            if durable::rename(&dir.join(&was), &dir.join(&wanted)).is_err() {
+            if durable::rename_waiting(&dir.join(&was), &dir.join(&wanted), true).is_err() {
                 // (open elsewhere: it keeps its name)
                 open.write(|card| {
                     for file in card.files.iter_mut().filter(|f| f.name == wanted) {
@@ -2565,6 +2566,92 @@ mod tests {
         edit::undo(library, data, first).unwrap();
         let details = edit::details(library, data, first).unwrap();
         assert_eq!((details.finished.len(), details.book.read.as_deref()), (2, Some("aside")));
+    }
+
+    /// Left by #346: a file of the book open in a program that lets nobody rename it, while the title is
+    /// edited, taken back or done again. The card is right all the while, and no key says "changed
+    /// since"; let go of, the file and the folder have their names at the next key, or at the next
+    /// start, as if nothing had held them.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_open_gets_its_name_once_let_go_of() {
+        const TITLES: [&str; 3] = ["Mort", "Second", "Third"];
+        const KEYS: [bool; 6] = [true, true, false, false, true, false];
+        let mut wrong = Vec::new();
+        // (held while the last title is given as well, or from one of the keys on)
+        for (from, to) in [(0, 0), (0, 1), (0, 2), (0, 4), (1, 2), (1, 3), (1, 5), (2, 3), (3, 4), (3, 5)] {
+            for by_a_start in [false, true] {
+                let (place, id, _) = two_morts("held-names");
+                with_a_pdf_named(&place, id, "scan0001.pdf");
+                let folder = || index::by_id(&place.data, id).unwrap().unwrap().folder;
+                let state = || {
+                    let card = Card::read(&place.library.join(folder())).unwrap();
+                    let files: Vec<_> = card.files.iter().map(|f| (f.name.clone(), fs::read(place.library.join(folder()).join(&f.name)).map_or(0, |bytes| bytes.len()))).collect();
+                    (card.title, folder(), files)
+                };
+                let given = |title: &str| {
+                    let mut ways = Vec::new();
+                    titled(&place, id, title, "Corgi", &mut ways);
+                    noted(&place, Kind::Edit, ways);
+                    index::wait_for_thumbs(&place.data);
+                };
+                let hold = || held_open(&place.library.join(folder()).join(&Card::read(&place.library.join(folder())).unwrap().files.last().unwrap().name));
+                // what each title gives when nothing is held
+                let mut was = vec![state()];
+                given(TITLES[1]);
+                was.push(state());
+                let mut held = (from == 0).then(&hold);
+                given(TITLES[2]);
+                if from > 0 {
+                    was.push(state());
+                } else {
+                    let (_, of, files) = &was[1];
+                    let named = |text: &String| text.replace("Second", "Third");
+                    was.push(("Third".into(), named(of), files.iter().map(|(name, size)| (named(name), *size)).collect()));
+                }
+                let mut at = 2;
+                for (n, back) in KEYS.into_iter().enumerate() {
+                    if n + 1 == from {
+                        held = Some(hold());
+                    }
+                    if n == to {
+                        held = None;
+                        if by_a_start {
+                            crate::library::load(&place.data).unwrap();
+                            index::wait_for_thumbs(&place.data);
+                            if state() != was[at] {
+                                wrong.push(format!("held {from} to {to}, at the start: {:?}\n  {:?}", state(), was[at]));
+                            }
+                        }
+                    }
+                    at = if back { at - 1 } else { at + 1 };
+                    let left: Vec<_> = turn(&place, back).left.iter().map(|l| l.error.code).collect();
+                    index::wait_for_thumbs(&place.data);
+                    let now = state();
+                    if !left.is_empty() || now.0 != was[at].0 || (held.is_none() && now != was[at]) {
+                        wrong.push(format!("held {from} to {to}, a start: {by_a_start}, key {n}: {left:?} {now:?}\n  {:?}", was[at]));
+                    }
+                    if at == 0 && held.is_none() && n >= 5 {
+                        break;
+                    }
+                }
+            }
+        }
+        // let go of in a moment: its name at once
+        let (place, id, _) = two_morts("held-a-moment");
+        let folder = || place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+        let held = held_open(&folder().join(&Card::read(&folder()).unwrap().files[0].name));
+        let reading = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            drop(held);
+        });
+        titled(&place, id, "Second", "Corgi", &mut Vec::new());
+        reading.join().unwrap();
+        let names: Vec<String> = Card::read(&folder()).unwrap().files.into_iter().map(|f| f.name).collect();
+        if !names.iter().all(|name| name.starts_with("Second - ")) || !folder().ends_with("Second") {
+            wrong.push(format!("a moment: {names:?} in {}", folder().display()));
+        }
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
     /// A file another program lets be read, and neither moved nor deleted (a reader on Windows).
