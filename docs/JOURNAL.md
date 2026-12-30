@@ -5439,6 +5439,29 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Not tried**: the application's window; a real library.
 
+### A mark of reading taken back by a program killed halfway (2026-12-30)
+
+What the readings of #341 and #344 had left. A book marked as read, its days, its stars, or a value of one's own field brought from calibre: the program killed while Ctrl+Z took it back (or Ctrl+Shift+Z did it again), and the next key said "changed since". The mark stayed as the killed turn had left it, for good. Of a gesture on many books, all those turned before the kill.
+
+These marks are kept nowhere once the card is written, and the journal of gestures is written at the end of the gesture, which may be of a thousand books. So the turn now writes one line a book, **before** its card, in a file beside the journal (`N.doing`, `Doing` in `folder/undo.rs`): how that book is turned the other way, and the card it is about to write.
+
+- After a kill, the book whose card is the one announced is known to be turned; what was left to do (the shelf "To read", the entry of `history/` no longer needed) is done. The others are turned as usual.
+- With the other key, the books the killed turn had not come to are left where they are.
+- The field calibre's values came with is known by whether the library has it now: nothing is written for it.
+- The file goes at the end of the gesture. One left by a gesture that is no longer in the journal goes at the next gesture.
+- It is not forced onto the disk, as the journal is not: it is there after a kill, perhaps not after a cut of the power. The mark is then left as before this change.
+
+**Test** (`a_mark_killed_is_made_good_by_either_key`, `folder/merge.rs`): two books read on a day and taken off the shelf "To read", two whose marks and days are taken off, two given stars, two given a value from calibre; killed at each step in both directions, then either key, compared with the same not killed. 128 turns wrong before, none now. The same for the marks and the stars of another person than the library's first (#323, merged meanwhile): none wrong; not run without the change. And for the field calibre's column became, the gesture's first step: "changed since" said by most turns before, none now. 1,206 tests pass in the Rust.
+
+**Left**: killed just after the card was kept in `history/` and before the line is written, that entry stays there, one more than needed; the mark is right. A cover of the reserve deleted, and two versions put together, still do not know a step that a killed turn had done.
+
+**Read by someone else** (`risk-reviewer`), twice, #323 having changed the same functions between the two. The first reading found the field (above). The second: `PASS`; 90 random runs with 421 kills, 5 of them different, none by this change. Two things left:
+
+- the lines of `N.doing` missing (killed under an earlier version, a cut of the power): with the other key, the mark stays as the killed turn left it, as on `main`, and nothing says so, where `main` said "changed since";
+- an import of readings that puts a book on "To read": after a kill all is right, and the shelf says "changed since" all the same, as on `main`.
+
+**Not tried**: the application's window; a real library; a cut of the power.
+
 ### A folder that kept its old name, a book not removed, a publisher that did not come back (2026-12-30)
 
 **A folder kept its old name.** A title edited, or taken back by Ctrl+Z, gives the book's folder another name. Windows refuses while any file in the folder is open, were it only read: a cover read for its thumbnail, a file an antivirus looks at. The folder then kept its old name, and nothing said so. "Rename every folder" said the book was in use.
@@ -5482,7 +5505,7 @@ Both were found by the readers of #339 and #341, and were on `main` before them.
 
 **Seen once in the whole suite, and tried**: a merge turned after a kill left a folder its old name. A cover was being read for its thumbnail, and Windows gives no folder another name while a file in it is open (tried with a cover held open: the title comes back, the folder keeps its name, nothing is said). The tests now wait for the thumbnails; the application is put right in the entry above.
 
-**Left**: a mark of reading, a value of one's own field, calibre's values taken in, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
+**Left** (the marks and the values put right above): a mark of reading, a value of one's own field, calibre's values taken in, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
 
 **Read by someone else** (`risk-reviewer`): `PASS`. 100 random runs killed 369 times, 105 of them ended by the other key: no file lost, none missing or unnamed; 21 of 50 runs differ on `main` from the same not killed, 6 of 100 here, taken for the trial's own count by their sequence and not looked at one by one.
 
@@ -6351,3 +6374,33 @@ The times are one run each, on a computer where other sessions were compiling: t
 **Checked**: the whole Rust suite with the new setting (1,164 tests, none failing, 6 ignored).
 
 **Not tried**: Linux and the Mac (their jobs run it); `tauri dev` and the application's window; a debugger; a release build, whose settings are not touched; how long a session takes to build in a worktree another left full, against one emptied by `cargo clean -p armarius`. A shared cache of what is compiled (`sccache`) would save time and no room: not installed, not tried.
+
+### The design of the window, audited (2026-12-28 to 30)
+
+Asked by the maintainer: an audit of the design of the application, step by step, each step read by them before the next. Nothing of the application was changed. The page is [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 48 findings in eight lots, each with its correction and what was seen, measured or only thought.
+
+- **Seen** in the preview (`pnpm dev`, the stand-in of `src/devMock.ts`), in headless Chrome driven by Playwright, on `main` at `89f8ad4`: 13 runs of about 38 screens (themes, sizes, languages), the first launch and the empty library.
+- **Measured**: the contrast of every run of text from the pixels (23 of 1,827 under WCAG AA in light, 21 in dark, 25 in oak), the sizes of text and of targets, a walk by Tab, axe-core 4.14.1 on 30 screens.
+- **Scored**: 26 of 40 on Nielsen's ten heuristics. The lowest: what one may do without the mouse and how one gets out (the edit form and the reader), and what a fault says.
+- **Solidity**: a made-up library of 1,877 books, 173 of them hard (a title of 370 characters, 34 authors, 64 tags, a series of 151 volumes, Arabic, Japanese, Thai, no cover, a cover that fails), given to the preview by the test browser. No page overflows across on any of 122 screens; what breaks is in lot C. One book, no book and 20,000 books too (20,000: the first wall in 8.0 s in the stand-in, about 500 nodes on a page).
+- **Movement**: every animation and transition recorded over 30 gestures in four settings. The book's page still plays its 150 ms under `prefers-reduced-motion` (the rule of `02-base.css` is undone by a later one of `13-messages.css`): lot E.
+- **Tried again on `main` at `32f941d`** (29 December): 25 facts behind the findings. All stand but one: Alt+Left now leaves the reader.
+- **Decided by the maintainer** on 29 and 30 December, the second time on pictures of each choice (today, and changed by a style injected in the preview): the wall shows its covers whole; a long title and every author are shown whole on the book's page, with no limit of length; the series' strip keeps all its volumes; the reading tabs scroll with arrows; the secondary buttons take the chips' ground and the theme's edge; Escape does not leave the reader, Ctrl+W does; The Grid's flicker stays; the cover travels to its place on the book's page if the timing allows it; the smallest text is 13 px.
+- **Started on 30 December**, one session a lot: A (the edit form and the way out of the reader), C (long titles and large numbers), E (the accessibility debts). B, D, F, G and H wait for the maintainer's word (CHECKLIST-1.0, N).
+
+**Not tried**: the real window (its feel, frames lost, a book dragged onto a shelf, the system's dialogs); a Mac and Linux; a screen reader; Windows' contrast themes; 100,000 books (the preview's page fell: its stand-in reads the 56 MB again at each request, which says nothing of the engine); Grimoire; the pages that came after `32f941d`. `main` was 282 commits past `32f941d` when this was merged: each session looks at its findings again first. The pictures and the scripts are in the session's scratch folder, not in the repository.
+
+### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
+
+Asked by the maintainer, once the website was in Simplified Chinese: the seven typefaces the reader ships draw no Chinese.
+
+- **思源宋体 (Noto Serif SC, Source Han Serif), the "Song" of printed books, and 霞鹜文楷 (LXGW WenKai), after the brush's "Kai".** Both under the OFL. They are in the panel "Display" for a book in Chinese, in a window in Simplified Chinese, and where one is in use; nobody else sees them.
+- **What they weigh** `[measured]`. 3.13 and 4.63 MB, in 99 and 97 files, of which a page reads those that hold its characters. All systems' downloads grow by that, some 7.8 MB (the Windows installer of 0.9.3 is 21.5 MB): these files are compressed already. One weight each: the window draws the bold and the italic from it.
+- **What they draw** `[measured]`, 6,730 of the 6,763 characters of GB 2312, each. The 33 others are rare, and drawn by the system's own typeface; Noto Serif SC has them in a last file of 3.4 MB, left out. A test holds that both draw every character of the window's Chinese words. Traditional characters are drawn in part (5,093 of the 5,401 usual ones of Big5).
+- **Not `@fontsource/lxgw-wenkai`**: it has all of the Chinese in one file of 7.5 MB. `lxgw-wenkai-webfont` cuts it. That package says "MIT", which is its style sheets' licence; `licences.mjs` names the typeface's own, with its authors' notice.
+- **An apostrophe as wide as a Chinese character** `[seen]`: Noto Serif SC drew "Don’ t". Right for the quotes of a Chinese text, wrong elsewhere: outside of what a book says is Chinese, Latin letters and quotes are Literata's. WenKai has no ‘ ’ at all: Literata's too.
+- **The guide and the privacy page open in Simplified Chinese** (`Guide.tsx`, `Privacy.tsx`; `armarius-site`, pull request 18). In Traditional Chinese they stay in English, which the website does not have. `armarius.app/zh-hans/guide/` and `/zh-hans/privacy/` answered 200 before the merge.
+
+**Looked at**, in the development page, on a made-up book: both typefaces on the e-ink and the night papers, in a window in French and in Chinese, at 1,280 by 820 and 400 by 600; the first in a book that says it is in English.
+
+**Not tried**: the built application and its window; an installer, so its new size is worked out and not weighed; a Mac and Linux; a book in Traditional characters; a text set from top to bottom. No Chinese reader has seen it.

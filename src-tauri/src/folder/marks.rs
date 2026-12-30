@@ -130,9 +130,16 @@ pub(crate) trait Holds {
     /// Writes what `change` makes of what is on the disk (it may be asked more than once, see
     /// `card::Open::write`); nothing when it changes nothing. Whether it wrote.
     fn write(&mut self, now: i64, change: &dyn Fn(&mut Card)) -> AppResult<bool>;
+    /// Whose mark it is when it is not the library's first person's, and the title of the book.
+    fn whose(&self) -> Option<(String, String)> {
+        None
+    }
     /// The way back, saying whose mark it is of.
     fn sign(&self, way: Way) -> Way {
-        way
+        match self.whose() {
+            Some((person, title)) => way.said_by(&person, &title),
+            None => way,
+        }
     }
 }
 
@@ -194,11 +201,8 @@ impl Holds for Held {
         }
     }
 
-    fn sign(&self, way: Way) -> Way {
-        match &self.theirs {
-            Some((person, _)) => way.said_by(person, &self.book.card.title),
-            None => way,
-        }
+    fn whose(&self) -> Option<(String, String)> {
+        self.theirs.as_ref().map(|(person, _)| (person.clone(), self.book.card.title.clone()))
     }
 }
 
