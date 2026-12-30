@@ -70,6 +70,14 @@ Severity: **P1** stops or misleads; **P2** slows; **P3** is finish. The lots are
 | A6 | P2 | Closing the palette by Escape leaves the keyboard on the body, not where it was. `[measured, again on 32f941d]` | Give the focus back. |
 | A7 | P3 | The form and the reader sit outside `main`, with no `h1` of their own (axe: `region`, `page-has-heading-one`). | A landmark and a heading for each. |
 
+**Done on 2026-12-30** (the journal has the detail).
+
+- A1, A2, A3, A5, A7 held on `main`, and are put right as the table says. "Annuler" pressed puts the form away at once; Escape and "Retour" ask first when something was typed. `[seen in the preview]`
+- A4: Ctrl+W closes the book shown and never the window, tried with real keys in the application's window on Windows; ⌘W on a Mac is `[thought]`. Alt+Left did not work once the page of the book had been clicked: it does now.
+- A6 did not hold in the published application: only a development build lost the keyboard (React mounts everything twice there). Put right there too.
+- axe no longer names `region` nor `page-has-heading-one` for the form; for the reader, one `region` is left: the strip of the reading tabs (lot C's file).
+- Left: a rating's five stars go 10 px past the form in a window of 400.
+
 ### Lot B. What is a button
 
 A theme's look: its pictures are shown to the maintainer before anything is committed.

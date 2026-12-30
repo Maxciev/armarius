@@ -25,7 +25,7 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { KEPT_OPEN } from "./useReadingTabs";
-import { engine, resetEngine, viewOf } from "./testing/foliate";
+import { engine, layPage, resetEngine, viewOf } from "./testing/foliate";
 import { rulesOf, stylesheet } from "./testing/stylesheet";
 import { DEFAULT_LOOK, PAPERS } from "./reading";
 import { pageStyles } from "./readingPage";
@@ -162,6 +162,73 @@ describe("a book left for the library", () => {
     // a tab closed closes its book
     await user.click(screen.getByRole("button", { name: "Close “Book 003”" }));
     await waitFor(() => expect(container.querySelectorAll(".reading-layer")).toHaveLength(2));
+  });
+});
+
+describe("the way out of a book, by the keyboard (lot A of the design audit)", () => {
+  it("Ctrl+W closes the tab of the book shown, and none held down; the one beside it is shown, then the page under them", async () => {
+    const { user, container, tablist } = await reading(["uuid-3", "uuid-4"]);
+    await user.keyboard("{Control>}w{/Control}");
+    await waitFor(() => expect(within(tablist).queryByRole("tab", { name: /^Book 003/ })).toBeNull());
+    expect(within(tablist).getByRole("tab", { name: /^Book 004/, selected: true })).toBeTruthy();
+    await within(await shownLayer(container)).findByRole("button", { name: "Next page" });
+    // (kept down, the key closes one book, not all)
+    fireEvent.keyDown(window, { key: "w", ctrlKey: true, repeat: true });
+    expect(within(tablist).getByRole("tab", { name: /^Book 004/, selected: true })).toBeTruthy();
+    await user.keyboard("{Control>}w{/Control}");
+    await waitFor(() => expect(screen.queryByRole("tablist", { name: "Open books" })).toBeNull());
+    expect(container.querySelector(".reading-layer")).toBeNull();
+    // with no book shown, the key is not Armarius's
+    expect(fireEvent.keyDown(window, { key: "w", ctrlKey: true })).toBe(true);
+  });
+
+  it("Ctrl+W and Alt+Left are heard from the book's own page too; Escape leaves nothing", async () => {
+    const { container } = await reading(["uuid-3", "uuid-4"]);
+    const layer = await shownLayer(container);
+    const doc = layPage(viewOf(layer), "<p>It was the best of times.</p>");
+    fireEvent.keyDown(doc.body, { key: "Escape" });
+    expect(layer.hasAttribute("data-away")).toBe(false);
+    // (kept from the web view, whose own "back" and "close" these are)
+    expect(fireEvent.keyDown(doc.body, { key: "ArrowLeft", altKey: true })).toBe(false);
+    await waitFor(() => expect(layer.hasAttribute("data-away")).toBe(true));
+
+    fireEvent.click(screen.getByRole("tab", { name: /^Book 003/ }));
+    expect(layer.hasAttribute("data-away")).toBe(false);
+    expect(fireEvent.keyDown(doc.body, { key: "w", ctrlKey: true })).toBe(false);
+    await waitFor(() => expect(screen.queryByRole("tab", { name: /^Book 003/ })).toBeNull());
+  });
+
+  it("closes nothing under a question or the palette, which has the keyboard", async () => {
+    const { user } = await reading();
+    await user.keyboard("{Control>}k{/Control}");
+    await screen.findByRole("dialog", { name: "Pages and actions" });
+    await user.keyboard("{Control>}w{/Control}");
+    fireEvent.keyDown(window, { key: "w", ctrlKey: true });
+    expect(screen.getByRole("tab", { name: /^Book 003/ })).toBeTruthy();
+  });
+
+  it("the book's page under the reader is out of the keyboard's reach, and back in it once the book is left", async () => {
+    const { user, container, tablist } = await reading();
+    await user.click(within(tablist).getAllByRole("tab")[0]);
+    await user.click(await screen.findByRole("button", { name: /^Library/ }));
+    await user.click(await screen.findByRole("button", { name: /^(Read)?Book 005/ }));
+    const under = await waitFor(() => container.querySelector<HTMLElement>(".book-layer")!);
+    await within(under).findByRole("heading", { level: 1 });
+    expect(under.hasAttribute("inert")).toBe(false);
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
+    expect(under.hasAttribute("inert")).toBe(true);
+    await user.click(within(tablist).getAllByRole("tab")[0]);
+    expect(under.hasAttribute("inert")).toBe(false);
+  });
+
+  it("the reader is the window's main part, under the book's title; a book kept behind is neither", async () => {
+    const { user, container, tablist } = await reading();
+    const layer = await shownLayer(container);
+    const main = () => screen.getAllByRole("main").filter((one) => !one.closest("[inert]"));
+    expect(main()).toEqual([layer]);
+    expect(within(layer).getByRole("heading", { level: 1 }).textContent).toContain("Book 003");
+    await user.click(within(tablist).getAllByRole("tab")[0]);
+    expect(main()).toEqual([container.querySelector("main.content")]);
   });
 });
 

@@ -18,7 +18,7 @@ export function Foot({ reader }: { reader: Reader }) {
   const pageText = !counted ? "" : t(look.numbers === "chapter" && at.ofChapter ? "reading.pageOfChapter" : "reading.pageOf", { page: nf.format(counted[0]), total: nf.format(counted[1]) });
 
   return (
-    <footer className="reading-foot">
+    <div className="reading-foot">
       <span className="reading-chapter muted small">
         <bdi>{where}</bdi>
       </span>
@@ -39,6 +39,6 @@ export function Foot({ reader }: { reader: Reader }) {
         }}
       />
       <span className="reading-percent small">{pageText ? `${pageText} · ${percent}` : percent}</span>
-    </footer>
+    </div>
   );
 }

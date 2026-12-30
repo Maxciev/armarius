@@ -31,7 +31,7 @@ export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull,
   const { t } = useTranslation();
   const { book } = reader;
   // (in a low window its buttons are one row, which scrolls)
-  const bar = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   useMoreAcross(bar);
   const buttons = (side: ReaderTool["button"]) =>
     tools
@@ -51,7 +51,7 @@ export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull,
         </button>
       ));
   return (
-    <header className="reading-bar" ref={bar}>
+    <div className="reading-bar" ref={bar}>
       <div className="reading-tools">
         {onLeave ? (
           <button type="button" className="secondary reading-leave" onClick={onLeave}>
@@ -72,7 +72,7 @@ export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull,
           </button>
         ) : null}
       </div>
-      <p className="reading-title">
+      <p className="reading-title" role="heading" aria-level={1}>
         <strong>
           <bdi>{book.title}</bdi>
         </strong>
@@ -96,6 +96,6 @@ export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull,
           </button>
         )}
       </div>
-    </header>
+    </div>
   );
 }
