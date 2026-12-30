@@ -6053,6 +6053,14 @@ The second series (run 52622853285) counted the same 29 unnamed at the last moun
 
 **Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.
 
+### 2026-12-30 — A test that failed between midnight and one in the morning
+
+`served::tests::kobo::a_day_before_the_book_came_is_not_believed` failed on the maintainer's computer in the first hour of the day. It read the day off a moment kept in universal time and held it against the day here. GitHub's machines are at universal time and never saw it. The application is right (a card keeps the moment in universal time and the day as it is here); the test now asks that the moment be that of the call, and the day finished the day here of that moment.
+
+`[measured]` The fault shows at any hour with `TZ=AAA-20` or `TZ=AAA+12` before the test: failed in both before, passes in both and in the computer's own zone after.
+
+**Looked for elsewhere**: the whole Rust suite in those two zones. No other test depends on the hour it runs at. Three with days written in them fail there (`the_days_a_file_has_are_those_the_card_lacks`, `a_year_is_made_of_two_computers_journals`, `what_it_read_is_on_the_card_and_given_back`), and pass at 5 and 8 hours behind universal time, and at 9 and 13 ahead: left as they are.
+
 ### A phone that takes its books keeps what is done to them there (2026-12-30)
 
 EV6 stood as a draft after two readings by someone else, `STOP` twice; the maintainer asked for its three open faults to be put right.
