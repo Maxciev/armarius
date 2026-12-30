@@ -6,8 +6,10 @@
  * - a choice between two to four, joined in one control: `.chips[role="radiogroup"]`, a track
  *   with the one chosen lifted out of it;
  * - a menu: a `.chip` that opens one (`aria-haspopup`), on the tint, with its chevron;
- * - the rest, quiet: `.secondary`, words alone, the tint under the pointer.
- * A `.chip` alone is a thing turned on or off (a filter); `.link` is words that go somewhere.
+ * - the rest, quiet: `.secondary`, on the chips' ground, with the theme's edge round it.
+ * A `.chip` alone is a thing turned on or off (a filter); `.link` is words that go somewhere, or
+ * that unfold what is under them. A `.pill` says a state and is not pressed: small, round at its
+ * ends, no edge.
  *
  * They are the same on every theme (session 61): the plain themes and the bookcases differ only by
  * the grounds they give them, the plain themes a shade of the ink over the sheet, a bookcase its
@@ -19,7 +21,9 @@
  * worth what is written beside it where it is used (not on <html>: a panel has an ink and a ground
  * of its own). They are: --control-corner, -face, -case, -tracking, -size, -radius; --chip-edge,
  * --chip-glow, and once turned on --chip-on-edge, --chip-on-glow; --track-on, --track-on-glow, the
- * one chosen on a track; --primary-glow; --quiet-edge.
+ * one chosen on a track; --primary-glow; --quiet-edge, --quiet-shade and
+ * --quiet-shade-over (how much of the ink the quiet one's ground takes, and under the pointer),
+ * --quiet-outset (how far one of words alone stands out to begin where the lines over it do).
  */
 :is(.chip, .primary, .secondary, .chips[role="radiogroup"]) {
   corner-shape: var(--control-corner, round);
@@ -29,6 +33,21 @@
   font-size: var(--control-size, inherit);
   letter-spacing: var(--control-tracking, normal);
   text-transform: var(--control-case, none);
+}
+/* a press is answered: what is pressed gives way a little */
+:is(.chip, .primary, .secondary) {
+  transition: transform var(--move);
+}
+:is(.chip, .primary, .secondary):active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.chip, .primary, .secondary) {
+    transition: none;
+  }
+  :is(.chip, .primary, .secondary):active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* ---------- Content ---------- */
@@ -202,18 +221,23 @@ h2 {
   background: color-mix(in srgb, var(--ink) 11%, var(--surface));
 }
 /* (in the plain themes a shade of the ink over whatever it stands on: the sheet, a panel) */
-:root:not([data-skin]) .chip {
+:root:not([data-skin]) .chip:where(:not(:disabled)) {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 :root:not([data-skin]) .chip:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 11%, transparent);
 }
 
-/* a choice that cannot be made yet (it needs something first): greyed, never a dead button */
-/* what cannot be pressed yet is still read: its words in the secondary ink, its edge in dashes */
+/* what cannot be pressed yet (it needs something first) is still read: its words and its ground
+   fainter, no edge. Never dashes: they are a missing volume's, or a place to drop something */
+:is(.chip, .primary, .secondary):disabled {
+  border-color: transparent;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--ink) 4%, var(--quiet-under, transparent));
+  color: color-mix(in srgb, var(--muted) 80%, transparent);
+  cursor: default;
+}
 .chip:disabled {
-  border-style: dashed;
-  color: var(--muted);
   cursor: not-allowed;
 }
 
@@ -286,8 +310,6 @@ h2 {
   align-self: auto;
   background: var(--ok-bg);
   color: var(--ok-ink);
-  padding: var(--space-3) var(--space-7);
-  font-size: var(--text);
 }
 
 .primary,
@@ -310,35 +332,58 @@ h2 {
   filter: brightness(1.08);
 }
 
-/* the rest: words alone; under the pointer, the tint */
+/* the rest: the chips' ground, and the theme's edge. (On a bookcase that ground is laid over the
+   panels' tint, as the chips' is: a label on the wood, with the inks of a panel, 14-design.css) */
 .secondary {
-  border: 1px solid var(--quiet-edge, transparent);
-  background: transparent;
+  border: 1px solid var(--quiet-edge, var(--line-strong));
+  background: color-mix(in srgb, var(--ink) var(--quiet-shade, 6%), var(--quiet-under, transparent));
   margin-top: var(--space-3);
   padding-inline: var(--space-5);
 }
 .secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  background: color-mix(in srgb, var(--ink) var(--quiet-shade-over, 11%), var(--quiet-under, transparent));
 }
-
-.primary:disabled,
-.secondary:disabled {
-  border: 1px dashed var(--muted);
-  color: var(--muted);
-  cursor: default;
+/* (in a row of buttons its edge stands on the line of the others: the room above is the row's) */
+:is(.folder-actions, .book-form-actions, .dup-actions) > .secondary {
+  margin-top: 0;
 }
-.primary:disabled {
-  background: transparent;
-  box-shadow: none;
+:is(.folder-actions, .book-form-actions, .dup-actions):has(> .secondary) {
+  padding-top: var(--space-3);
+}
+/* (what a bookcase's chips and quiet buttons are laid over) */
+:where(:root[data-skin]) .chip,
+:where(:root[data-skin]:not([data-drawn], [data-scene="sky"])) :is(.primary, .secondary) {
+  --quiet-under: var(--surface);
+}
+/* (under a drawn sky, Grimoire's, the quiet buttons are left as they were, words alone: that theme waits for the maintainer) */
+:root[data-scene="sky"] {
+  --quiet-edge: transparent;
+  --quiet-shade: 0%;
+  --quiet-shade-over: 7%;
+  --quiet-outset: calc(-1 * var(--space-5));
 }
 
 .link {
   border: 0;
   background: none;
-  padding: 0;
+  /* (24 px at the least to press, the words and the lines about them where they were) */
+  padding: var(--space-2) 0;
+  margin-block: -4px;
   color: var(--accent);
   cursor: pointer;
   text-align: start;
+}
+/* one that unfolds what is under it has the sign of what folds (`summary`, below) */
+.link[data-unfolds]::before {
+  content: "\25b8";
+  display: inline-block;
+  width: 1.2em;
+}
+[dir="rtl"] .link[data-unfolds]::before {
+  content: "\25c2";
+}
+.link[data-unfolds][aria-expanded="true"]::before {
+  content: "\25be";
 }
 
 .link.small {

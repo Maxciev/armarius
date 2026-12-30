@@ -515,7 +515,7 @@
   flex: 1 1 120px;
   margin: 0;
   color: var(--muted);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 .reading-search-state p:empty {
   min-height: 1lh;
@@ -539,11 +539,11 @@
 .reading-search-places h3 {
   margin: var(--space-5) 0 var(--space-2);
   padding-inline: var(--space-5);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 .reading-search-place {
   overflow-wrap: anywhere;
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 /* (not in bold: its lines would be cut elsewhere, and the list move) */

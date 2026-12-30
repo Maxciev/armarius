@@ -140,7 +140,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 ### The design audit of 2026-12-30
 
-[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. To start on the maintainer's word: B (what is a button, the 13 px; with it C8, the wall's covers shown whole, all that is left of lot C), F (the working pages), H (the movement).
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. To start on the maintainer's word: F (the working pages), H (the movement).
 
 ### Before it is called 1.0
 
@@ -188,6 +188,19 @@ On the maintainer's word: an assistant the user already has (Claude first, then 
 ## After 1.0: everyday use, carried on
 
 Set after version 1.0 on 2026-12-06: none of this is needed for its four promises. The third point the maintainer noted on 2026-12-19, a connector for an assistant, was begun on 2026-12-22 (see above).
+
+### The to-do list after 1.0 (the maintainer's note of 2026-12-30)
+
+What is left once the six fields are in `main`, in eight lines, as the maintainer noted it. Each line is said in full further down, in the section named; nothing here is in a session yet. A line is ticked when its last thing is done, and the lines of this page that are not in this list stay where they are.
+
+- [ ] **Adding**: a watched "inbox" folder, a new format proposed for a book the library has, a book under DRM noted "owned at…", reading positions and annotations from calibre. ("Adding")
+- [ ] **The table**: columns to reorder, the publisher as a column. ("Acting on several books, the rest")
+- [ ] **Missing books**: a notification when a new volume appears, more sources, affiliate programmes, a list of DRM-free publishers per country. ("Missing books, buying, organizing")
+- [ ] **Converting**: MOBI 6, a converted copy made again when its source changes. ("Converting and sources, the rest"; "Missing books, buying, organizing")
+- [ ] **Sources**: the national catalogues after the BnF and OPAC SBN: German, Spanish, and the others in the order of "Sources by language".
+- [ ] **E-readers to try**: a Kindle, a Boox, a Nook, a Supernote, a tolino, a PocketBook or Vivlio, a Bookeen, a Sony reader. ("E-readers still to try")
+- [ ] **Out to notes**: Obsidian, Logseq, then Readwise, Joplin, Notion. ("From readers, and out to notes")
+- [ ] **Later**: audiobooks and Audiobookshelf, public libraries (Libby, PNB), a gallery of themes, translations on Weblate ("Later: opening up"); the assistant inside Armarius with the user's own key ("A connector for an assistant", "To do, later").
 
 ### Missing books, buying, organizing (carried over)
 

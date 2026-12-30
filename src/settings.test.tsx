@@ -107,7 +107,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "a message", find: () => screen.queryByRole("button", { name: "Write a message" }) },
     { name: "the address copied", find: () => screen.queryByRole("button", { name: "Copy the address" }) },
     { name: "the journal of faults", find: () => screen.queryByRole("button", { name: "Copy the error log" }) },
-    { name: "its folder", find: () => screen.queryByRole("button", { name: "Open its folder" }) },
+    { name: "its folder", find: () => screen.queryByRole("button", { name: "Open the error log’s folder" }) },
     { name: "the shortcuts", find: () => screen.queryByRole("heading", { name: "Keyboard shortcuts" }) },
     { name: "the licences", find: () => screen.queryByRole("button", { name: "Show the licences" }) },
   ],

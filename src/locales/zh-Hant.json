@@ -2000,7 +2000,7 @@
     "none": "自 Armarius 開啟以來，還沒有任何訊息。",
     "forget": "清空清單",
     "copyFaults": "複製故障日誌",
-    "openFaults": "開啟其資料夾",
+    "openFaults": "開啟故障日誌所在的資料夾",
     "faultsCopied": "故障日誌已複製。其中不含你書中的任何文字；只傳給你選定的人。",
     "faultsEmpty": "故障日誌是空的：Armarius 沒有記下任何故障。",
     "faultsNotCopied": "無法複製故障日誌。",

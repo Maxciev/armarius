@@ -2093,7 +2093,7 @@
     "none": "Seit dem Öffnen von Armarius wurde nichts gemeldet.",
     "forget": "Liste leeren",
     "copyFaults": "Fehlerprotokoll kopieren",
-    "openFaults": "Seinen Ordner öffnen",
+    "openFaults": "Ordner des Fehlerprotokolls öffnen",
     "faultsCopied": "Das Fehlerprotokoll ist kopiert. Es enthält keinen Text aus Ihren Büchern; senden Sie es nur, an wen Sie wollen.",
     "faultsEmpty": "Das Fehlerprotokoll ist leer: Armarius hat keinen Fehler notiert.",
     "faultsNotCopied": "Das Fehlerprotokoll konnte nicht kopiert werden.",

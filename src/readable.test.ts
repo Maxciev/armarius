@@ -241,7 +241,7 @@ interface Step {
 export function stepsOf(selector: string): Step[][] {
   // the theme's part (`:root[...]`) and a `:not(...)` say where, not what
   const plainSel = selector
-    .replace(/:where\(:root[^)]*\)/g, "")
+    .replace(/:where\(:root(?:[^()]|\([^)]*\))*\)/g, "")
     .replace(/:root(\[[^\]]*\]|:not\([^)]*\))*/g, "")
     .replace(/:where\(:not\((?:[^()]|\([^)]*\))*\)\)/g, "")
     .replace(/:not\((?:[^()]|\([^)]*\))*\)/g, "")

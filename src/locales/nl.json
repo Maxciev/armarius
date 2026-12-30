@@ -2093,7 +2093,7 @@
     "none": "Er is niets gemeld sinds Armarius werd geopend.",
     "forget": "Lijst leegmaken",
     "copyFaults": "Foutenlogboek kopiëren",
-    "openFaults": "Map ervan openen",
+    "openFaults": "Map van het foutenlogboek openen",
     "faultsCopied": "Het foutenlogboek is gekopieerd. Het bevat geen tekst uit je boeken; stuur het alleen naar wie je wilt.",
     "faultsEmpty": "Het foutenlogboek is leeg: Armarius heeft geen fout genoteerd.",
     "faultsNotCopied": "Het foutenlogboek kon niet worden gekopieerd.",
