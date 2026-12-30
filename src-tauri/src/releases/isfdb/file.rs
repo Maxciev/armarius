@@ -16,8 +16,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
 /// The form of the file. Another form is published beside the earlier ones, under its own number: an
@@ -144,8 +144,11 @@ impl Isfdb {
     /// The one kept, after a look, once a day, at whether a newer one is published. None when there
     /// is none yet: the other sources do without it.
     pub fn brought(data: &Path, cancel: &AtomicBool) -> Option<Isfdb> {
-        static ONE: Mutex<()> = Mutex::new(());
-        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        // one look at a time for a data folder, where two would write the same files; another
+        // folder's does not wait for it, which may last as long as the site takes to answer
+        static ONE: LazyLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> = LazyLock::new(Mutex::default);
+        let one = ONE.lock().unwrap_or_else(|e| e.into_inner()).entry(data.to_path_buf()).or_default().clone();
+        let _one = one.lock().unwrap_or_else(|e| e.into_inner());
         if let Err(error) = bring(data, cancel) {
             faults::note_error("isfdb", &error);
         }
@@ -620,6 +623,77 @@ mod tests {
         site.publish("2028-01-01", &scratch);
         assert!(Isfdb::brought(&data, &AtomicBool::new(true)).is_some());
         assert_eq!(kept(), ["series-v1-2027-01-30.db"]);
+        fs::remove_dir_all(&scratch).unwrap();
+    }
+
+    /// A look for one data folder does not wait for another's, whose site holds its answer.
+    #[test]
+    fn a_look_does_not_wait_for_another_data_folders() {
+        let scratch = std::env::temp_dir().join(format!("armarius-isfdb-two-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&scratch);
+        let (slow, quick) = (scratch.join("slow"), scratch.join("quick"));
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let holding = format!("http://{}", listener.local_addr().unwrap());
+        let (asked, was_asked) = std::sync::mpsc::channel();
+        let (let_go, held) = std::sync::mpsc::channel::<()>();
+        std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            asked.send(()).unwrap();
+            let _ = held.recv();
+            drop(stream);
+        });
+        let waiting = std::thread::spawn(move || {
+            let _standing = stand_in_for_the_internet(&holding);
+            Isfdb::brought(&slow, &AtomicBool::new(false)).is_some()
+        });
+        was_asked.recv().unwrap();
+        let _standing = stand_in_for_the_internet(&Site::default().serve());
+        let from = std::time::Instant::now();
+        assert!(Isfdb::brought(&quick, &AtomicBool::new(false)).is_none());
+        assert!(from.elapsed() < Duration::from_secs(5), "{:?}", from.elapsed());
+        let_go.send(()).unwrap();
+        assert!(!waiting.join().unwrap());
+        fs::remove_dir_all(&scratch).unwrap();
+    }
+
+    /// Two looks for one data folder go one after the other: the second asks nothing before the
+    /// first has ended.
+    #[test]
+    fn two_looks_for_one_data_folder_go_one_after_the_other() {
+        let scratch = std::env::temp_dir().join(format!("armarius-isfdb-one-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&scratch);
+        let data = scratch.join("data");
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let holding = format!("http://{}", listener.local_addr().unwrap());
+        let (asked, was_asked) = std::sync::mpsc::channel();
+        // the requests held, until none is any more
+        let held: Arc<Mutex<Option<Vec<std::net::TcpStream>>>> = Arc::new(Mutex::new(Some(Vec::new())));
+        let holds = held.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                if let Some(held) = holds.lock().unwrap().as_mut() {
+                    held.push(stream);
+                }
+                if asked.send(()).is_err() {
+                    break;
+                }
+            }
+        });
+        let look = || {
+            let (data, holding) = (data.clone(), holding.clone());
+            std::thread::spawn(move || {
+                let _standing = stand_in_for_the_internet(&holding);
+                Isfdb::brought(&data, &AtomicBool::new(false)).is_some()
+            })
+        };
+        let first = look();
+        was_asked.recv().unwrap();
+        let second = look();
+        assert!(was_asked.recv_timeout(Duration::from_millis(500)).is_err(), "the second asked while the first was held");
+        *held.lock().unwrap() = None;
+        // the first is refused, and only then does the second ask
+        was_asked.recv_timeout(Duration::from_secs(20)).unwrap();
+        assert!(!first.join().unwrap() && !second.join().unwrap());
         fs::remove_dir_all(&scratch).unwrap();
     }
 

@@ -6052,3 +6052,22 @@ The second series (run 52622853285) counted the same 29 unnamed at the last moun
 **Checked**: the job `linux` started by hand on this branch, the step and its two tests passing.
 
 **Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.
+
+### A look at ISFDB's file waits for its own data folder only (2026-12-30)
+
+Found while reading why `checks` failed on 2026-12-29, and not the cause of it (that was the tests asking the real armarius.app, pull request 338). `Isfdb::brought` kept one lock for the whole program while it asked whether a newer file is published, a request that may last 30 seconds.
+
+- **The fault** [measured]. A look for one data folder waited for the look of another, whose site held its answer: the whole 30 seconds the other is allowed. The test `a_look_does_not_wait_for_another_data_folders` shows it and fails on `main`.
+- **Now one lock a data folder.** Two looks for the same folder still go one after the other, as they write the same `series.zip.part`: `two_looks_for_one_data_folder_go_one_after_the_other`, which fails when nothing holds the second back (tried, with a lock a thread).
+
+| `[measured]`, a build that is not optimized | One lock for all | One a data folder |
+|---|--:|--:|
+| A look, while another folder's is held | 30.03 s and 30.08 s (the code of the 29th, today's) | 0.04 to 0.10 s (three runs) |
+
+**For whom.** The application has one data folder: nothing changes for it. The tests have one each and run together: one whose server holds its answer no longer keeps the others waiting, which the refusal of pull request 338 does not cover (a server on this computer may hold as well).
+
+**Left as it is**: within one data folder, a "To organize" that is stopped still waits for a file "Missing books" is bringing, since the look is ended by the flag of whoever began it. A folder named in two ways (a link, another case) would get two locks; the application names its own in one place.
+
+**Checked**: the two tests, in five runs of the seven tests of the file; the whole Rust suite (1,164 tests, none failing, twice); `cargo fmt --check`; clippy.
+
+**Not tried**: the application's window; a real download in the middle of which a second look begins.
