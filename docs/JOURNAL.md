@@ -5439,21 +5439,23 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Not tried**: the application's window; a real library.
 
-### A folder that kept its old name (2026-12-30)
+### A folder that kept its old name, a book not removed, a publisher that did not come back (2026-12-30)
 
-A title edited, or taken back by Ctrl+Z, gives the book's folder another name. Windows refuses while any file in the folder is open, were it only read: a cover read for its thumbnail, a file an antivirus looks at. The folder then kept its old name, and nothing said so. "Rename every folder" said the book was in use.
+**A folder kept its old name.** A title edited, or taken back by Ctrl+Z, gives the book's folder another name. Windows refuses while any file in the folder is open, were it only read: a cover read for its thumbnail, a file an antivirus looks at. The folder then kept its old name, and nothing said so. "Rename every folder" said the book was in use.
 
 - **The name is asked for again** (`durable::rename_folder`): six times more, after 5, 10, 20, 40, 80 and 160 ms, a third of a second in all. On Windows only: the other systems do not refuse for that.
 - A file open for longer (the book read in another program) leaves the folder its name, as before; the next change of the book tries again.
 - "Rename every folder" waits so for the first 30 folders in use, and no longer after them: on a disk that refuses every folder, 10,000 books would take 50 minutes more.
 
-**Test** (`folder/names.rs`): a cover held open for 100 ms, every folder renamed, then a title edited. Without the change the first already fails ("in use"). A cover held all the while: the folder keeps its name, in under 5 s. 1,167 tests pass in the Rust.
+**A book removed while its cover was read was refused** ("The book could not be moved to the recycle bin"), for the same reason. The library's bin waits for it in the same way (`folder/bin.rs`). The system's bin is asked first, once, as before: when it refuses for that, the book is now in the library's bin.
 
-**Left**: a book removed while its cover is read is still refused at once, and that one is said (`folder/bin.rs`, by reading).
+**A publisher that did not come back.** A book with two PDFs or more, one replaced, the publisher edited, then the title: Ctrl+Z took the title back, and the next said "changed since". The title taken back named the PDFs in the card's order, where the new one had the second's name: the card was no longer the one the publisher's edit had left. The files are now given back the names they had, as the folder is (`tidy_back`), when they are the same files one for one. The reader of #344 had seen it when the card does not give the files' content; it is so when it does too.
+
+**Tests**: three new, each failing without its change. `folder/names.rs`: a cover held open for 100 ms, every folder renamed, then a title edited; held all the while, the folder keeps its name, in under 5 s. `folder/edit.rs`: a book removed while its cover is held for 100 ms goes to the library's bin and comes back byte for byte; held all the while, it is refused and stays whole. `folder/merge.rs`: one to three PDFs, content known or not, two rounds of Ctrl+Z and Ctrl+Shift+Z, each file's name compared; 40 turns wrong of 72 before, none now. TOTAL tests pass in the Rust.
 
 **Read by someone else** (`risk-reviewer`): READING
 
-**Not tried**: the application's window; a real antivirus; a synced folder.
+**Not tried**: the application's window; a real antivirus; a synced folder; the system's recycle bin with a file held open.
 
 ### The two faults of Ctrl+Z left by the readings (2026-12-30)
 
@@ -5481,7 +5483,7 @@ Both were found by the readers of #339 and #341, and were on `main` before them.
 **Read by someone else** (`risk-reviewer`): `PASS`. 100 random runs killed 369 times, 105 of them ended by the other key: no file lost, none missing or unnamed; 21 of 50 runs differ on `main` from the same not killed, 6 of 100 here, taken for the trial's own count by their sequence and not looked at one by one.
 
 - **Two books' removal killed halfway as it was done again, then Ctrl+Z**: the second book was sent away before both were brought back. A system's bin that gives nothing back would have kept it. Put right: it is not moved. `a_removal_killed_moves_no_other_book_with_the_other_key` shows it.
-- **Left, the same on `main`**: a book with several PDFs whose content the card does not give, one replaced, the publisher edited, then the title. The second Ctrl+Z says "changed since" and the publisher stays: the title taken back gives the PDFs the names of their order, not those they had. No file is touched. 7 of 80 random runs; none of 62 with the content known.
+- **Left, the same on `main`** (put right in the entry above): a book with several PDFs whose content the card does not give, one replaced, the publisher edited, then the title. The second Ctrl+Z says "changed since" and the publisher stays: the title taken back gives the PDFs the names of their order, not those they had. No file is touched. 7 of 80 random runs; none of 62 with the content known.
 
 **Not tried**: the application's window; a real library; a cut of the power; the system's recycle bin.
 

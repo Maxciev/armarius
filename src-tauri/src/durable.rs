@@ -121,7 +121,7 @@ pub fn in_use(error: &io::Error) -> bool {
     error.kind() == io::ErrorKind::PermissionDenied || matches!(error.raw_os_error(), Some(5 | 32 | 33))
 }
 
-/// Gives a folder another name. Windows refuses while any file in it is open, were it only read,
+/// Gives a folder (or a file) another name or place. Windows refuses while any file in it is open, were it only read,
 /// and what reads one mostly has it for a moment (a cover for its thumbnail, an antivirus): with
 /// `wait`, the name is asked for again a few times before the refusal is taken for an answer.
 pub fn rename_folder(from: &Path, to: &Path, wait: bool) -> io::Result<()> {

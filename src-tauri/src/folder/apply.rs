@@ -378,7 +378,7 @@ fn download_from(urls: &[String], cover: &Cover, limit: u64) -> AppResult<Vec<u8
 /// A file changes name only once a card naming it both ways is on the disk (see
 /// `Card::renaming`); the card is written again afterwards with the names the files have.
 pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card)) -> AppResult<String> {
-    tidy_back(library, folder, open, change, None)
+    tidy_back(library, folder, open, change, None, &[])
 }
 
 /// Frees the name of `file`, which comes back to the book at the place `at` of its card, when another
@@ -441,8 +441,10 @@ pub fn room_for(open: &mut Open, file: &BookFile, at: usize) -> AppResult<()> {
 
 /// As `tidy`, but the folder is given the name `back_to` when it is free (or is the folder
 /// already): Ctrl+Z putting a card back puts back the folder's name the gesture took away, a
-/// calibre number included (`Title (901)`). Taken, it is named as the card calls for.
-pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card), back_to: Option<&str>) -> AppResult<String> {
+/// calibre number included (`Title (901)`). Taken, it is named as the card calls for. So are the
+/// files, which are given back the names they have in `had` when those are the card's files, one for
+/// one: a gesture made before finds the card as it left it.
+pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card), back_to: Option<&str>, had: &[BookFile]) -> AppResult<String> {
     let dir = library.join(folder);
     open.write(|card| {
         change(card);
@@ -450,12 +452,16 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
         // the names given in this pass, as the disk compares them: no file is on the disk under
         // its new name yet, so looking at the disk alone would give two files the same one
         let mut taken: BTreeSet<String> = BTreeSet::new();
-        for file in &mut card.files {
+        let same = |(a, b): (&BookFile, &BookFile)| (&a.format, a.size, &a.sha256) == (&b.format, b.size, &b.sha256);
+        let had = if had.len() == card.files.len() && had.iter().zip(&card.files).all(same) { had } else { &[] };
+        for (n, file) in card.files.iter_mut().enumerate() {
             // ".kepub.epub" is kept whole: cut at its last dot, a KEPUB would take the EPUB's name
             let extension = card::extension_of(file);
             // two files of one format: the second is "… (2)", as a conversion names it
-            let wanted = (1..)
-                .map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") })
+            let then = had.get(n).map(|then| then.name.clone()).filter(|name| card::plain_name(name) && (*name == file.name || !dir.join(name).exists()));
+            let wanted = then
+                .into_iter()
+                .chain((1..).map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") }))
                 .find(|name| !taken.contains(&name.to_lowercase()))
                 .expect("a name not given yet");
             if wanted != file.name && !dir.join(&wanted).exists() && card::own_file(&dir, &file.name).is_some() {

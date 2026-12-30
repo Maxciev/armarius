@@ -1602,10 +1602,10 @@ fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_
     } else if drop_cover {
         fs::remove_file(dir.join(COVER_FILE))?;
     }
-    // who the book is and its files stay as they are now, whatever they were called then
+    // who the book is and its files stay as they are now (given back the names they had: `tidy_back`)
     let change = |card: &mut Card| *card = with_its_files(&before, card);
     super::cut_point();
-    let folder = tidy_back(library, &location.folder, &mut open, change, folder_then)?;
+    let folder = tidy_back(library, &location.folder, &mut open, change, folder_then, &before.files)?;
     super::cut_point();
     forget_entry(&library.join(&folder), kept);
     super::cut_point();
@@ -1633,6 +1633,9 @@ fn swapped(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_th
     if open.card.id != book || seen(&open.card) == seen_then {
         return Ok(None);
     }
+    // (its files' names are on the card as that turn wrote it, those they had: see `tidy_back`. Read,
+    // the card names by the old one a file not renamed yet)
+    let named = serde_json::from_slice::<Card>(open.bytes()).map(|card| card.files).unwrap_or_default();
     if let Some(entry) = history(&open.dir).into_iter().find(|entry| entry.stamp == kept) {
         let before = Card::parse(&open.dir, &fs::read(&entry.card)?)?;
         if with_its_files(&before, &open.card) != open.card {
@@ -1640,7 +1643,7 @@ fn swapped(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_th
         }
     }
     let Some(again) = entry_of(&open.dir, kept, seen_then) else { return Ok(None) };
-    let folder = tidy_back(library, &location.folder, &mut open, |_| {}, folder_then)?;
+    let folder = tidy_back(library, &location.folder, &mut open, |_| {}, folder_then, &named)?;
     forget_entry(&library.join(&folder), kept);
     let next = Way::card_moved(id, &open.card, again.stamp, &location.folder, &folder);
     drop(open);
