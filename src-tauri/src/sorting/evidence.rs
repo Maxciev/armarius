@@ -44,9 +44,10 @@ pub struct Evidence {
     pub wiki: Option<Wikipedia>,
     #[serde(deserialize_with = "lenient")]
     pub wook: Option<Wookieepedia>,
-    /// The catalogue of the Bibliothèque nationale de France (books in French).
-    #[serde(deserialize_with = "lenient")]
-    pub bnf: Option<Bnf>,
+    /// The national catalogue of the book's language (`super::catalogue`). The batches made when the
+    /// BnF was the only one call it by that name.
+    #[serde(deserialize_with = "lenient", alias = "bnf")]
+    pub catalogue: Option<Catalogue>,
 }
 
 impl Evidence {
@@ -59,13 +60,25 @@ impl Evidence {
     /// file is no source, nor is a work Open Library gives under another title.
     pub fn known(&self) -> bool {
         self.isfdb.iter().any(|e| e.error.is_none() && e.title.as_deref().is_some_and(|t| !t.is_empty()))
-            || self.bnf.as_ref().is_some_and(|b| !b.editions.is_empty())
+            || self.catalogue.as_ref().is_some_and(|b| !b.editions.is_empty())
             || self.ol.as_ref().is_some_and(|o| o.exact_title_match)
             || self.hardcover.as_ref().is_some_and(|h| h.error.is_none())
             || self.wiki.as_ref().is_some_and(|w| w.error.is_none() && w.year.is_some())
             || self.wook.as_ref().is_some_and(|w| w.error.is_none() && w.page.is_some())
             || !self.gbooks.is_empty()
             || self.apple.iter().any(|a| a.art_base.is_some() || a.description.is_some() || a.release_date.is_some())
+    }
+}
+
+impl Catalogue {
+    /// The series the catalogue says the book is of.
+    pub fn series(&self) -> Option<&EditionSeries> {
+        self.series.iter().chain(self.editions.iter().flat_map(|e| e.series.iter())).find(|s| !s.name.trim().is_empty())
+    }
+
+    /// The title a translation has in its first language.
+    pub fn original_title(&self) -> Option<&str> {
+        self.original_title.iter().chain(self.editions.iter().flat_map(|e| e.original_titles.iter())).next().map(String::as_str)
     }
 }
 
@@ -313,28 +326,39 @@ pub struct Wikipedia {
 
 #[derive(Deserialize, Default, Clone, Debug)]
 #[serde(default)]
-pub struct Bnf {
+pub struct Catalogue {
+    /// Which one (`super::catalogue::of_answer`).
+    pub catalogue: String,
     /// The book's edition first (same ISBN), then the others from the oldest.
     #[serde(deserialize_with = "lenient")]
-    pub editions: Vec<BnfEdition>,
+    pub editions: Vec<Edition>,
+    /// The series and the original title most of its editions agree on, for a catalogue that weighs
+    /// them; else the first edition that has one says it.
+    #[serde(deserialize_with = "lenient")]
+    pub series: Option<EditionSeries>,
+    pub original_title: Option<String>,
     pub error: Option<Value>,
 }
 
 #[derive(Deserialize, Default, Clone, Debug)]
 #[serde(default)]
-pub struct BnfEdition {
-    pub ark: Option<String>,
+pub struct Edition {
+    /// The record's own number in the catalogue.
+    #[serde(alias = "ark")]
+    pub id: Option<String>,
     pub title: String,
     pub isbns: Vec<String>,
     pub authors: Vec<String>,
     pub translators: Vec<String>,
+    /// Said to be a translation, though not whose nor of what.
+    pub translated: bool,
     pub year: Option<String>,
     pub publisher: Option<String>,
     pub language: Option<String>,
     pub original_language: Option<String>,
     pub original_titles: Vec<String>,
     #[serde(deserialize_with = "lenient")]
-    pub series: Vec<BnfSeries>,
+    pub series: Vec<EditionSeries>,
     pub collections: Vec<String>,
     pub summary: Option<String>,
     /// The edition with the very ISBN of the book.
@@ -343,7 +367,7 @@ pub struct BnfEdition {
 
 #[derive(Deserialize, Default, Clone, Debug)]
 #[serde(default)]
-pub struct BnfSeries {
+pub struct EditionSeries {
     pub name: String,
     pub number: Option<String>,
 }

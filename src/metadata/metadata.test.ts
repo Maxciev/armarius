@@ -59,6 +59,16 @@ describe("sourcesFor", () => {
     expect(plan.amazonMarketplace).toBe("amazon.fr");
   });
 
+  it("asks Italy's catalogue first for an Italian book", () => {
+    const plan = sourcesFor("it");
+    expect(plan.national[0]).toMatchObject({ id: "sbn", status: "active", access: "open" });
+    expect(plan.appleStorefront).toBe("it");
+  });
+
+  it("says why of each source it does not ask", () => {
+    for (const source of SOURCES.filter((s) => s.status !== "active")) expect(source.note, source.id).toBeTruthy();
+  });
+
   it("never proposes a closed source", () => {
     const ids = [...sourcesFor("zh").national, ...sourcesFor("fr").national].map((s) => s.id);
     expect(ids).not.toContain("douban");
@@ -67,7 +77,7 @@ describe("sourcesFor", () => {
 
   it("uses the Japanese national library and storefronts for Japanese books", () => {
     const plan = sourcesFor("ja");
-    expect(plan.national[0].id).toBe("ndl");
+    expect(plan.national.map((s) => s.id)).toEqual(expect.arrayContaining(["openbd", "ndl"]));
     expect(plan.appleStorefront).toBe("jp");
     expect(plan.amazonMarketplace).toBe("amazon.co.jp");
   });
