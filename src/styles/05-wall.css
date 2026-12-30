@@ -145,6 +145,18 @@
   box-shadow: var(--shadow-cover);
   transition: transform var(--move);
 }
+/* a picture of another shape is shown whole, standing where the others stand (`BookCard.tsx` says its
+   shape once it is there): a wide or a square one is lower than its place, a tall one narrower */
+.cover[data-shape="wide"] {
+  aspect-ratio: var(--shape);
+  /* (a share of the card's width, as the place's height is: what is left over it) */
+  --left-over: calc((1.5 - 1 / var(--shape)) * 100%);
+  margin-top: var(--left-over);
+}
+.cover[data-shape="tall"] {
+  aspect-ratio: var(--shape);
+  width: calc(var(--shape) * 150%);
+}
 
 .book-card:hover .cover,
 .book-card:focus-visible .cover {
@@ -214,7 +226,7 @@
 
 .book-title {
   font-weight: 600;
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;

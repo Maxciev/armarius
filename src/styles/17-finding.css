@@ -40,14 +40,14 @@
 .tips-panel dd {
   margin: 0;
   color: var(--muted);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 .tips-panel code,
 .shelf-query {
   padding: 1px var(--space-3);
   border-radius: var(--radius-m);
   background: var(--surface-2);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   overflow-wrap: anywhere;
 }
 
@@ -211,7 +211,7 @@
   padding-block: var(--space-3);
   padding-inline-start: var(--space-14);
   gap: var(--space-4);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 /* a shelf's name: whole on two lines when it is long, cut after them (its title says it whole).
    On one line it made the column as wide as the name. */
@@ -311,9 +311,7 @@
 
 /* the books shown are an older answer's: nothing is put on a shelf until the new one is there */
 .shelf-menu-item:disabled {
-  outline: 1px dashed var(--line-strong);
-  outline-offset: -2px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 80%, transparent);
   cursor: default;
   background: none;
 }

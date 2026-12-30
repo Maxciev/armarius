@@ -651,7 +651,7 @@ describe("what happened, in one list", () => {
     await user.click(within(list).getByRole("button", { name: "Copy the error log" }));
     expect(await within(list).findByText(/The error log is copied/)).toBeTruthy();
     expect(await navigator.clipboard.readText()).toBe(journal);
-    await user.click(within(list).getByRole("button", { name: "Open its folder" }));
+    await user.click(within(list).getByRole("button", { name: "Open the error log’s folder" }));
     expect(backend.asked("open_faults_folder")).toHaveLength(1);
     // nothing in it: said, and nothing copied
     backend.answer("faults_text", () => "");

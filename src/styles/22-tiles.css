@@ -40,7 +40,7 @@
 
 /* the letters: a monospace is wide, the window's text a size smaller */
 :root[data-shape-size="small"] body {
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 :root[data-panels-title="ruled"] :is(h2, h3) {
   letter-spacing: normal;

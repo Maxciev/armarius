@@ -30,7 +30,7 @@
   background: rgba(28, 27, 25, 0.5);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
   color: transparent;
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1;
   display: flex;
@@ -170,9 +170,7 @@
   outline: none;
 }
 .context-menu button:disabled {
-  outline: 1px dashed var(--line-strong);
-  outline-offset: -2px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 80%, transparent);
   cursor: default;
 }
 .context-menu .menu-label {

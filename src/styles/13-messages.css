@@ -204,7 +204,7 @@
   font-weight: 600;
 }
 .said-detail {
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   opacity: 0.85;
   overflow-wrap: anywhere;
 }
@@ -219,7 +219,7 @@
   display: grid;
   gap: var(--space-4);
   padding: var(--space-5) var(--space-8) var(--space-4);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 /* nothing under way and nothing to say of the folder: the place stays, empty */
 .under-way-quiet {

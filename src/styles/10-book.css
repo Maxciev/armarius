@@ -97,12 +97,12 @@
 }
 .book-plain-author {
   color: var(--muted);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 .book-change-cover {
   justify-self: center;
   margin-top: 0;
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 .book-do {
   display: grid;
@@ -250,7 +250,7 @@
 }
 .book-tag {
   padding: var(--space-1) var(--space-5);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 span.book-tag {
   cursor: default;
@@ -282,7 +282,7 @@ span.book-tag {
 .book-part-head {
   margin: 0 0 var(--space-4);
   font-family: var(--font-ui);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   font-weight: 600;
   color: var(--muted);
 }
@@ -316,7 +316,8 @@ span.book-tag {
 }
 .book-attach {
   margin-top: var(--space-3);
-  margin-inline-start: calc(-1 * var(--space-5));
+  /* (words alone begin where the lines over them do; a button's edge does) */
+  margin-inline-start: var(--quiet-outset, 0);
 }
 
 .book-summary-part {

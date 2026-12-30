@@ -1930,7 +1930,7 @@
     "none": "自 Armarius 打开以来，还没有任何消息。",
     "forget": "清空列表",
     "copyFaults": "复制故障日志",
-    "openFaults": "打开其文件夹",
+    "openFaults": "打开故障日志所在的文件夹",
     "faultsCopied": "故障日志已复制。其中不含你书中的任何文字；只发给你选定的人。",
     "faultsEmpty": "故障日志是空的：Armarius 没有记下任何故障。",
     "faultsNotCopied": "无法复制故障日志。",

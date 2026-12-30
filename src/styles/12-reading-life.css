@@ -262,7 +262,7 @@
   color: var(--ink);
 }
 .year-measure-name {
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 .year-measure-total {
   font-size: var(--text-xl);
@@ -352,7 +352,7 @@
   margin: 0 0 var(--space-4);
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   font-weight: 600;
 }
 .most-read ol {

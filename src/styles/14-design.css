@@ -290,7 +290,10 @@
     .book-plain-cover,
     .book-volume-plain,
     .lane-empty,
-    kbd
+    kbd,
+    /* (a quiet button is a label where it has a ground, not where it is words alone: 04-controls.css) */
+    :where(:root:not([data-drawn], [data-scene="sky"])) .secondary,
+    :where(:root:not([data-drawn], [data-scene="sky"])) :where(.primary:disabled)
   ):where(:not(.sidebar *)) {
   --ink: var(--surface-ink);
   --muted: var(--surface-muted);
@@ -370,7 +373,7 @@
 }
 .theme-card-name {
   padding: var(--space-3) var(--space-2) var(--space-1);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   font-weight: 600;
 }
 .theme-card-kind {

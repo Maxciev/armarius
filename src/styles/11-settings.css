@@ -130,7 +130,7 @@
 .owner-field input {
   width: 9rem;
   font: inherit;
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line-strong);
@@ -317,7 +317,7 @@
 }
 .chip-small {
   padding: var(--space-2) var(--space-5);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 
 /* the language chooser, in Settings and on the first screen */
@@ -483,7 +483,7 @@
 .kobo-sync select {
   max-width: 100%;
   font: inherit;
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line-strong);

@@ -2116,7 +2116,7 @@
     "none": "Nulla è stato detto da quando Armarius è aperto.",
     "forget": "Svuota l’elenco",
     "copyFaults": "Copia il registro degli errori",
-    "openFaults": "Apri la sua cartella",
+    "openFaults": "Apri la cartella del registro degli errori",
     "faultsCopied": "Il registro degli errori è copiato. Non contiene alcun testo dei tuoi libri; invialo solo a chi scegli.",
     "faultsEmpty": "Il registro degli errori è vuoto: Armarius non ha annotato alcun errore.",
     "faultsNotCopied": "Non è stato possibile copiare il registro degli errori.",

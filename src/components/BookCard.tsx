@@ -1,4 +1,4 @@
-import { memo, useContext, useRef, useState } from "react";
+import { type ReactNode, type Ref, memo, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { ReaderDots, readerLabel } from "../readers";
@@ -31,6 +31,40 @@ interface Props {
 /** What is said of a book read, being read or set aside, and its mark on the cover. */
 const READ_WORDS = { read: "book.read", reading: "book.reading", aside: "readingLife.aside" } as const;
 export const READ_MARKS = { read: "✓", reading: "…", aside: "–" } as const;
+
+/** What a cover's place is drawn for: two wide for three high. */
+const PLACE = 2 / 3;
+/** The shapes of the pictures seen that do not fill their place (width over height), by book: a cover drawn again as the wall scrolls has its own at once. */
+const shapes = new Map<number, number>();
+
+/**
+ * A cover's place, and the picture in it, whole: lower than the place when it is wide, narrower
+ * when it is tall; without a picture, the book's title. Its shape is known once the picture is
+ * there: the place alone is drawn again then, not the card (what stands on the cover, `children`,
+ * is the same).
+ */
+function Cover({ id, title, src, onError, place, children }: { id: number; title: string; src: string | null; onError: () => void; place: Ref<HTMLSpanElement>; children: ReactNode }) {
+  const [shape, setShape] = useState(() => shapes.get(id));
+  const seen = ({ naturalWidth, naturalHeight }: HTMLImageElement) => {
+    const ratio = naturalWidth / naturalHeight;
+    // (a drawing may have no size of its own; a hundredth off is less than two pixels: the place is filled)
+    if (ratio > 0 && Number.isFinite(ratio) && Math.abs(ratio / PLACE - 1) >= 0.01) shapes.set(id, ratio);
+    else shapes.delete(id);
+    setShape(shapes.get(id));
+  };
+  return (
+    <span className="cover" ref={place} {...(src && shape && { "data-shape": shape > PLACE ? "wide" : "tall", style: { ["--shape" as string]: shape.toFixed(4) } })}>
+      {src ? (
+        <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={(e) => seen(e.currentTarget)} onError={onError} />
+      ) : (
+        <span className="cover-missing" dir="auto">
+          <span>{title}</span>
+        </span>
+      )}
+      {children}
+    </span>
+  );
+}
 
 export function defaultSubtitle(book: Book): string {
   if (book.series) return [book.series, fmtIndex(book.seriesIndex)].filter(Boolean).join(" ");
@@ -77,14 +111,15 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
         .filter(Boolean)
         .join("\n")}
     >
-      <span className="cover" ref={coverRef}>
-        {src && failed !== src ? (
-          <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => (src === sharp && plain && sharpLost(plain, src)) || setFailed(src)} />
-        ) : (
-          <span className="cover-missing" dir="auto">
-            <span>{book.title}</span>
-          </span>
-        )}
+      <Cover
+        id={book.id}
+        title={book.title}
+        src={src && failed !== src ? src : null}
+        place={coverRef}
+        onError={() => {
+          if (src && !(src === sharp && plain && sharpLost(plain, src))) setFailed(src);
+        }}
+      >
         {badge ? <span className="badge">{badge}</span> : null}
         {pickable ? (
           <span className="pick" data-pick="" aria-hidden="true">
@@ -106,7 +141,7 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
             ))}
           </span>
         ) : null}
-      </span>
+      </Cover>
       <span className="book-title" dir="auto">
         {book.title}
       </span>
