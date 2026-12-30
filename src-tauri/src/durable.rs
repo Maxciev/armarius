@@ -112,6 +112,31 @@ pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// The pauses between two tries at a folder's name, in milliseconds: a third of a second in all.
+const PAUSES: [u64; 6] = [5, 10, 20, 40, 80, 160];
+
+/// Whether the system refused because something has the file, or one in the folder, open (Windows:
+/// 5, access denied; 32, used by another process; 33, part of it locked).
+pub fn in_use(error: &io::Error) -> bool {
+    error.kind() == io::ErrorKind::PermissionDenied || matches!(error.raw_os_error(), Some(5 | 32 | 33))
+}
+
+/// Gives a folder another name. Windows refuses while any file in it is open, were it only read,
+/// and what reads one mostly has it for a moment (a cover for its thumbnail, an antivirus): with
+/// `wait`, the name is asked for again a few times before the refusal is taken for an answer.
+pub fn rename_folder(from: &Path, to: &Path, wait: bool) -> io::Result<()> {
+    let mut pauses = PAUSES.iter().filter(|_| cfg!(windows) && wait);
+    loop {
+        match fs::rename(from, to) {
+            Err(error) if in_use(&error) => match pauses.next() {
+                Some(pause) => std::thread::sleep(std::time::Duration::from_millis(*pause)),
+                None => return Err(error),
+            },
+            outcome => return outcome,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

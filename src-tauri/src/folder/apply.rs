@@ -503,7 +503,7 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
         }
     };
     let parent = Path::new(&wanted).parent().map_or_else(|| library.to_path_buf(), |p| library.join(p));
-    if fs::create_dir_all(parent).is_err() || fs::rename(&dir, library.join(&wanted)).is_err() {
+    if fs::create_dir_all(parent).is_err() || durable::rename_folder(&dir, &library.join(&wanted), true).is_err() {
         return Ok(folder.to_string());
     }
     // the author's folder, when this was its last book
