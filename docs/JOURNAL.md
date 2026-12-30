@@ -5446,13 +5446,13 @@ Both were found by the readers of #339 and #341, and were on `main` before them.
 **A gesture killed while it was done again, then Ctrl+Z.** The key went to the gesture before it, said "changed since", and that one could no longer be taken back. The same the other way round, when another gesture had been taken back since. A merge was put right in #341; now every gesture is.
 
 - The journal's file says in its name that a gesture is begun: either key finds it (`file_name`, `next`).
-- Asked for the other way, it is ended first, step by step, whether the killed turn had done each or not (`ended`), then turned as asked. One of many books takes up to twice as long, that once.
+- Asked for the other way, it is ended first, step by step, whether the killed turn had done each or not (`ended`), then turned as asked. A book the killed turn had not sent away, or not brought back, is left where it is. One of many books takes up to twice as long, that once.
 - A folder already moved by the killed turn is known for it.
 - A file attached (two steps at most) is noted after each step, as a merge is.
 
 **A book with several PDFs, one replaced, then the title edited: two Ctrl+Z did not bring the replaced one back.** The title taken back names the files in the card's order, and gave its name to another PDF; it stayed in the library's bin, "not in the bin" said. Now the other takes the name its place calls for (`… (2)`) and gives that one back (`room_for` in `apply.rs`). When the card does not give the files' content, a file in the bin is no longer taken for the one that has its name.
 
-**Tests**: two new in `folder/merge.rs`. `a_gesture_killed_is_the_one_either_key_turns`: an edit, an edit of two books, a PDF replaced among two, two books removed, two folders renamed, killed at each step in both directions, then either key, compared with the same not killed. 73 turns wrong on the code before, all with the other key; none now. `a_pdf_replaced_among_several_comes_back_after_the_title_was_edited`: two and three PDFs, their content known or not, three rounds; 48 turns wrong of 72, none now. 1,166 tests pass in the Rust.
+**Tests**: three new in `folder/merge.rs`. `a_gesture_killed_is_the_one_either_key_turns`: an edit, an edit of two books, a PDF replaced among two, two books removed, two folders renamed, killed at each step in both directions, then either key, compared with the same not killed. 73 turns wrong on the code before, all with the other key; none now. `a_pdf_replaced_among_several_comes_back_after_the_title_was_edited`: two and three PDFs, their content known or not, three rounds; 48 turns wrong of 72, none now. The third is the reader's, below. 1,166 tests pass in the Rust.
 
 **Tried and taken away**: a free name given to the PDF that comes back, when its own is taken. Four older tests refused it: a file put there by hand, or one still open, must keep the replaced one in the bin.
 
@@ -5460,9 +5460,12 @@ Both were found by the readers of #339 and #341, and were on `main` before them.
 
 **Seen once in the whole suite, and tried**: a merge turned after a kill left a folder its old name. A cover was being read for its thumbnail, and Windows gives no folder another name while a file in it is open (tried with a cover held open: the title comes back, the folder keeps its name, nothing is said). The tests now wait for the thumbnails; the application is put right on its own.
 
-**Left**: a mark of reading, a value of one's own field, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
+**Left**: a mark of reading, a value of one's own field, calibre's values taken in, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`): `PASS`. 100 random runs killed 369 times, 105 of them ended by the other key: no file lost, none missing or unnamed; 21 of 50 runs differ on `main` from the same not killed, 6 of 100 here, taken for the trial's own count by their sequence and not looked at one by one.
+
+- **Two books' removal killed halfway as it was done again, then Ctrl+Z**: the second book was sent away before both were brought back. A system's bin that gives nothing back would have kept it. Put right: it is not moved. `a_removal_killed_moves_no_other_book_with_the_other_key` shows it.
+- **Left, the same on `main`**: a book with several PDFs whose content the card does not give, one replaced, the publisher edited, then the title. The second Ctrl+Z says "changed since" and the publisher stays: the title taken back gives the PDFs the names of their order, not those they had. No file is touched. 7 of 80 random runs; none of 62 with the content known.
 
 **Not tried**: the application's window; a real library; a cut of the power; the system's recycle bin.
 

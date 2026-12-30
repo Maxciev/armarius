@@ -1780,6 +1780,43 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
+    /// Found by the reader of this change: two books' removal killed halfway through, then the other
+    /// key. The book the killed turn had not moved stays where it is: ended first, the removal sent it
+    /// to a system's bin that gives nothing back.
+    #[test]
+    fn a_removal_killed_moves_no_other_book_with_the_other_key() {
+        for back in [false, true] {
+            for at in 1.. {
+                let (place, first, second) = two_morts(&format!("removal-other-key-{back}"));
+                let mut ways = Vec::new();
+                for id in [first, second] {
+                    edit::remove_noted(&place.library, &place.data, id, &|_| Err("no bin here".into()), &mut ways).unwrap();
+                }
+                noted(&place, Kind::Remove, ways);
+                if !back {
+                    assert!(turn(&place, true).left.is_empty());
+                }
+                if !killed_at(&place, back, at) {
+                    assert!(at > 2, "a removal has steps to be cut at");
+                    break;
+                }
+                let here = || index::load(&place.data).unwrap().len();
+                let (before, taken) = (here(), std::cell::Cell::new(0));
+                let away = place.tmp.join("the system's bin");
+                fs::create_dir_all(&away).unwrap();
+                let take = |path: &Path| {
+                    taken.set(taken.get() + 1);
+                    fs::rename(path, away.join(taken.get().to_string())).map_err(|e| e.to_string())
+                };
+                let turned = turn_with(&place, None, !back, &Bins { take: &take, restore: &|_| Err(undo::SYSTEM_BIN_CLOSED.into()) });
+                let said = format!("back: {back}, cut at {at}: {before} here before, {:?}", turned.left);
+                assert!(turned.left.is_empty(), "{said}");
+                // (asked for back: both here, none sent away; asked for again: those that were here go)
+                assert_eq!((here(), taken.get()), if back { (0, before) } else { (2, 0) }, "{said}");
+            }
+        }
+    }
+
     /// Found by the reader of #339: of a book with several PDFs, one replaced, then the title edited.
     /// The title taken back gives the replaced one's name to another: it comes back all the same, and
     /// each file has the name it had, whether the card gives the files' content or not.
