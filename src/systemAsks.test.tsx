@@ -64,12 +64,8 @@ describe("the system's contrast", () => {
 
 describe("the movement", () => {
   it("is in the named transition, and none when the system asks for less", () => {
-    for (const [rule, name] of [
-      ["\\.book-layer", "book-open"],
-      ["\\.book-card\\[data-back\\] \\.cover", "book-back"],
-    ]) {
-      expect(css, name).toMatch(new RegExp(`${rule} \\{[^}]*animation: ${name} var\\(--move\\)`));
-    }
+    // (a book's page, a message, a dialog and the bar of the books chosen: movement.test.tsx)
+    expect(css).toMatch(/\.book-card\[data-back\] \.cover \{[^}]*animation: book-back var\(--enter\)/);
   });
 
   // (what wins, not what is written: the rule that stilled a book's page was there, and an animation
@@ -87,14 +83,11 @@ describe("the movement", () => {
     expect(weightOf(".cover-grid:not([data-scrolling]) .book-card:hover:not(:focus-visible, [data-chosen]) .pick")).toEqual([0, 6, 0]);
   });
 
-  it("a book's page and the cover come back to are still when the system asks for less, in every theme that moves", () => {
+  it("the cover come back to is still when the system asks for less, in every theme that moves", () => {
     for (const theme of [{}, { "data-motion": "glitch" }, { "data-motion": "light" }] as Record<string, string>[]) {
-      const page = drawn('<div class="book-layer"></div><button class="book-card" data-back=""><span class="cover"></span></button>', theme);
-      for (const part of [".book-layer", ".cover"]) {
-        const element = page.querySelector(part)!;
-        expect(inForce(element, ANIMATION), part).toMatch(/book-(open|back)|street-open/);
-        expect(inForce(element, ANIMATION, { lessMovement: true }), `${part} ${JSON.stringify(theme)}`).toBe("none");
-      }
+      const cover = drawn('<button class="book-card" data-back=""><span class="cover"></span></button>', theme).querySelector(".cover")!;
+      expect(inForce(cover, ANIMATION)).toMatch(/book-back/);
+      expect(inForce(cover, ANIMATION, { lessMovement: true }) ?? "none", JSON.stringify(theme)).toBe("none");
       for (const name of Object.keys(theme)) document.documentElement.removeAttribute(name);
     }
   });

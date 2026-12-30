@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, type FormEvent, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { useLeaving } from "../leaving";
 
 /** The dialogs open, the last opened last: only it answers the keys. */
 const open: object[] = [];
@@ -122,6 +123,9 @@ export function Dialog({ as = "div", onClose, labelledBy, label, first, selectTe
   const own = useRef<HTMLElement | null>(null);
   const root = boxRef ?? own;
   useDialog(root, { onClose, first, selectText, onKey });
+  // (with its veil, it fades as it goes)
+  const over = useRef<HTMLDivElement>(null);
+  useLeaving(over);
   const shared = {
     ...rest,
     role: "dialog",
@@ -144,7 +148,7 @@ export function Dialog({ as = "div", onClose, labelledBy, label, first, selectTe
   if (!veil) return box;
   return createPortal(
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click beside the dialog closes it, Escape does from the keyboard
-    <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="veil" ref={over} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       {box}
     </div>,
     document.body,

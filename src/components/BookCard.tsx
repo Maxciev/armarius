@@ -53,7 +53,7 @@ function Cover({ id, title, src, onError, place, children }: { id: number; title
     setShape(shapes.get(id));
   };
   return (
-    <span className="cover" ref={place} {...(src && shape && { "data-shape": shape > PLACE ? "wide" : "tall", style: { ["--shape" as string]: shape.toFixed(4) } })}>
+    <span className="cover" data-cover={id} ref={place} {...(src && shape && { "data-shape": shape > PLACE ? "wide" : "tall", style: { ["--shape" as string]: shape.toFixed(4) } })}>
       {src ? (
         <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={(e) => seen(e.currentTarget)} onError={onError} />
       ) : (

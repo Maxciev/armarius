@@ -299,20 +299,25 @@ button {
   margin-block-start: 0;
 }
 
-/* ---- The movement (session 56): a cover becoming its book's page and the book's page going back
-   to its cover, in the named transition, played as the new one is drawn: nothing waits for it, and
-   every control can be pressed at once. None when the system asks for less. A page fading in as
-   another gave way was tried and left out: in the window built for release it cost the Library a
-   frame (the journal, 2026-12-20). */
+/* ---- The movement (session 56, lot H of the design audit): what comes in fades in, what leaves
+   fades out, in the named value for it (--enter); played as the new thing is drawn: nothing waits
+   for it, and every control can be pressed at once. Every rule that plays one of these is written
+   where the system does not ask for less movement: none is left to be stilled. A page of the menu
+   fading in as another gave way was tried and left out: in the window built for release it cost
+   the Library a frame (the journal, 2026-12-20). */
 /* a page's title given the keyboard when the page came (pageFocus.ts): ringed a little apart */
 h1[tabindex="-1"]:focus-visible {
   outline-offset: var(--space-2);
   border-radius: var(--radius-s);
 }
-@keyframes book-open {
+@keyframes come {
   from {
     opacity: 0;
-    transform: scale(0.94);
+  }
+}
+@keyframes go {
+  to {
+    opacity: 0;
   }
 }
 @keyframes book-back {
@@ -320,13 +325,22 @@ h1[tabindex="-1"]:focus-visible {
     transform: scale(1.06);
   }
 }
-/* (.book-layer's own is with its block, in 13-messages.css, and so is what stills it: a rule here is
-   read before that one, and lost to it) */
-.book-card[data-back] .cover {
-  animation: book-back var(--move);
-}
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: no-preference) {
   .book-card[data-back] .cover {
-    animation: none;
+    animation: book-back var(--enter);
+  }
+}
+
+/* ---- What leaves (`leaving.ts`): put back where it was, out of reach, for as long as it fades. Its
+   box is none: what is in it stands where it stood. Nothing in it moves any more */
+.leaving {
+  display: contents;
+}
+.leaving * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leaving :is(.veil, .toast) {
+    animation: go var(--enter) forwards !important;
   }
 }

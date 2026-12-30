@@ -76,6 +76,8 @@ const FIELD_LABELS: Record<string, string> = {
 interface Props {
   lib: LibraryView;
   id: number;
+  /** The book is read and its page drawn, not shown yet (`coming.ts`). */
+  onDrawn?: () => void;
   onBack: () => void;
   /** Opens a series, on one of its cycles when one is given. */
   onOpenSeries: (name: string, cycle?: string) => void;
@@ -223,6 +225,7 @@ function Offered({ title, items }: OpenBook) {
 export function BookPage({
   lib,
   id,
+  onDrawn,
   onBack,
   onOpenSeries,
   onOpenShelf,
@@ -275,6 +278,10 @@ export function BookPage({
       return null;
     }
   }, [id]);
+  const drawn = details !== null;
+  useLayoutEffect(() => {
+    if (drawn) onDrawn?.();
+  }, [drawn, onDrawn]);
   // a gesture taken back by Ctrl+Z (or done again) that changed this book: shown as it is now
   useEffect(() => onTurned((ids) => void (ids.includes(id) && load())), [id, load]);
   /** Reads the book again and tells the library, which changes this book alone. */

@@ -222,6 +222,14 @@ Each addition is to be timed in the window built for release: a page fading in w
 
 Left as decided: Enter on a cover plays the same 150 ms as the mouse (the sheet says why: nothing waits for it). Nothing in the application turns a theme's movement off; the system's setting does.
 
+**Done on 2026-12-30** (the [journal](JOURNAL.md), "Movement"). Every finding still stood on `main`.
+
+- H1: the note says where the flicker plays. H2: moved by `translateX`, drawn alike in both directions of writing. H3: `--enter`.
+- H4: the cover travels, by the mouse and by Enter; without a cover in sight, the page fades in. In the window built for release, the title is drawn 39.7 ms after the click, for 41.1 on `main`: it stays. The movement ends some 20 ms later than on `main`.
+- H5: a message, a dialog and its veil, the bar: in and out, 150 ms. 5 ms at the most, less than a frame. The viewer of a cover and "What is new" stay without.
+- None of it plays when the system asks for less movement.
+- Not tried: a Mac, Linux, a screen at 60 Hz, 100,000 books.
+
 ## Decided by the maintainer (29 December 2026)
 
 1. The wall shows its covers whole (C8).

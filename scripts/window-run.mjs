@@ -24,7 +24,7 @@
 //       <work> is a folder made for it, nested (never a new folder at a disk's root): at 100,000
 //       books it holds some 80 GB with real covers.
 //
-//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>] [--group series|author|tag|year] [--theme <t>] [--text]
+//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>] [--group series|author|tag|year] [--theme <t>] [--text] [--only-pages]
 //       Starts the application <runs> times on each library and times, each time:
 //       - from the start of the program to the page's head drawn, to the first cover, and to every
 //         cover of the first screen drawn; when the page itself began to load;
@@ -37,7 +37,8 @@
 //       - a book marked read (a cover chosen, "Mark as read") to its mark drawn on the wall, and
 //         to the end of the last long task it set going; then marked unread again;
 //       - Series then the Library opened from the menu, a book's page opened from its cover and
-//         left by Escape: each to what it shows drawn;
+//         left by Escape: each to what it shows drawn; then the bar of the books chosen, a dialog
+//         and a message, come and gone, with the frames of the half second after each;
 //       - a scroll down the wall, then down the table (the table drawn from its button first): the
 //         frames that missed the screen's refresh, and the longest; the frames drawn over 50 ms
 //         late, and of those the ones where the page itself worked over 50 ms. A frame can be late
@@ -55,6 +56,9 @@
 //       With --trace, the wall's scroll of each start is traced (every process: the page, the
 //       GPU's, the browser's) into <folder>/wall-<books>-<start>-<attempt>.json, some 150 MB
 //       each, for DevTools' performance panel ("Load profile").
+//       With --only-pages, the start, the pages opened and what comes and goes over them (a book's
+//       page, the bar of the books chosen, a dialog, a message) are timed, not the search, the
+//       marks nor the scrolls: half a minute a start, so that two builds are timed turn about.
 //       With --at <x,y>, the window is moved there once its first screen is drawn (another screen,
 //       another scale): the start is timed where it opened, the rest where it was moved to.
 //       With --home, three books are open in the reader (the first start, not timed, opens them;
@@ -308,7 +312,8 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "text" || (key === "themes" && (rest[i + 1] ?? "--").startsWith("--"))) options[key] = true;
+    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "text" || key === "only-pages" || (key === "themes" && (rest[i + 1] ?? "--").startsWith("--")))
+      options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
   }
@@ -528,6 +533,8 @@ class Page {
 let GROUP = null;
 /** Where `time` moves the window once open (--at), or null. */
 let AT = null;
+/** Whether `time` measures only the pages opened and what comes and goes over them (--only-pages). */
+let ONLY_PAGES = false;
 /** The theme every start opens in (`pages --theme`), or null: the one the data folder's window kept. */
 let THEME = null;
 /** `memory --no-sharp`: the page asks for no sharp cover (session 59's trial, with them and without). */
@@ -1044,6 +1051,62 @@ async function indexTheText(page) {
 }
 
 /**
+ * A page opened from the menu, and a book's page opened from its cover then left by Escape, to what
+ * each shows drawn (session 56: the focus moved and the movement make nothing wait); then what comes
+ * and goes over the page (lot H of the design audit). With each, the frames of the half second after
+ * it, while what moves moves: those that missed the screen's refresh, and the longest; `rest`: when
+ * nothing of a book's page moves any more.
+ */
+async function pagesOpened(page, out) {
+  out.moves = {};
+  const opened = async (press, drawn, name = null) => {
+    await page.eval(`(${W}.lastClick = 0, ${W}.keys.length = 0, 0)`);
+    await press();
+    // (the frames are counted from the one that shows it: the work before it is in its own time)
+    const when = await page.eval(
+      `${W}.drawnWhen(() => ${drawn}).then((t) => (${W}.record(), (${W}.rest = ${W}.drawnWhen(() => !document.querySelector(".book-layer")?.getAnimations({ subtree: true }).length)), t))`,
+    );
+    const from = await page.eval(`${W}.lastClick || ${W}.keys[0]`);
+    await sleep(500);
+    const rest = await page.eval(`${W}.rest`);
+    const { long, longest } = framesOf(await page.eval(`${W}.stop()`), out.refresh);
+    await sleep(300);
+    if (name) (out.moves[name] ??= []).push({ drawn: when - from, rest: rest - from, long, longest });
+    return when - from;
+  };
+  // (the menu's entries by their sign; a build before session 56, by their place: home, library, series)
+  await page.eval(
+    `(["home", "library", "series"].forEach((name, at) => { const e = document.querySelector('.sidebar [data-page="' + name + '"]') ?? document.querySelectorAll(".sidebar .nav-item")[at]; e?.setAttribute("data-run-page", name); }), 0)`,
+  );
+  out.pageSeries = await opened(() => page.clickOn('[data-run-page="series"]'), `document.querySelector("main.content .group-grid .series-card .series-name")`);
+  out.pageLibrary = await opened(() => page.clickOn('[data-run-page="library"]'), `${W}.coversOnScreen().some((img) => img.complete && img.naturalWidth > 0)`);
+  // the first cover (the figure followed since session 56), then four others of the first screen
+  const covers = await page.eval(`[...document.querySelectorAll(".cover-grid .book-card")].slice(0, 5).map((card) => card.dataset.book)`);
+  for (const [at, id] of covers.entries()) {
+    const there = await opened(() => page.clickOn(`[data-book="${id}"] .cover`), `document.querySelector(".book-layer h1")`, at ? "book" : "firstBook");
+    const left = await opened(() => page.key("Escape"), `!document.querySelector(".book-layer") && document.querySelector('.cover-grid [data-book="${id}"]')`, "bookLeft");
+    if (!at) [out.bookPage, out.bookLeft] = [there, left];
+  }
+  // the bar of the books chosen, the dialog that edits them (E) and its veil, the message that says
+  // the book marked read: each come, then gone (what fades away is no longer one of them); the
+  // book is marked as it was by Ctrl+Z
+  const gone = (what) => `![...document.querySelectorAll('${what}')].some((e) => !e.closest(".leaving"))`;
+  const id = await page.eval(`[...document.querySelectorAll(".cover-grid .book-card")].find((card) => !card.querySelector(".read-mark"))?.dataset.book`);
+  await opened(() => page.clickOn(`[data-book="${id}"] .cover`, 2), `document.querySelector(".selection-bar")`, "bar");
+  await opened(() => page.key("e"), `document.querySelector('.veil [role="dialog"]')`, "dialog");
+  await opened(() => page.key("Escape"), gone('.veil [role="dialog"]'), "dialogGone");
+  await page.eval(`(document.querySelectorAll(".said-place > .toast > .toast-close").forEach((cross) => cross.click()), 0)`);
+  await sleep(500);
+  await page.eval(`([...document.querySelectorAll(".selection-bar button.secondary:not(.danger)")].find((b) => !b.title).dataset.runRead = "", 0)`);
+  await opened(() => page.clickOn("[data-run-read]"), `document.querySelector(".said-place > .toast")`, "message");
+  await opened(() => page.key("Escape"), gone(".selection-bar"), "barGone");
+  await page.key("z", { modifiers: 2 });
+  await page.eval(`${W}.drawnWhen(() => !document.querySelector('[data-book="${id}"] .read-mark'))`);
+  await sleep(1000);
+  await opened(() => page.clickOn(".said-place > .toast > .toast-close"), gone(".said-place > .toast"), "messageGone");
+}
+
+/**
  * `trace`: { folder, name }, to trace the wall's scroll. `home`: the start opens on the home page,
  * and only it is timed. `inText`: a word of the books' text, looked for on the page "In the text".
  */
@@ -1109,6 +1172,14 @@ async function timedStart(app, place, port, trace = null, home = false, inText =
   if (home) {
     if (!marks.firstOnHome || !(await page.eval(`!!document.querySelector(".home-shelves")`))) throw new Error("Armarius did not open on its home page, or drew the wall before it");
     out.homeRows = await page.eval(`document.querySelectorAll(".home-row").length`);
+    out.errors = s.errors;
+    out.hidden = await page.eval(`${W}.hidden`);
+    await stop(s);
+    return out;
+  }
+
+  if (ONLY_PAGES) {
+    await pagesOpened(page, out);
     out.errors = s.errors;
     out.hidden = await page.eval(`${W}.hidden`);
     await stop(s);
@@ -1186,25 +1257,7 @@ async function timedStart(app, place, port, trace = null, home = false, inText =
   await page.eval(`${W}.drawnWhen(() => document.querySelector(".cover-grid"))`);
   await sleep(500);
 
-  // a page opened from the menu, and a book's page opened from its cover then left by Escape,
-  // to what each shows drawn (session 56: the focus moved and the movement make nothing wait)
-  const opened = async (press, drawn) => {
-    await page.eval(`(${W}.lastClick = 0, ${W}.keys.length = 0, 0)`);
-    await press();
-    const when = await page.eval(`${W}.drawnWhen(() => ${drawn})`);
-    const from = await page.eval(`${W}.lastClick || ${W}.keys[0]`);
-    await sleep(800);
-    return when - from;
-  };
-  // (the menu's entries by their sign; a build before session 56, by their place: home, library, series)
-  await page.eval(
-    `(["home", "library", "series"].forEach((name, at) => { const e = document.querySelector('.sidebar [data-page="' + name + '"]') ?? document.querySelectorAll(".sidebar .nav-item")[at]; e?.setAttribute("data-run-page", name); }), 0)`,
-  );
-  out.pageSeries = await opened(() => page.clickOn('[data-run-page="series"]'), `document.querySelector("main.content .group-grid .series-card .series-name")`);
-  out.pageLibrary = await opened(() => page.clickOn('[data-run-page="library"]'), `${W}.coversOnScreen().some((img) => img.complete && img.naturalWidth > 0)`);
-  const shown = await page.eval(`document.querySelector(".cover-grid .book-card")?.dataset.book`);
-  out.bookPage = await opened(() => page.clickOn(`[data-book="${shown}"] .cover`), `document.querySelector(".book-layer h1")`);
-  out.bookLeft = await opened(() => page.key("Escape"), `!document.querySelector(".book-layer") && document.querySelector('.cover-grid [data-book="${shown}"]')`);
+  await pagesOpened(page, out);
   if (inText) {
     // (typed as a hand does, 150 ms between keys: what is timed is what is waited for after the last)
     await page.eval(`(document.activeElement?.blur?.(), 0)`);
@@ -1269,6 +1322,21 @@ const LINES = [
   ["The Library opened from the menu, to a cover drawn", (r) => r.pageLibrary, ms],
   ["A book's page, from the click on its cover to its title drawn", (r) => r.bookPage, ms],
   ["… left by Escape, to the wall drawn", (r) => r.bookLeft, ms],
+  ["… opened, to the end of its movement (the median of five)", (r) => median([...r.moves.firstBook, ...r.moves.book].map((m) => m.rest)), ms],
+  ...[
+    ["The page of a book opened after the first (the median of four)", "book"],
+    ["A book's page left (the median of five)", "bookLeft"],
+    ["The bar of the books chosen come", "bar"],
+    ["… gone", "barGone"],
+    ["The dialog of the books chosen come", "dialog"],
+    ["… gone", "dialogGone"],
+    ["The message that says a book marked read come", "message"],
+    ["… gone", "messageGone"],
+  ].flatMap(([name, key]) => [
+    [name, (r) => median(r.moves[key].map((m) => m.drawn)), ms],
+    ["… the frames of the half second after that missed the screen's refresh", (r) => median(r.moves[key].map((m) => m.long)), count],
+    ["… the longest of them", (r) => Math.max(...r.moves[key].map((m) => m.longest)), ms],
+  ]),
   ["In the text: a word typed key by key, from its last key to the books found drawn", (r) => r.text.drawn, ms],
   ["… the slowest key to its letter shown in the box", (r) => r.text.echoWorst, ms],
   ["Table scrolled the same way: frames longer than 16.7 ms", (r) => r.tableScroll.over16, count],
@@ -1296,7 +1364,7 @@ function tableOf(results) {
       if (!values.length) return "—";
       return `${show(median(values))} (${show(Math.min(...values))}–${show(Math.max(...values))})`;
     });
-    lines.push(`| ${name} | ${cells.join(" | ")} |`);
+    if (cells.some((cell) => cell !== "—")) lines.push(`| ${name} | ${cells.join(" | ")} |`);
   }
   return lines.join("\n");
 }
@@ -1324,6 +1392,7 @@ async function time(options) {
   GROUP = options.group ?? null;
   AT = options.at ? options.at.split(",").map(Number) : null;
   THEME = options.theme ? (THEMES[options.theme] ?? options.theme) : null;
+  ONLY_PAGES = !!options["only-pages"];
   const home = !!options.home;
   const results = {};
   const notes = [];
@@ -1363,6 +1432,7 @@ async function time(options) {
       if (!result) throw new Error(`${books} books, start ${i}: three attempts failed`);
       results[books].push(result);
       if (home) console.log(`head ${ms(result.head)}, first cover ${ms(result.firstCover)}, covers ${ms(result.covers)}, ${result.homeRows} rows`);
+      else if (ONLY_PAGES) console.log(`head ${ms(result.head)}, a book's page ${result.moves.book.map((m) => ms(m.drawn)).join(", ")}`);
       else console.log(`head ${ms(result.head)}, covers ${ms(result.covers)}, letter ${ms(result.letter.drawn)}, word ${ms(result.typed.drawn)}, read ${ms(result.markRead.drawn)}`);
       if (result.outside.length) notes.push(`${books} books, start ${i}: asked outside: ${result.outside.join(", ")}`);
       if (result.errors.length) notes.push(`${books} books, start ${i}: errors in the page: ${result.errors.join(" / ")}`);
@@ -1380,9 +1450,13 @@ async function time(options) {
     `Armarius in its window, ${today()}: ${app}${THEME ? `, theme ${THEME}` : ""}, ${runs} timed starts at each size after one not timed${home ? ", opening on its home page (three books being read): only the start is timed, the covers being the home page's" : ""}.`,
     `The screen refreshed every ${median(refresh).toFixed(1)} ms; a frame "missed the refresh" when it took more than one refresh and a half.`,
     `Screens (refresh rate, pixel ratio, size; GPU): ${screensOf(results)}.`,
-    `Words searched: ${Object.entries(results)
-      .map(([n, rs]) => `${n}: ${[...new Set(rs.map((r) => r.word))].join(", ")}`)
-      .join("; ")}.`,
+    ...(ONLY_PAGES
+      ? []
+      : [
+          `Words searched: ${Object.entries(results)
+            .map(([n, rs]) => `${n}: ${[...new Set(rs.map((r) => r.word))].join(", ")}`)
+            .join("; ")}.`,
+        ]),
     ...(options.text
       ? [
           `In the text: ${Object.entries(results)

@@ -108,9 +108,13 @@
   /* a scroll bar's width (`02-base.css`), which the menu's column keeps free (`03-sidebar.css`) */
   --scroll-bar: 12px;
 
-  /* two transitions: at once, and after a moment (what shows under the pointer only if it stays) */
+  /* two transitions of what follows the pointer: at once, and after a moment (what shows under it
+     only if it stays); and what comes in or leaves, most of its way made in the first moments */
   --move: 0.15s ease;
   --move-late: 0.15s ease 0.3s;
+  --enter: 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+  /* how a book's page comes in: a theme may have a way of its own (21-neon.css) */
+  --page-comes: come;
 
   /* the shadows of what stands above the page (--shadow, set with the colours, for menus and
      panels), of a small thing on the page, and of a dialog; the bookcase's own are drawn with it */
