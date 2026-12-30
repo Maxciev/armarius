@@ -14,6 +14,7 @@ use crate::sorting::evidence::Guess;
 use crate::sorting::proposal::Proposal;
 use crate::sorting::review::{self, Answer, BookChoice, OwnValues};
 use crate::sorting::{Decision, Message};
+use crate::z3950::testing as z3950;
 use serde_json::json;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -73,6 +74,30 @@ fn said(address: &str, cover: &[u8]) -> (u16, Vec<u8>) {
     }
 }
 
+/// What the catalogue of Italy's libraries has of these terms: one book, two editions.
+fn sbn(terms: &[String]) -> Vec<Vec<u8>> {
+    if !terms.iter().any(|term| term == "il faro delle sabbie") {
+        return Vec::new();
+    }
+    let edition = |id: &str, year: &str| {
+        let (general, printed) = (format!("  $a20200101d{year}    ||||0itac50      ba"), format!("  $aPalermo$cSale$dstampa {year}"));
+        let whole = " 1$1001IT\\ICCU\\X\\1$12001 $aI guardiani del sale$fAnna Lestrade$v2";
+        z3950::record(
+            "nam2",
+            &[
+                ("001", id),
+                ("100", &general),
+                ("101", "  $aita"),
+                ("200", "1 $a\u{88}2: Il \u{89}faro delle sabbie$fAnna Lestrade"),
+                ("210", &printed),
+                ("461", whole),
+                ("700", " 1$aLestrade$b, Anna$4070"),
+            ],
+        )
+    };
+    vec![edition("IT\\ICCU\\X\\2", "1998"), edition("IT\\ICCU\\X\\3", "1981")]
+}
+
 /// A server that answers as `said`, each request on a thread of its own: its address, and what it
 /// was asked, in order.
 fn sources(cover: Vec<u8>) -> (String, Arc<Mutex<Vec<String>>>) {
@@ -85,6 +110,15 @@ fn sources(cover: Vec<u8>) -> (String, Arc<Mutex<Vec<String>>>) {
             let Ok(mut stream) = stream else { return };
             let (noted, cover) = (noted.clone(), cover.clone());
             std::thread::spawn(move || {
+                // (a catalogue asked by Z39.50 has its own way of saying hello)
+                let mut first = [0u8; 1];
+                if stream.peek(&mut first).is_ok_and(|n| n == 1) && !first[0].is_ascii() {
+                    z3950::answer(stream, Vec::new(), &|terms| {
+                        noted.lock().unwrap().push(format!("opac.sbn.it {}", terms.join(" + ")));
+                        Some(sbn(&terms))
+                    });
+                    return;
+                }
                 let mut reader = BufReader::new(stream.try_clone().unwrap());
                 let mut line = String::new();
                 let _ = reader.read_line(&mut line);
@@ -120,6 +154,43 @@ fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
         }
     }
     found
+}
+
+/// A book in Italian asks Italy's catalogue, and no other book does; the general sources are asked
+/// of it as before.
+#[test]
+fn a_book_in_italian_is_asked_of_italy_s_catalogue() {
+    use crate::sorting::collect::{Net, collect_book};
+    use crate::sorting::evidence::{Evidence, Override};
+    use crate::sorting::{SortConfig, arbitrate, isfdb::Authors};
+    let (at, asked) = sources(Vec::new());
+    let _standing = stand_in_for_the_internet(&at);
+    let data = scratch("italian");
+    keep_for_a_test(&data, &isfdb());
+    let net = Net::new(Arc::new(AtomicBool::new(false)), None, None);
+    let authors = Authors::kept_in(data, Default::default());
+    let of = |title: &str, author: &str, language: &str| {
+        let current = json!({ "id": 1, "title": title, "authors": [author], "languages": [language], "pubdate": "2015-01-01", "identifiers": { "isbn": "978-88-04-66823-7" } });
+        let names = RefCell::new(Vec::new());
+        let found = collect_book(&net, &authors, &current, None, &|name| names.borrow_mut().push(name.to_string()));
+        (found, names.into_inner())
+    };
+    let (found, names) = of("Il faro delle sabbie", "Anna Lestrade", "ita");
+    assert_eq!(names, ["OPAC SBN", "ISFDB", "Apple Books", "Open Library", "Google Books", "Hardcover"]);
+    let catalogue = || asked.lock().unwrap().iter().filter(|a| a.starts_with("opac.sbn.it")).cloned().collect::<Vec<_>>();
+    // by its ISBN in both its lengths, then by its title and author
+    assert_eq!(catalogue(), ["opac.sbn.it 9788804668237 + 8804668237", "opac.sbn.it il faro delle sabbie + lestrade"]);
+    let evidence: Evidence = serde_json::from_value(found).unwrap();
+    let d = arbitrate(&evidence, &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+    assert!(evidence.known());
+    assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, d.proposed.pubdate.as_deref()), (Some("I guardiani del sale"), Some(2.0), Some("1981-01-01")));
+    let named = |code: &str| vec![Message::new(code).with("name", "OPAC SBN")];
+    assert_eq!((&d.sources["series"], &d.sources["pubdate"]), (&named("catalogue"), &named("catalogueOldest")));
+    // no other language asks it
+    for (language, first) in [("fra", "BnF"), ("eng", "ISFDB"), ("spa", "ISFDB"), ("deu", "ISFDB")] {
+        assert_eq!(of("Il faro delle sabbie", "Anna Lestrade", language).1[0], first, "{language}");
+    }
+    assert_eq!(catalogue().len(), 2);
 }
 
 #[test]
@@ -190,6 +261,7 @@ fn a_batch_goes_from_the_sources_to_the_cards_and_back() {
         ("www.googleapis.com/books/v1/volumes", 2),
         // the national catalogue of France about the book in French alone, Wikipedia in English about the other
         ("catalogue.bnf.fr/api/SRU", 1),
+        ("opac.sbn.it", 0),
         ("en.wikipedia.org/w/api.php", 1),
         // no key, no question
         ("api.hardcover.app", 0),

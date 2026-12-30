@@ -140,7 +140,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 ### The design audit of 2026-12-30
 
-[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. Started on 30 December: A (the edit form and the way out of the reader, by the keyboard), C (long titles and large numbers), E (the accessibility debts). To start on the maintainer's word: B (what is a button, the 13 px), D (what moves under the hand, the small window), F (the working pages), G (the first look, the palette, the help), H (the movement).
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. Started on 30 December: A (the edit form and the way out of the reader, by the keyboard), E (the accessibility debts). To start on the maintainer's word: B (what is a button, the 13 px; with it C8, the wall's covers shown whole, all that is left of lot C), D (what moves under the hand, the small window), F (the working pages), G (the first look, the palette, the help), H (the movement).
 
 ### Before it is called 1.0
 
@@ -227,7 +227,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 ### Converting and sources, the rest
 
 - MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07; the pages that are not a picture alone are drawn since 2026-12-23, see the journal. CBR to CBZ, the same pictures in a zip: done 2026-12-23.)
-- Other national catalogues after the BnF (see "Sources by language").
+- Other national catalogues after the BnF and OPAC SBN (see "Sources by language").
 - Comics and manga: the details a comic keeps in its own file (`ComicInfo.xml`) read when it is added, and sources of their own, each one's terms checked first (2026-12-28). "To organize" is made for novels today.
 - Non-fiction: a DOI as an identifier, Crossref asked by it, and the books shown exported as BibTeX (2026-12-28).
 - A damaged EPUB said to be so, and mended in a copy, the file as it was kept (2026-12-28). To decide: an editor of a book's text, as calibre and Sigil have; proposed as not built.
@@ -288,7 +288,8 @@ Themes, the bookcase, wallpapers, the accent, the size of covers and of the inte
 ## Sources by language
 
 - Everywhere: Wikidata, Wikipedia, Google Books, Open Library, Apple Books (the store of the book's language), ISFDB for science fiction, fantasy and horror.
-- National and community sources first when the language is known. Done: BnF (French). Next: Deutsche Nationalbibliothek, Biblioteca Nacional de España, OPAC SBN (Italian), Biblioteca Nacional do Brasil, FantLab (Russian, Ukrainian), Biblioteka Narodowa (Polish), KB (Dutch), NDL Search (Japanese), the National Library of Korea, the National Central Library of Taiwan, the National Library of Israel; noosfere for French science fiction, once its terms are checked.
+- National and community sources first when the language is known. Done: BnF (French), OPAC SBN (Italian). The other languages were surveyed on 2026-12-30, door by door: [CATALOGUES.md](CATALOGUES.md). Next, in this order: Deutsche Nationalbibliothek (German), Biblioteca Nacional de España (Spanish), Biblioteka Narodowa (Polish), which one reader of MARC 21 serves; then KB (Dutch), the National Library of Korea, FantLab (Russian). To ask first: the National Library of Israel, Bangumi (Chinese). Nothing good for Portuguese, Turkish and Arabic: Wikidata asked when organizing. noosfere for French science fiction, once its terms are checked.
+- A book's language told from its text for the ten languages of the window it is not told for today (Dutch was taken for Spanish once): CATALOGUES.md says how.
 - Sources marked `verify` in `src/metadata/sources.ts` have their access terms checked before they are wired in.
 
 ## What Armarius will not do

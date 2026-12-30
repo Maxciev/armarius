@@ -71,6 +71,7 @@ pub mod vault;
 mod window_picture;
 #[cfg(desktop)]
 pub mod window_place;
+pub mod z3950;
 
 use error::{AppError, AppResult};
 use serde::Serialize;

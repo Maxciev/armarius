@@ -76,7 +76,7 @@ export function floorIn<C extends string>(column: C, set: Pick<ColumnSet<C>, "fl
  * dozen letters.
  */
 export const ROOM: Record<BuiltInColumn, number> = {
-  title: 200,
+  title: 206,
   authors: 120,
   series: 100,
   seriesIndex: 88,

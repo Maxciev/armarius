@@ -62,7 +62,7 @@ export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollR
         card={(a) => (
           <>
             <CardStack lib={lib} lines={lines} ids={a.firsts} />
-            <span className="series-name" dir="auto">
+            <span className="series-name" dir="auto" title={a.name}>
               {a.name}
             </span>
             <span className="pill">
