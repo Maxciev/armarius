@@ -24,7 +24,7 @@ use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
 use super::undo::{Way, changed_back, files_back};
-use super::{bin, edit, index, lock, marks, names, notes};
+use super::{bin, edit, index, lock, marks, names, notes, people};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::durable;
@@ -200,14 +200,19 @@ pub fn compare(library: &Path, data: &Path, keep: i64, other: i64) -> AppResult<
     let (dir_a, dir_b) = (library.join(&a.folder), library.join(&b.folder));
     let (card_a, card_b) = (Card::read(&dir_a)?, Card::read(&dir_b)?);
     let (mine, theirs) = (fields_of(&card_a)?, fields_of(&card_b)?);
-    let (fields, same) = choices(&mine, &theirs);
+    let (mut fields, same) = choices(&mine, &theirs);
+    // (the marks of another than the library's first person are not the cards': theirs are put
+    // together by `people::join`, and the first's as proposed, which is no question to ask them)
+    if index::shown(data)?.is_some() {
+        fields.retain(|field| !["reading", "rating"].contains(&field.name.as_str()));
+    }
     let (cover_a, cover_b) = (dir_a.join(COVER_FILE).is_file(), dir_b.join(COVER_FILE).is_file());
     // the larger cover, when both have one
     let height = |dir: &Path| image::image_dimensions(dir.join(COVER_FILE)).map_or(0, |(_, h)| h);
     let cover_proposed = if !cover_a || (cover_b && height(&dir_b) > height(&dir_a)) { Pick::Other } else { Pick::Keep };
     Ok(Comparison {
-        keep: index::view(keep, &a.folder, &card_a, cover_a),
-        other: index::view(other, &b.folder, &card_b, cover_b),
+        keep: index::view(keep, &a.folder, &people::as_shown(library, data, card_a.clone())?, cover_a),
+        other: index::view(other, &b.folder, &people::as_shown(library, data, card_b.clone())?, cover_b),
         formats: brought(&card_a, &card_b).iter().map(|f| f.format.to_uppercase()).collect(),
         fields,
         same,
@@ -288,6 +293,7 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     let theirs = Card::read(&from)?;
     // (notes that could not go with the book stop all of it, before anything is written)
     notes::can_bring(&dir, &from)?;
+    people::can_join(library)?;
 
     // the formats it lacks, copied and checked before anything is written
     let stem = names::file_stem(&open.card.authors, &open.card.title);
@@ -356,6 +362,8 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     }
     let brought = notes::bring(&library.join(&folder), Some(&from), &another_file, &notes::Brought::new(), false, now)?;
     noted.push(Way::Notes { id: keep, book: open.card.id.clone(), title: open.card.title.clone(), other: theirs.id.clone(), another_file, brought });
+    super::cut_point();
+    people::join(library, keep, &open.card, &theirs.id, now, noted)?;
     super::cut_point();
     drop(open);
     let book = index::refresh(library, data, keep, &folder)?;
@@ -698,6 +706,24 @@ mod tests {
         let (place, first, second) = two_morts(name);
         notes::put(&place.library, &place.data, second, &notes::tests::highlight("the second's", 0.2), 1_795_500_000).unwrap();
         (place, first, second)
+    }
+
+    /// These books read by another person than the library's first, each on a day of its own.
+    fn read_by_zoe(place: &Place, books: &[i64]) {
+        // (a library made again where another was)
+        people::opened_again(&place.library);
+        let zoe = people::add(&place.library, "Zoé", 0).unwrap()[1].id.clone();
+        for (n, id) in books.iter().enumerate() {
+            let book = Card::read(&place.library.join(index::by_id(&place.data, *id).unwrap().unwrap().folder)).unwrap().id;
+            let mark = |card: &mut Card| {
+                (card.finished, card.rating) = (vec![format!("202{n}-03-14")], Some(n as f64 + 1.0));
+                card.reading = Some(card::Reading { status: "read".into(), ..Default::default() });
+                for field in ["reading", "finished", "rating"] {
+                    card.changed.insert(field.into(), format!("202{n}-03-14T12:00:00Z"));
+                }
+            };
+            assert!(people::OpenMark::open(&place.library, &zoe, &book).unwrap().write(0, &mark).unwrap());
+        }
     }
 
     fn texts(place: &Place, id: i64) -> Vec<String> {
@@ -1577,7 +1603,8 @@ mod tests {
 
     /// What a turn left: what was left alone; each book's folder, card and notes (but the ids, which
     /// differ from one library to the next), the names of its files (but one whose writing was cut,
-    /// which the next opening takes away), the size of its cover; the bin.
+    /// which the next opening takes away), the size of its cover; the bin; what the others than the
+    /// library's first person say of the books.
     fn all_of(place: &Place, turned: &undo::Turned) -> Value {
         let without_ids = |mut value: Value| {
             fn strip(value: &mut Value) {
@@ -1617,7 +1644,11 @@ mod tests {
         books.sort_by_key(|book| book["at"].to_string());
         let mut binned: Vec<String> = bin::list(&place.library).unwrap().into_iter().map(|b| format!("{:?} {}", b.kind, b.from)).collect();
         binned.sort();
-        serde_json::json!({ "left": turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>(), "books": books, "bin": binned })
+        let people = fs::read_dir(place.library.join(people::PEOPLE_DIR)).into_iter().flatten().flatten();
+        let marks = people.map(|person| serde_json::from_slice::<Value>(&fs::read(person.path().join("marks.json")).unwrap()).unwrap());
+        let mut theirs: Vec<Value> = marks.flat_map(|marks| marks["marks"].as_object().unwrap().values().cloned().collect::<Vec<_>>()).map(without_ids).collect();
+        theirs.sort_by_key(Value::to_string);
+        serde_json::json!({ "left": turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>(), "books": books, "bin": binned, "theirs": theirs })
     }
 
     /// A merge taken back, or done again, by a program killed at each step of it, then turned once
@@ -1636,6 +1667,7 @@ mod tests {
                 if !back {
                     edited(&place, first, "Gollancz");
                 }
+                read_by_zoe(&place, &[first, second]);
                 let picks = Picks { fields: [("title".to_string(), Pick::Other)].into(), cover: Some(Pick::Other) };
                 let mut ways = Vec::new();
                 merge_noted(&place.library, &place.data, first, second, &picks, 1_795_500_000, &|_| Err("no bin here".into()), &mut ways).unwrap();
@@ -1666,10 +1698,10 @@ mod tests {
                 let (first, whole) = if other_way { (!back, &whole[1..]) } else { (back, &whole[..2]) };
                 for (n, (cut, whole)) in turns(&place, first).iter().zip(whole).enumerate() {
                     if cut != whole {
-                        let differ: Vec<&str> = ["left", "books", "bin"].into_iter().filter(|key| cut[key] != whole[key]).collect();
+                        let differ: Vec<&str> = ["left", "books", "bin", "theirs"].into_iter().filter(|key| cut[key] != whole[key]).collect();
                         wrong.push(format!(
-                            "of three: {three}, other way: {other_way}, back: {back}, cut at {at}, turn {n}: {differ:?}, left {}\n  {}\n  {}",
-                            cut["left"], cut["books"], whole["books"]
+                            "of three: {three}, other way: {other_way}, back: {back}, cut at {at}, turn {n}: {differ:?}, left {}\n  {}\n  {}\n  {}\n  {}",
+                            cut["left"], cut["books"], whole["books"], cut["theirs"], whole["theirs"]
                         ));
                     }
                 }
@@ -1782,22 +1814,31 @@ mod tests {
 
     /// Marks of reading (their days, their stars, the shelf "To read") and values of one's own fields,
     /// on two books, taken back or done again by a program killed at any step; then either key. All is
-    /// as if it had not been killed: the marks and the shelf. `history/` has none less, and one more at
+    /// as if it had not been killed: the marks and the shelf, the first person's or another's. `history/` has none less, and one more at
     /// most (killed just after the card was kept there, that entry stays, for nothing).
     #[test]
     fn a_mark_killed_is_made_good_by_either_key() {
         const NOW: i64 = 1_795_500_000;
-        let made = |kind: Kind, back: bool| {
-            let (place, first, second) = two_morts(&format!("mark-killed-{kind:?}-{back}"));
+        let made = |kind: Kind, zoe: bool, back: bool| {
+            let (place, first, second) = two_morts(&format!("mark-killed-{kind:?}-{zoe}-{back}"));
             for id in [first, second] {
                 edited(&place, id, "Before");
             }
             let mut ways = Vec::new();
             let (library, data) = (&place.library, &place.data);
+            // (a library made again where another was)
+            people::opened_again(library);
+            if zoe {
+                let person = people::add(library, "Zoé", 0).unwrap()[1].id.clone();
+                card::write_json(&data.join("settings.json"), &crate::settings::Settings { person: Some(person), ..Default::default() }).unwrap();
+                people::follow(library, data).unwrap();
+                assert!(people::at_window(library, data).unwrap().is_some());
+            }
+            let to_read = shelves::at_window(library, data, shelves::TO_READ).unwrap();
             match kind {
                 // (the second is read already: that is once more)
                 Kind::Read => {
-                    shelves::put(library, data, shelves::TO_READ, &[first, second], true, NOW).unwrap();
+                    shelves::put(library, data, &to_read, &[first, second], true, NOW).unwrap();
                     [first, second].into_iter().for_each(|id| drop(marks::set_read(library, data, id, true, Some("2026-10-03"), NOW, &mut ways).unwrap()));
                 }
                 Kind::Unread => {
@@ -1826,17 +1867,18 @@ mod tests {
             place
         };
         let state = |place: &Place, turned: &undo::Turned| {
+            let to_read = shelves::at_window(&place.library, &place.data, shelves::TO_READ).unwrap();
             let kept = |book: &crate::calibre::Book| card::history(&place.library.join(&book.path)).len();
             let entries: BTreeMap<String, usize> = index::load(&place.data).unwrap().iter().map(|book| (book.path.clone(), kept(book))).collect();
-            serde_json::json!({ "all": all_of(place, turned), "history": entries, "toRead": shelves::hand_books(&place.library, shelves::TO_READ).unwrap_or_default().len() })
+            serde_json::json!({ "all": all_of(place, turned), "history": entries, "toRead": shelves::hand_books(&place.library, &to_read).unwrap().len() })
         };
         let turns = |place: &Place, back: bool| [back, !back, back].map(|back| state(place, &turn(place, back)));
-        let cut_at_each_step = |kind: Kind, back: bool| {
-            let (mut wrong, whole) = (Vec::new(), turns(&made(kind, back), back));
+        let cut_at_each_step = |kind: Kind, zoe: bool, back: bool| {
+            let (mut wrong, whole) = (Vec::new(), turns(&made(kind, zoe, back), back));
             for at in 1.. {
                 let mut ended = false;
                 for other_key in [false, true] {
-                    let place = made(kind, back);
+                    let place = made(kind, zoe, back);
                     let next = |back: bool| undo::last(&place.data, &place.library, back).unwrap().map(|last| last.number);
                     let asked = next(back);
                     if !killed_at(&place, back, at) {
@@ -1849,7 +1891,7 @@ mod tests {
                     let more = |cut: &Value, whole: &Value| kept(cut).iter().zip(kept(whole)).map(|(cut, whole)| cut.checked_sub(whole)).sum::<Option<u64>>();
                     let same = |cut: &Value, whole: &Value| (&cut["all"], &cut["toRead"]) == (&whole["all"], &whole["toRead"]) && more(cut, whole).is_some_and(|more| more <= 1);
                     for (n, (cut, whole)) in turns(&place, first).iter().zip(whole).enumerate().filter(|(_, (cut, whole))| !same(cut, whole)) {
-                        wrong.push(format!("{kind:?}, back: {back}, other key: {other_key}, cut at {at}, turn {n}: left {}\n  {cut}\n  {whole}", cut["all"]["left"]));
+                        wrong.push(format!("{kind:?}, Zoé: {zoe}, back: {back}, other key: {other_key}, cut at {at}, turn {n}: left {}\n  {cut}\n  {whole}", cut["all"]["left"]));
                     }
                 }
                 if ended {
@@ -1860,8 +1902,8 @@ mod tests {
             wrong
         };
         let wrong: Vec<String> = std::thread::scope(|all| {
-            let kinds = [Kind::Read, Kind::Unread, Kind::Rated, Kind::ColumnsBrought];
-            let running: Vec<_> = kinds.into_iter().flat_map(|kind| [true, false].map(|back| all.spawn(move || cut_at_each_step(kind, back)))).collect();
+            let kinds = [(Kind::Read, false), (Kind::Unread, false), (Kind::Rated, false), (Kind::ColumnsBrought, false), (Kind::Read, true), (Kind::Unread, true), (Kind::Rated, true)];
+            let running: Vec<_> = kinds.into_iter().flat_map(|(kind, zoe)| [true, false].map(|back| all.spawn(move || cut_at_each_step(kind, zoe, back)))).collect();
             running.into_iter().flat_map(|one| one.join().unwrap()).collect()
         });
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
@@ -2214,6 +2256,7 @@ mod tests {
         fs::create_dir_all(&inbox).unwrap();
         write_epub(&inbox.join("Mort.epub"), &MORT_OPF.replace("<dc:title>Mort</dc:title>", "<dc:title>Mort (kept)</dc:title>"), Some(("images/the cover.png", &png(40, 60))));
         let keep = add::add(&place.library, &place.data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().added[0];
+        read_by_zoe(&place, &[keep, first, second]);
         let others = [first, second].map(|id| crate::folder::duplicates::Other { id, picks: Picks::default() });
         let mut ways = Vec::new();
         crate::folder::duplicates::merge_noted(&place.library, &place.data, keep, &others, 1_795_500_000, &|_| Err("no bin here".into()), &mut ways).unwrap();

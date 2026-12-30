@@ -33,6 +33,7 @@ use crate::bookfile::{self, embed};
 use crate::convert;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{COVER_FILE, Card, Open, own_file};
+use crate::folder::people::{Whose, said_by};
 use crate::folder::{add, index, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
@@ -977,6 +978,7 @@ where
     let elsewhere = shelf::calibre_paths(&store);
     let mut report = SendReport::default();
     let mut changes: Vec<kobo::Change> = Vec::new();
+    let whose = shelf::owner(library, &device.key);
     for (n, entry) in outdated.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
             report.cancelled = true;
@@ -993,8 +995,17 @@ where
         };
         progress(n, outdated.len(), &card.title);
         let mut change = kobo::Change { path: entry.path.clone(), replaced: None, details: Some(details_for_kobo(&card)), read: None };
-        if entry.outdated.contains(&"read") {
-            change.read = Some(card.reading.as_ref().and_then(|r| r.date.clone()).unwrap_or_else(|| crate::folder::card::iso(now)));
+        if entry.outdated.contains(&"read") && whose != Whose::Nobody {
+            // (read by whose the reader is. When their marks cannot be read now, this book waits, and the
+            // others go on: the files already replaced are still to be told to the Kobo)
+            let theirs = match said_by(library, &whose, card.clone()) {
+                Ok(theirs) => theirs,
+                Err(e) => {
+                    report.failed.push(Problem { book: id, title: card.title.clone(), code: e.code, detail: e.detail });
+                    continue;
+                }
+            };
+            change.read = Some(theirs.reading.as_ref().and_then(|r| r.date.clone()).unwrap_or_else(|| crate::folder::card::iso(now)));
         }
         // the file itself: only for what the database cannot carry
         if entry.outdated.contains(&"cover") || !entry.in_database {
@@ -1647,6 +1658,88 @@ mod tests {
         let roots: Vec<&str> = readers.iter().map(|d| d.root.as_str()).collect();
         assert_eq!(roots, [through.root.to_string_lossy()], "the disk the letter points into was made a reader too");
         drop(letter);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A reader with calibre's list of these books of the library, read there.
+    #[test]
+    fn what_a_reader_says_is_its_owners_and_it_is_told_of_theirs() {
+        use folder::people;
+        let tmp = std::env::temp_dir().join(format!("armarius-owner-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("KOBOeReader"));
+        fs::create_dir_all(reader.join(".kobo")).unwrap();
+        fs::write(reader.join(".kobo/version"), "N418,4.1.15,4.31.19086,4.1.15,4.1.15,00000000-0000-0000-0000-000000000388\n").unwrap();
+        let device = inspect(&disk(&reader, "KOBOeReader", true), None).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        for title in ["Mort", "Eric"] {
+            let dir = library.join("Terry Pratchett").join(title);
+            fs::create_dir_all(&dir).unwrap();
+            Card { format: folder::card::CARD_FORMAT, id: title.to_lowercase(), title: title.into(), authors: vec!["Terry Pratchett".into()], ..Default::default() }.write(&dir).unwrap();
+            fs::write(reader.join(format!("{title}.epub")), b"a copy").unwrap();
+        }
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let id = |title: &str| index::by_card_id(&data, title).unwrap().unwrap().id;
+        // Mort is read there; Eric is not begun, and was read by the library's first person
+        let kobo = rusqlite::Connection::open(reader.join(".kobo/KoboReader.sqlite")).unwrap();
+        kobo.execute_batch(
+            "CREATE TABLE content (ContentID TEXT, ContentType INTEGER, Title TEXT, Attribution TEXT, ReadStatus INTEGER, ___PercentRead INTEGER, DateLastRead TEXT, Series TEXT, SeriesNumber TEXT, ___FileSize INTEGER, Description TEXT, FirstTimeReading TEXT, ImageId TEXT, SeriesID TEXT, SeriesNumberFloat REAL);
+             INSERT INTO content VALUES ('file:///mnt/onboard/Mort.epub', 6, 'Mort', 'Terry Pratchett', 2, 100, '2026-11-11T21:28:11Z', NULL, NULL, 6, 'A summary.', 'false', NULL, NULL, NULL);
+             INSERT INTO content VALUES ('file:///mnt/onboard/Eric.epub', 6, 'Eric', 'Terry Pratchett', 0, 0, NULL, NULL, NULL, 6, 'A summary.', 'true', NULL, NULL, NULL);",
+        )
+        .unwrap();
+        drop(kobo);
+        folder::marks::set_read(&library, &data, id("eric"), true, None, 1_795_420_000, &mut Vec::new()).unwrap();
+        let outdated = || {
+            let mut books = shelf::shelf(&library, &data, &device).unwrap();
+            books.sort_by(|a, b| a.title.cmp(&b.title));
+            (books[0].outdated.contains(&"read"), books)
+        };
+        // the reader has the first name it always had
+        shelf::remember(&library, &data, &device, &[], 0).unwrap();
+        shelf::set_owner(&library, &device.key, "Zoé").unwrap();
+        assert_eq!((shelf::owner(&library, &device.key), outdated().0), (Whose::First, true));
+        let zoe = people::add(&library, "Zoé", 0).unwrap()[1].id.clone();
+        shelf::give_named(&library, &zoe, "Zoé").unwrap();
+        let card = || Card::read(&library.join("Terry Pratchett/Mort")).unwrap();
+        let before = card();
+        let (told, books) = outdated();
+        assert_eq!((shelf::owner(&library, &device.key), told), (Whose::Other(zoe.clone()), false), "Eric is not read by her");
+        assert_eq!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_800).unwrap(), vec![id("mort")]);
+        let hers = people::marks_of(&library, &zoe).unwrap().card("mort");
+        assert_eq!((hers.reading.unwrap().source.as_deref(), hers.finished.len()), (Some(device.name.as_str()), 1));
+        assert_eq!((card(), index::load(&data).unwrap().iter().find(|b| b.title == "Mort").unwrap().read.as_deref()), (before, None));
+        assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_900).unwrap().is_empty());
+
+        // its record damaged and written again, it is nobody's until the user says whose it is
+        let record = fs::read_dir(library.join(shelf::READERS_DIR)).unwrap().next().unwrap().unwrap().path();
+        // (and so when it is not there at all, with what the reader says read meanwhile on no card)
+        for (sent, there) in [(false, true), (true, true), (false, false), (true, false)] {
+            if there {
+                fs::write(&record, "{").unwrap()
+            } else {
+                fs::remove_file(&record).unwrap()
+            }
+            assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_900).unwrap().is_empty());
+            assert_eq!(card().reading, None);
+            assert_eq!(shelf::owner(&library, &device.key), Whose::Nobody);
+            if sent {
+                shelf::remember_sent(&library, &data, &device, &[], 0).unwrap()
+            } else {
+                shelf::remember(&library, &data, &device, &[], 0).unwrap()
+            }
+            assert_eq!(shelf::owner(&library, &device.key), Whose::Nobody);
+        }
+
+        // given to the first, it is theirs whatever its name; gone, nothing it says is written
+        shelf::set_person(&library, &device.key, Some(people::FIRST)).unwrap();
+        assert!(outdated().0);
+        shelf::set_person(&library, &device.key, Some(&zoe)).unwrap();
+        people::remove(&library, &zoe, 0).unwrap();
+        assert_eq!(shelf::owner(&library, &device.key), Whose::Nobody);
+        assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_430_000).unwrap().is_empty());
+        assert_eq!(card().reading, None);
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -2722,6 +2815,63 @@ mod tests {
         let wanting = || shelf::shelf(&library, &data, &device).unwrap().into_iter().filter(|b| b.outdated.contains(&"cover")).map(|b| b.path).collect::<Vec<_>>();
         assert_eq!(wanting(), [epub]);
         crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// The files already replaced are told to the Kobo's own database, whatever becomes of her marks
+    /// in the middle of an update: else the Kobo takes them for others.
+    #[test]
+    fn marks_away_in_the_middle_of_an_update_do_not_stop_it() {
+        use folder::people;
+        let tmp = std::env::temp_dir().join(format!("armarius-update-away-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("KOBOeReader"));
+        fs::create_dir_all(&inbox).unwrap();
+        let device = kobo_of(&reader);
+        folder::open(&data, &library, 0).unwrap();
+        write_epub(&inbox.join("Mort.epub"), MORT_OPF, None);
+        write_epub(&inbox.join("Sourcery.epub"), &MORT_OPF.replace("Mort", "Sourcery"), None);
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().added;
+        assert_eq!(added.len(), 2);
+        let cancel = AtomicBool::new(false);
+        send(&library, &data, &device, &added, 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
+        let sent = on_device(&device).books;
+        let mut paths: Vec<(String, String)> = sent.values().map(|s| (s.title.clone(), s.path.clone())).collect();
+        paths.sort();
+        let size = |path: &str| fs::metadata(reader.join(path)).unwrap().len() as i64;
+        kobo::tests::kobo_database(&reader, &[(&paths[0].1, "Mort", "Terry Pratchett", 1, size(&paths[0].1)), (&paths[1].1, "Sourcery", "Terry Pratchett", 0, size(&paths[1].1))]);
+        shelf::remember(&library, &data, &device, &[], 0).unwrap();
+        let zoe = people::add(&library, "Zoé", 0).unwrap()[1].id.clone();
+        shelf::set_person(&library, &device.key, Some(&zoe)).unwrap();
+        let of = |title: &str| index::load(&data).unwrap().into_iter().find(|b| b.title == title).unwrap().id;
+        // she read Sourcery; Mort has a new cover
+        crate::folder::card::write_json(&data.join("settings.json"), &serde_json::json!({ "person": zoe })).unwrap();
+        people::follow(&library, &data).unwrap();
+        folder::marks::set_read(&library, &data, of("Sourcery"), true, None, 1_795_429_900, &mut Vec::new()).unwrap();
+        let dir = library.join(index::by_id(&data, of("Mort")).unwrap().unwrap().folder);
+        fs::write(dir.join(COVER_FILE), bookfile::to_jpeg(&png(300, 450)).unwrap()).unwrap();
+        let mut card = Card::read(&dir).unwrap();
+        card.changed.insert("cover".into(), "2027-01-10T00:00:00Z".into());
+        card.write(&dir).unwrap();
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let known = || -> i64 {
+            rusqlite::Connection::open(reader.join(".kobo/KoboReader.sqlite")).unwrap().query_row("SELECT ___FileSize FROM content WHERE ContentType = 6 AND Title = 'Mort'", [], |r| r.get(0)).unwrap()
+        };
+        let marks = library.join(people::PEOPLE_DIR).join(&zoe).join("marks.json");
+        let report = refresh(&library, &data, &device, 1_795_430_000, &cancel, |n, _, _| {
+            if n == 1 && marks.exists() {
+                fs::rename(&marks, tmp.join("aside")).unwrap();
+            }
+        })
+        .unwrap();
+        assert_eq!((report.sent.len(), report.failed.len(), report.failed[0].code), (1, 1, "peopleUnreadable"));
+        assert_eq!(known(), size(&paths[0].1));
+        // her marks are there again: the other book follows
+        fs::rename(tmp.join("aside"), &marks).unwrap();
+        let again = refresh(&library, &data, &device, 1_795_430_100, &cancel, |_, _, _| {}).unwrap();
+        assert!(again.sent.contains(&of("Sourcery")) && again.failed.is_empty());
+        assert!(shelf::shelf(&library, &data, &device).unwrap().iter().all(|book| !book.outdated.contains(&"read")));
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

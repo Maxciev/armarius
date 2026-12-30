@@ -561,15 +561,20 @@ async fn one_gesture(
     write: impl FnOnce(&Path, &Path, &mut Vec<folder::undo::Way>) -> AppResult<calibre::Book> + Send + 'static,
 ) -> AppResult<calibre::Book> {
     let data = data_dir(app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let library = library_folder(&data)?;
-        let mut ways = Vec::new();
-        let book = write(&library, &data, &mut ways)?;
-        note_gesture(&data, &library, kind, 1, &book.title, ways);
-        Ok(book)
-    })
-    .await
-    .map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || noted(&library_folder(&data)?, &data, kind, write)).await.map_err(join_error)?
+}
+
+/// Writes, and notes what was written: of a gesture that failed too, when it had written something
+/// before it did.
+fn noted(library: &Path, data: &Path, kind: folder::undo::Kind, write: impl FnOnce(&Path, &Path, &mut Vec<folder::undo::Way>) -> AppResult<calibre::Book>) -> AppResult<calibre::Book> {
+    let mut ways = Vec::new();
+    let written = write(library, data, &mut ways);
+    match (&written, ways.first().map(folder::undo::title_of)) {
+        (Ok(book), _) => note_gesture(data, library, kind, 1, &book.title, ways),
+        (Err(_), Some(title)) => note_gesture(data, library, kind, 1, &title, ways),
+        (Err(_), None) => {}
+    }
+    written
 }
 
 /// Writes an edit made by hand into the book's card; the earlier card is kept.
@@ -1333,7 +1338,12 @@ async fn shelf_create(app: AppHandle, name: String, search: Option<folder::shelv
 #[tauri::command]
 async fn shelf_change(app: AppHandle, id: String, change: folder::shelves::Change) -> AppResult<folder::shelves::Shelf> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::shelves::change(&library_folder(&data)?, &data, &id, change, now_secs())).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        folder::shelves::change(&library, &data, &folder::shelves::at_window(&library, &data, &id)?, change, now_secs())
+    })
+    .await
+    .map_err(join_error)?
 }
 
 /// Puts books on a shelf made by hand, or takes them off it.
@@ -1342,6 +1352,7 @@ async fn shelf_put(app: AppHandle, id: String, books: Vec<i64>, on: bool) -> App
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let library = library_folder(&data)?;
+        let id = folder::shelves::at_window(&library, &data, &id)?;
         // the gesture is the books it moved: those already where they were put are not its own
         let before: std::collections::HashSet<String> = folder::shelves::hand_books(&library, &id)?.into_iter().collect();
         let shelf = folder::shelves::put(&library, &data, &id, &books, on, now_secs())?;
@@ -1363,7 +1374,12 @@ async fn shelf_put(app: AppHandle, id: String, books: Vec<i64>, on: bool) -> App
 #[tauri::command]
 async fn shelf_remove(app: AppHandle, id: String) -> AppResult<Option<folder::bin::Gone>> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::shelves::remove(&library_folder(&data)?, &id)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        folder::shelves::remove(&library, &folder::shelves::at_window(&library, &data, &id)?)
+    })
+    .await
+    .map_err(join_error)?
 }
 
 // ---------------------------------------------------------------- The library's bin
@@ -1674,7 +1690,7 @@ async fn reader_set_color(app: AppHandle, key: String, color: Option<String>) ->
     in_turn(data_dir(&app), move |data| device::shelf::set_color(&library_folder(data)?, &key, color.as_deref())).await
 }
 
-/// Says whose reader it is (a first name; empty: nobody's in particular).
+/// Gives a reader a first name (empty: none); among several people, it is that person's.
 #[tauri::command]
 async fn reader_set_owner(app: AppHandle, key: String, owner: String) -> AppResult<()> {
     in_turn(data_dir(&app), move |data| device::shelf::set_owner(&library_folder(data)?, &key, &owner)).await
@@ -3168,6 +3184,12 @@ pub fn run() {
             reader_forget,
             reader_set_color,
             reader_set_owner,
+            commands::people::reader_set_person,
+            commands::people::people,
+            commands::people::person_add,
+            commands::people::person_change,
+            commands::people::person_remove,
+            commands::people::set_person,
             reader_set_address,
             reader_add,
             set_mail_account,
@@ -3588,6 +3610,45 @@ mod tests {
         assert_eq!(ask(&window, "opened_files", serde_json::json!({})), Ok(serde_json::json!([])));
         assert_eq!(ask(&window, "cancel_book_cover_search", serde_json::json!({})), Ok(serde_json::Value::Null));
         assert!(search.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().unwrap().load(Ordering::SeqCst), "the search was stopped");
+    }
+
+    /// The title of a book and its stars are written one after the other when the stars are another
+    /// person's than the first: the stars refused, the title that was written is taken back.
+    #[test]
+    fn what_a_gesture_wrote_before_it_failed_can_be_taken_back() {
+        use folder::{card::Card, edit, index, people, undo};
+        let tmp = std::env::temp_dir().join(format!("armarius-half-a-gesture-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        folder::ensure_marker(&library, 0).unwrap();
+        std::fs::create_dir_all(&data).unwrap();
+        let dir = library.join("Author/Mort");
+        std::fs::create_dir_all(&dir).unwrap();
+        Card { format: folder::card::CARD_FORMAT, id: "mort".into(), title: "Mort".into(), authors: vec!["Author".into()], ..Default::default() }.write(&dir).unwrap();
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let zoe = people::add(&library, "Zoé", 0).unwrap()[1].id.clone();
+        std::fs::write(data.join("settings.json"), serde_json::json!({ "person": zoe }).to_string()).unwrap();
+        people::follow(&library, &data).unwrap();
+        // (her marks are read, and cannot be written: a later version's)
+        std::fs::write(library.join(people::PEOPLE_DIR).join(&zoe).join("marks.json"), r#"{"version":99,"marks":{}}"#).unwrap();
+        let title = || index::load(&data).unwrap()[0].title.clone();
+        let id = index::load(&data).unwrap()[0].id;
+        let write = |title: &'static str, rating: Option<f64>| {
+            noted(&library, &data, undo::Kind::Edit, move |library, data, ways| {
+                edit::update_noted(library, data, id, &edit::Edit { title: title.into(), authors: vec!["Author".into()], rating, ..Default::default() }, 1_795_429_800, ways)
+            })
+        };
+        assert_eq!(write("Mortality", Some(4.0)).unwrap_err().code, "newerLibrary");
+        assert_eq!(title(), "Mortality");
+        let last = undo::last(&data, &library, true).unwrap().expect("a gesture to take back");
+        assert_eq!((last.what.name.as_str(), last.what.count), ("Mortality", 1));
+        undo::turn(&library, &data, None, true, 1_795_429_900, &AtomicBool::new(false), &|_, _| {}, &undo::SYSTEM).unwrap();
+        assert_eq!(title(), "Mort");
+        // one that wrote nothing is no gesture
+        assert!(write("", None).is_err());
+        assert!(undo::last(&data, &library, true).unwrap().is_none());
+        index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]

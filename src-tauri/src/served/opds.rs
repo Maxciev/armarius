@@ -8,12 +8,12 @@
 //! until it changes.
 
 use super::http::{Request, Response};
-use super::{Shared, files, not_there};
+use super::{Shared, files, guard, not_there};
 use crate::calibre::Book;
 use crate::error::AppResult;
 use crate::folder::card::{COVER_FILE, Card, SeriesRef, iso};
 use crate::folder::find::{self, Filters, GroupQuestion, Question};
-use crate::folder::{index, shelves};
+use crate::folder::{index, people, shelves};
 use crate::oauth::percent_encode;
 use std::fmt::Write;
 
@@ -53,8 +53,8 @@ pub fn answer(shared: &Shared, request: &Request) -> AppResult<Response> {
             let filters = Filters { tags: vec![name.to_string()], ..Default::default() };
             books(shared, page, name, &format!("/opds/tags/{}", percent_encode(name)), Question { filters, order: "author".into(), ..Default::default() })
         }
-        ["shelves"] => all_shelves(shared, page),
-        ["shelves", id] => shelf(shared, page, id),
+        ["shelves"] => all_shelves(shared, request, page),
+        ["shelves", id] => shelf(shared, request, page, id),
         ["search"] => {
             let Some(words) = searched(request) else { return Ok(Response::says(400, "This search is too long.")) };
             // (what the window's box asks, the best answers first)
@@ -261,13 +261,16 @@ fn tags(shared: &Shared, page: usize) -> AppResult<Response> {
     Ok(feed.end(NAVIGATION))
 }
 
-fn the_shelves(shared: &Shared) -> AppResult<Vec<shelves::Shelf>> {
+/// The shelves of the person whose name the caller gives with the password; everyone's alone, when
+/// among several people it is nobody's there, or that cannot be known now.
+fn the_shelves(shared: &Shared, request: &Request) -> AppResult<Vec<shelves::Shelf>> {
     let library = shared.library()?;
-    shared.of_the_index(|| shelves::list(&library, &shared.data, crate::now_secs()))
+    let whose = people::named(&library, &guard::user(request)).unwrap_or(people::Whose::Nobody);
+    shared.of_the_index(|| shelves::list_of(&library, &shared.data, &whose, crate::now_secs()))
 }
 
-fn all_shelves(shared: &Shared, page: usize) -> AppResult<Response> {
-    let all = the_shelves(shared)?;
+fn all_shelves(shared: &Shared, request: &Request, page: usize) -> AppResult<Response> {
+    let all = the_shelves(shared, request)?;
     let mut feed = Feed::begin(NAVIGATION, "Shelves", "/opds/shelves", page, Some(all.len()));
     for shelf in all.iter().skip((page - 1) * PAGE).take(PAGE) {
         feed.leads(&shelf.name, &so_many(shelf.books.len() as i64), "subsection", &format!("/opds/shelves/{}", percent_encode(&shelf.id)), ACQUISITION);
@@ -277,8 +280,8 @@ fn all_shelves(shared: &Shared, page: usize) -> AppResult<Response> {
 
 // ---------------------------------------------------------------- Feeds of books
 
-fn shelf(shared: &Shared, page: usize, id: &str) -> AppResult<Response> {
-    let Some(shelf) = the_shelves(shared)?.into_iter().find(|shelf| shelf.id == id) else { return Ok(not_there()) };
+fn shelf(shared: &Shared, request: &Request, page: usize, id: &str) -> AppResult<Response> {
+    let Some(shelf) = the_shelves(shared, request)?.into_iter().find(|shelf| shelf.id == id) else { return Ok(not_there()) };
     page_of_books(shared, page, &shelf.name, &format!("/opds/shelves/{}", percent_encode(id)), &shelf.books)
 }
 

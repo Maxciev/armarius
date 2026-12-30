@@ -259,9 +259,14 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
 }
 
 /// Writes a value as JSON in place of the file `seen` was read from, only if the file still holds
-/// `seen`. False when another program wrote it in the meantime: nothing is written then.
+/// `seen` (None: only if there is none). False when another program wrote it in the meantime: nothing
+/// is written then, nor over a file that is there and cannot be read.
 pub fn write_json_unless_changed<T: Serialize>(path: &Path, value: &T, seen: Option<&[u8]>) -> AppResult<bool> {
-    Ok(durable::write_unless_changed(path, &json_bytes(value)?, || fs::read(path).ok().as_deref() == seen)?)
+    let is_as_seen = || match fs::read(path) {
+        Ok(bytes) => Some(bytes.as_slice()) == seen,
+        Err(error) => seen.is_none() && error.kind() == std::io::ErrorKind::NotFound,
+    };
+    Ok(durable::write_unless_changed(path, &json_bytes(value)?, is_as_seen)?)
 }
 
 // ---------------------------------------------------------------- One writer

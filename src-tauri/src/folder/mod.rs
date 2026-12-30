@@ -51,6 +51,7 @@ pub mod ncnn;
 pub mod notes;
 pub mod order;
 pub mod overlap;
+pub mod people;
 #[cfg(desktop)]
 pub mod proposed;
 pub mod readings;

@@ -35,7 +35,8 @@
 use super::apply::{room_for, tidy_back, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
 use super::create::hash_file;
-use super::{bin, edit, fields, find, index, names, notes, shelves};
+use super::marks::{Held, Holds};
+use super::{bin, edit, fields, find, index, names, notes, people, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -90,6 +91,15 @@ pub enum Way {
         rated: Option<Rated>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         marks: Option<Box<Marks>>,
+        /// Whose mark it is: a person of `people.rs`, None for the library's first, whose are on the
+        /// card. It is taken back where it was written, whoever is at the window by then.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        person: Option<String>,
+        /// Of another person's, whose mark no entry of `history/` holds: the mark as the last turn left
+        /// it. A turn killed after it wrote what was there before is known by it (`mark_turned`), and
+        /// what it wrote over is found again. Noted for a merge, whose turns go on after a kill.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        left: Option<Box<people::Mark>>,
     },
     /// A book removed: in the library's bin (`entry`), or the system's (None), from `folder`.
     #[serde(rename_all = "camelCase")]
@@ -252,7 +262,25 @@ impl Way {
             seen: seen(after),
             rated: None,
             marks: Some(Box::new(marks)),
+            person: None,
+            left: None,
         }
+    }
+
+    /// A mark this person set (the cards it was made from were theirs, which bear no title).
+    pub fn said_by(mut self, whose: &str, book: &str) -> Way {
+        if let Way::Reading { person, title, .. } = &mut self {
+            (*person, *title) = (Some(whose.into()), book.into());
+        }
+        self
+    }
+
+    /// The mark is this one now: what a turn killed halfway is told by.
+    pub(super) fn leaving(mut self, now: &Card) -> Way {
+        if let Way::Reading { left, .. } = &mut self {
+            *left = Some(Box::new(people::Mark::of(now)));
+        }
+        self
     }
 
     /// The gesture took days off the card, which this entry of `history/` holds.
@@ -951,7 +979,7 @@ fn next_back(data: &Path) -> u64 {
     1 + taken.map(|e| e.back_as).max().unwrap_or(0)
 }
 
-fn title_of(way: &Way) -> String {
+pub fn title_of(way: &Way) -> String {
     match way {
         Way::Card { title, .. }
         | Way::Reading { title, .. }
@@ -1134,6 +1162,7 @@ fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<S
 /// it: the card is the one it was about to write (`planned`). What was left to do is done. None when
 /// the card is not that one; what that turn kept of it in `history/`, for nothing, is taken away.
 fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: bool, now: i64) -> AppResult<Option<StepTurned>> {
+    let person = if let Way::Reading { person, .. } = way { person.as_deref() } else { None };
     let of = |way: &Way| match way {
         Way::Reading { id, book, seen, rated, marks, .. } => {
             let kept: Vec<String> = rated.iter().map(|rated| rated.kept.clone()).chain(marks.iter().filter_map(|marks| marks.kept.clone())).collect();
@@ -1144,14 +1173,18 @@ fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: b
     };
     let (Some((id, book, seen_then, kept)), Some((.., seen_after, kept_after))) = (of(way), of(planned)) else { return Ok(None) };
     let (location, open) = Open::book(library, data, id)?;
-    let seen_now = seen(&open.card);
-    if open.card.id != book || seen_now != seen_after || seen_after == seen_then {
+    if open.card.id != book {
+        return Ok(None);
+    }
+    let open = Held::of(open, library, person)?;
+    let seen_now = seen(open.card());
+    if seen_now != seen_after || seen_after == seen_then {
         if seen_now == seen_then {
-            kept_after.iter().filter(|entry| !kept.contains(entry)).for_each(|entry| forget_entry(&open.dir, entry));
+            kept_after.iter().filter(|entry| !kept.contains(entry)).for_each(|entry| open.forget(entry));
         }
         return Ok(None);
     }
-    kept.iter().for_each(|entry| forget_entry(&open.dir, entry));
+    kept.iter().for_each(|entry| open.forget(entry));
     drop(open);
     let mut next = planned.clone();
     let mut effects = to_read_too(library, way, &mut next, back, now);
@@ -1161,10 +1194,10 @@ fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: b
 
 /// The book back on the shelf "To read", or off it again, when the mark of reading `way` took it off.
 fn to_read_too(library: &Path, way: &Way, next: &mut Way, back: bool, now: i64) -> Vec<Effect> {
-    let Way::Reading { book, marks: Some(marks), .. } = way else { return vec![] };
+    let Way::Reading { book, marks: Some(marks), person, .. } = way else { return vec![] };
     let Some(place) = marks.to_read else { return vec![] };
     // (the shelf gone since, or changed at that moment: the mark is taken back all the same)
-    let again = if back { shelves::back_to_read(library, book, place, now).then_some(place) } else { shelves::leave_to_read(library, book, now) };
+    let again = if back { shelves::back_to_read(library, person.as_deref(), book, place, now).then_some(place) } else { shelves::leave_to_read(library, person.as_deref(), book, now) };
     next.left_to_read(Some(again.unwrap_or(place)));
     again.map(|_| Effect::Shelf).into_iter().collect()
 }
@@ -1283,9 +1316,14 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), turning.cut, now)?;
             Ok((next, vec![Effect::Changed(Box::new(book))], vec![]))
         }
-        Way::Reading { id, book, title: _, back: mark, back_changed, seen, rated, marks } => {
-            let (location, mut open) = held(library, data, *id, book, seen)?;
-            let mut next = mark_back(&mut open, *id, mark, back_changed, marks.as_deref(), rated.as_ref(), turning, now)?;
+        Way::Reading { id, book, title: _, back: mark, back_changed, seen, rated, marks, person, left: as_left } => {
+            if turning.cut
+                && let Some((next, book)) = mark_turned(library, data, way)?
+            {
+                return Ok((next, vec![Effect::Changed(Box::new(book))], vec![]));
+            }
+            let (location, mut open) = mark_held(library, data, *id, book, person.as_deref(), seen)?;
+            let mut next = mark_back(&mut open, *id, mark, back_changed, marks.as_deref(), rated.as_ref(), as_left.is_some(), turning, now)?;
             drop(open);
             super::cut_point();
             let mut effects = to_read_too(library, way, &mut next, back, now);
@@ -1557,64 +1595,109 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
     }
 }
 
+/// What turning another person's mark did, when a turn killed after it wrote it did it: the mark is
+/// what that turn makes of the one left before it (`Way::Reading`'s `left`). None when it is not so.
+fn mark_turned(library: &Path, data: &Path, way: &Way) -> AppResult<Option<(Way, Book)>> {
+    let Way::Reading { id, book, title, back, back_changed, seen: seen_then, rated, marks, person: Some(person), left: Some(left) } = way else { return Ok(None) };
+    let (location, open) = Open::book(library, data, *id)?;
+    if open.card.id != *book {
+        return Ok(None);
+    }
+    let open = Held::of(open, library, Some(person))?;
+    let left = left.as_card(book);
+    let mut turned = left.clone();
+    put_mark_back(&mut turned, &left, back, back_changed, marks.as_deref(), rated.as_ref());
+    if seen(open.card()) == *seen_then || seen(&people::Mark::of(&turned).as_card(book)) != seen(open.card()) {
+        return Ok(None);
+    }
+    let next = if rated.is_some() { Way::rated(*id, &left, open.card(), String::new()) } else { Way::reading(*id, &left, open.card()) };
+    let next = next.said_by(person, title).leaving(open.card());
+    drop(open);
+    Ok(Some((next, index::refresh(library, data, *id, &location.folder)?)))
+}
+
 /// Puts back the mark of reading of the card held, and its stars when the gesture gave some.
 /// What another program wrote in their place while the card was held is left. Returns the way to
 /// turn it the other way.
+///
+/// `leaves`: the way says the mark as left (`Way::Reading`'s `left`).
 #[allow(clippy::too_many_arguments)]
-fn mark_back(open: &mut Open, id: i64, mark: &Option<Reading>, back_changed: &Option<String>, marks: Option<&Marks>, rated: Option<&Rated>, turning: Turning, now: i64) -> AppResult<Way> {
-    let again = rated.map(|_| open.keep(now, false)).transpose()?;
-    let days_off = marks.is_some_and(|marks| marks.keeps && open.card.finished.iter().any(|day| !marks.finished.contains(day)));
-    let days_kept = days_off.then(|| open.keep(now, false)).transpose()?;
+fn mark_back(
+    open: &mut impl Holds,
+    id: i64,
+    mark: &Option<Reading>,
+    back_changed: &Option<String>,
+    marks: Option<&Marks>,
+    rated: Option<&Rated>,
+    leaves: bool,
+    turning: Turning,
+    now: i64,
+) -> AppResult<Way> {
+    let again = rated.map(|_| open.keep(now)).transpose()?;
+    let days_off = marks.is_some_and(|marks| marks.keeps && open.card().finished.iter().any(|day| !marks.finished.contains(day)));
+    let days_kept = days_off.then(|| open.keep(now)).transpose()?;
+    let whose = open.whose();
     let way = |before: &Card, after: &Card| {
+        // (another person's mark is known by what their file says of it, which is not all a card can)
+        let theirs = whose.as_ref().map(|_| people::Mark::of(after).as_card(&after.id));
+        let after = theirs.as_ref().unwrap_or(after);
         let mut next = match &again {
             Some(again) => Way::rated(id, before, after, again.clone()),
             None => Way::reading(id, before, after),
         };
+        if let Some((person, title)) = &whose {
+            next = next.said_by(person, title);
+        }
         next.kept_days(days_kept.clone());
         if let (Way::Reading { marks: Some(next), .. }, Some(marks)) = (&mut next, marks) {
             next.keeps = marks.keeps;
             next.to_read = marks.to_read;
         }
-        next
+        if leaves { next.leaving(after) } else { next }
     };
-    let left = open.card.clone();
+    let left = open.card().clone();
     let before = std::cell::RefCell::new(left.clone());
     super::cut_point();
-    open.write(|card| {
+    open.write(now, &|card| {
         before.replace(card.clone());
-        if card.reading == left.reading {
-            card.reading = mark.clone();
-            changed_back(card, "reading", back_changed);
-        }
-        if let Some(marks) = marks {
-            if card.aside == left.aside {
-                card.aside = marks.aside.clone();
-                changed_back(card, "aside", &marks.aside_changed);
-            }
-            if card.finished == left.finished {
-                card.finished = marks.finished.clone();
-                changed_back(card, "finished", &marks.finished_changed);
-            }
-        }
-        if let Some(rated) = rated.filter(|_| card.rating == left.rating) {
-            card.rating = rated.back;
-            changed_back(card, "rating", &rated.back_changed);
-            match rated.sources.as_deref() {
-                Some([]) => drop(card.sources.remove("rating")),
-                Some(sources) => drop(card.sources.insert("rating".into(), sources.to_vec())),
-                None => {}
-            }
-        }
+        put_mark_back(card, &left, mark, back_changed, marks, rated);
         turning.note(&way(&before.borrow(), card));
     })?;
     super::cut_point();
     if let Some(rated) = rated {
-        forget_entry(&open.dir, &rated.kept);
+        open.forget(&rated.kept);
     }
     if let Some(kept) = marks.and_then(|marks| marks.kept.as_ref()) {
-        forget_entry(&open.dir, kept);
+        open.forget(kept);
     }
-    Ok(way(&before.borrow(), &open.card))
+    Ok(way(&before.borrow(), open.card()))
+}
+
+/// Puts back on `card` what it said of its reading, where it says still what `left` does.
+fn put_mark_back(card: &mut Card, left: &Card, mark: &Option<Reading>, back_changed: &Option<String>, marks: Option<&Marks>, rated: Option<&Rated>) {
+    if card.reading == left.reading {
+        card.reading = mark.clone();
+        changed_back(card, "reading", back_changed);
+    }
+    if let Some(marks) = marks {
+        if card.aside == left.aside {
+            card.aside = marks.aside.clone();
+            changed_back(card, "aside", &marks.aside_changed);
+        }
+        if card.finished == left.finished {
+            card.finished = marks.finished.clone();
+            changed_back(card, "finished", &marks.finished_changed);
+        }
+    }
+    if let Some(rated) = rated.filter(|_| card.rating == left.rating) {
+        card.rating = rated.back;
+        changed_back(card, "rating", &rated.back_changed);
+        match rated.sources.as_deref() {
+            Some([]) => drop(card.sources.remove("rating")),
+            Some(sources) => drop(card.sources.insert("rating".into(), sources.to_vec())),
+            None => {}
+        }
+    }
 }
 
 /// Puts back these fields of one's own on the card held, as `mark_back` does a mark of reading.
@@ -1674,6 +1757,25 @@ fn held(library: &Path, data: &Path, id: i64, book: &str, seen_then: &str) -> Ap
     }
     if seen(&open.card) != seen_then {
         return Err(AppError::new("changedSince", &open.card.title));
+    }
+    Ok((location, open))
+}
+
+/// The same for a mark of reading: what has to be as it was left is what this person says of the
+/// book, the rest of its card being nothing of theirs. (The first's are the card's: it is looked at
+/// whole, as before there were others.)
+fn mark_held(library: &Path, data: &Path, id: i64, book: &str, person: Option<&str>, seen_then: &str) -> AppResult<(index::Location, Held)> {
+    if person.is_none() {
+        let (location, open) = held(library, data, id, book, seen_then)?;
+        return Ok((location, Held::of(open, library, None)?));
+    }
+    let (location, open) = Open::book(library, data, id)?;
+    if open.card.id != book {
+        return Err(AppError::new("bookNotInLibrary", id));
+    }
+    let open = Held::of(open, library, person)?;
+    if seen(open.card()) != seen_then {
+        return Err(AppError::new("changedSince", &open.book().title));
     }
     Ok((location, open))
 }
@@ -2827,7 +2929,7 @@ mod tests {
         let mut other = open.card.clone();
         other.rating = Some(1.0);
         other.write(&open.dir).unwrap();
-        mark_back(&mut open, ids[0], &back, &back_changed, marks.as_deref(), rated.as_ref(), Turning { in_turn: true, cut: false, doing: None }, 1_795_429_900).unwrap();
+        mark_back(&mut open, ids[0], &back, &back_changed, marks.as_deref(), rated.as_ref(), false, Turning { in_turn: true, cut: false, doing: None }, 1_795_429_900).unwrap();
         assert_eq!((open.card.reading.clone(), open.card.rating), (None, Some(1.0)));
     }
 
