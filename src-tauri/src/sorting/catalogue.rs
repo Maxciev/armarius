@@ -1,6 +1,6 @@
 //! The national catalogues, each asked about the books in its own language.
 //!
-//! A catalogue is a module (`bnf`, `sbn`, `dnb`) that gives `lookup`, and one line of `CATALOGUES`: the
+//! A catalogue is a module (`bnf`, `sbn`, `dnb`, `bne`) that gives `lookup`, and one line of `CATALOGUES`: the
 //! collection (`collect`), the check of an assistant's suggestions (`discover`), the arbitration and
 //! the warnings all read that table. The language a book is in chooses its catalogue; a language
 //! without one asks none.
@@ -10,7 +10,7 @@
 //! all: under one of its titles, by one of its authors.
 
 use super::collect::{Net, before, norm};
-use super::{Message, bnf, dnb, sbn};
+use super::{Message, bne, bnf, dnb, sbn};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -30,10 +30,11 @@ pub struct Catalogue {
     pub lookup: Lookup,
 }
 
-pub static CATALOGUES: [Catalogue; 3] = [
+pub static CATALOGUES: [Catalogue; 4] = [
     Catalogue { id: "bnf", name: "BnF", language: "fra", summaries_first: true, lookup: bnf::lookup },
     Catalogue { id: "sbn", name: "OPAC SBN", language: "ita", summaries_first: false, lookup: sbn::lookup },
     Catalogue { id: "dnb", name: "DNB", language: "deu", summaries_first: false, lookup: dnb::lookup },
+    Catalogue { id: "bne", name: "BNE", language: "spa", summaries_first: false, lookup: bne::lookup },
 ];
 
 /// The catalogue asked about a book in this language.
@@ -122,6 +123,20 @@ impl Editions<'_> {
 /// A title to compare: German wrote "Schneewittchen muß sterben" until 1996, "muss" since.
 fn spelled(title: &str) -> String {
     norm(&title.replace('ß', "ss"))
+}
+
+/// The titles to look for: "Eragon - Der Auftrag des Ältesten" is filed as "Der Auftrag des
+/// Ältesten", of the whole "Eragon". What follows the dash or the colon goes first; when it is a
+/// subtitle ("Der Schwarm - Roman"), no book has it as its title.
+pub(super) fn each_title(titles: &[String]) -> Vec<String> {
+    let after = |title: &String| [" - ", " \u{2013} ", ": "].iter().filter_map(|sign| title.rsplit_once(sign)).map(|(_, rest)| rest.trim().to_string()).min_by_key(String::len);
+    let mut out: Vec<String> = Vec::new();
+    for title in titles.iter().filter_map(after).filter(|rest| rest.chars().count() >= 3 && rest.chars().any(char::is_alphanumeric)).chain(titles.iter().cloned()) {
+        if !out.contains(&title) {
+            out.push(title);
+        }
+    }
+    out
 }
 
 /// What most say: the first of those said most often.

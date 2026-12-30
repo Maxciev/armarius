@@ -6751,6 +6751,40 @@ The survey of the entry below found it: ten of the seventeen languages of the wi
 - **Tests**: three more, failing on `main`. Looked at in a browser with made-up offers: dark at 1,280 by 820 in French, light oak at 900 by 600 in English; at 400 wide, light, in German, nothing passes the edge, measured and not seen.
 - **Not tried**: Armarius's own window, with Apple's real answers.
 
+### Books in Spanish, asked of the Biblioteca Nacional de España (2026-12-30)
+
+The second of the three catalogues the survey named, the same day.
+
+- **The door** `[seen]`. `catalogo.bne.es/view/sru/34BNE_INST`, over https, without a key. **Its terms were not read**: the library's pages (`www.bne.es`, `datos.bne.es`, `bnelab.bne.es`) answer 403 to a program, and were not gone around. A search engine's extract says CC0, and that the origin of the records is to be named. A person has to read them before the version is published: M-ES1 in [CHECKLIST-1.0.md](CHECKLIST-1.0.md). The one rule seen is that of its `robots.txt`, which leaves this address open and asks for ten seconds between two requests.
+- **One question a book**, hence, with its ISBNs, its title and its author together, the oldest edition first, fifty at most. A book organized alone waits for nothing; in a batch, the other sources take most of the ten seconds. The question is a line of groups joined by "or": the service takes no "or" inside a group, and answers "Invalid query".
+- **When it does not answer**: eight seconds, then the book goes on with the other sources; five for the next one, until it answers again. "Too busy" is asked once more, after the time it says (two to twenty seconds).
+- **What was written.** `sorting/bne.rs`, and `sorting/marc21.rs`: the reader of MARC 21 that was in `dnb.rs`, for both. No text to translate.
+- **What tells a series there.** The line of the title page (490) holds the author's series and the publisher's collection alike ("Canción de hielo y fuego 1", "Austral 572"). It is believed when another field files it under the author, when a note names it ("Trilogía del Baztán 1", "Primera parte de la…"), or when two publishers give the same name and number; never when the library files it as a collection.
+- **An author with two family names** is filed under the first: "Eva García Sáenz de Urturi" is "García Sáenz, Eva". Both the second and the last word of such a name are asked.
+
+**Tried on 29 real books in Spanish** (18 by authors who write in Spanish, 11 translations; 21 are volumes of a series; 14 with an ISBN), the program of before and this one, one after the other, against the real sources. The list and the answers are in `D:/Armarius/work/spanish-trial`.
+
+| | Before | With the BNE |
+|---|--:|--:|
+| A series and its number, of the 21 volumes of a series | 0 | 17 |
+| The first title, of the 11 translations | 0 | 11 |
+| No summary | 1 | 1 |
+| Date where there was none | | 1 |
+| Date put right | | 0 |
+| Books the catalogue knows | | 28, and one it did not answer |
+| Time a book, on average | 10.9 s | 13.5 s, of which the BNE 2.0 (3.4 at most when it answered, 9.4 when it did not) |
+
+- The four without: *Limpieza de sangre*, for which the BNE did not answer this time (it gave "Las aventuras del capitán Alatriste", 2, in another run); *La sombra del viento* and *El alquimista impaciente*, whose series it names without a number; *Reina roja*, which one publisher alone puts in a "Universo Reina roja", without a number.
+- **It goes silent at times**: twice in 80 questions by the program, three books in all. Two of the three, asked again later, had their answers in 1.6 to 2.4 s.
+- Dates: *El capitán Alatriste*, 1996. *Los juegos del hambre* goes from September to October 2008, by ISFDB, which knows the book once asked under its first title. Not put right, for the oldest date said wins: *Patria* (2014, for 2016) and *El silencio de la ciudad blanca* (2013, for 2016), both from Open Library, where the BNE has the year.
+- "The hunger games" is written "Hunger games" there.
+- **Fault the trial showed, put right, with its test**: *Nada* in the series "Austral", 572, a collection of two houses that the library files as "Colección austral (1987)". A number of three figures that nothing else confirms is no longer a volume's.
+- Twenty-two harder ones, of the catalogue alone (second volumes, a title with its series, titles without their accents, a book that does not exist): eleven series, their eleven numbers right; twelve first titles; nothing wrong seen. *Don Quijote de la Mancha* is not found: 1,855 editions, the first fifty of the 17th and 18th centuries, under other titles.
+
+**Nothing changed for the others** `[measured]`: the catalogue alone, by the program of before and this one, on the 48 books in German, the 25 in Italian and the 15 in French and English of the trials before: the same answers, to the letter.
+
+**Not tried**: Armarius's own window; a reader's library of books in Spanish; a day when the BNE refuses every question; books published in Latin America alone; what the ten seconds cost on hundreds of books (the time above is that of 29 in a row).
+
 ### Books in German, asked of the Deutsche Nationalbibliothek (2026-12-30)
 
 The first of the three catalogues the survey named, the same day.
