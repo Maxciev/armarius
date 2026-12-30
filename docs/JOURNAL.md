@@ -6774,6 +6774,40 @@ The survey of the entry below found it: ten of the seventeen languages of the wi
 - **Tests**: three more, failing on `main`. Looked at in a browser with made-up offers: dark at 1,280 by 820 in French, light oak at 900 by 600 in English; at 400 wide, light, in German, nothing passes the edge, measured and not seen.
 - **Not tried**: Armarius's own window, with Apple's real answers.
 
+### Books in Polish, asked of the Biblioteka Narodowa (2026-12-30)
+
+The last of the three catalogues the survey named, the same day: the fifth in use. The other sources are all asked as before.
+
+- **The door** `[read]`. `data.bn.org.pl`, over https, without an account. Its page (<https://data.bn.org.pl/docs/bibs>) gives the records under CC0 1.0; it names no limit of speed and asks for no mention of the source, and its `robots.txt` refuses nothing. `[measured]` An answer takes 0.2 to 0.7 s, 3.1 at most.
+- **The service is spared, and the book too.** One question a second at most, and one a book as a rule. A classic with a hundred editions and more costs a second one, for the oldest; the ISBN is asked for only when the title did not lead to the user's edition. When the library says it is busy, one more try, 5 s later or when it says; when it says nothing for 8 s, 5 the next time, the book goes on without it (`get_soon`, written for the BNE). The other sources keep their waits.
+- **What was written.** `sorting/bn_pl.rs`, and its line in the table. The records are read by `sorting/marc21.rs`, as those of the DNB and the BNE. No text to translate.
+- **What tells a series there.** The author's name after the series' (field 490: "Pieśń lodu i ognia / George R. R. Martin", "t. 1"); a publisher's collection has none ("Mroczna Seria"). Field 800 has the original name of a translated series: only its number is taken. The newspapers sell collections under the author's name as well ("Śladami zbrodni / Remigiusz Mróz", "t. 1"): the series is the one most editions name, and two numbers said as often are no number.
+- **No summary**: the records have none.
+
+**Tried on 26 real books in Polish** (Polish authors and translations, 22 of them volumes of a series; 14 with an ISBN), the program of before and this one, against the real sources. The list and the answers are in `D:/Armarius/work/polish-trial`.
+
+| | Before | With the Biblioteka Narodowa |
+|---|--:|--:|
+| The series, of the 22 volumes of a series | 0 | 18 |
+| Its number | 0 | 16 |
+| The first title, of the 12 translations | 0 | 12 |
+| No date | 11 | 3 |
+| Another date put right | | 5 |
+| No summary | 6 | 6 |
+| Books the catalogue knows | | 26 |
+| Time a book, on average | 4.7 and 4.7 s (two runs) | 5.6 s, of which the library 0.3 (1.6 at most) |
+
+- The rest of the time more is the other sources', asked about a translation under its first title, which they did not have before: 6 of the 8 dates found and 2 of the 5 put right are ISFDB's.
+- The five put right: *Uwikłanie* 2007 (2011), *Śmierć w Breslau* 1999 (2008), *Pochłaniacz* 2014 (2016), by their oldest edition; *Harry Potter* 1997 (2025), *Diuna* 1965 (2012), by ISFDB.
+- The four series it does not give: *Narrenturm*, *Śmierć w Breslau*, *Genialna przyjaciółka*, whose records name none, and *Igrzyska śmierci*, which has the name of its series. The two without a number: *Ostatnie życzenie*, and *Kolor magii*, whose editions say 1 and 10. No series was given to the four books that have none.
+- One series may have two names from one volume to the next: "Wiedźmin" for *Ostatnie życzenie*, "Saga o wiedźminie" for *Krew elfów*, as the editions write them.
+- **Faults the trial showed, put right, each with its test**: "tetralogia kryminalna" as the name of a series; *Straż! Straż!* first of the Discworld, for one edition of a newspaper's collection; "Ilustrowana trylogia", said by 2 editions of the 94 of *Ogniem i mieczem*; *Pan Tadeusz* taken for a translation, for an edition in two languages; "The clash of Kings", written by one edition, for "A clash of kings"; "Chyłka" and "Joanna Chyłka" counted as two series.
+- Twenty-four harder ones, of the catalogue alone: second volumes, titles with their series or their volume ("Pan Lodowego Ogrodu. Tom 2"), classics with a hundred editions, a book that does not exist. No series, number nor first title seen wrong once those faults were put right. *Trans-Atlantyk* would be dated 1970 there, for 1953, when no other source gives a date: the first edition, printed in Paris, is not in the catalogue.
+
+**Nothing changed for the others** `[measured]`: the catalogue alone, by the two programs, on the 25 books in Italian and the 15 in French and English: the same answers. The German and the Spanish ones were not asked again: nothing of what reads them changed, and their tests pass.
+
+**Not tried**: Armarius's own window; a whole library of books in Polish; a real day when the library is busy or silent (both tried with a stand-in); electronic books that were never printed.
+
 ### Books in Spanish, asked of the Biblioteca Nacional de España (2026-12-30)
 
 The second of the three catalogues the survey named, the same day.

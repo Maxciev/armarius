@@ -77,6 +77,12 @@ describe("sourcesFor", () => {
     expect(plan.appleStorefronts).toEqual(["es", "us"]);
   });
 
+  it("asks Poland's national library first for a Polish book", () => {
+    const plan = sourcesFor("pl");
+    expect(plan.national[0]).toMatchObject({ id: "bn-pl", status: "active", access: "open" });
+    expect(plan.appleStorefronts).toEqual(["pl", "us"]);
+  });
+
   it("says why of each source it does not ask", () => {
     for (const source of SOURCES.filter((s) => s.status !== "active")) expect(source.note, source.id).toBeTruthy();
   });

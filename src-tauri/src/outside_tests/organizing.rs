@@ -74,6 +74,8 @@ fn said(address: &str, cover: &[u8]) -> (u16, Vec<u8>) {
         "services.dnb.de/sru/dnb" => page(&dnb(&["2004", "1983"])),
         // Spain's: the same, by two publishers
         "catalogo.bne.es/view/sru/34BNE_INST" => page(&bne(&[("1985", "Destino"), ("2009", "Alamut")])),
+        // Poland's: the same
+        "data.bn.org.pl/api/institutions/bibs.marcxml" => page(&bn_pl(&["2004", "1983"])),
         _ => (404, NOTHING.into()),
     }
 }
@@ -116,6 +118,20 @@ fn bne(editions: &[(&str, &str)]) -> String {
         r#"<?xml version="1.0" encoding="UTF-8"?><searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><numberOfRecords>{}</numberOfRecords><records>{records}</records></searchRetrieveResponse>"#,
         editions.len()
     )
+}
+
+/// The records of the Biblioteka Narodowa of a book, one for each of these years.
+fn bn_pl(years: &[&str]) -> String {
+    let record = |year: &&str| {
+        format!(
+            r#"<record xmlns='http://www.loc.gov/MARC21/slim'><leader>02313nam a2200673 i 4500</leader><controlfield tag='001'>b{year}</controlfield><controlfield tag='008'>010629s{year}    pl           |000 f pol  </controlfield>
+<datafield ind1='1' ind2=' ' tag='100'><subfield code='a'>Lestrade, Anna</subfield><subfield code='d'>(1948- )</subfield></datafield>
+<datafield ind1='1' ind2='0' tag='245'><subfield code='a'>Latarnia w piaskach /</subfield><subfield code='c'>Anna Lestrade.</subfield></datafield>
+<datafield ind1='1' ind2=' ' tag='490'><subfield code='a'>Strażnicy soli / Anna Lestrade ;</subfield><subfield code='v'>t. 2</subfield></datafield></record>"#
+        )
+    };
+    let records: String = years.iter().map(record).collect();
+    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<resp>\n  <nextPage></nextPage>\n  <collection>{records}</collection>\n</resp>")
 }
 
 /// What the catalogue of Italy's libraries has of these terms: one book, two editions.
@@ -200,7 +216,8 @@ fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     found
 }
 
-/// A book in Italian asks Italy's catalogue, one in German Germany's, one in Spanish Spain's, and no
+/// A book in Italian asks Italy's catalogue, one in German Germany's, one in Spanish Spain's, one in
+/// Polish Poland's, and no
 /// other book does; the general sources are asked of them as before.
 #[test]
 fn a_book_is_asked_of_the_catalogue_of_its_language() {
@@ -256,11 +273,21 @@ fn a_book_is_asked_of_the_catalogue_of_its_language() {
     assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, d.proposed.pubdate.as_deref()), (Some("Los guardianes de la sal"), Some(2.0), Some("1985-01-01")));
     let named = |code: &str| vec![Message::new(code).with("name", "BNE")];
     assert_eq!((&d.sources["series"], &d.sources["pubdate"]), (&named("catalogue"), &named("catalogueOldest")));
+    // in Polish: one question, for its title and author
+    let (found, names) = of("Latarnia w piaskach", "Anna Lestrade", "pol");
+    assert_eq!(names, ["Biblioteka Narodowa", "ISFDB", "Apple Books", "Open Library", "Google Books", "Hardcover"]);
+    let polish = || asked.lock().unwrap().iter().filter_map(|a| a.strip_prefix("data.bn.org.pl/api/institutions/bibs.marcxml?").map(str::to_string)).collect::<Vec<_>>();
+    assert_eq!(polish(), ["title=Latarnia%20w%20piaskach&language=polski&kind=ksi%C4%85%C5%BCka&author=Lestrade&limit=100"]);
+    let evidence: Evidence = serde_json::from_value(found).unwrap();
+    let d = arbitrate(&evidence, &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+    assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, d.proposed.pubdate.as_deref()), (Some("Strażnicy soli"), Some(2.0), Some("1983-01-01")));
+    let named = |code: &str| vec![Message::new(code).with("name", "Biblioteka Narodowa")];
+    assert_eq!((&d.sources["series"], &d.sources["pubdate"]), (&named("catalogue"), &named("catalogueOldest")));
     // no other language asks them
     for (language, first) in [("fra", "BnF"), ("eng", "ISFDB"), ("por", "ISFDB"), ("nld", "ISFDB")] {
         assert_eq!(of("Il faro delle sabbie", "Anna Lestrade", language).1[0], first, "{language}");
     }
-    assert_eq!((catalogue().len(), german().len(), spanish().len()), (2, 1, 1));
+    assert_eq!((catalogue().len(), german().len(), spanish().len(), polish().len()), (2, 1, 1, 1));
 }
 
 #[test]
@@ -334,6 +361,7 @@ fn a_batch_goes_from_the_sources_to_the_cards_and_back() {
         ("opac.sbn.it", 0),
         ("services.dnb.de", 0),
         ("catalogo.bne.es", 0),
+        ("data.bn.org.pl", 0),
         ("en.wikipedia.org/w/api.php", 1),
         // no key, no question
         ("api.hardcover.app", 0),

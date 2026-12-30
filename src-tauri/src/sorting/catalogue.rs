@@ -1,6 +1,6 @@
 //! The national catalogues, each asked about the books in its own language.
 //!
-//! A catalogue is a module (`bnf`, `sbn`, `dnb`, `bne`) that gives `lookup`, and one line of `CATALOGUES`: the
+//! A catalogue is a module (`bnf`, `sbn`, `dnb`, `bne`, `bn_pl`) that gives `lookup`, and one line of `CATALOGUES`: the
 //! collection (`collect`), the check of an assistant's suggestions (`discover`), the arbitration and
 //! the warnings all read that table. The language a book is in chooses its catalogue; a language
 //! without one asks none.
@@ -10,7 +10,7 @@
 //! all: under one of its titles, by one of its authors.
 
 use super::collect::{Net, before, norm};
-use super::{Message, bne, bnf, dnb, sbn};
+use super::{Message, bn_pl, bne, bnf, dnb, sbn};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -30,11 +30,12 @@ pub struct Catalogue {
     pub lookup: Lookup,
 }
 
-pub static CATALOGUES: [Catalogue; 4] = [
+pub static CATALOGUES: [Catalogue; 5] = [
     Catalogue { id: "bnf", name: "BnF", language: "fra", summaries_first: true, lookup: bnf::lookup },
     Catalogue { id: "sbn", name: "OPAC SBN", language: "ita", summaries_first: false, lookup: sbn::lookup },
     Catalogue { id: "dnb", name: "DNB", language: "deu", summaries_first: false, lookup: dnb::lookup },
     Catalogue { id: "bne", name: "BNE", language: "spa", summaries_first: false, lookup: bne::lookup },
+    Catalogue { id: "bn-pl", name: "Biblioteka Narodowa", language: "pol", summaries_first: false, lookup: bn_pl::lookup },
 ];
 
 /// The catalogue asked about a book in this language.
@@ -125,11 +126,14 @@ fn spelled(title: &str) -> String {
     norm(&title.replace('ß', "ss"))
 }
 
+/// What stands between a series and the title of a volume, for `each_title`.
+pub(super) const AFTER_SERIES: [&str; 3] = [" - ", " \u{2013} ", ": "];
+
 /// The titles to look for: "Eragon - Der Auftrag des Ältesten" is filed as "Der Auftrag des
-/// Ältesten", of the whole "Eragon". What follows the dash or the colon goes first; when it is a
+/// Ältesten", of the whole "Eragon". What follows one of `signs` goes first; when it is a
 /// subtitle ("Der Schwarm - Roman"), no book has it as its title.
-pub(super) fn each_title(titles: &[String]) -> Vec<String> {
-    let after = |title: &String| [" - ", " \u{2013} ", ": "].iter().filter_map(|sign| title.rsplit_once(sign)).map(|(_, rest)| rest.trim().to_string()).min_by_key(String::len);
+pub(super) fn each_title(titles: &[String], signs: &[&str]) -> Vec<String> {
+    let after = |title: &String| signs.iter().filter_map(|sign| title.rsplit_once(sign)).map(|(_, rest)| rest.trim().to_string()).min_by_key(String::len);
     let mut out: Vec<String> = Vec::new();
     for title in titles.iter().filter_map(after).filter(|rest| rest.chars().count() >= 3 && rest.chars().any(char::is_alphanumeric)).chain(titles.iter().cloned()) {
         if !out.contains(&title) {

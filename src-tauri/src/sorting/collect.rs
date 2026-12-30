@@ -3,7 +3,7 @@
 //!
 //! The book's language is read first (its text, else its file, else its card) and decides where
 //! to look: Apple's store of that language, Google Books and Open Library editions in it, the
-//! national catalogue (`super::catalogue`: the BnF for French, OPAC SBN for Italian, the DNB for German, the BNE for Spanish). Sources in English (ISFDB, Wikipedia, Hardcover) are
+//! national catalogue (`super::catalogue`: the BnF for French, OPAC SBN for Italian, the DNB for German, the BNE for Spanish, the Biblioteka Narodowa for Polish). Sources in English (ISFDB, Wikipedia, Hardcover) are
 //! asked about a translated book under its original title. For a book in English nothing changes.
 //!
 //! Port of the reference script `calibre-librarian/collect.py`, with its matching rules kept as
@@ -44,6 +44,7 @@ pub enum Service {
     Sbn,
     Dnb,
     Bne,
+    BnPl,
 }
 
 impl Service {
@@ -59,6 +60,7 @@ impl Service {
             Service::Sbn => 1000,       // the same
             Service::Dnb => 2000,       // none published, but it says "too many requests" now and then
             Service::Bne => 10_000,     // what its robots.txt asks: hence one question a book
+            Service::BnPl => 1000,      // none published
             // images come from the stores' file servers, not from their search services
             Service::AppleImages | Service::GoogleImages => 150,
         })
@@ -103,7 +105,7 @@ const LINE_SILENCE: Duration = Duration::from_secs(5);
 const LINE_TRIES: usize = 4;
 
 /// How long a catalogue asked by `get_soon` is given to answer, and once it was silent. The BNE takes
-/// 0.2 to 4 seconds (measured on 2026-12-30).
+/// 0.2 to 4 seconds, the Biblioteka Narodowa 0.2 to 3 (measured on 2026-12-30).
 const SOON: Duration = Duration::from_secs(8);
 const SOONER: Duration = Duration::from_secs(5);
 /// One more try, when it says "later" alone: a silence is not waited for twice.
