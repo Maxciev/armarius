@@ -563,7 +563,7 @@ function App() {
                           )}
                         </WithWords>
                       ) : page.kind === "tags" ? (
-                        <Suspense fallback={<PageFrame title={t("nav.tags")} />}>
+                        <Suspense fallback={<PageFrame title={t("nav.tags")} sign="tags" />}>
                           <WithWords>
                             {(words) => (
                               <TagsPage

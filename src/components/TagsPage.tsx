@@ -19,7 +19,8 @@ import { tidyName, type TagLine, type TagRenaming } from "../questions";
 import type { Menu } from "./ContextMenu";
 import { Dialog } from "./Dialog";
 import { GroupGrid } from "./GroupGrid";
-import { CardStack, useCardCovers } from "./SeriesList";
+import { NavIcon } from "./NavIcon";
+import { CardName, CardStack, useCardCovers } from "./SeriesList";
 import { keepSettings, useWindowSetting } from "../windowSettings";
 import { useGroupPages } from "../groupPages";
 import { tagMenu } from "../menus";
@@ -68,7 +69,10 @@ export function TagsPage({ lib, lines, events, query, library, actions, setView,
     <>
       <header className="page-head">
         <div>
-          <h1>{t("nav.tags")}</h1>
+          <h1 className="signed">
+            <NavIcon name="tags" />
+            {t("nav.tags")}
+          </h1>
           <p className="muted">{pages.total === null ? " " : query ? t("tags.results", { count: total, query }) : t("count.tags", { count: total })}</p>
         </div>
         <div className="chips" role="radiogroup" aria-label={t("tags.sortAria")}>
@@ -94,9 +98,7 @@ export function TagsPage({ lib, lines, events, query, library, actions, setView,
         card={(tag) => (
           <>
             <CardStack lib={lib} lines={lines} ids={tag.firsts} />
-            <span className="series-name" dir="auto" title={tag.name}>
-              {tag.name}
-            </span>
+            <CardName sign="tags" name={tag.name} />
             <span className="pill">{t("count.books", { count: tag.books })}</span>
           </>
         )}

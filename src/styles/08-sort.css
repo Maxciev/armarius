@@ -26,14 +26,17 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4) var(--space-8);
-  padding: var(--space-5) 0;
+  padding: var(--space-4) 0;
+}
+.sort-task > .secondary {
+  margin-top: 0;
 }
 .sort-task + .sort-task {
   border-block-start: 1px solid var(--line);
 }
 .sort-task > span {
   flex: 1 1 280px;
-  max-width: 70ch;
+  max-width: var(--measure);
 }
 /* the choosing of books: its main button under the batch's name, the whole width */
 .collect-actions {
@@ -440,10 +443,7 @@
 }
 .summary-preview {
   margin-top: var(--space-6);
-  padding: var(--space-6) var(--space-8);
-  border-radius: var(--radius-l);
-  background: var(--surface-2);
-  max-width: 75ch;
+  max-width: var(--measure);
 }
 .summary-preview p {
   margin: 0 0 var(--space-4);

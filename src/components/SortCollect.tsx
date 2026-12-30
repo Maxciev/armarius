@@ -260,7 +260,7 @@ export function SortCollect({ lib, toOrganize, initial, onBack }: Props) {
             </h1>
           </div>
         </header>
-        <section className="panel sort-intro collect-direct">
+        <section className="panel working sort-intro collect-direct">
           <progress max={total} value={running?.done ?? 0} aria-label={t("collect.start", { count: total, n: nf.format(total) })} />
           <div className="reader-actions">
             <span className="small muted" role="status">
@@ -293,7 +293,7 @@ export function SortCollect({ lib, toOrganize, initial, onBack }: Props) {
           {errorMessage(error)}
         </p>
       ) : null}
-      <section className="panel sort-intro">
+      <section className="panel working sort-intro">
         <p className="muted">{t("collect.limits")}</p>
         <label className="book-field reader-family">
           <span>{t("collect.name")}</span>
@@ -311,7 +311,7 @@ export function SortCollect({ lib, toOrganize, initial, onBack }: Props) {
         </div>
       </section>
 
-      <section className="panel reader-pick" aria-labelledby="t-collect-pick">
+      <section className="panel working reader-pick" aria-labelledby="t-collect-pick">
         <h2 id="t-collect-pick">{t("collect.pick")}</h2>
         <label className="search reader-search">
           <span className="sr-only">{t("search.label")}</span>

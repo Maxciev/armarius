@@ -93,14 +93,10 @@
 }
 .compare-side {
   min-width: 0;
-  padding: var(--space-6);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-l);
-  background: var(--bg);
 }
 .compare-side h3 {
   margin: 0 0 var(--space-6);
-  font-size: var(--text-l);
+  font-size: var(--text);
 }
 .compare-grid {
   display: grid;
@@ -610,6 +606,27 @@ button.compare-tile {
 }
 
 /* ---- E-reader ---- */
+/* what is good to know of a reader: one look, on one line where there is room */
+.reader-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.working .reader-marked {
+  color: var(--ok-ink);
+}
+.reader-chosen {
+  display: grid;
+  gap: var(--space-2);
+}
+.reader-chosen .muted {
+  margin: 0;
+}
 .reader-pick {
   display: grid;
   gap: var(--space-6);
@@ -672,6 +689,9 @@ button.compare-tile {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-5) var(--space-8);
+}
+.reader-actions > .muted {
+  max-width: var(--measure);
 }
 .reader-actions > div {
   display: flex;

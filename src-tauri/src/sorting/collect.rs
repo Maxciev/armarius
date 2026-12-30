@@ -3,7 +3,7 @@
 //!
 //! The book's language is read first (its text, else its file, else its card) and decides where
 //! to look: Apple's store of that language, Google Books and Open Library editions in it, the
-//! national catalogue (`super::catalogue`: the BnF for French, OPAC SBN for Italian). Sources in English (ISFDB, Wikipedia, Hardcover) are
+//! national catalogue (`super::catalogue`: the BnF for French, OPAC SBN for Italian, the DNB for German). Sources in English (ISFDB, Wikipedia, Hardcover) are
 //! asked about a translated book under its original title. For a book in English nothing changes.
 //!
 //! Port of the reference script `calibre-librarian/collect.py`, with its matching rules kept as
@@ -42,6 +42,7 @@ pub enum Service {
     GoogleImages,
     Bnf,
     Sbn,
+    Dnb,
 }
 
 impl Service {
@@ -55,6 +56,7 @@ impl Service {
             Service::Hardcover => 1200, // announced limit: 60 requests a minute
             Service::Bnf => 1000,       // no limit published: one request a second at most
             Service::Sbn => 1000,       // the same
+            Service::Dnb => 2000,       // none published, but it says "too many requests" now and then
             // images come from the stores' file servers, not from their search services
             Service::AppleImages | Service::GoogleImages => 150,
         })

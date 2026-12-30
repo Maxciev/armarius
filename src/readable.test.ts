@@ -293,10 +293,7 @@ const STANDS_ON: [RegExp, string][] = [
 ];
 
 /** Grounds of what is chosen, and the blocks drawn inside them (as well as elsewhere). */
-const CHOSEN: [RegExp, string][] = [
-  [/^(cover-choice|cover-pick|cover-made|cover-fixed|cover-zoom|muted|small|link)$/, ".cover-cell[data-chosen]"],
-  [/^(dup-facts|cover-zoom|book-nocover|muted|small|link)$/, ".dup-book[data-chosen]"],
-];
+const CHOSEN: [RegExp, string][] = [[/^(cover-choice|cover-pick|cover-made|cover-fixed|cover-zoom|muted|small|link)$/, ".cover-cell[data-chosen]"]];
 
 interface Place {
   name: string;

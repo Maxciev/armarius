@@ -380,13 +380,17 @@
 .dup-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  margin-top: var(--space-8);
-  padding-top: var(--space-8);
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--line);
 }
 .dup-why {
   margin: 0;
+}
+.dup-caution {
+  margin: 0;
+  color: var(--error-ink);
 }
 .dup-books {
   display: grid;
@@ -396,20 +400,11 @@
 .dup-book {
   display: flex;
   gap: var(--space-7);
-  padding: var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-l);
-  background: var(--surface);
 }
-.dup-book[data-chosen] {
-  --ink: var(--ok-ink);
-  --muted: var(--ok-ink);
-  --accent: var(--ok-ink);
-  --accent-ink: var(--ok-bg);
-  border: 2px solid var(--accent);
-  background: var(--ok-bg);
-  color: var(--ink);
-  padding: var(--space-5);
+/* (the one kept: its cover ringed, as a book ticked among others is, and its round ticked) */
+.dup-book[data-chosen] :is(img, .book-nocover) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .dup-book .cover-zoom {
   align-self: flex-start;
@@ -418,7 +413,7 @@
 .dup-book > .book-nocover {
   display: block;
   flex: none;
-  width: 96px;
+  width: 72px;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: var(--radius-s);
@@ -434,19 +429,31 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+.dup-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-8);
+}
 .dup-keep {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-3);
   font-weight: 600;
   cursor: pointer;
 }
 .dup-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-5);
+}
+/* (what becomes of the others, on the line of the button that does it) */
+.dup-actions > p {
+  flex: 1 1 280px;
+  margin: 0;
+  margin-inline-end: auto;
 }
 
 /* ---- A tile (`narrow.ts`): two copies of a book one under the other rather than a card wider

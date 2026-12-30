@@ -877,6 +877,12 @@ export function BookPage({
                 {targets.length === 1 ? sendLabel(targets[0]) : t("menu.sendTo", { name: "…" })}
               </button>
             ) : null}
+            {/* (gone while its form, or the choice of a cover, is what the page shows) */}
+            {form || covers ? null : (
+              <button type="button" className="secondary book-edit" onClick={startForm} disabled={busy}>
+                {t("book.edit")}
+              </button>
+            )}
             {naming && shelves ? (
               <NameForm
                 action={t("shelves.create")}
@@ -1080,14 +1086,9 @@ export function BookPage({
               </Suspense>
             ) : null}
             <header className="book-heading">
-              <div className="book-title-line">
-                <h1>
-                  <bdi>{b.title}</bdi>
-                </h1>
-                <button type="button" className="secondary book-edit" onClick={startForm} disabled={busy}>
-                  {t("book.edit")}
-                </button>
-              </div>
+              <h1>
+                <bdi>{b.title}</bdi>
+              </h1>
               {b.authors.length ? (
                 <p className="book-authors">
                   {b.authors.map((author, i) => (
