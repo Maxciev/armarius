@@ -9,6 +9,7 @@ import { TextStandIn } from "./madeUpText";
 import { DictionaryStandIn } from "./dictionaryLocally";
 import { NotesStandIn } from "./notesLocally";
 import { notItsTurn } from "./gesturesLocally";
+import { namesLocally } from "./completing";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
@@ -404,11 +405,12 @@ export function installDevMock() {
       today:
         servedAsked === ""
           ? [
-              { address: "192.168.1.34", what: "catalogue", name: "KOReader", calls: 41, last: minutesAgo(3) },
-              { address: "192.168.1.34", what: "koreader", name: "Kobo Libra Colour", calls: 6, last: minutesAgo(1) },
-              { address: "192.168.1.27", what: "pages", name: null, calls: 1, last: minutesAgo(12) },
+              { address: "192.168.1.34", what: "catalogue", name: "KOReader", calls: 41, books: 0, last: minutesAgo(3) },
+              { address: "192.168.1.34", what: "koreader", name: "Kobo Libra Colour", calls: 6, books: 3, last: minutesAgo(1) },
+              { address: "192.168.1.27", what: "pages", name: null, calls: 1, books: 0, last: minutesAgo(12) },
             ]
           : [],
+      waited: servedAsked === "" ? ["192.168.1.61"] : [],
     };
   };
   const connectorLaunch = (kind: string) => {
@@ -1264,6 +1266,8 @@ export function installDevMock() {
         }
         // Finding: no index here, the window's own plain search answers; the shelves live until
         // the page is closed
+        case "library_names":
+          return namesLocally(((await libraryView())?.books ?? []) as unknown as Book[], args?.kind as string);
         case "library_facets": {
           const view = await libraryView();
           return facetsLocally((view?.books ?? []) as unknown as Book[], own.answers());

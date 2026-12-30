@@ -7,6 +7,8 @@
 //! - say that a volume told missing is owned: under another title of the work, or in a book it
 //!   knows to hold it.
 //!
+//! A volume it adds is told missing only when nothing owned may hold it (`leave_out`).
+//!
 //! It never removes a volume the first source lists, nor changes its title, its date or its
 //! number. What the two say otherwise and nothing here can settle is kept with the result
 //! (`Dispute`), and changes nothing.
@@ -57,6 +59,9 @@ pub enum Disagreement {
     Unsure,
     /// A book holding several volumes, not the same ones in both.
     Holds,
+    /// A volume the first list lacks, that may be in a book owned: an omnibus of the series
+    /// neither source says the contents of.
+    MayBeHeld,
 }
 
 /// A second source's list.
@@ -66,6 +71,8 @@ pub(super) struct List {
     pub url: String,
     pub works: Vec<Work>,
     pub omnibuses: Vec<Holding>,
+    /// The omnibus volumes it says nothing of the contents of, each by its titles.
+    pub unsaid: Vec<Vec<String>>,
 }
 
 pub(super) struct Work {
@@ -312,6 +319,24 @@ pub(super) fn carry(first: &mut Catalog, previous: Option<&UnitResult>) -> Optio
 }
 
 impl Second {
+    /// Takes back what it added and the check tells missing, when a book owned is an omnibus of the
+    /// series nobody says the contents of: the volume may be in it. True when something was.
+    pub(super) fn leave_out(&mut self, first: &mut Catalog, volumes: &[Volume], unsaid: &[Vec<String>], unit: &WatchUnit) -> bool {
+        let said = |title: &str| first.bundles.iter().any(|b| !b.positions.is_empty() && same_book(&b.title, title));
+        if !unit.owned.iter().chain(&unit.elsewhere).any(|book| unsaid.iter().flatten().any(|title| same_book(title, &book.title)) && !said(&book.title)) {
+            return false;
+        }
+        let doubtful: Vec<&Volume> = volumes.iter().filter(|v| v.added_by.is_some() && v.status == VolumeStatus::Missing).collect();
+        let held = |position: f64| doubtful.iter().any(|v| same_number(v.position, position));
+        first.volumes.retain(|v| v.added_by.is_none() || !held(v.position));
+        for bundle in first.bundles.iter_mut().filter(|b| b.added_by.is_some()) {
+            bundle.positions.retain(|p| !held(*p));
+        }
+        first.bundles.retain(|b| b.added_by.is_none() || !b.positions.is_empty());
+        self.disputes.extend(doubtful.iter().map(|v| Dispute { about: Disagreement::MayBeHeld, title: v.title.clone(), first: Vec::new(), second: vec![v.position] }));
+        !doubtful.is_empty()
+    }
+
     /// Of the volumes it does not list, those told missing alone are worth a word: a volume owned
     /// exists.
     pub(super) fn settled(mut self, volumes: &[Volume]) -> Second {
@@ -322,7 +347,7 @@ impl Second {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Shelf, UnitStatus, WatchedBook, classify, http::Http, isfdb, refresh, second_opinion, units};
+    use super::super::{Shelf, UnitStatus, WatchedBook, classify, isfdb::Isfdb, refresh, second_opinion, units};
     use super::*;
 
     const NOW: u64 = 1_798_500_000; // 2026-12-28
@@ -358,6 +383,9 @@ mod tests {
         }
     }
 
+    /// Two series of ISFDB's backup of 2026-12-26, row for row.
+    const TWO_SERIES: &str = include_str!("isfdb_pages/two_series.sql");
+
     fn work(position: f64, title: &str, year: i32) -> Work {
         Work { volume: RawVolume { readers: None, ..raw(position, title, year) }, titles: vec![title.into()], numbered: true, short: false }
     }
@@ -369,16 +397,17 @@ mod tests {
             url: "https://www.isfdb.org/cgi-bin/pe.cgi?1".into(),
             works,
             omnibuses: omnibuses.iter().map(|(title, holds)| Holding { titles: vec![title.to_string()], holds: holds.to_vec(), authors: Vec::new() }).collect(),
+            unsaid: Vec::new(),
         }
     }
 
-    /// A check of one series of these books, ISFDB's page being the one kept for its author.
-    fn checked(books: &[WatchedBook], series: &str, mut catalog: Catalog, previous: Option<&UnitResult>) -> UnitResult {
+    /// A check of one series of these books, with this file of ISFDB's.
+    fn checked(isfdb: &Isfdb, books: &[WatchedBook], series: &str, mut catalog: Catalog, previous: Option<&UnitResult>) -> UnitResult {
         let (all, _) = units(books);
         let unit = all.iter().find(|u| u.series == series).unwrap();
         let shelf = Shelf::new(books);
         let mut volumes = classify(&catalog, &unit.owned, &unit.elsewhere, &shelf, previous, "2026-12-28", NOW);
-        let second = second_opinion(&Http::new(), vec![series.to_string()], &mut catalog, &mut volumes, unit, &shelf, previous, NOW);
+        let second = second_opinion(Some(isfdb), vec![series.to_string()], &mut catalog, &mut volumes, unit, &shelf, previous, NOW);
         result(series, catalog, volumes, second)
     }
 
@@ -409,75 +438,109 @@ mod tests {
         second.disputes.iter().map(|d| (d.about, d.title.as_str())).collect()
     }
 
-    /// Hardcover's list as it answered on 2026-12-28. (ISFDB's page is written by hand: it
-    /// answered nothing to Armarius that week.)
-    fn long_price() -> (Vec<WatchedBook>, Catalog) {
-        isfdb::known_page("Daniel Abraham", include_bytes!("isfdb_pages/made_abraham.html"));
+    /// Hardcover's list as it answered on 2026-12-28.
+    fn long_price() -> (Isfdb, Vec<WatchedBook>, Catalog) {
+        let isfdb = Isfdb::of_dump(TWO_SERIES);
         let books = vec![book(1, "Shadow and Betrayal", "Daniel Abraham", "The Long Price Quartet", 1.0), book(2, "Seasons of War", "Daniel Abraham", "The Long Price Quartet", 2.0)];
         let volumes = vec![raw(1.0, "A Shadow in Summer", 2006), raw(2.0, "A Betrayal in Winter", 2007), raw(3.0, "An Autumn War", 2008), raw(4.0, "The Price of Spring", 2009)];
-        (books, hardcover("Long Price Quartet", volumes, &[("Shadow and Betrayal", &[1.0, 2.0]), ("The Price of War", &[3.0, 4.0])]))
+        (isfdb, books, hardcover("Long Price Quartet", volumes, &[("Shadow and Betrayal", &[1.0, 2.0]), ("The Price of War", &[3.0, 4.0])]))
     }
 
     #[test]
     fn an_omnibus_the_first_source_knows_under_another_title() {
-        let (books, catalog) = long_price();
-        let found = checked(&books, "The Long Price Quartet", catalog, None);
+        let (isfdb, books, catalog) = long_price();
+        let found = checked(&isfdb, &books, "The Long Price Quartet", catalog, None);
         use VolumeStatus::Owned;
         assert_eq!(standing(&found), vec![(1.0, Owned, Some(1)), (2.0, Owned, Some(1)), (3.0, Owned, Some(2)), (4.0, Owned, Some(2))]);
         assert!(found.volumes.iter().all(|v| v.added_by.is_none()));
-        assert_eq!(found.bundles.iter().filter(|b| b.added_by.is_some()).map(|b| b.title.as_str()).collect::<Vec<_>>(), ["Seasons of War"]);
+        assert_eq!(
+            found.bundles.iter().filter(|b| b.added_by.is_some()).map(|b| b.title.as_str()).collect::<Vec<_>>(),
+            ["The Long Price: Shadow & Betrayal", "Seasons of War", "The Long Price Quartet"]
+        );
         assert_eq!(found.second.unwrap().disputes, vec![]);
     }
 
-    #[test]
-    fn the_volumes_a_list_stops_before() {
-        isfdb::known_page("Dan Abnett", include_bytes!("isfdb_pages/made_abnett.html"));
-        let mut books = vec![
+    /// Hardcover's list of "Darkblade" stops with the third volume.
+    fn darkblade() -> Catalog {
+        hardcover(
+            "Darkblade",
+            vec![raw(0.1, "The Blood Price", 2008), raw(1.0, "The Daemon's Curse", 2005), raw(2.0, "Bloodstorm", 2005), raw(3.0, "Reaper of Souls", 2006)],
+            &[("The Chronicles of Malus Darkblade Volume One", &[1.0, 2.0, 3.0])],
+        )
+    }
+
+    fn darkblade_owned() -> Vec<WatchedBook> {
+        vec![
             book(1, "The Blood Price", "Dan Abnett", "Darkblade", 0.1),
             book(2, "The Chronicles of Malus Darkblade: Volume One", "Dan Abnett", "Warhammer Chronicles", 1.0),
             book(3, "The Chronicles of Malus Darkblade: Volume Two", "Dan Abnett", "Warhammer Chronicles", 2.0),
-        ];
-        let catalog = || {
-            hardcover(
-                "Darkblade",
-                vec![raw(0.1, "The Blood Price", 2008), raw(1.0, "The Daemon's Curse", 2005), raw(2.0, "Bloodstorm", 2005), raw(3.0, "Reaper of Souls", 2006)],
-                &[("The Chronicles of Malus Darkblade Volume One", &[1.0, 2.0, 3.0])],
-            )
-        };
+        ]
+    }
+
+    const FIRST_VOLUMES: [(f64, VolumeStatus, Option<i64>); 4] =
+        [(0.1, VolumeStatus::Owned, Some(1)), (1.0, VolumeStatus::Owned, Some(2)), (2.0, VolumeStatus::Owned, Some(2)), (3.0, VolumeStatus::Owned, Some(2))];
+
+    #[test]
+    fn the_volumes_a_list_stops_before() {
+        let isfdb = Isfdb::of_dump(TWO_SERIES);
+        let mut books = darkblade_owned();
         use VolumeStatus::{Missing, Owned};
         // nothing is told missing: the second omnibus, which the list does not name, is what makes ISFDB asked
-        let found = checked(&books, "Darkblade", catalog(), None);
-        let first = [(0.1, Owned, Some(1)), (1.0, Owned, Some(2)), (2.0, Owned, Some(2)), (3.0, Owned, Some(2))];
+        let found = checked(&isfdb, &books, "Darkblade", darkblade(), None);
+        let first = FIRST_VOLUMES;
+        // (ISFDB has a sixth, by another writer: a sequel by somebody else is left out)
         assert_eq!(standing(&found), [&first[..], &[(4.0, Owned, Some(3)), (5.0, Owned, Some(3))]].concat());
         assert_eq!(found.volumes.iter().filter(|v| v.added_by.as_deref() == Some("isfdb")).map(|v| v.title.as_str()).collect::<Vec<_>>(), ["Warpsword", "Lord of Ruin"]);
 
-        // without it the two volumes are missing, once something has ISFDB asked
+        // without it the volumes are missing, once something has ISFDB asked
         books.pop();
         let previous = found;
-        let found = checked(&books, "Darkblade", catalog(), Some(&previous));
-        assert_eq!(standing(&found), [&first[..], &[(4.0, Missing, None), (5.0, Missing, None)]].concat());
+        let found = checked(&isfdb, &books, "Darkblade", darkblade(), Some(&previous));
+        let missing = [(4.0, Missing, None), (5.0, Missing, None)];
+        assert_eq!(standing(&found), [&first[..], &missing].concat());
 
         // and the results matched again, without a source, say as much
         let mut store = super::super::Store::default();
         store.units.insert(found.key.clone(), found);
         refresh(&mut store, &books, NOW);
-        assert_eq!(standing(&store.units["s:Darkblade"])[4..], [(4.0, Missing, None), (5.0, Missing, None)]);
-        books.push(book(3, "The Chronicles of Malus Darkblade: Volume Two", "Dan Abnett", "Warhammer Chronicles", 2.0));
+        assert_eq!(standing(&store.units["s:Darkblade"])[4..], missing);
+        books = darkblade_owned();
         refresh(&mut store, &books, NOW);
-        assert_eq!(standing(&store.units["s:Darkblade"])[4..], [(4.0, Owned, Some(3)), (5.0, Owned, Some(3))]);
+        assert_eq!(standing(&store.units["s:Darkblade"])[4..], missing.map(|(at, ..)| (at, Owned, Some(3))));
+    }
+
+    /// ISFDB has no edition's contents and no number for the second omnibus: the volumes it adds may
+    /// be in it, and are not told missing.
+    #[test]
+    fn an_omnibus_owned_nobody_says_the_contents_of() {
+        let unsaid: String = TWO_SERIES.lines().filter(|line| !line.starts_with("INSERT INTO `pub_content`")).collect::<Vec<_>>().join("\n");
+        let isfdb = Isfdb::of_dump(&unsaid);
+        let books = darkblade_owned();
+        let found = checked(&isfdb, &books, "Darkblade", darkblade(), None);
+        assert_eq!(standing(&found), FIRST_VOLUMES);
+        let said = |found: &UnitResult| found.second.as_ref().unwrap().disputes.iter().map(|d| (d.about, d.title.clone(), d.second[0])).collect::<Vec<_>>();
+        use Disagreement::MayBeHeld;
+        assert_eq!(said(&found), [(MayBeHeld, "Warpsword".to_string(), 4.0), (MayBeHeld, "Lord of Ruin".to_string(), 5.0)]);
+        // the first omnibus alone, whose contents Hardcover says: they are missing
+        let found = checked(&isfdb, &books[..2], "Darkblade", darkblade(), Some(&found));
+        assert!(found.volumes.len() == 4 && found.second.is_none(), "nothing makes ISFDB asked");
+        let mut list = darkblade();
+        list.volumes.push(raw(4.0, "Warpsword", 2007));
+        let found = checked(&isfdb, &books[..2], "Darkblade", list, None);
+        assert_eq!(standing(&found)[4..], [(4.0, VolumeStatus::Missing, None), (5.0, VolumeStatus::Missing, None)]);
     }
 
     /// Ben Counter's own page, as ISFDB answered it.
     #[test]
     fn two_sources_that_agree_change_nothing() {
-        isfdb::known_page("Ben Counter", include_bytes!("isfdb_pages/author_counter.html"));
+        let isfdb = Isfdb::of_pages(&[("Ben Counter", include_bytes!("isfdb_pages/author_counter.html"))]);
         let titles = ["Soul Drinker", "The Bleeding Chalice", "Crimson Tears", "Chapter War", "Hellforged", "Phalanx"];
         let volumes: Vec<RawVolume> = titles.iter().enumerate().map(|(i, t)| raw((i + 1) as f64, t, 2002 + i as i32)).collect();
         // the last one is missing, so ISFDB is asked
         let books: Vec<WatchedBook> = titles[..5].iter().enumerate().map(|(i, t)| book(i as i64 + 1, t, "Ben Counter", "Soul Drinkers", (i + 1) as f64)).collect();
         let (all, _) = units(&books);
         let alone = classify(&hardcover("Soul Drinkers", volumes.clone(), &[]), &all[0].owned, &all[0].elsewhere, &Shelf::new(&books), None, "2026-12-28", NOW);
-        let found = checked(&books, "Soul Drinkers", hardcover("Soul Drinkers", volumes, &[]), None);
+        let found = checked(&isfdb, &books, "Soul Drinkers", hardcover("Soul Drinkers", volumes, &[]), None);
         assert_eq!(serde_json::to_value(&found.volumes).unwrap(), serde_json::to_value(&alone).unwrap());
         assert_eq!(standing(&found)[5], (6.0, VolumeStatus::Missing, None));
         let second = found.second.unwrap();

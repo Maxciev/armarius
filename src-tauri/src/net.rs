@@ -19,8 +19,11 @@
 //! `http://127.0.0.1:<port>/host/path`: `window-run pages` organizes a book with a server of its
 //! own standing for the sources. Any other address is not taken.
 
+use crate::error::{AppError, AppResult};
 use std::collections::HashMap;
 use std::hash::Hash;
+use std::io::{Read, Write};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::thread::sleep;
@@ -137,6 +140,43 @@ pub fn body_reader(response: &mut ureq::http::Response<ureq::Body>, limit: u64) 
     response.body_mut().with_config().limit(limit).reader()
 }
 
+/// Downloads a file, `url`, which weighs `bytes`, to `target`; `failed` is the error's code.
+pub fn fetch_to(url: &str, bytes: u64, target: &Path, failed: &'static str, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<()> {
+    let failed = |e: &dyn std::fmt::Display| AppError::new(failed, e);
+    let client = Client::<&'static str>::with_timeouts(Duration::from_secs(30), Duration::from_secs(60), Duration::from_secs(45 * 60), None);
+    let asked = client.ask("file", Duration::ZERO, &Retry::ONCE, |agent| agent.get(url).header("User-Agent", USER_AGENT).call().map(Reply::of));
+    let mut response = match asked {
+        Ok(reply) if (200..=299).contains(&reply.status) => reply.body,
+        Ok(reply) => return Err(failed(&format!("HTTP {}", reply.status))),
+        Err(Failure::Stopped) => return Err(AppError::new("cancelled", "")),
+        Err(Failure::Failed(e)) => return Err(failed(&e)),
+    };
+    // never more than the file is known to weigh: anything longer is not it
+    let mut body = body_reader(&mut response, bytes);
+    let mut file = std::fs::File::create(target)?;
+    let mut buffer = vec![0u8; 1 << 16];
+    let (mut done, mut told) = (0u64, 0u64);
+    progress(0, bytes);
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(AppError::new("cancelled", ""));
+        }
+        let n = body.read(&mut buffer).map_err(|e| failed(&unread(e)))?;
+        if n == 0 {
+            break;
+        }
+        file.write_all(&buffer[..n])?;
+        done += n as u64;
+        if done - told >= 1 << 18 {
+            told = done;
+            progress(done, bytes);
+        }
+    }
+    file.flush()?;
+    progress(done, bytes);
+    Ok(())
+}
+
 /// The server standing for the internet (`ARMARIUS_SOURCES_AT`), read once: only an address of
 /// this computer, without a path.
 static STAND_IN: LazyLock<Option<String>> = LazyLock::new(|| std::env::var("ARMARIUS_SOURCES_AT").ok().and_then(|at| stand_in_of(&at)));
@@ -180,6 +220,9 @@ fn stand_in_uri(at: &str, uri: &ureq::http::Uri) -> Option<ureq::http::Uri> {
 /// An agent of `config`, its requests sent to `stand_in` when there is one.
 fn agent_of(config: ureq::config::ConfigBuilder<ureq::typestate::AgentScope>, stand_in: Option<String>) -> ureq::Agent {
     match stand_in {
+        #[cfg(test)]
+        None => config.middleware(testing::this_computer_alone).build().into(),
+        #[cfg(not(test))]
         None => config.build().into(),
         Some(at) => config
             .middleware(move |mut request: ureq::http::Request<ureq::SendBody>, next: ureq::middleware::MiddlewareNext| {
@@ -248,6 +291,11 @@ impl<K: Eq + Hash + Copy> Client<K> {
             Err(Failure::Stopped) => Err("cancelled".into()),
             Err(Failure::Failed(e)) => Err(e),
         }
+    }
+
+    /// Its cancel flag, for work that is not a request of its own.
+    pub fn cancel_flag(&self) -> Arc<AtomicBool> {
+        self.cancel.clone().unwrap_or_default()
     }
 
     pub fn cancelled(&self) -> bool {
@@ -368,6 +416,17 @@ pub(crate) mod testing {
         }
     }
 
+    /// What a client with no server standing for the internet may ask in a test: this computer. A
+    /// thread the test did not make has no such server, and asked the real one unseen: on 2026-12-29
+    /// two tests failed the evening ISFDB's file was published, each fetching its 25 MB.
+    pub(super) fn this_computer_alone(request: ureq::http::Request<ureq::SendBody>, next: ureq::middleware::MiddlewareNext) -> Result<ureq::http::Response<ureq::Body>, ureq::Error> {
+        let host = request.uri().host().unwrap_or_default();
+        if !matches!(host, "127.0.0.1" | "localhost" | "[::1]") {
+            return Err(ureq::Error::Io(std::io::Error::other(format!("a test does not reach the internet: {host}"))));
+        }
+        next.handle(request)
+    }
+
     pub(super) fn standing() -> Option<String> {
         STANDING.with(|standing| standing.borrow().clone())
     }
@@ -453,6 +512,15 @@ mod tests {
 
     fn get(client: &Client<&'static str>, service: &'static str, pause: Duration, retry: &Retry, url: &str) -> Result<u16, Failure<String>> {
         client.ask(service, pause, retry, |agent| agent.get(url).call().map(Reply::of).map_err(|e| e.to_string())).map(|reply| reply.status)
+    }
+
+    #[test]
+    fn a_test_asks_this_computer_alone() {
+        let server = serve(|_| (200, "{}"));
+        let client = Client::<&'static str>::new(Duration::from_secs(5), None);
+        assert_eq!(client.get("here", &server.url, &[], 1 << 10).unwrap().0, 200);
+        let refused = client.get("there", "https://armarius.app/", &[], 1 << 10).unwrap_err();
+        assert!(refused.contains("a test does not reach the internet: armarius.app"), "{refused}");
     }
 
     fn cancel_in(flag: &Arc<AtomicBool>, after: Duration) {

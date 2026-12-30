@@ -2,12 +2,14 @@
   "licences": {
     "title": "Licences",
     "free": "Armarius is free software, under the GPL, version 3 (GPL-3.0). Its source:",
+    "isfdb": "Some lists of series are drawn from the Internet Speculative Fiction Database (ISFDB), of which Armarius keeps a part, under the CC BY 4.0 licence:",
     "show": "Show the licences",
     "reading": "Reading…",
     "close": "Close",
     "notRead": "The licences could not be read"
   },
   "nav": {
+    "menu": "Menu",
     "main": "Main navigation",
     "home": "Home",
     "library": "Library",
@@ -264,6 +266,7 @@
     "servedPortTaken": "Another program on this computer already uses this port. Choose another one in Settings › Sharing.",
     "servedNoPassword": "Sharing needs a password: choose one in Settings › Sharing.",
     "servedPasswordShort": "This password is too short: choose one of at least {{detail}} characters.",
+    "servedPasswordCommon": "This password is one of the first anyone would try: choose another.",
     "servedFailed": "Sharing could not start. {{detail}}",
     "servedOff": "Sharing is off, or reaches this computer only. In Settings › Sharing, turn it on for the devices on your home network.",
     "readerNotThere": "Plug in {{detail}} with its cable first.",
@@ -572,6 +575,11 @@
       "sharing": "Sharing",
       "about": "About"
     },
+    "computer": {
+      "title": "This computer",
+      "name": "Name of this computer",
+      "hint": "When a book was read further here, the library’s other computers say so with this name. Left empty, it is the system’s name."
+    },
     "advanced": "Advanced"
   },
   "people": {
@@ -596,9 +604,6 @@
     "manage": "Names and colours…",
     "unnamed": "First reader",
     "nobody": "Someone who is no longer here",
-    "computer": "This computer",
-    "computerName": "Name of this computer",
-    "computerHint": "The library’s other computers show it beside a page reached or a note written here. Left empty, it is the system’s name.",
     "busy": "A book’s details are being edited: save or close them first."
   },
   "buy": {
@@ -1242,6 +1247,7 @@
     "vault": "It is kept in your system’s secure store, which encrypts it.",
     "file": "This system has no secure store, or it stayed locked: the password is kept in Armarius’s settings file, not encrypted.",
     "passwordSaved": "The password is saved.",
+    "koboAddress": "A Kobo that syncs has an address of its own, which a new password does not change. To give it another, plug it in, then turn its sync off and on again.",
     "reach": "Who can access it",
     "reaches": {
       "computer": "This computer only",
@@ -1262,7 +1268,7 @@
     "thingHints": {
       "catalogue": "Many reading applications can open this kind of catalogue (OPDS) and download books from it.",
       "pages": "The covers, the search, and each book’s page with its files.",
-      "koreader": "Each device picks up where the others stopped, and your reading progress is recorded in the book’s details. For this, use the same user name on each device, and download your books from Armarius."
+      "koreader": "Each device picks up where the others stopped, and your reading progress is recorded in the book’s details. For this, use the same user name on each device, and download your books from Armarius. A user name is not a lock: anyone who has the password can see the positions saved under any name."
     },
     "addresses": "Addresses to enter",
     "signIn": "On the other device, enter the address, then any user name and your password.",
@@ -1278,6 +1284,8 @@
     "calls_one": "{{count, number}} request",
     "calls_other": "{{count, number}} requests",
     "nobody": "Nobody yet.",
+    "books": "Books whose reading progress was recorded: {{n, number}}",
+    "waited": "Too many wrong passwords came from: {{addresses}}. If that is not one of your devices, choose another password.",
     "web": {
       "empty": "This library has no books yet.",
       "gone": "There is nothing at this address.",
@@ -2114,6 +2122,8 @@
     "editMany": "Edited: {{books}}",
     "tagRenamed": "Tag renamed “{{name}}”: {{books}}",
     "merge": "Merged: “{{name}}”",
+    "mergedByItself": "Changed on two computers, put together: {{books}}",
+    "mergedByItselfOne": "Changed on two computers, put together: “{{name}}”",
     "attach": "File attached: “{{name}}”",
     "rename": "Renamed: {{folders}}",
     "readings": "Reading history brought in: {{books}}"

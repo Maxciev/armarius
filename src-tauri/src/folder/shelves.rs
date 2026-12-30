@@ -13,11 +13,12 @@ use super::{index, lock};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
-const SHELVES_DIR: &str = ".armarius/shelves";
+pub(super) const SHELVES_DIR: &str = ".armarius/shelves";
 const NAME_LENGTH: usize = 80;
 
 /// The shelf "To read" (READING-LIFE.md, decision 3): the library's own, an ordered list, made the
@@ -107,6 +108,12 @@ fn to_read_owner(id: &str) -> Option<Option<&str>> {
     }
 }
 
+/// The people who have a shelf "To read" of their own, by the names of the files.
+pub(super) fn with_to_read(library: &Path) -> Vec<String> {
+    let names = fs::read_dir(library.join(SHELVES_DIR)).into_iter().flatten().flatten().map(|entry| entry.file_name().to_string_lossy().into_owned());
+    names.filter_map(|name| Some(to_read_owner(name.strip_suffix(".json")?)??.to_string())).collect()
+}
+
 fn path(library: &Path, id: &str) -> AppResult<PathBuf> {
     // (an id comes back from the window: it never names a file outside the shelves' folder)
     if id.is_empty() || id.len() > 64 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
@@ -128,7 +135,9 @@ fn read_as_is(library: &Path, id: &str) -> AppResult<(Kept, Vec<u8>)> {
 
 fn write(library: &Path, kept: &Kept) -> AppResult<()> {
     fs::create_dir_all(library.join(SHELVES_DIR))?;
-    card::write_json(&path(library, &kept.id)?, kept)
+    card::write_json(&path(library, &kept.id)?, kept)?;
+    told(library, &kept.id);
+    Ok(())
 }
 
 /// How many times a change of a shelf is made again on a file another program changed under it.
@@ -144,10 +153,88 @@ fn rewrite(library: &Path, id: &str, now: i64, change: impl Fn(&mut Kept) -> App
         change(&mut kept)?;
         kept.changed = card::iso(now);
         if card::write_json_unless_changed(&path(library, id)?, &kept, Some(&seen))? {
+            told(library, id);
             return Ok(kept);
         }
     }
     Err(AppError::new("shelfChanged", id))
+}
+
+/// Two versions of a shelf's file put together (EVERYWHERE.md, decision 2): every book of both, in
+/// the order of the one changed last, then those only the other has; its name, its search and the
+/// rest as that one says. None when one is filled by a search and the other by hand: there is no
+/// shelf that is both. The same whichever is given first.
+fn merged(mine: &Kept, theirs: &Kept) -> Option<Kept> {
+    if mine.id != theirs.id || mine.search.is_some() != theirs.search.is_some() {
+        return None;
+    }
+    let order = |kept: &Kept| (kept.changed.clone(), serde_json::to_string(kept).unwrap_or_default());
+    let (last, first) = if order(theirs) > order(mine) { (theirs, mine) } else { (mine, theirs) };
+    let mut out = last.clone();
+    let mut there: HashSet<&String> = last.books.iter().collect();
+    out.books.extend(first.books.iter().filter(|uuid| there.insert(uuid)).cloned());
+    for (key, value) in &first.extra {
+        out.extra.entry(key.clone()).or_insert_with(|| value.clone());
+    }
+    Some(out)
+}
+
+/// Puts another version of a shelf's file (`theirs`) with the shelf of the same identity, once
+/// `keep` kept the two as they are. False when the two cannot be put together, and nothing is
+/// written.
+pub(super) fn put_version(library: &Path, theirs: &[u8], keep: impl Fn(&[u8]) -> AppResult<()>) -> AppResult<bool> {
+    let Ok(theirs) = serde_json::from_slice::<Kept>(theirs) else { return Ok(false) };
+    let _held = lock::hold([lock::shelf(&theirs.id)]);
+    for _ in 0..TRIES {
+        let (mine, seen) = read_as_is(library, &theirs.id)?;
+        let Some(made) = merged(&mine, &theirs) else { return Ok(false) };
+        keep(&seen)?;
+        if made == mine || card::write_json_unless_changed(&path(library, &mine.id)?, &made, Some(&seen))? {
+            return Ok(true);
+        }
+    }
+    Err(AppError::new("shelfChanged", &theirs.id))
+}
+
+/// The identity a shelf's file says it has.
+pub(super) fn id_in(bytes: &[u8]) -> Option<String> {
+    serde_json::from_slice::<Kept>(bytes).ok().map(|kept| kept.id).filter(|id| !id.is_empty())
+}
+
+/// The shelves' files, by name, and what each holds.
+type Files = BTreeMap<String, Vec<u8>>;
+
+/// What the shelves' files held when the window was last told of them, or gave them itself, by
+/// library: what the watching sees that differs came from elsewhere.
+static TOLD: Mutex<Option<HashMap<PathBuf, Files>>> = Mutex::new(None);
+
+fn files(library: &Path) -> Files {
+    let there = fs::read_dir(library.join(SHELVES_DIR)).into_iter().flatten().flatten();
+    there
+        .map(|entry| (entry.file_name().to_string_lossy().into_owned(), entry.path()))
+        .filter(|(name, _)| name.ends_with(".json"))
+        .filter_map(|(name, path)| Some((name, fs::read(path).ok()?)))
+        .collect()
+}
+
+/// The shelf's file is as this Armarius left it: the window knows.
+fn told(library: &Path, id: &str) {
+    let bytes = path(library, id).ok().and_then(|path| fs::read(path).ok());
+    let mut told = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
+    // (a library whose shelves were never listed: the first look at them says so)
+    let Some(known) = told.get_or_insert_default().get_mut(library) else { return };
+    match bytes {
+        Some(bytes) => known.insert(format!("{id}.json"), bytes),
+        None => known.remove(&format!("{id}.json")),
+    };
+}
+
+/// Whether the shelves are not as the window knows them: true once for each change that came from
+/// outside.
+pub(super) fn news(library: &Path) -> bool {
+    let now = files(library);
+    let mut told = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
+    told.get_or_insert_default().insert(library.to_path_buf(), now.clone()).as_ref() != Some(&now)
 }
 
 fn clean_name(name: &str) -> AppResult<String> {
@@ -193,7 +280,10 @@ fn is_shown_to(kept: &Kept, person: Option<&str>) -> bool {
 pub fn list(library: &Path, data: &Path, now: i64) -> AppResult<Vec<Shelf>> {
     let person = index::shown(data)?;
     let ids = index::ids_by_uuid(data)?;
-    Ok(every(library, |kept| is_shown_to(kept, person.as_deref()), |kept| shown(library, data, kept, &ids, now)))
+    // (what the window is given it knows: another person's list, asked by an e-reader, tells it nothing)
+    let files = files(library);
+    TOLD.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default().insert(library.to_path_buf(), files.clone());
+    Ok(every(library, &files, |kept| is_shown_to(kept, person.as_deref()), |kept| shown(library, data, kept, &ids, now)))
 }
 
 /// `list`, as this person has it whoever is at the window; everyone's shelves alone for nobody.
@@ -208,7 +298,7 @@ pub fn list_of(library: &Path, data: &Path, whose: &Whose, now: i64) -> AppResul
     }
     let ids = index::ids_by_uuid(data)?;
     let is_theirs = |kept: &Kept| if own { is_shown_to(kept, person) } else { to_read_owner(&kept.id).is_none() && kept.of.is_none() };
-    Ok(every(library, is_theirs, |kept| {
+    Ok(every(library, &files(library), is_theirs, |kept| {
         let books = match &kept.search {
             Some(search) => find::find_for(data, library, person, &search.query, &search.filters, now).map(|found| found.ids).unwrap_or_default(),
             None => kept.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect(),
@@ -217,14 +307,13 @@ pub fn list_of(library: &Path, data: &Path, whose: &Whose, now: i64) -> AppResul
     }))
 }
 
-fn every(library: &Path, is_wanted: impl Fn(&Kept) -> bool, show: impl Fn(Kept) -> Shelf) -> Vec<Shelf> {
-    let mut shelves: Vec<Shelf> = fs::read_dir(library.join(SHELVES_DIR))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            read(library, name.strip_suffix(".json")?).ok()
+fn every(library: &Path, files: &Files, is_wanted: impl Fn(&Kept) -> bool, show: impl Fn(Kept) -> Shelf) -> Vec<Shelf> {
+    let mut shelves: Vec<Shelf> = files
+        .iter()
+        .filter_map(|(name, bytes)| {
+            let id = name.strip_suffix(".json")?;
+            path(library, id).ok()?;
+            Some(Kept { id: id.to_string(), ..serde_json::from_slice(bytes).ok()? })
         })
         .filter(is_wanted)
         .map(show)
@@ -234,17 +323,21 @@ fn every(library: &Path, is_wanted: impl Fn(&Kept) -> bool, show: impl Fn(Kept) 
 }
 
 /// The books on a shelf now (index ids), as this person has it: their own "To read", and a search by
-/// what they read. None when there is no such shelf, or its file cannot be read.
+/// what they read; for nobody, only a shelf that is everyone's and no search. None when there is no such shelf, or its file cannot be read.
 /// A search that cannot be answered now is an error here, where `list` shows an empty shelf: who asks
 /// takes books away by the answer.
 pub fn books_on(library: &Path, data: &Path, whose: &Whose, id: &str, now: i64) -> AppResult<Option<Vec<i64>>> {
     let person = match whose {
         Whose::First => None,
         Whose::Other(person) => Some(person.as_str()),
-        Whose::Nobody => return Err(AppError::new("personMissing", id)),
+        Whose::Nobody if id == TO_READ => return Err(AppError::new("personMissing", id)),
+        Whose::Nobody => None,
     };
     let id = if id == TO_READ { to_read_of(person) } else { id.to_string() };
     let Ok(kept) = read(library, &id) else { return Ok(None) };
+    if *whose == Whose::Nobody && kept.search.is_some() {
+        return Err(AppError::new("personMissing", id));
+    }
     Ok(Some(match &kept.search {
         Some(search) => find::find_for(data, library, person, &search.query, &search.filters, now)?.ids,
         None => {
@@ -425,7 +518,9 @@ pub(crate) fn remove_with(library: &Path, id: &str, system: &dyn Fn(&Path) -> Re
         return Ok(None);
     }
     let name = read(library, id).map(|kept| kept.name).unwrap_or_default();
-    bin::away(library, &file, bin::Kind::Shelf, &name, system).map(Some).map_err(|e| AppError::new("shelfRemoveFailed", e))
+    let gone = bin::away(library, &file, bin::Kind::Shelf, &name, system).map(Some).map_err(|e| AppError::new("shelfRemoveFailed", e))?;
+    told(library, id);
+    Ok(gone)
 }
 
 #[cfg(test)]

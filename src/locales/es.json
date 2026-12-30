@@ -2,12 +2,14 @@
   "licences": {
     "title": "Licencias",
     "free": "Armarius es software libre, bajo la GPL, versión 3 (GPL-3.0). Su código fuente:",
+    "isfdb": "Algunas listas de series proceden de la Internet Speculative Fiction Database (ISFDB), de la que Armarius conserva una parte, bajo la licencia CC BY 4.0:",
     "show": "Ver las licencias",
     "reading": "Leyendo…",
     "close": "Cerrar",
     "notRead": "No se pudieron leer las licencias"
   },
   "nav": {
+    "menu": "Menú",
     "main": "Navegación principal",
     "home": "Inicio",
     "library": "Biblioteca",
@@ -274,6 +276,7 @@
     "servedPortTaken": "Otro programa de este ordenador ya usa este puerto. Elija otro en Ajustes › Compartir.",
     "servedNoPassword": "Para compartir hace falta una contraseña: elíjala en Ajustes › Compartir.",
     "servedPasswordShort": "Esta contraseña es demasiado corta: elija una de al menos {{detail}} caracteres.",
+    "servedPasswordCommon": "Esta contraseña es una de las primeras que cualquiera probaría: elija otra.",
     "servedFailed": "No se pudo empezar a compartir. {{detail}}",
     "servedOff": "El uso compartido está desactivado o solo llega a este ordenador. En Ajustes › Compartir, actívelo para los dispositivos de la red de su casa.",
     "readerNotThere": "Conecte primero {{detail}} con su cable.",
@@ -582,6 +585,11 @@
       "sharing": "Compartir",
       "about": "Acerca de"
     },
+    "computer": {
+      "title": "Este ordenador",
+      "name": "Nombre de este ordenador",
+      "hint": "Cuando se ha avanzado en un libro aquí, los demás ordenadores de la biblioteca lo dicen con este nombre. Si se deja vacío, es el nombre del sistema."
+    },
     "advanced": "Avanzado"
   },
   "people": {
@@ -606,9 +614,6 @@
     "manage": "Nombres y colores…",
     "unnamed": "Primera persona",
     "nobody": "Alguien que ya no está",
-    "computer": "Este ordenador",
-    "computerName": "Nombre de este ordenador",
-    "computerHint": "Los demás ordenadores de la biblioteca lo muestran junto a una página alcanzada o una nota escrita aquí. Si se deja vacío, es el nombre del sistema.",
     "busy": "Se están editando los datos de un libro: guárdelos o ciérrelos antes."
   },
   "buy": {
@@ -1297,6 +1302,7 @@
     "vault": "Se guarda en el almacén seguro de su sistema, que la cifra.",
     "file": "Este sistema no tiene almacén seguro, o sigue bloqueado: la contraseña se guarda en el archivo de ajustes de Armarius, sin cifrar.",
     "passwordSaved": "La contraseña está guardada.",
+    "koboAddress": "Un Kobo que se sincroniza tiene una dirección propia, que una contraseña nueva no cambia. Para darle otra, conéctelo y desactive y vuelva a activar su sincronización.",
     "reach": "Quién puede llegar a ella",
     "reaches": {
       "computer": "Solo este ordenador",
@@ -1317,7 +1323,7 @@
     "thingHints": {
       "catalogue": "Muchas aplicaciones de lectura pueden abrir un catálogo así (OPDS) y tomar libros de él.",
       "pages": "Las portadas, la búsqueda y la página de cada libro con sus archivos.",
-      "koreader": "Cada dispositivo encuentra el punto alcanzado en los demás, y lo leído se anota en la ficha del libro. Para ello, use el mismo nombre de usuario en cada dispositivo y descargue sus libros desde Armarius."
+      "koreader": "Cada dispositivo encuentra el punto alcanzado en los demás, y lo leído se anota en la ficha del libro. Para ello, use el mismo nombre de usuario en cada dispositivo y descargue sus libros desde Armarius. Un nombre de usuario no protege nada: quien tenga la contraseña puede ver los puntos guardados con cualquier nombre."
     },
     "addresses": "Direcciones que escribir",
     "signIn": "En el otro dispositivo, escriba la dirección y luego cualquier nombre de usuario y su contraseña.",
@@ -1334,6 +1340,8 @@
     "calls_many": "{{count, number}} peticiones",
     "calls_other": "{{count, number}} peticiones",
     "nobody": "Nadie por ahora.",
+    "books": "Libros cuya lectura se ha anotado: {{n, number}}",
+    "waited": "Han llegado demasiadas contraseñas incorrectas desde: {{addresses}}. Si no es uno de sus dispositivos, elija otra contraseña.",
     "web": {
       "empty": "Esta biblioteca aún no tiene libros.",
       "gone": "No hay nada en esta dirección.",
@@ -2206,6 +2214,8 @@
     "editMany": "Editados: {{books}}",
     "tagRenamed": "Etiqueta renombrada «{{name}}»: {{books}}",
     "merge": "Hechos uno: «{{name}}»",
+    "mergedByItself": "Con cambios en dos ordenadores, reunidos: {{books}}",
+    "mergedByItselfOne": "Con cambios en dos ordenadores, reunidos: «{{name}}»",
     "attach": "Archivo adjuntado: «{{name}}»",
     "rename": "Renombradas: {{folders}}",
     "readings": "Lecturas traídas: {{books}}"

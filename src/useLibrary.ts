@@ -17,6 +17,7 @@ import { Lines, askIndexLines } from "./lines";
 import { enhancing, useEnhanceLine } from "./enhancing";
 import { putAway, say, sayAgain, sayFailed } from "./messages";
 import { sayFound } from "./folderFound";
+import { sayMerged } from "./undo";
 import { doing, over } from "./underWay";
 import i18n from "i18next";
 
@@ -169,6 +170,13 @@ export function useLibrary(fail: (error: unknown) => void) {
   // again when the whole folder had to be read.
   useEffect(() => {
     const unlisten = listen<LibraryChanged>("library-changed", ({ payload }) => {
+      const { merged = 0, left = 0 } = payload;
+      if (merged) void sayMerged(merged);
+      if (left) {
+        // (another one than those said before)
+        sayAgain("found");
+        sayFound(left);
+      }
       if (payload.whole) {
         const asked = libLine.current.ask();
         invoke<LibraryView | null>("get_library").then(

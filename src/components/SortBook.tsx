@@ -1,5 +1,7 @@
 import { AcrossBox } from "./AcrossBox";
 import { CoverSharpen } from "./CoverSharpen";
+import { NameBox } from "./NameBox";
+import { COMMAS } from "../completing";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type TextareaHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,6 +35,7 @@ import {
   type OwnKey,
   type OwnText,
 } from "../sorting";
+import { onPhone } from "../phone";
 
 /** The book on the screen, for the gestures of the page that write or accept it with others. */
 export interface BookDrawn {
@@ -84,6 +87,7 @@ function GrowingLine({ value, onText, ...rest }: Omit<TextareaHTMLAttributes<HTM
       className={rest.className ? `own-line ${rest.className}` : "own-line"}
       value={value}
       onKeyDown={(e) => {
+        // (a name offered is taken by Enter before this: see `NameBox.tsx`)
         if (e.key === "Enter") e.preventDefault();
       }}
       onChange={(e) => onText(e.currentTarget.value.replace(/\s*[\r\n]+\s*/g, " "))}
@@ -144,10 +148,14 @@ function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; labe
       ) : field === "comments" ? (
         <textarea {...common} className="own-summary" rows={6} value={input.text} placeholder={t("book.formSummaryHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
       ) : field === "authors" ? (
-        <textarea {...common} rows={Math.max(2, input.text.split("\n").length)} value={input.text} placeholder={t("book.formAuthorsHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
+        <NameBox kind="authors" label={label} separator={/\n/} value={input.text} onText={(text) => onType({ text })}>
+          {(box, onText) => <textarea {...common} rows={Math.max(2, input.text.split("\n").length)} placeholder={t("book.formAuthorsHint")} {...box} onChange={(e) => onText(e.currentTarget.value)} />}
+        </NameBox>
       ) : field === "series" || field === "cycle" ? (
         <div className="own-series">
-          <GrowingLine {...common} value={input.text} placeholder={t(field === "cycle" ? "sort.ownNoCycle" : "sort.ownNoSeries")} onText={(text) => onType({ text })} />
+          <NameBox kind={field === "cycle" ? "cycles" : "series"} label={label} value={input.text} onText={(text) => onType({ text })}>
+            {(box, onText) => <GrowingLine {...common} placeholder={t(field === "cycle" ? "sort.ownNoCycle" : "sort.ownNoSeries")} {...box} onText={onText} />}
+          </NameBox>
           <input
             type="text"
             inputMode="decimal"
@@ -159,11 +167,15 @@ function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; labe
             onChange={(e) => onType({ index: e.currentTarget.value })}
           />
         </div>
+      ) : field === "tags" ? (
+        <NameBox kind="tags" label={label} separator={COMMAS} value={input.text} onText={(text) => onType({ text })}>
+          {(box, onText) => <GrowingLine {...common} placeholder={t("book.formTagsHint")} {...box} onText={onText} />}
+        </NameBox>
       ) : (
         <GrowingLine
           {...common}
           value={input.text}
-          placeholder={field === "pubdate" ? "1987-11" : field === "tags" ? t("book.formTagsHint") : undefined}
+          placeholder={field === "pubdate" ? "1987-11" : undefined}
           title={field === "pubdate" ? t("book.formPublishedHint") : undefined}
           onText={(text) => onType({ text })}
         />
@@ -724,7 +736,7 @@ export function SortBook({
         {viewing !== null && viewCovers.length ? (
           <CoverViewer covers={viewCovers} start={viewing} chosen={cover} onChoose={(key) => setDraft((c) => ({ ...c, cover: key }))} onClose={() => setViewing(null)} />
         ) : null}
-        {sharpenId !== undefined ? (
+        {sharpenId !== undefined && !onPhone() ? (
           <CoverSharpen
             id={sharpenId}
             batch={batchId}

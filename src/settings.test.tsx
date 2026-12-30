@@ -168,13 +168,14 @@ describe("Settings, one part at a time", () => {
       ["fr", "armarius.app/fr/guide"],
       ["de", "armarius.app/de/guide"],
       ["es", "armarius.app/es/guide"],
+      ["pt-BR", "armarius.app/pt-br/guide"],
       ["it", "armarius.app/guide"],
     ]) {
       await act(() => i18n.changeLanguage(language));
       await user.click(screen.getByRole("button", { name: `${i18n.t("settings.guide")} ${address}` }));
       await waitFor(() => expect(opened().slice(-1)).toEqual([`https://${address}/`]));
     }
-    expect(opened()).toHaveLength(5);
+    expect(opened()).toHaveLength(6);
   });
 
   // (docs/MAIL.md, "For the website": Google asks that the page be found in the application)
@@ -199,11 +200,12 @@ describe("Settings, one part at a time", () => {
   });
 
   it("knows the privacy page's address in each language the website has", () => {
-    expect(["en", "fr", "de", "es", "it"].map(privacyAt)).toEqual([
+    expect(["en", "fr", "de", "es", "pt-BR", "it"].map(privacyAt)).toEqual([
       "https://armarius.app/privacy/",
       "https://armarius.app/fr/confidentialite/",
       "https://armarius.app/de/datenschutz/",
       "https://armarius.app/es/privacidad/",
+      "https://armarius.app/pt-br/privacidade/",
       "https://armarius.app/privacy/",
     ]);
   });
@@ -215,6 +217,9 @@ describe("Settings, one part at a time", () => {
     await user.click(within(parts()).getByRole("button", { name: "About" }));
     expect(screen.getByText(/Armarius is free software, under the GPL, version 3 \(GPL-3\.0\)/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "github.com/Maxciev/armarius" })).toBeTruthy();
+    // ISFDB asks to be named, with the licence of its data
+    expect(screen.getByText(/Internet Speculative Fiction Database/)).toBeTruthy();
+    for (const name of ["isfdb.org", "creativecommons.org/licenses/by/4.0"]) expect(screen.getByRole("button", { name })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Show the licences" }));
     const dialog = await screen.findByRole("dialog", { name: "Licences" });
     await within(dialog).findByText(/- react 19\.3\.1: MIT/);
@@ -379,6 +384,38 @@ describe("composing one's bookcase", () => {
         .getByRole("radio", { name: "English green leather" })
         .getAttribute("aria-checked"),
     ).toBe("true");
+  });
+});
+
+describe("this computer's name, in My library", () => {
+  const field = async (backend?: Backend) => {
+    const opened = await open(backend);
+    await opened.user.click(nav("Settings"));
+    await opened.user.click(within(parts()).getByRole("button", { name: "My library" }));
+    return { ...opened, name: await screen.findByRole<HTMLInputElement>("textbox", { name: "Name of this computer" }) };
+  };
+
+  it("is given with Enter, and is the system's again once left empty", async () => {
+    const { backend, user, name } = await field();
+    expect(name.value).toBe("Desk");
+    await user.clear(name);
+    await user.type(name, "Kitchen{Enter}");
+    await waitFor(() => expect(backend.computer).toBe("Kitchen"));
+    await user.clear(name);
+    await user.tab();
+    await waitFor(() => expect(name.value).toBe("Desk"));
+    // left as it was, nothing is asked
+    await user.click(name);
+    await user.tab();
+    expect(backend.asked("set_computer_name").map((asked) => asked.name)).toEqual(["Kitchen", ""]);
+  });
+
+  it("is put back when it cannot be kept, and why is said", async () => {
+    const { user, name } = await field(new Backend().answer("set_computer_name", () => Promise.reject({ code: "io", detail: "the disk is full" })));
+    await user.clear(name);
+    await user.type(name, "Kitchen{Enter}");
+    expect(await screen.findByText(/the disk is full/)).toBeTruthy();
+    await waitFor(() => expect(name.value).toBe("Desk"));
   });
 });
 

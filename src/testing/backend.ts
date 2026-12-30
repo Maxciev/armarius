@@ -15,6 +15,7 @@
 
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
+import { namesLocally } from "../completing";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
 import { CONNECTOR_OFF } from "../connector";
@@ -239,6 +240,7 @@ export class Backend {
   /** Why the server does not listen though it is on, and who called today: no reason and nobody unless a test says so. */
   servedFailed: string | null = null;
   servedToday: ServedState["today"] = [];
+  servedWaited: string[] = [];
   /** "You might like": what an assistant proposed; nothing unless a test gives some. */
   discovered: Discovered = { checking: 0, suggestions: [] };
   /** The text's index (docs/TEXT.md): off, as it is until turned on; a test says how far it is (`read`). */
@@ -265,7 +267,7 @@ export class Backend {
     },
     shelves: () => this.shelves,
   });
-  /** The people of the library: one, unless a test adds some; and this computer's name. */
+  /** The people of the library: one, unless a test adds some. */
   readonly people = new PeopleStandIn({
     books: () => this.books,
     put: (book) => {
@@ -275,6 +277,7 @@ export class Backend {
     readers: () => this.readers,
     putReader: (key, change) => void this.changeReader(key, change),
   });
+  /** This computer's name; "Desk" is the system's. */
   computer = "Desk";
   /** The highlights, notes and bookmarks (docs/READER.md); `notes.on` false: not known to the program. */
   readonly notes = new NotesStandIn();
@@ -397,10 +400,10 @@ export class Backend {
     }
     if (ofPeople !== undefined) return ofPeople;
     switch (cmd) {
-      case "computer":
-        return { id: "0123456789abcdef", name: this.computer };
       case "set_computer_name":
         this.computer = String(args.name).trim() || "Desk";
+        return { id: "0123456789abcdef", name: this.computer };
+      case "computer":
         return { id: "0123456789abcdef", name: this.computer };
       case "get_library":
         return this.view();
@@ -485,6 +488,7 @@ export class Backend {
           failed: this.served.on ? this.servedFailed : null,
           addresses: listening ? hosts.map((host) => `http://${host}:${this.served.port}`) : [],
           today: structuredClone(this.servedToday),
+          waited: [...this.servedWaited],
         } satisfies ServedState;
       }
       // books sent by mail (docs/MAIL.md): the password is kept, never given back
@@ -597,6 +601,8 @@ export class Backend {
         const wanted = new Set((args.uuids as string[]) ?? []);
         return this.books.flatMap((b) => (b.uuid && wanted.has(b.uuid) ? [[b.uuid, b.id]] : []));
       }
+      case "library_names":
+        return namesLocally(this.books, args.kind as string);
       case "library_facets":
         return facetsLocally(this.books, this.own.answers());
       case "library_ask":

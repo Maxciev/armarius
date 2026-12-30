@@ -1,13 +1,18 @@
 //! The people of a library, and what each says of its books (EVERYWHERE.md, decisions 6 to 10).
 //!
 //! ```text
-//! <library>/.armarius/people.json                  { version, people: [ { id, name, colour, changed, gone } ] }
+//! <library>/.armarius/people.json                  { version, people: [ { id, name, colour, changed, gone, marks } ] }
 //! <library>/.armarius/people/<person>/marks.json   { version, marks: { <card's id>: Mark } }
 //! ```
 //!
 //! The library's first person has no such file of marks: theirs are on the cards, as they always
 //! were, so that an earlier Armarius reads them right. Each other person's are here, by book. Until
 //! a second person is added neither file is there, and nothing is asked of either.
+//!
+//! From then on the library's own marker says that it has several people (`armarius.json`, without
+//! which no library is opened), as does any other file that names one ([`were_any`]), and nothing is the first person's for want of saying whose it is: an
+//! e-reader is of whom its record names (`device/shelf.rs`), a name is of who has it, and the rest is
+//! nobody's. What cannot be known now, a file being away, is an error, and is not "nobody".
 //!
 //! Several computers may write these files, as they do a shelf: under a lock here, only if the file
 //! is still as it was read, else read again and the change made on it. What is not known here is
@@ -24,7 +29,7 @@ use crate::error::{AppError, AppResult};
 use crate::settings;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -66,8 +71,22 @@ struct Kept {
     /// The names they had before: a KOReader still signs in with the one it was given.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     formerly: Vec<String>,
+    /// Whether they have a file of marks: one that is not there is then awaited, and is not nothing
+    /// said. (Written after the file is; the person removed while it is away, it is awaited no more.)
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    marks: bool,
     #[serde(flatten)]
     extra: Map<String, Value>,
+}
+
+impl File {
+    /// This name is this person's from now on: it says nobody who had it before. (So whoever has it
+    /// among the former names of the file had it last.)
+    fn takes(&mut self, id: &str, name: &str) {
+        for other in self.people.iter_mut().filter(|other| other.id != id) {
+            other.formerly.retain(|former| !same_name(former, name));
+        }
+    }
 }
 
 impl Kept {
@@ -107,8 +126,8 @@ pub enum Whose {
     First,
     /// Another's, in the file of this person.
     Other(String),
-    /// Nobody's: of an e-reader of someone who is no longer among the people, or when who they are
-    /// cannot be read. What it says is written nowhere, rather than among another's.
+    /// Nobody's: of an e-reader of someone who is no longer among the people, or that nobody said the
+    /// owner of. What it says is written nowhere, rather than among another's.
     Nobody,
 }
 
@@ -142,11 +161,64 @@ fn bytes_of(path: &Path) -> AppResult<Option<Vec<u8>>> {
     }
 }
 
+/// The field of the library's marker that says it has, or had, several people.
+const SEVERAL: &str = "people";
+
+/// Whether the library itself says that it has, or had, several people.
+fn is_said(library: &Path) -> AppResult<bool> {
+    let marker = super::read_marker(library).ok_or_else(|| unreadable(&library.join(super::MARKER_FILE), "it cannot be read"))?;
+    Ok(marker.extra.get(SEVERAL).is_some_and(|said| !matches!(said, Value::Null | Value::Bool(false))))
+}
+
+/// Has the library say so: once, and for good.
+fn say_several(library: &Path) -> AppResult<()> {
+    let _held = lock::hold([lock::people(library)]);
+    let path = library.join(super::MARKER_FILE);
+    for _ in 0..TRIES {
+        if is_said(library)? {
+            return Ok(());
+        }
+        let seen = fs::read(&path)?;
+        let mut marker: super::Marker = serde_json::from_slice(&seen).map_err(|e| unreadable(&path, e))?;
+        marker.extra.insert(SEVERAL.into(), true.into());
+        if card::write_json_unless_changed(&path, &marker, Some(&seen))? {
+            return Ok(());
+        }
+    }
+    Err(AppError::new("peopleChanged", path.display()))
+}
+
+/// Whether the list names another person than the first, there or gone.
+fn has_others(file: &File) -> bool {
+    file.people.iter().any(|kept| is_id(&kept.id))
+}
+
+/// Every other person than the first that something else than the list names: who has a folder of
+/// theirs (each has one from the day they are added), a shelf "To read", an e-reader. The list and the
+/// marker may both be those of a computer that had not heard of them.
+fn traces(library: &Path) -> AppResult<BTreeSet<String>> {
+    let mut named = folders(library)?;
+    named.extend(super::shelves::with_to_read(library));
+    named.extend(crate::device::shelf::with_readers(library).filter(|person| is_id(person)));
+    Ok(named)
+}
+
+/// The list of people. One that is not there when the library says it has several, when something else
+/// names someone, or when it was read since Armarius was opened, is away: that is an error, and is not
+/// "nobody but the first". Whatever asks who there is asks here.
 fn read(library: &Path) -> AppResult<(File, Option<Vec<u8>>)> {
     let path = path(library);
-    let bytes = bytes_of(&path)?;
-    let file = bytes.as_deref().map(|bytes| serde_json::from_slice(bytes).map_err(|e| unreadable(&path, e))).transpose()?;
-    Ok((file.unwrap_or_default(), bytes))
+    let Some(bytes) = bytes_of(&path)? else {
+        if held(&path) || is_said(library)? || !traces(library)?.is_empty() {
+            return Err(unreadable(&path, AWAY));
+        }
+        return Ok((File::default(), None));
+    };
+    let file: File = serde_json::from_slice(&bytes).map_err(|e| unreadable(&path, e))?;
+    if has_others(&file) {
+        hold(path);
+    }
+    Ok((file, Some(bytes)))
 }
 
 fn is_color(text: &str) -> bool {
@@ -187,6 +259,11 @@ fn rewrite(library: &Path, change: impl Fn(&mut File) -> AppResult<()>) -> AppRe
         }
         fs::create_dir_all(library.join(DIR))?;
         if card::write_json_unless_changed(&path, &file, seen.as_deref())? {
+            if has_others(&file) {
+                // (after the list: a library that says it has several people waits for one. When it
+                // cannot be said now, `follow` does)
+                let _ = say_several(library);
+            }
             return Ok(shown(&file));
         }
     }
@@ -194,7 +271,7 @@ fn rewrite(library: &Path, change: impl Fn(&mut File) -> AppResult<()>) -> AppRe
 }
 
 /// A first name as it is kept: its spaces tidied, forty characters at most.
-fn clean(name: &str) -> AppResult<String> {
+pub(crate) fn clean(name: &str) -> AppResult<String> {
     let name: String = name.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(NAME_LENGTH).collect();
     if find::fold(&name).trim().is_empty() { Err(AppError::new("personName", "")) } else { Ok(name) }
 }
@@ -214,19 +291,45 @@ fn free(file: &File, name: &str, but: Option<&str>) -> AppResult<()> {
     }
 }
 
-/// Adds a person. One removed who had this name comes back, with their marks.
+/// Adds a person. One removed who had this name comes back, with their marks. Each has a file of
+/// marks from that day on, empty as it is: it says that there is someone when the list is away.
 pub fn add(library: &Path, name: &str, now: i64) -> AppResult<Vec<Person>> {
     let name = clean(name)?;
     let id = uuid::Uuid::new_v4().simple().to_string()[..16].to_string();
-    rewrite(library, |file| {
+    let added = std::cell::RefCell::new(String::new());
+    let people = rewrite(library, |file| {
         free(file, &name, None)?;
         let was = file.people.iter_mut().filter(|kept| kept.gone && is_id(&kept.id) && same_name(&kept.name, &name)).max_by(|a, b| a.changed.cmp(&b.changed));
-        match was {
-            Some(was) => (was.gone, was.name, was.changed) = (false, name.clone(), card::iso(now)),
-            None => file.people.push(Kept { id: id.clone(), name: name.clone(), changed: card::iso(now), ..Default::default() }),
-        }
+        let id = match was {
+            Some(was) => {
+                (was.gone, was.name, was.changed) = (false, name.clone(), card::iso(now));
+                was.marks |= has_file(library, &was.id);
+                was.id.clone()
+            }
+            None => {
+                file.people.push(Kept { id: id.clone(), name: name.clone(), changed: card::iso(now), ..Default::default() });
+                id.clone()
+            }
+        };
+        file.takes(&id, &name);
+        added.replace(id);
         Ok(())
-    })
+    })?;
+    // (after the list: a folder of nobody's would make a library of one person wait for a list. One
+    // that cannot be made now is with the first mark)
+    let _ = begin(library, &added.into_inner());
+    Ok(people)
+}
+
+/// Gives this person their file, when they have none.
+fn begin(library: &Path, person: &str) -> AppResult<()> {
+    let path = marks_path(library, person)?;
+    let _held = lock::hold([lock::marks(&path)]);
+    if parsed(library, person)?.1.is_none() {
+        fs::create_dir_all(path.parent().expect("a person's folder"))?;
+        card::write_json_unless_changed(&path, &Marks::default(), None)?;
+    }
+    has_marks(library, person)
 }
 
 /// What can be changed of a person; what is absent stays as it is.
@@ -263,18 +366,36 @@ pub fn change(library: &Path, id: &str, change: &Change, now: i64) -> AppResult<
         if *kept != before {
             kept.changed = card::iso(now);
         }
+        if let Some(name) = &name {
+            file.takes(id, name);
+        }
         Ok(())
     })
 }
 
-/// Removes a person: they leave the lists, and their marks stay in their folder. The library's first
-/// cannot be: their marks are the cards'.
+/// Removes a person: they leave the lists, and their marks stay in their folder. (A file of marks
+/// that is not there by then is awaited no more: one lost for good would hold the library for ever.)
+/// The library's first cannot be: their marks are the cards'.
 pub fn remove(library: &Path, id: &str, now: i64) -> AppResult<Vec<Person>> {
     rewrite(library, |file| {
         let kept = file.people.iter_mut().find(|kept| kept.id == id && is_id(id) && !kept.gone).ok_or_else(|| AppError::new("personMissing", id))?;
-        (kept.gone, kept.changed) = (true, card::iso(now));
+        (kept.gone, kept.changed, kept.marks) = (true, card::iso(now), has_file(library, id));
+        if !kept.marks {
+            forget(&marks_path(library, id)?);
+        }
         Ok(())
     })
+}
+
+/// Says in the list that this person has a file of marks.
+fn has_marks(library: &Path, id: &str) -> AppResult<()> {
+    rewrite(library, |file| {
+        if let Some(kept) = file.people.iter_mut().find(|kept| kept.id == id) {
+            kept.marks = true;
+        }
+        Ok(())
+    })
+    .map(drop)
 }
 
 // ---------------------------------------------------------------- Who is it
@@ -292,12 +413,28 @@ fn is_there(file: &File, id: &str) -> bool {
 /// Whose marks are to be shown on this computer: the person chosen here, if this library has them;
 /// else its first. None is the first. What cannot be read is an error, and no answer.
 pub fn chosen(library: &Path, data: &Path) -> AppResult<Option<String>> {
-    let (file, _) = read(library)?;
-    // (alone, whoever this computer's settings name is not asked: they may be damaged)
-    if !file.people.iter().any(|kept| is_id(&kept.id) && !kept.gone) {
+    let said = settings::person(data);
+    if let Ok(None) = said {
+        // (whoever there is, the first is who is here when nobody else was chosen)
         return Ok(None);
     }
-    Ok(settings::person(data)?.filter(|person| is_there(&file, person)))
+    let file = read(library)?.0;
+    let person = match said {
+        Ok(Some(person)) => person,
+        Ok(None) => return Ok(None),
+        // (alone, whoever this computer's settings name is not asked: they may be damaged)
+        Err(_) if !file.people.iter().any(|kept| is_there(&file, &kept.id)) => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    if is_there(&file, &person) {
+        return Ok(Some(person));
+    }
+    // (who left was marked so. Of whom the list says nothing, one whom something else here names is of
+    // another version of it; one whom nothing does is of another library)
+    if !file.people.iter().any(|kept| kept.id == person) && traces(library)?.contains(&person) {
+        return Err(unreadable(&path(library), "it does not name who was chosen on this computer"));
+    }
+    Ok(None)
 }
 
 /// Who is at the window, and so who says the next mark: None for the library's first. An error when
@@ -322,6 +459,10 @@ pub fn at_window(library: &Path, data: &Path) -> AppResult<Option<String>> {
 /// computer wrote of them. Nothing is read when it is the library's first, and was. The books
 /// (their numbers) that are not shown as they were.
 pub fn follow(library: &Path, data: &Path) -> AppResult<Vec<i64>> {
+    // (a marker of another computer's, or written before the list was, may not say it)
+    if were_any(library).unwrap_or(false) {
+        let _ = say_several(library);
+    }
     let person = chosen(library, data)?;
     if person.is_none() && index::shown(data)?.is_none() {
         return Ok(Vec::new());
@@ -329,49 +470,43 @@ pub fn follow(library: &Path, data: &Path) -> AppResult<Vec<i64>> {
     index::show(library, data, person.as_deref())
 }
 
-/// The person of this first name, or who had it before they were given another; the library's first
-/// when it is no one's, as every name was theirs before there were others. A name someone removed
-/// had is nobody's.
-pub fn named(library: &Path, name: &str) -> Whose {
-    match read(library) {
-        Ok((file, _)) => of_name(&file, name),
-        Err(_) => Whose::Nobody,
-    }
+/// The person of this first name, or who had it before they were given another; nobody when it is no
+/// one's, or someone's who was removed. In a library of one person, every name is theirs, as it always
+/// was.
+pub fn named(library: &Path, name: &str) -> AppResult<Whose> {
+    let file = read(library)?.0;
+    Ok(if several(library, &file)? { of_name(&file, name) } else { Whose::First })
 }
 
 fn of_name(file: &File, name: &str) -> Whose {
+    let of = |id: &str| if id == FIRST { Whose::First } else { Whose::Other(id.into()) };
     if let Some(person) = shown(file).into_iter().find(|person| same_name(&person.name, name)) {
-        return if person.id == FIRST { Whose::First } else { Whose::Other(person.id) };
+        return of(&person.id);
     }
-    let was = |gone: bool| file.people.iter().find(|kept| kept.gone == gone && (kept.id == FIRST || is_id(&kept.id)) && kept.was_called(name));
-    match (was(false), was(true)) {
-        (Some(kept), _) if kept.id != FIRST => Whose::Other(kept.id.clone()),
-        (None, Some(_)) => Whose::Nobody,
-        _ => Whose::First,
-    }
+    let had = |kept: &&Kept| !kept.gone && (kept.id == FIRST || is_id(&kept.id)) && kept.was_called(name);
+    file.people.iter().find(had).map_or(Whose::Nobody, |kept| of(&kept.id))
 }
 
-/// Whose an e-reader is: the person it was given to; else, by the first name its record has (all
-/// there was before people), the person who has that name.
-pub fn of_reader(library: &Path, person: Option<&str>, owner: Option<&str>) -> Whose {
-    match (person, read(library)) {
-        (Some(FIRST), _) => Whose::First,
-        (_, Err(_)) => Whose::Nobody,
-        (Some(id), Ok((file, _))) => {
-            if is_there(&file, id) {
-                Whose::Other(id.into())
-            } else {
-                Whose::Nobody
-            }
-        }
-        (None, Ok((file, _))) => owner.map_or(Whose::First, |name| of_name(&file, name)),
+/// Whose an e-reader is whose record names this person: nobody's once they were removed. None when
+/// the list does not know them, or none is named: nothing says whose it is.
+pub fn of_reader(library: &Path, person: Option<&str>) -> AppResult<Option<Whose>> {
+    let Some(id) = person else { return Ok(None) };
+    if id == FIRST {
+        return Ok(Some(Whose::First));
     }
+    let known = read(library)?.0.people.into_iter().find(|kept| kept.id == id && is_id(id));
+    Ok(known.map(|kept| if kept.gone { Whose::Nobody } else { Whose::Other(kept.id) }))
 }
 
-/// Whether this library ever had another person than its first: until then, nothing asks whose
-/// anything is.
+/// Whether this library has, or ever had, another person than its first: until then, nothing asks
+/// whose anything is. The list, the marker or any file that names someone is enough to say it.
 pub fn were_any(library: &Path) -> AppResult<bool> {
-    read(library).map(|(file, _)| file.people.iter().any(|kept| is_id(&kept.id)))
+    several(library, &read(library)?.0)
+}
+
+/// The same, of a list just read.
+fn several(library: &Path, file: &File) -> AppResult<bool> {
+    Ok(has_others(file) || is_said(library)? || !traces(library)?.is_empty())
 }
 
 /// Puts what each person but the first said of the book `gone` with what they said of `kept`, the
@@ -379,7 +514,7 @@ pub fn were_any(library: &Path) -> AppResult<bool> {
 /// of the book kept first. (`merge.rs` holds the two books, and asked `can_join`.)
 pub(super) fn join(library: &Path, id: i64, kept: &Card, gone: &str, now: i64, noted: &mut Vec<super::undo::Way>) -> AppResult<()> {
     use super::undo::Way;
-    for person in with_marks(library) {
+    for person in with_marks(library)? {
         let theirs = marks_of(library, &person)?;
         if !theirs.marks.contains_key(gone) {
             continue;
@@ -392,7 +527,7 @@ pub(super) fn join(library: &Path, id: i64, kept: &Card, gone: &str, now: i64, n
             joined(card, &other, now);
         })?;
         if wrote {
-            noted.push(Way::rated(id, &before.into_inner(), &open.card, String::new()).said_by(&person, &kept.title));
+            noted.push(Way::rated(id, &before.into_inner(), &open.card, String::new()).said_by(&person, &kept.title).leaving(&open.card));
         }
     }
     Ok(())
@@ -423,7 +558,7 @@ fn joined(card: &mut Card, other: &Card, now: i64) {
 /// Whether every person's marks can be read: asked before anything of two books is made one, so that
 /// none of them is lost with the book that goes.
 pub(super) fn can_join(library: &Path) -> AppResult<()> {
-    with_marks(library).iter().try_for_each(|person| {
+    with_marks(library)?.iter().try_for_each(|person| {
         if marks_of(library, person)?.version > VERSION {
             return Err(AppError::new("newerLibrary", marks_path(library, person)?.display()));
         }
@@ -469,9 +604,14 @@ pub struct Mark {
 const SAID: [&str; 4] = ["reading", "aside", "finished", "rating"];
 
 impl Mark {
+    /// What this card says for the person it is of.
+    pub(super) fn of(card: &Card) -> Mark {
+        Mark { changed: String::new(), ..Mark::default().saying(card, 0) }
+    }
+
     /// The mark as a card with nothing else on it: what changes a card's marks (`marks.rs`) changes
     /// a person's so, and the two follow the same rules.
-    fn as_card(&self, book: &str) -> Card {
+    pub(super) fn as_card(&self, book: &str) -> Card {
         let aside = self.aside.clone().or_else(|| (self.status.as_deref() == Some("aside")).then(|| self.changed.clone()));
         // (one set aside keeps how far it was read)
         let begun = self.percent.is_some() || self.date.is_some() || self.source.is_some();
@@ -564,21 +704,50 @@ fn remember(path: &Path, stat: Option<(SystemTime, u64)>, marks: &Arc<Marks>) {
     }
 }
 
-/// Whether marks were read in this file since Armarius was opened.
-fn held_marks(path: &Path) -> bool {
-    READ.lock().unwrap_or_else(PoisonError::into_inner).as_ref().and_then(|read| read.get(path)).is_some_and(|(_, marks)| !marks.marks.is_empty())
+/// The files where marks, or people, were read or written since Armarius was opened.
+static HELD: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+fn held(path: &Path) -> bool {
+    HELD.lock().unwrap_or_else(PoisonError::into_inner).contains(path)
 }
 
-/// The file; empty when there is none. One that held marks a moment ago and is not there is an
-/// error, as one that cannot be read is: a tool that brings it from another computer may take it
-/// away first, and nobody took back all they ever said.
-fn parsed(path: &Path) -> AppResult<(Marks, Option<Vec<u8>>)> {
-    let bytes = bytes_of(path)?;
-    if bytes.is_none() && held_marks(path) {
-        return Err(unreadable(path, "it is not there any more"));
+fn hold(path: PathBuf) {
+    HELD.lock().unwrap_or_else(PoisonError::into_inner).insert(path);
+}
+
+/// Forgets what this file held.
+fn forget(path: &Path) {
+    HELD.lock().unwrap_or_else(PoisonError::into_inner).remove(path);
+    if let Some(read) = READ.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
+        read.remove(path);
     }
-    let marks = bytes.as_deref().map(|bytes| serde_json::from_slice(bytes).map_err(|e| unreadable(path, e))).transpose()?;
-    Ok((marks.unwrap_or_default(), bytes))
+}
+
+const AWAY: &str = "it is not there any more";
+
+/// Whether this person has a file of marks, there now. (One that cannot be looked at is there.)
+fn has_file(library: &Path, person: &str) -> bool {
+    marks_path(library, person).is_ok_and(|path| path.try_exists().unwrap_or(true))
+}
+
+/// The file; empty when they never had one. One that held marks and is not there is an error, as one
+/// that cannot be read is: a tool that brings it from another computer may take it away first, and
+/// nobody took back all they ever said. The list of people says who has one (`Kept::marks`),
+/// to an Armarius just opened too; what was seen here is asked first, for the list may not have
+/// been written.
+fn parsed(library: &Path, person: &str) -> AppResult<(Marks, Option<Vec<u8>>)> {
+    let path = marks_path(library, person)?;
+    let Some(bytes) = bytes_of(&path)? else {
+        if held(&path) || read(library)?.0.people.iter().any(|kept| kept.id == person && kept.marks) {
+            return Err(unreadable(&path, AWAY));
+        }
+        return Ok((Marks::default(), None));
+    };
+    let marks: Marks = serde_json::from_slice(&bytes).map_err(|e| unreadable(&path, e))?;
+    if !marks.marks.is_empty() {
+        hold(path);
+    }
+    Ok((marks, Some(bytes)))
 }
 
 /// What this person says of the books; nothing when they have no file yet.
@@ -591,7 +760,7 @@ pub fn marks_of(library: &Path, person: &str) -> AppResult<Arc<Marks>> {
     {
         return Ok(marks.clone());
     }
-    let marks = Arc::new(parsed(&path)?.0);
+    let marks = Arc::new(parsed(library, person)?.0);
     remember(&path, now, &marks);
     Ok(marks)
 }
@@ -631,24 +800,31 @@ pub(super) fn put_on(mut card: Card, said: Card) -> Card {
     card
 }
 
-/// Every person but the first who has a file of marks, those removed too: they may come back.
-pub fn with_marks(library: &Path) -> Vec<String> {
-    let mut people: Vec<String> = fs::read_dir(library.join(PEOPLE_DIR))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        // (one not there for a moment is not "nothing": `parsed` says so)
-        .filter(|person| marks_path(library, person).is_ok_and(|path| path.is_file() || held_marks(&path)))
-        .collect();
-    people.sort();
-    people
+/// The people who have a folder of their own.
+fn folders(library: &Path) -> AppResult<BTreeSet<String>> {
+    let dir = library.join(PEOPLE_DIR);
+    let entries = match fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(BTreeSet::new()),
+        Err(e) => return Err(unreadable(&dir, e)),
+    };
+    let names = entries.map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned()).map_err(|e| unreadable(&dir, e)));
+    names.filter(|name| name.as_ref().map_or(true, |name| is_id(name))).collect()
+}
+
+/// Every person but the first who has marks, those removed too: they may come back. Those whose file
+/// or whose folder is away are among them (`parsed` then says so).
+fn with_marks(library: &Path) -> AppResult<BTreeSet<String>> {
+    let mut people = folders(library)?;
+    people.extend(read(library)?.0.people.into_iter().filter(|kept| kept.marks && is_id(&kept.id)).map(|kept| kept.id));
+    Ok(people)
 }
 
 /// What a person says of a book, held for writing: no other writer here changes that person's file
 /// while it lives. (The book is held too, by who opens this: `marks::Held`.)
 pub(super) struct OpenMark {
-    path: PathBuf,
+    library: PathBuf,
+    person: String,
     /// The mark as it is on the disk: as read, or as this writer last wrote it.
     pub card: Card,
     _held: lock::Held,
@@ -658,16 +834,17 @@ impl OpenMark {
     pub fn open(library: &Path, person: &str, book: &str) -> AppResult<OpenMark> {
         let path = marks_path(library, person)?;
         let held = lock::hold([lock::marks(&path)]);
-        let card = parsed(&path)?.0.card(book);
-        Ok(OpenMark { path, card, _held: held })
+        let card = parsed(library, person)?.0.card(book);
+        Ok(OpenMark { library: library.into(), person: person.into(), card, _held: held })
     }
 
     /// Writes the mark `change` makes of the one on the disk; nothing when it changes none. Whether
     /// it wrote. The file is read again first, and again when another program wrote it meanwhile.
     pub fn write(&mut self, now: i64, change: &dyn Fn(&mut Card)) -> AppResult<bool> {
         let book = self.card.id.clone();
+        let path = marks_path(&self.library, &self.person)?;
         for _ in 0..TRIES {
-            let (mut marks, seen) = parsed(&self.path)?;
+            let (mut marks, seen) = parsed(&self.library, &self.person)?;
             let was = marks.card(&book);
             let mut card = was.clone();
             change(&mut card);
@@ -678,19 +855,31 @@ impl OpenMark {
                 return Ok(false);
             }
             if marks.version > VERSION {
-                return Err(AppError::new("newerLibrary", self.path.display()));
+                return Err(AppError::new("newerLibrary", path.display()));
             }
             marks.marks.insert(book.clone(), mark);
-            fs::create_dir_all(self.path.parent().expect("a person's folder"))?;
+            fs::create_dir_all(path.parent().expect("a person's folder"))?;
             super::cut_point();
-            if card::write_json_unless_changed(&self.path, &marks, seen.as_deref())? {
+            if card::write_json_unless_changed(&path, &marks, seen.as_deref())? {
                 super::cut_point();
-                remember(&self.path, stat(&self.path), &Arc::new(marks));
+                hold(path.clone());
+                remember(&path, stat(&path), &Arc::new(marks));
+                // (the mark is written: a list that cannot be now says it at the next one)
+                let _ = has_marks(&self.library, &self.person);
                 self.card = card;
                 return Ok(true);
             }
         }
-        Err(AppError::new("peopleChanged", self.path.display()))
+        Err(AppError::new("peopleChanged", path.display()))
+    }
+}
+
+/// As when Armarius is opened again: nothing is remembered of what this library's files held.
+#[cfg(test)]
+pub(crate) fn opened_again(library: &Path) {
+    HELD.lock().unwrap_or_else(PoisonError::into_inner).retain(|path| !path.starts_with(library));
+    if let Some(read) = READ.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
+        read.retain(|path, _| !path.starts_with(library));
     }
 }
 
@@ -969,27 +1158,25 @@ mod tests {
         place.rate("Mort", 1.0);
         let (library, data, id) = (&place.library, &place.data, place.id("Mort"));
         let (before, list) = (place.files(), fs::read(path(library)).unwrap());
-        let refused = || {
+        let refused = |why: &str| {
             let mut ways = Vec::new();
             let edited = edit::Edit { title: "Mort!".into(), rating: Some(1.0), ..Default::default() };
             let codes = [
                 marks::set_read(library, data, id, true, None, NOW, &mut ways).unwrap_err().code,
                 marks::rate(library, data, id, Some(2.0), NOW, &mut ways).unwrap_err().code,
                 edit::update_noted(library, data, id, &edited, NOW, &mut ways).unwrap_err().code,
-                goals::set_of(library, at_window(library, data).map_err(|e| assert_eq!(e.code, "personChanged")).ok().flatten().as_deref(), goals::Goals::default(), NOW)
-                    .map(|_| "personChanged")
-                    .unwrap(),
+                goals::set_of(library, at_window(library, data).map_err(|e| assert_eq!(e.code, why)).ok().flatten().as_deref(), goals::Goals::default(), NOW).map(|_| why).unwrap(),
             ];
-            assert_eq!((codes, ways.len()), (["personChanged"; 4], 0));
+            assert_eq!((codes, ways.len()), ([why; 4], 0));
         };
         // removed on another computer, then not there for a moment, then the settings begun again
         remove(library, &zoe, NOW).unwrap();
-        refused();
+        refused("personChanged");
         fs::remove_file(path(library)).unwrap();
-        refused();
+        refused("peopleUnreadable");
         fs::write(path(library), &list).unwrap();
         fs::write(data.join("settings.json"), "{}").unwrap();
-        refused();
+        refused("personChanged");
         assert_eq!(place.card("Mort").rating, Some(5.0));
         let _ = fs::remove_file(library.join(".armarius/goals.json"));
         assert!(place.files() == before, "nothing written");
@@ -1236,35 +1423,307 @@ mod tests {
         assert_eq!(place.shown("Mort again"), (Some("read".into()), Some(10), Some("2024-08-02".into())));
     }
 
+    /// Whoever had a name last is who it says, even once they are removed: an e-reader of theirs is
+    /// not given to who had the name before them.
+    #[test]
+    fn a_name_is_of_who_had_it_last() {
+        let place = place("last", &[]);
+        let library = &place.library;
+        let call = |id: &str, name: &str| change(library, id, &Change { name: Some(name.into()), ..Default::default() }, NOW).map(drop).unwrap();
+        let is = |name: &str| named(library, name).unwrap();
+        // Zoé is called Zélie, another Zoé comes and goes
+        let zelie = place.person("Zoé");
+        call(&zelie, "Zélie");
+        let zoe = place.person("Zoé");
+        remove(library, &zoe, NOW).unwrap();
+        assert_eq!((is("Zoé"), is("Zélie")), (Whose::Nobody, Whose::Other(zelie.clone())));
+        // two who had it one after the other, and are there still
+        let lea = place.person("Léa");
+        call(&lea, "Zoé");
+        assert_eq!(is("Zoé"), Whose::Other(lea.clone()));
+        call(&lea, "Léa");
+        assert_eq!(is("Zoé"), Whose::Other(lea.clone()));
+        call(&zelie, "Zoé");
+        call(&zelie, "Zélie");
+        assert_eq!(is("Zoé"), Whose::Other(zelie.clone()));
+        // who comes back by it takes it again
+        assert!(add(library, "Zoé", NOW).unwrap().iter().any(|person| person.id == zoe));
+        remove(library, &zoe, NOW).unwrap();
+        assert_eq!(is("Zoé"), Whose::Nobody);
+        // the first's is no different
+        call(FIRST, "Max");
+        call(FIRST, "Maxence");
+        assert_eq!(is("Max"), Whose::First);
+        let max = place.person("Max");
+        remove(library, &max, NOW).unwrap();
+        assert_eq!((is("Max"), is("Maxence")), (Whose::Nobody, Whose::First));
+    }
+
+    #[test]
+    fn a_file_that_goes_between_the_reading_and_the_writing_is_not_begun_again() {
+        let place = place("between", &["Dune", "Mort"]);
+        let zoe = place.person("Zoé");
+        place.sits(Some(&zoe));
+        place.rate("Mort", 5.0);
+        let (library, marks) = (&place.library, marks_path(&place.library, &zoe).unwrap());
+        opened_again(library);
+        let stars = |card: &mut Card| card.rating = Some(3.0);
+        // gone before the mark is written, then while it is
+        let mut open = OpenMark::open(library, &zoe, "dune").unwrap();
+        let was = fs::read(&marks).unwrap();
+        fs::remove_file(&marks).unwrap();
+        assert_eq!(open.write(NOW, &stars).unwrap_err().code, "peopleUnreadable");
+        fs::write(&marks, &was).unwrap();
+        let taken = open.write(NOW, &|card| {
+            let _ = fs::remove_file(&marks);
+            stars(card);
+        });
+        assert_eq!((taken.unwrap_err().code, marks.exists()), ("peopleUnreadable", false));
+        fs::write(&marks, &was).unwrap();
+        assert!(open.write(NOW, &stars).unwrap());
+        drop(open);
+        assert_eq!((place.mark(&zoe, "Mort").rating, place.mark(&zoe, "Dune").rating), (Some(5.0), Some(3.0)));
+    }
+
+    /// Her file, then her folder, then everyone's, not there when Armarius is opened.
+    #[test]
+    fn marks_away_when_armarius_opens_are_not_nothing_said() {
+        let place = place("away", &["Dune", "Mort"]);
+        let zoe = place.person("Zoé");
+        place.sits(Some(&zoe));
+        place.rate("Mort", 5.0);
+        let (library, data, mort) = (&place.library, &place.data, place.id("Mort"));
+        let four = shelves::Search { query: "rating:>=4".into(), ..Default::default() };
+        let smart = shelves::create(library, data, "Loved", Some(four), &[], NOW).unwrap().id;
+        let on = || shelves::books_on(library, data, &Whose::Other(zoe.clone()), &smart, NOW);
+        let aside = place.tmp.join("aside");
+        let hers = marks_path(library, &zoe).unwrap();
+        for away in [hers.clone(), hers.parent().unwrap().to_path_buf(), library.join(PEOPLE_DIR)] {
+            fs::rename(&away, &aside).unwrap();
+            opened_again(library);
+            assert_eq!(on().unwrap_err().code, "peopleUnreadable", "{}", away.display());
+            assert_eq!(marks::rate(library, data, place.id("Dune"), Some(3.0), NOW, &mut Vec::new()).unwrap_err().code, "peopleUnreadable");
+            let system = |_: &Path| Err("no bin here".to_string());
+            let before = place.files();
+            let merged = merge::merge_noted(library, data, place.id("Dune"), mort, &merge::Picks::default(), NOW, &system, &mut Vec::new());
+            assert_eq!(merged.unwrap_err().code, "peopleUnreadable");
+            assert!(place.files() == before && !away.exists(), "nothing written");
+            fs::rename(&aside, &away).unwrap();
+            assert_eq!(on().unwrap(), Some(vec![mort]));
+        }
+    }
+
+    /// The list of people away, whoever was added: a person who said nothing yet is not nobody. Every
+    /// question that reads the list fails, and nothing begins it again without them.
+    #[test]
+    fn a_list_away_is_not_a_library_with_nobody_else() {
+        let place = place("list-away", &["Dune", "Mort"]);
+        let (library, data) = (&place.library, &place.data);
+        let zoe = place.person("Zoé");
+        let aside = place.tmp.join("aside");
+        // the list alone, then with everyone's folder: the library itself says that there are people
+        for both in [false, true] {
+            place.sits(Some(&zoe));
+            fs::rename(path(library), &aside).unwrap();
+            if both {
+                fs::rename(library.join(PEOPLE_DIR), place.tmp.join("folders")).unwrap();
+            }
+            opened_again(library);
+            let files = place.files();
+            let name = |name: &str| Change { name: Some(name.into()), ..Default::default() };
+            let refused = [
+                list(library).unwrap_err().code,
+                were_any(library).unwrap_err().code,
+                name_of(library, Some(&zoe)).unwrap_err().code,
+                add(library, "Léa", NOW).unwrap_err().code,
+                change(library, FIRST, &name("Max"), NOW).unwrap_err().code,
+                remove(library, &zoe, NOW).unwrap_err().code,
+                can_join(library).unwrap_err().code,
+                named(library, "Zoé").unwrap_err().code,
+                of_reader(library, Some(&zoe)).unwrap_err().code,
+                chosen(library, data).unwrap_err().code,
+                at_window(library, data).unwrap_err().code,
+                follow(library, data).unwrap_err().code,
+                marks::rate(library, data, place.id("Mort"), Some(3.0), NOW, &mut Vec::new()).unwrap_err().code,
+            ];
+            assert!(refused.iter().all(|code| *code == "peopleUnreadable"), "{both} {refused:?}");
+            assert_eq!(index::shown(data).unwrap().as_deref(), Some(zoe.as_str()), "her marks stay on the screen");
+            assert!(place.files() == files && !path(library).exists(), "nothing written");
+            fs::rename(&aside, path(library)).unwrap();
+            if both {
+                fs::rename(place.tmp.join("folders"), library.join(PEOPLE_DIR)).unwrap();
+            }
+            assert_eq!(names(&list(library).unwrap()), ["", "Zoé"]);
+        }
+        // the first at the window goes on: their marks are the cards', whoever else there is
+        place.sits(None);
+        fs::rename(path(library), &aside).unwrap();
+        assert_eq!(place.rate("Mort", 4.0).rating, Some(8));
+        assert_eq!(place.card("Mort").rating, Some(4.0));
+        fs::rename(&aside, path(library)).unwrap();
+        // and her file is awaited though she said nothing yet
+        let hers = marks_path(library, &zoe).unwrap();
+        fs::remove_file(&hers).unwrap();
+        opened_again(library);
+        assert_eq!(marks_of(library, &zoe).unwrap_err().code, "peopleUnreadable");
+    }
+
+    /// A file lost for good does not hold the library for ever: the person removed, then added again,
+    /// begins anew.
+    #[test]
+    fn marks_lost_for_good_are_let_go_with_who_said_them() {
+        let place = place("lost", &["Mort"]);
+        let zoe = place.person("Zoé");
+        place.sits(Some(&zoe));
+        place.rate("Mort", 5.0);
+        let (library, hers) = (&place.library, marks_path(&place.library, &zoe).unwrap());
+        // (there when they are removed, it is awaited)
+        remove(library, &zoe, NOW).unwrap();
+        let was = fs::read(&hers).unwrap();
+        fs::remove_file(&hers).unwrap();
+        assert_eq!(can_join(library).unwrap_err().code, "peopleUnreadable");
+        fs::write(&hers, &was).unwrap();
+        assert_eq!(place.person("Zoé"), zoe);
+        assert_eq!(place.mark(&zoe, "Mort").rating, Some(5.0));
+        fs::remove_file(&hers).unwrap();
+        assert_eq!(marks_of(library, &zoe).unwrap_err().code, "peopleUnreadable");
+        remove(library, &zoe, NOW).unwrap();
+        can_join(library).unwrap();
+        assert_eq!(place.person("Zoé"), zoe);
+        place.sits(Some(&zoe));
+        assert_eq!(place.rate("Mort", 2.0).rating, Some(4));
+        // the file found again on the way back is awaited as before
+        remove(library, &zoe, NOW).unwrap();
+        assert_eq!(place.person("Zoé"), zoe);
+        fs::remove_file(&hers).unwrap();
+        opened_again(library);
+        assert_eq!(marks_of(library, &zoe).unwrap_err().code, "peopleUnreadable");
+    }
+
+    /// The library says it has several people, once and for good; and nothing else of its marker changes.
+    #[test]
+    fn a_library_says_that_it_has_several_people() {
+        let place = place("several", &["Mort"]);
+        let (library, data) = (&place.library, &place.data);
+        crate::folder::set_history_kept(library, 7).unwrap();
+        let marker = || crate::folder::read_marker(library).unwrap();
+        let before = marker();
+        change(library, FIRST, &Change { name: Some("Max".into()), ..Default::default() }, NOW).unwrap();
+        assert_eq!((marker(), were_any(library).unwrap()), (before.clone(), false), "a name is not someone else");
+        let zoe = place.person("Zoé");
+        let mut said = marker();
+        assert_eq!((said.extra.remove(SEVERAL), &said), (Some(true.into()), &before));
+        // another computer's, that does not say it, is put right when the library is opened
+        card::write_json(&library.join(crate::folder::MARKER_FILE), &before).unwrap();
+        assert!(were_any(library).unwrap());
+        follow(library, data).unwrap();
+        assert!(is_said(library).unwrap());
+        // it still does once she is gone, and when the list is another's
+        remove(library, &zoe, NOW).unwrap();
+        assert!(were_any(library).unwrap());
+        fs::write(path(library), r#"{"version":1,"people":[]}"#).unwrap();
+        assert!(were_any(library).unwrap());
+    }
+
+    /// The list and the marker are both those of a computer that had not heard of her: any other file
+    /// that names her says that the first is not alone.
+    #[test]
+    fn whatever_names_someone_says_that_the_first_is_not_alone() {
+        let named_by = |what: &str, list: Option<&str>| {
+            let place = place(&format!("traces-{what}-{}", list.is_some()), &["Mort"]);
+            let (library, data) = (&place.library, &place.data);
+            let marker = fs::read(library.join(crate::folder::MARKER_FILE)).unwrap();
+            let zoe = place.person("Zoé");
+            place.sits(Some(&zoe));
+            let folder = library.join(PEOPLE_DIR);
+            if what != "folder" {
+                fs::remove_dir_all(&folder).unwrap();
+            }
+            if what == "shelf" {
+                let shelves = library.join(".armarius/shelves");
+                fs::create_dir_all(&shelves).unwrap();
+                fs::write(shelves.join(format!("{}.json", shelves::to_read_of(Some(&zoe)))), "{}").unwrap();
+            }
+            if what == "reader" {
+                let readers = library.join(crate::device::shelf::READERS_DIR);
+                fs::create_dir_all(&readers).unwrap();
+                fs::write(readers.join("kobo-1.json"), format!(r#"{{"key":"kobo-1","person":"{zoe}"}}"#)).unwrap();
+            }
+            if what != "folder" {
+                let _ = fs::remove_dir_all(&folder);
+            }
+            fs::write(library.join(crate::folder::MARKER_FILE), &marker).unwrap();
+            match list {
+                Some(list) => fs::write(path(library), list).unwrap(),
+                None => fs::remove_file(path(library)).unwrap(),
+            }
+            opened_again(library);
+            let stars = marks::rate(library, data, place.id("Mort"), Some(5.0), NOW, &mut Vec::new()).map(drop).map_err(|e| e.code);
+            let said = (named(library, "Zoé").map_err(|e| e.code), stars, follow(library, data).map(drop).map_err(|e| e.code), place.card("Mort").rating);
+            (said, is_said(library).unwrap())
+        };
+        let away = Err("peopleUnreadable");
+        for what in ["folder", "shelf", "reader"] {
+            assert_eq!(named_by(what, Some(r#"{"version":1,"people":[{"id":"first","name":"Max"}]}"#)), ((Ok(Whose::Nobody), away, away, None), true), "{what}");
+            assert_eq!(named_by(what, None).0, (Err("peopleUnreadable"), away, away, None), "{what}, no list");
+        }
+        // nothing does: the library is one person's, as far as can be known
+        assert_eq!(named_by("nothing", Some(r#"{"version":1,"people":[]}"#)).0.0, Ok(Whose::First));
+    }
+
+    /// The list there is another computer's, which does not know who is at the window: what they say is
+    /// not the first person's for that. In another library, it is.
+    #[test]
+    fn a_list_that_does_not_know_who_is_at_the_window_makes_them_nobody_else() {
+        let ours = place("other-list", &["Mort"]);
+        let zoe = ours.person("Zoé");
+        ours.sits(Some(&zoe));
+        for list in [r#"{"version":1,"people":[]}"#, r#"{"version":1,"people":[{"id":"0123456789abcdef","name":"Léa"}]}"#] {
+            fs::write(path(&ours.library), list).unwrap();
+            opened_again(&ours.library);
+            assert_eq!(follow(&ours.library, &ours.data).unwrap_err().code, "peopleUnreadable");
+            assert_eq!(marks::rate(&ours.library, &ours.data, ours.id("Mort"), Some(4.0), NOW, &mut Vec::new()).unwrap_err().code, "peopleUnreadable");
+            assert_eq!(ours.card("Mort").rating, None);
+        }
+        let other = place("other-library", &["Mort"]);
+        other.person("Léa");
+        other.sits(Some(&zoe));
+        assert_eq!(at_window(&other.library, &other.data).unwrap(), None);
+    }
+
     #[test]
     fn a_name_says_a_person() {
         let place = place("named", &[]);
         let library = &place.library;
-        assert_eq!((named(library, "Zoé"), of_reader(library, None, Some("Zoé"))), (Whose::First, Whose::First));
+        let is = |name: &str| named(library, name).unwrap();
+        let of = |person: Option<&str>| of_reader(library, person).unwrap();
+        assert_eq!((is("Zoé"), is("")), (Whose::First, Whose::First), "alone, any name is the first's");
         let (zoe, lea) = (place.person("Zoé"), place.person("Léa"));
+        assert_eq!(is("max"), Whose::Nobody, "nobody said that it is the first's");
         change(library, FIRST, &Change { name: Some("Max".into()), ..Default::default() }, NOW).unwrap();
         remove(library, &lea, NOW).unwrap();
-        for (name, whose) in [("zoe", Whose::Other(zoe.clone())), ("max", Whose::First), ("somebody", Whose::First), ("", Whose::First), ("LEA", Whose::Nobody)] {
-            assert_eq!((named(library, name), of_reader(library, None, Some(name))), (whose.clone(), whose), "{name}");
+        for (name, whose) in [("zoe", Whose::Other(zoe.clone())), ("max", Whose::First), ("somebody", Whose::Nobody), ("", Whose::Nobody), ("LEA", Whose::Nobody)] {
+            assert_eq!(is(name), whose, "{name}");
         }
-        for (person, owner, whose) in
-            [(Some(zoe.as_str()), Some("Max"), Whose::Other(zoe.clone())), (Some(FIRST), Some("Zoé"), Whose::First), (Some(lea.as_str()), Some("Max"), Whose::Nobody), (None, None, Whose::First)]
+        for (person, whose) in
+            [(Some(zoe.as_str()), Some(Whose::Other(zoe.clone()))), (Some(FIRST), Some(Whose::First)), (Some(lea.as_str()), Some(Whose::Nobody)), (Some("0123456789abcdef"), None), (None, None)]
         {
-            assert_eq!(of_reader(library, person, owner), whose, "{person:?} {owner:?}");
+            assert_eq!(of(person), whose, "{person:?}");
         }
         // a name given before is still theirs, until someone else takes it
         let call = |id: &str, name: &str| change(library, id, &Change { name: Some(name.into()), ..Default::default() }, NOW).map(drop);
         call(&zoe, "Zélie").unwrap();
         call(FIRST, "Maxence").unwrap();
         for (name, whose) in [("zoe", Whose::Other(zoe.clone())), ("Zélie", Whose::Other(zoe.clone())), ("max", Whose::First)] {
-            assert_eq!(named(library, name), whose, "{name}");
+            assert_eq!(is(name), whose, "{name}");
         }
         let new = place.person("Zoé");
-        assert_eq!((named(library, "zoe"), named(library, "zelie")), (Whose::Other(new.clone()), Whose::Other(zoe.clone())));
+        assert_eq!((is("zoe"), is("zelie")), (Whose::Other(new.clone()), Whose::Other(zoe.clone())));
         remove(library, &new, NOW).unwrap();
         remove(library, &zoe, NOW).unwrap();
-        assert_eq!((named(library, "zoe"), named(library, "zelie")), (Whose::Nobody, Whose::Nobody));
+        assert_eq!((is("zoe"), is("zelie")), (Whose::Nobody, Whose::Nobody));
         fs::write(path(library), "{").unwrap();
-        assert_eq!((named(library, "Max"), of_reader(library, None, None)), (Whose::Nobody, Whose::Nobody));
+        assert_eq!((named(library, "Max").unwrap_err().code, of_reader(library, Some(&zoe)).unwrap_err().code), ("peopleUnreadable", "peopleUnreadable"));
+        assert_eq!(of(Some(FIRST)), Some(Whose::First));
     }
 }

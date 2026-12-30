@@ -19,8 +19,9 @@ export interface BookMenuActions {
   /** Sets a book aside, or takes it up again. */
   aside?: (book: Book, aside: boolean) => void;
   organize: (books: Book[]) => void;
-  enhance: (books: Book[]) => void;
-  reveal: (book: Book) => void;
+  /** Not on a phone, which has neither the engine that sharpens a cover nor folders to show. */
+  enhance?: (books: Book[]) => void;
+  reveal?: (book: Book) => void;
   remove: (books: Book[]) => void;
   openSeries: (name: string) => void;
   openAuthor: (name: string) => void;
@@ -85,8 +86,8 @@ export function bookMenu(t: TFunction, { books, editable, choosable, chosen }: B
       items.push({ key: "openSearch", label: t("shelves.openSearch"), onSelect: act.smartShelf.openSearch });
     }
     if (act.convert) items.push({ key: "convert", label: t("menu.convert"), disabled: act.converting, note: act.converting ? t("work.seeBelow") : undefined, onSelect: () => act.convert!(books) });
-    items.push({ key: "enhance", label: t(one ? "book.enhance" : "enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance(books) });
-    if (one) items.push({ key: "reveal", label: t("book.openFolder"), onSelect: () => act.reveal(one) });
+    if (act.enhance) items.push({ key: "enhance", label: t(one ? "book.enhance" : "enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance!(books) });
+    if (one && act.reveal) items.push({ key: "reveal", label: t("book.openFolder"), onSelect: () => act.reveal!(one) });
     if (items[first]) items[first].separated = first > 0;
   }
   // (sending changes nothing in the library: offered for a library that is only read, too)
@@ -107,7 +108,8 @@ export interface GroupMenuActions {
   open: () => void;
   setRead: (books: Book[], read: boolean) => void;
   organize: (books: Book[]) => void;
-  enhance: (books: Book[]) => void;
+  /** Not on a phone. */
+  enhance?: (books: Book[]) => void;
   /** Asks the sources for new volumes of the series (a series only). */
   check?: () => void;
 }
@@ -120,7 +122,7 @@ export function groupMenu(t: TFunction, books: Book[], editable: boolean, act: G
     items.push({ key: "markRead", label: t("menu.allRead"), separated: true, disabled: books.every((b) => b.read === "read"), onSelect: () => act.setRead(books, true) });
     items.push({ key: "markUnread", label: t("menu.allUnread"), disabled: !books.some((b) => b.read === "read"), onSelect: () => act.setRead(books, false) });
     items.push({ key: "organize", label: t("collect.theseBooks"), onSelect: () => act.organize(books) });
-    items.push({ key: "enhance", label: t("enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance(books) });
+    if (act.enhance) items.push({ key: "enhance", label: t("enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance!(books) });
   }
   return items;
 }

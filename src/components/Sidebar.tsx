@@ -1,8 +1,10 @@
 // The menu's column: the search box and its tips, the pages with how many each holds, the
 // shelves, what is under way, what was said, and Settings at the bottom. In a narrow window it is
-// its icons alone, and opens over the page when asked (see `narrow.ts`).
+// its icons alone, and opens over the page when asked (see `narrow.ts`). In a window as narrow as a
+// hand it is a bar under the page: the pages gone to most, the search, and "Menu", which opens the
+// column as a sheet over the page.
 
-import { useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
+import { useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import type { Shelf } from "../finding";
@@ -11,7 +13,7 @@ import { useTyped, type Typed } from "../typed";
 import type { View, Page } from "../view";
 import { faultActions } from "../faults";
 import { Logo } from "./Logo";
-import { NavEntry, NavIcon } from "./NavIcon";
+import { NavEntry, NavIcon, type NavIconName } from "./NavIcon";
 import { SearchTips } from "./FindControls";
 import { ShelvesNav } from "./Shelves";
 import { UnderWay } from "./UnderWay";
@@ -20,7 +22,9 @@ import { onMac } from "../mac";
 import { usePlugged } from "../plugged";
 import { SaidList } from "./Messages";
 import { useDismiss } from "../popover";
-import { RailContext, useMoreShown, useRail } from "../narrow";
+import { useSaid } from "../messages";
+import { RailContext, useHand, useMoreShown, useRail } from "../narrow";
+import { onPhone } from "../phone";
 import { columnShown, otherShade, turnColumn, watchColumn, type Theme } from "../theme";
 import { lookName } from "./Looks";
 import { WhoReads, type WhoReadsProps } from "./WhoReads";
@@ -74,6 +78,34 @@ function ThemeShade({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) 
   );
 }
 
+/** One entry of the bar of a window in a hand: its sign over its name. */
+function HandEntry({ icon, name, active = false, ...button }: { icon: NavIconName; name: string; active?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name">) {
+  return (
+    <button type="button" className={active ? "hand-entry active" : "hand-entry"} data-hand={icon} aria-current={active ? "page" : undefined} {...button}>
+      <NavIcon name={icon} />
+      <span className="hand-name">{name}</span>
+    </button>
+  );
+}
+
+/** "Menu", in that bar: opens the column over the page and closes it, with the messages not seen yet counted on it. */
+function HandMenu({ open, onClick }: { open: boolean; onClick: () => void }) {
+  const { t } = useTranslation();
+  const { unseen } = useSaid();
+  return (
+    <button type="button" className={open ? "hand-entry hand-menu active" : "hand-entry hand-menu"} data-hand="menu" aria-expanded={open} onClick={onClick}>
+      <NavIcon name="menu" />
+      <span className="hand-name">{t("nav.menu")}</span>
+      {unseen && !open ? (
+        <span className="said-unseen" title={t("said.unseen", { n: unseen })}>
+          <span aria-hidden="true">{unseen}</span>
+          <span className="sr-only">{t("said.unseen", { n: unseen })}</span>
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
 interface Props {
   lib: LibraryView | null;
   typed: Typed;
@@ -102,14 +134,17 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
   const readers = usePlugged();
   const reader = readers[0];
   // a narrow window: the column is its icons, and opens over the page when asked
-  const narrow = useRail();
-  const [opened, setOpened] = useState(false);
-  const open = narrow && opened;
+  const hand = useHand();
+  const narrow = useRail() && !hand;
+  const [opened, setOpened] = useState<"column" | "search" | null>(null);
+  const open = (narrow || hand) && opened === "column";
   const rail = narrow && !open;
+  // in a hand, words being typed: the box takes the bar's place, the books that answer over it
+  const typing = hand && opened === "search";
   const nav = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   useMoreShown(scroller);
-  const close = () => setOpened(false);
+  const close = () => setOpened(null);
   useDismiss(open, close, nav);
   // a page chosen: the column opened over the page gives it back
   const setView = (view: View) => {
@@ -118,17 +153,20 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
   };
   // the focus gone elsewhere (a click on the page, Tab past Settings): the same
   const left = (e: FocusEvent<HTMLElement>) => {
-    if (open && !nav.current?.contains(e.relatedTarget as Node | null)) close();
+    if ((open || typing) && !nav.current?.contains(e.relatedTarget as Node | null)) close();
   };
   const escape = (e: KeyboardEvent<HTMLElement>) => {
-    if (open && e.key === "Escape") {
+    // (the keyboard of a phone: Enter puts it away, and leaves the books found)
+    if (typing && e.key === "Enter") (e.target as HTMLElement).blur();
+    if ((open || typing) && e.key === "Escape") {
       // (not the page's Escape too, which would let go of the books chosen)
       e.stopPropagation();
+      if (typing) (e.target as HTMLElement).blur();
       close();
     }
   };
   const count = (n: number | null | undefined) => (lib ? number.format(n ?? 0) : "");
-  const className = ["sidebar", dragged ? "dropping" : "", narrow ? "rail" : "", open ? "open" : ""].filter(Boolean).join(" ");
+  const className = ["sidebar", dragged ? "dropping" : "", narrow ? "rail" : "", hand ? "hand" : "", open ? "open" : "", typing ? "typing" : ""].filter(Boolean).join(" ");
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes the column opened over the page, from whichever of its controls has the focus
     <nav ref={nav} className={className} aria-label={t("nav.main")} onBlur={left} onKeyDown={escape}>
@@ -136,7 +174,14 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
         <div ref={scroller} className="sidebar-scroll">
           {narrow ? (
             // the narrow column's head opens it over the page, and closes it
-            <button type="button" className="brand brand-button" aria-expanded={open} aria-label={t("nav.main")} title={rail ? t("nav.main") : undefined} onClick={() => setOpened(!open)}>
+            <button
+              type="button"
+              className="brand brand-button"
+              aria-expanded={open}
+              aria-label={t("nav.main")}
+              title={rail ? t("nav.main") : undefined}
+              onClick={() => setOpened(open ? null : "column")}
+            >
               <Logo />
               <span className="nav-name">Armarius</span>
             </button>
@@ -147,8 +192,10 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
             </div>
           )}
 
-          {lib ? <SearchBox typed={typed} searchRef={searchRef} label={t("search.label")} placeholder={t("search.placeholder")} onFocus={() => narrow && setOpened(true)} /> : null}
-          {lib && !rail ? <SearchTips onTry={onSearch} /> : null}
+          {lib ? (
+            <SearchBox typed={typed} searchRef={searchRef} label={t("search.label")} placeholder={t("search.placeholder")} onFocus={() => (narrow || hand) && setOpened(hand ? "search" : "column")} />
+          ) : null}
+          {lib && !rail && (!hand || open) ? <SearchTips onTry={onSearch} /> : null}
 
           <ul className="nav">
             <li>
@@ -221,17 +268,20 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
             <li>
               <NavEntry rail={rail} icon="organize" name={t("nav.toSort")} active={page.kind === "sort"} onClick={() => setView({ kind: "sort" })} />
             </li>
-            <li>
-              <NavEntry
-                rail={rail}
-                icon="reader"
-                name={t("nav.reader")}
-                active={page.kind === "reader"}
-                onClick={() => setView({ kind: "reader" })}
-                disabled={!lib}
-                {...(reader ? dropProps(dragged, { kind: "reader", reader }) : {})}
-              />
-            </li>
+            {/* (a phone has no cable to an e-reader; those written to by mail are in Settings) */}
+            {onPhone() ? null : (
+              <li>
+                <NavEntry
+                  rail={rail}
+                  icon="reader"
+                  name={t("nav.reader")}
+                  active={page.kind === "reader"}
+                  onClick={() => setView({ kind: "reader" })}
+                  disabled={!lib}
+                  {...(reader ? dropProps(dragged, { kind: "reader", reader }) : {})}
+                />
+              </li>
+            )}
           </ul>
         </div>
         {/* (in the narrow column what is under way is its bars alone: a click shows the rest) */}
@@ -241,7 +291,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
             close();
             under.onAssistant();
           }}
-          onShowAll={rail ? () => setOpened(true) : undefined}
+          onShowAll={rail || (hand && !open) ? () => setOpened("column") : undefined}
         />
         <div className="sidebar-bottom">
           <SaidList actions={faultActions(t)} />
@@ -253,6 +303,22 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
             <ColumnShade />
           </div>
         </div>
+        {hand ? (
+          <div className="hand-bar">
+            <HandEntry icon="home" name={t("nav.home")} active={!open && page.kind === "home"} onClick={() => setView({ kind: "home" })} disabled={!lib} />
+            <HandEntry
+              icon="library"
+              name={t("nav.library")}
+              active={!open && (page.kind === "library" || (page.kind === "shelf" && page.by === "cycle"))}
+              onClick={() => setView({ kind: "library" })}
+              disabled={!lib}
+            />
+            {/* (the box is there, out of sight: the focus given in the press itself is what brings a phone's keyboard) */}
+            <HandEntry icon="search" name={t("search.label")} onClick={() => searchRef.current?.focus()} disabled={!lib} />
+            <HandEntry icon="series" name={t("nav.series")} active={!open && (page.kind === "series" || page.kind === "serie")} onClick={() => setView({ kind: "series" })} disabled={!lib} />
+            <HandMenu open={open} onClick={() => setOpened(open ? null : "column")} />
+          </div>
+        ) : null}
       </RailContext.Provider>
     </nav>
   );

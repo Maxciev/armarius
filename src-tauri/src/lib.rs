@@ -244,6 +244,7 @@ fn watch_folder(app: &AppHandle, data: &Path) -> folder::watch::WatchState {
             Told::Notes(books) => emitter.emit("notes-changed", books),
             Told::Reached => emitter.emit("places-changed", ()),
             Told::Fields => emitter.emit("fields-changed", ()),
+            Told::Shelves => emitter.emit("shelves-changed", ()),
             Told::State(state) => {
                 for fault in [&state.not_watched, &state.reading_failed].into_iter().flatten() {
                     faults::note_error("watch", fault);
@@ -353,9 +354,11 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     let read = data.clone();
     let emitter = app.clone();
     let mut rescan = tauri::async_runtime::spawn_blocking(move || {
-        rescan(&read, |step| {
+        let (rescan, done) = rescan(&read, |step| {
             let _ = emitter.emit("library-reading", step);
-        })
+        })?;
+        tell_together(&emitter, done);
+        Ok::<_, AppError>(rescan)
     })
     .await
     .map_err(join_error)??;
@@ -365,11 +368,15 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
 }
 
 /// The work of "Read the folder again": the whole folder read (thumbnails made before it ends),
-/// each step told to `progress`, then the library as the window shows it.
-fn rescan(data: &Path, progress: impl Fn(library::Progress) + Sync) -> AppResult<Rescan> {
-    let report = folder::index::scan_in_steps(&library_folder(data)?, data, folder::index::Thumbs::Now, progress)?;
+/// each step told to `progress`, what it found two versions of put together, then the library as
+/// the window shows it.
+fn rescan(data: &Path, progress: impl Fn(library::Progress) + Sync) -> AppResult<(Rescan, folder::together::Done)> {
+    let library = library_folder(data)?;
+    let mut report = folder::index::scan_in_steps(&library, data, folder::index::Thumbs::Now, progress)?;
+    let done = put_together(data, &library);
+    report.conflicts.retain(|path| library.join(path).is_file());
     let view = library::load(data)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
-    Ok(Rescan { view, report })
+    Ok((Rescan { view, report }, done))
 }
 
 #[cfg(desktop)]
@@ -554,15 +561,20 @@ async fn one_gesture(
     write: impl FnOnce(&Path, &Path, &mut Vec<folder::undo::Way>) -> AppResult<calibre::Book> + Send + 'static,
 ) -> AppResult<calibre::Book> {
     let data = data_dir(app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let library = library_folder(&data)?;
-        let mut ways = Vec::new();
-        let book = write(&library, &data, &mut ways)?;
-        note_gesture(&data, &library, kind, 1, &book.title, ways);
-        Ok(book)
-    })
-    .await
-    .map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || noted(&library_folder(&data)?, &data, kind, write)).await.map_err(join_error)?
+}
+
+/// Writes, and notes what was written: of a gesture that failed too, when it had written something
+/// before it did.
+fn noted(library: &Path, data: &Path, kind: folder::undo::Kind, write: impl FnOnce(&Path, &Path, &mut Vec<folder::undo::Way>) -> AppResult<calibre::Book>) -> AppResult<calibre::Book> {
+    let mut ways = Vec::new();
+    let written = write(library, data, &mut ways);
+    match (&written, ways.first().map(folder::undo::title_of)) {
+        (Ok(book), _) => note_gesture(data, library, kind, 1, &book.title, ways),
+        (Err(_), Some(title)) => note_gesture(data, library, kind, 1, &title, ways),
+        (Err(_), None) => {}
+    }
+    written
 }
 
 /// Writes an edit made by hand into the book's card; the earlier card is kept.
@@ -1299,6 +1311,14 @@ async fn library_facets(app: AppHandle) -> AppResult<folder::find::Facets> {
     tauri::async_runtime::spawn_blocking(move || folder::find::facets(&data)).await.map_err(join_error)?
 }
 
+/// The names of one kind the library's books carry, the most books first: what the boxes typed by
+/// hand complete themselves with (see `folder::find::names`).
+#[tauri::command]
+async fn library_names(app: AppHandle, kind: String) -> AppResult<Vec<folder::find::Count>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::names(&data, &kind)).await.map_err(join_error)?
+}
+
 /// The library's shelves, each with the books on it now.
 #[tauri::command]
 async fn shelves(app: AppHandle) -> AppResult<Vec<folder::shelves::Shelf>> {
@@ -1461,11 +1481,46 @@ fn cancel_gesture_turn(state: State<'_, GestureState>) {
 // ---------------------------------------------------------------- What a reading found
 
 /// What the last reading of the whole folder found that is no book (conflict copies, files a cut
-/// left half written, books' folders with no card, cards that cannot be read), as it is now.
+/// left half written, books' folders with no card, cards that cannot be read), as it is now. The
+/// window asks once the library is open: the versions two computers left apart that can be put
+/// together without asking are first (`folder::together`), and what is answered is the rest.
 #[tauri::command]
 async fn library_found(app: AppHandle) -> AppResult<folder::found::Found> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::found::found(&library_folder(&data)?, &data)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        let done = put_together(&data, &library);
+        tell_together(&app, done);
+        folder::found::found(&library, &data)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Puts together what the last reading of the folder found two versions of. A failure is noted in
+/// the journal of faults: the versions are where they were.
+fn put_together(data: &Path, library: &Path) -> folder::together::Done {
+    let _held = folder::watch::hold();
+    folder::together::put_all(library, data, now_secs(), &folder::bin::system).unwrap_or_else(|error| {
+        faults::note_error("together", &error);
+        folder::together::Done::default()
+    })
+}
+
+/// Tells the window what was put together, as the watching of the folder does.
+fn tell_together(app: &AppHandle, done: folder::together::Done) {
+    if !done.changed.is_empty() {
+        let _ = app.emit("library-changed", done.changed);
+    }
+    if !done.notes.is_empty() {
+        let _ = app.emit("notes-changed", done.notes);
+    }
+    if done.fields {
+        let _ = app.emit("fields-changed", ());
+    }
+    if done.shelves {
+        let _ = app.emit("shelves-changed", ());
+    }
 }
 
 /// Settles a conflict copy as the user chose: one of the two kept, or both changes of a card;
@@ -1635,7 +1690,7 @@ async fn reader_set_color(app: AppHandle, key: String, color: Option<String>) ->
     in_turn(data_dir(&app), move |data| device::shelf::set_color(&library_folder(data)?, &key, color.as_deref())).await
 }
 
-/// Says whose reader it is (a first name; empty: nobody's in particular).
+/// Gives a reader a first name (empty: none); among several people, it is that person's.
 #[tauri::command]
 async fn reader_set_owner(app: AppHandle, key: String, owner: String) -> AppResult<()> {
     in_turn(data_dir(&app), move |data| device::shelf::set_owner(&library_folder(data)?, &key, &owner)).await
@@ -3046,6 +3101,7 @@ pub fn run() {
             library_authors,
             library_tags,
             library_facets,
+            library_names,
             shelves,
             shelf_create,
             shelf_change,
@@ -3374,7 +3430,7 @@ mod tests {
         // 30 books whose cards are all to be read again, and whose thumbnails are to be made
         let (tmp, data, books) = library::tests::older_library("rescan", 30);
         let told = std::sync::Mutex::new(Vec::new());
-        let done = rescan(&data, |step| told.lock().unwrap().push((step.step, step.done, step.total))).unwrap();
+        let (done, _) = rescan(&data, |step| told.lock().unwrap().push((step.step, step.done, step.total))).unwrap();
         let told = told.into_inner().unwrap();
         // what the opening's reading sends the window, from its start to its end: the index opened,
         // the authors' folders listed (one here), the folders found, the cards read, the books
@@ -3554,6 +3610,45 @@ mod tests {
         assert_eq!(ask(&window, "opened_files", serde_json::json!({})), Ok(serde_json::json!([])));
         assert_eq!(ask(&window, "cancel_book_cover_search", serde_json::json!({})), Ok(serde_json::Value::Null));
         assert!(search.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().unwrap().load(Ordering::SeqCst), "the search was stopped");
+    }
+
+    /// The title of a book and its stars are written one after the other when the stars are another
+    /// person's than the first: the stars refused, the title that was written is taken back.
+    #[test]
+    fn what_a_gesture_wrote_before_it_failed_can_be_taken_back() {
+        use folder::{card::Card, edit, index, people, undo};
+        let tmp = std::env::temp_dir().join(format!("armarius-half-a-gesture-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        folder::ensure_marker(&library, 0).unwrap();
+        std::fs::create_dir_all(&data).unwrap();
+        let dir = library.join("Author/Mort");
+        std::fs::create_dir_all(&dir).unwrap();
+        Card { format: folder::card::CARD_FORMAT, id: "mort".into(), title: "Mort".into(), authors: vec!["Author".into()], ..Default::default() }.write(&dir).unwrap();
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let zoe = people::add(&library, "Zoé", 0).unwrap()[1].id.clone();
+        std::fs::write(data.join("settings.json"), serde_json::json!({ "person": zoe }).to_string()).unwrap();
+        people::follow(&library, &data).unwrap();
+        // (her marks are read, and cannot be written: a later version's)
+        std::fs::write(library.join(people::PEOPLE_DIR).join(&zoe).join("marks.json"), r#"{"version":99,"marks":{}}"#).unwrap();
+        let title = || index::load(&data).unwrap()[0].title.clone();
+        let id = index::load(&data).unwrap()[0].id;
+        let write = |title: &'static str, rating: Option<f64>| {
+            noted(&library, &data, undo::Kind::Edit, move |library, data, ways| {
+                edit::update_noted(library, data, id, &edit::Edit { title: title.into(), authors: vec!["Author".into()], rating, ..Default::default() }, 1_795_429_800, ways)
+            })
+        };
+        assert_eq!(write("Mortality", Some(4.0)).unwrap_err().code, "newerLibrary");
+        assert_eq!(title(), "Mortality");
+        let last = undo::last(&data, &library, true).unwrap().expect("a gesture to take back");
+        assert_eq!((last.what.name.as_str(), last.what.count), ("Mortality", 1));
+        undo::turn(&library, &data, None, true, 1_795_429_900, &AtomicBool::new(false), &|_, _| {}, &undo::SYSTEM).unwrap();
+        assert_eq!(title(), "Mort");
+        // one that wrote nothing is no gesture
+        assert!(write("", None).is_err());
+        assert!(undo::last(&data, &library, true).unwrap().is_none());
+        index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]

@@ -5340,15 +5340,128 @@ The three faults of `folder/undo.rs` that the reader of "What is done again, and
 
 **Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. The first correction asked the state of a gesture's steps whether a file had left or come; a step given up may have been done, or not. A PDF replaced, the library's bin emptied, Ctrl+Z: the new PDF left, and Ctrl+Shift+Z refused to bring it back, which `main` does. The same for a replacement taken back halfway (the program killed, or stopped and another gesture noted): neither PDF came back. The card and the folder are asked now. All five findings were put right; the four tests added fail on that first correction. The second reading found no fault of the change, and two older ones, below.
 
-**Found by the second reading, older, and left**:
+**Found by the second reading, older, and left** (the first two put right the same day, in the next entry):
 
 - A replacement taken back by a program killed halfway, then Ctrl+Z, then Ctrl+Shift+Z: the card names the new PDF, which is in the library's bin and not in the folder. Ctrl+Z brings the earlier one back.
 - Three books made one, two of them with an AZW3: only the first one's is brought, and the second has no step that says so. The first deleted from the bin, Ctrl+Z, then Ctrl+Shift+Z while that AZW3 cannot come out: the second book goes to the bin and the book kept has no AZW3. Not tried. Asking that the book kept has every format of the one that goes would close it.
 - A format brought by a merge, then replaced by hand: "Undo" then "Redo" on the merge's message leave the other book in the library. Nothing is lost.
 
-**Seen by reading, not tried, and left**: a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
+**Seen by reading, not tried, and left** (both put right in the next entry): a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
 
 **Not tried**: the application's window; a real library; the system's real bin (a stand-in that refuses once). Tests on made-up books only.
+
+### Four more older faults of Ctrl+Z on files and merges (2026-12-29)
+
+The four the entry above had left. All four were real, the three that had only been read too: eight tests of `folder/merge.rs` fail on `main`, at least one for each.
+
+- **A replacement turned by a program killed halfway lost a PDF.** A PDF attached in place of another, Ctrl+Z cut after its first step (the books are changed, the journal is written at the end only), Ctrl+Z, Ctrl+Shift+Z: the card named the new PDF, which was in the library's bin. The same the other way round, for the earlier one. A file the card no longer names is now looked for in the folder, then in the library's bin, by its content (by its name and its size when the card does not give the content), whichever step the program was killed at, when the same gesture is turned next.
+- **Of three books made one, two with an AZW3, the second could go to the bin with the only AZW3 at hand.** Before a book of a merge goes to the bin again, the book kept must have every format of it, on its card and in its folder; not those the merge brought from it alone.
+- **A merge taken back whose other book did not come back took the formats it had brought off the book kept.** They stay now until the other book is in the library with those formats; asked for before its turn, the gesture keeps them for the next Ctrl+Z. This closes the way by which the third fault of the entry above was reached: its test now follows the gesture to its end, and the check made before the other book goes has the test of the emptied bin.
+- **Of several files brought back out of the bin, one failing left the others in the folder, unnamed by the card.** All come out, or none: the first ones go back into their entries.
+
+**Met on the way, and put right**: Ctrl+Shift+Z sent the earlier PDF to the bin though the new one could not take its place (gone from the bin, held there by another program, its name taken, or its step given up), and the book had no PDF. The earlier one stays, or comes back, and the window says so. And two PDFs of one name, of which one card alone gives the content, passed for one file: their sizes are compared too. And a PDF attached in place of one missing from the folder, which had the book's own name, took that name, then went to the bin in the place of the missing one: a name the card gives is no longer free.
+
+**Left as it is**: the program killed halfway, then another gesture made rather than the same one again: a PDF can stay in the folder unnamed, or the book be without it (none is lost: the reader's 60 random runs found them all in the folder or in the bin). A replacement whose turn was done whole but for the journal (killed at the last moment): the next Ctrl+Z refuses it, "changed since", and it is not done again. The book has one PDF, which its card names; the other is in the library's bin.
+
+**Tests**: thirteen new in `folder/merge.rs`, two written again for what changes (the merge half taken back, the three books made one), and one that now counts the format left beside the book that did not come back. Two of the new ones kill the program for real, in another process, at each step of a replacement and of a merge with two formats, taken back and done again, then turn the gesture three or four times more: the card and the folder always say the same, and no format is lost. 1,098 pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, then `STOP`, then `PASS`. First: no fault of the change, and four findings, all older, that its trials showed on `main` too. All four were put right: the program killed between the card and the bin, or between the bin and the card (a PDF then took the other's place); the earlier PDF that left for a step given up; the same for a new one that cannot come out of the bin. Second: that correction took the name of the file coming out of the bin from the card, and a card changed from outside could send it out of the library; the name is checked now. Two more findings, older, were put right with it: the PDF attached in place of a missing one, and a file held by another program after a kill, which the card did not name again.
+
+**Found by the third reading, tried on `main` too, and left** (put right in the next entry), all three when the card gives one name to two files, one of them missing:
+
+- A PDF attached in place of a missing one, open in another program at Ctrl+Z: the next Ctrl+Shift+Z sends it to the bin, and nothing is said. Ctrl+Z brings it back.
+- The missing one's name differs from the book's own by the case of an accented letter (`É`, `é`): the PDF attached goes to the bin at once. The names are compared by `eq_ignore_ascii_case`; `names::key` is made for it.
+- A card with two PDFs, the second missing and of the book's own name: the new one takes that name too. Nothing is lost.
+
+One correction would stop the first two: a file whose name the card gives to another is not moved.
+
+**Not tried**: the application's window; a real library; the system's real bin; a cut of the power. Tests on made-up books only.
+
+### One name for two files on a card (2026-12-29)
+
+The three cases the entry above had left: a card that gives one name to two files, one of them missing. Each has its test in `folder/merge.rs`, which fails on `main`.
+
+- **A PDF attached in place of a missing one, open in another program at Ctrl+Z, went to the bin at the next Ctrl+Shift+Z**, and nothing was said. The missing one no longer comes back to the card while the card gives its name to another file ("changed since").
+- **The same at once, when the two names differ by the case of an accented letter** (`É`, `é`). The names are compared as the disk does (`names::key`).
+- **A card with two PDFs, the second missing: the one attached in place of the first took the second's name.** It is called "… (2)": a name the card gives is not free, for the last name the file takes either.
+
+**The cause, closed too**: a file going to the library's bin is left where it is when the card gives its name to another file (`bin::file_away`). Where the disk holds `É` and `é` as two files (Linux), they are two (`card::one_file`, with its test).
+
+**Tests**: four new; 1,139 pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `PASS`. Its 500 random runs of ten steps (one or two PDFs on the card, there or missing, names that differ by their case, files held, the program killed in one run of five) gave 85 faults on `main` and one here, which is on `main` too:
+
+- **Left** (put right in the next entry): a book with two PDFs, one of them replaced, the program killed at the first step of Ctrl+Z: the next Ctrl+Z refuses ("changed since"), for the second PDF passes for one that took the place of the new one. The new PDF stays in the folder unnamed, the one it replaced in the bin. The entry above says that a kill is made good when the same gesture is turned next: not for a book with two files of one format. If both PDFs were missing, the one replaced comes back to the card under the name of the new file. Letting through a file that `unnamed` finds in the folder would close it (not tried).
+- On Linux, where `É` and `é` are two files, a file attached beside such a name is called "… (2)" though it need not be: left so, for a library that may go to Windows (by reading).
+
+**Not tried**: the application's window; a real library; a Mac. Tests on made-up books only.
+
+### Ctrl+Z killed halfway, on a book with two PDFs (2026-12-29)
+
+What the entry above had left, and more than it said. A test kills the program at each step of a replacement taken back, or done again, on a book with two PDFs, each there or missing; it turns the gesture again, then three times more, and compares each turn with the same made without a kill. On `main` 96 turns differ, whatever the step and in both directions; none does now.
+
+- **The cause**: the journal did not know that a gesture was begun. The second PDF passed for one that had taken the place of the first, and the gesture was refused for good.
+- **Put right**: the gesture's file in the journal says that it is begun, by its name alone (`…-d-back.json`, `…-d-again.json`). What is in the file is not written again, so a cut leaves it whole. Turned again in its turn, such a gesture looks for each file where a kill may have left it. Before its turn it is refused as before, and the mark stays.
+- **Two others of the same cause**: a PDF replaced that was missing already counts as missing, and is no longer looked for in the bin; one wholly back before the kill is left where it is.
+- A version before this one reads such a file name too: it passes over what it does not know there (by reading).
+
+**Tests**: three new in `folder/merge.rs`; 1,152 pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `PASS`. The same gestures in two libraries, one of them killed and turned again (300 pairs): 136 differ on `main`, none here. Put right after it:
+
+- A PDF replaced that another program had changed since its card was written is not found in the bin by its size; after a kill it passed for one that was missing, and nothing was said. The journal now keeps which file came back to the card alone; another that is not found is said ("not in the bin"), as on `main`.
+- A turn made good and stopped by the user before its end keeps its mark.
+
+**Found by the same reading, tried on `main` too, and left**:
+
+- **Without any kill** (put right in the next entry): edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
+- After a kill made good, an edit made after the attachment cannot be done again: the same date.
+- **A merge killed after a book has moved is not made good** (put right below, 2026-12-30): taken back, the next Ctrl+Z says that the bin has no such entry though the book is back; done again, the other book stays in the library's bin and Ctrl+Z does not bring it back. Every book and format was in the library or in its bin.
+- Killed between the writing of the journal's new file and the removal of the old one, the gesture is offered once more and does nothing.
+
+**Not tried**: the application's window; a real library; a cut of the power (the program is killed, the computer is not); a Mac.
+
+### An edit made before a file was replaced, taken back after it (2026-12-29)
+
+Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: the second said "changed since" and the edit stayed, without any accident. An edit is taken back when the card is to the letter the one it left (`undo.rs`, `held`), and the replacement taken back left another card, for two causes. The first was found by the reader of the entry above.
+
+- **The date the files changed** was read once the card had the new one: Ctrl+Z put back the date of the replacement. It is read before.
+- **The place of the file on the card**: the file replaced came back last. A book with an EPUB and a PDF whose EPUB is replaced had this fault too. The journal keeps the place of each file (`at`), and the file takes it again.
+- A gesture noted by a version before this one has neither: its Ctrl+Z does as before.
+
+**Tests**: one new in `folder/merge.rs`: an edit, a replacement, an edit, taken back and done again twice, the card compared to the letter at each turn, with the file replaced first, second or last on the card. With the date alone read too late 40 turns of 60 are wrong, with the place alone not kept 24, with both put right none. 1,157 pass in the Rust (one, `waiting_for_the_sources_holds_nobody`, failed that evening here and in the CI: it fetched ISFDB's real file, just put online; put right in #338).
+
+**Read by someone else** (`risk-reviewer`): `PASS`. 250 random walks of edits and attachments taken back and done again, each point compared with what it was: 246 differ on `main`, 28 here, no file lost, unnamed or under another's name in either. Three things left, the first and the last the same on `main`:
+
+- **A book with two PDFs, one replaced, then its title edited**: Ctrl+Z twice, and the PDF replaced does not come back ("not in the bin"). It is in the library's bin, and only the bin's window brings it back: the other PDF took its name when the title was edited, and keeps it.
+- After a kill made good, an edit made after the replacement cannot be done again (said above already); this now holds too for a kill once all is written and before the journal says it.
+- Two PDFs with no SHA-256 on the card, the one replaced already missing from the disk, the title edited after: Ctrl+Z does not bring its line back on the card, and does not say so.
+
+**Not tried**: the application's window; a real library.
+
+### A merge of two books killed halfway through its Ctrl+Z (2026-12-30)
+
+Left by "Ctrl+Z killed halfway" above. The program killed while it took back a merge, or did it again: the next Ctrl+Z said "not in the bin" of a book that was back, the next Ctrl+Shift+Z "not in the library" of one that was in the bin, and the merge stayed half turned for good. No book nor format was lost: each was in the library or in its bin.
+
+- **The journal is written after each step of a merge** (`undo.rs`, `keep_so_far`): a kill leaves one step at most that it does not know of. The other gestures are still written once, at their end.
+- **That step is known for what it is** when the gesture is turned again: a book sent away or brought back (`moved_already`), a card put back, its cover changed before it or not (`swapped`, `entry_of`), files brought or taken (`left_changed`: when the files changed as the gesture left it), notes brought or taken out.
+- **The other key pressed after the kill** (Ctrl+Z killed, then Ctrl+Shift+Z): that one step is ended first (`settled`), then the merge is turned the way asked for. Killed at its very first step, the merge is still the gesture each of the two keys finds, before an older edit or one taken back since.
+- **A replacement killed, then made good, gives back the date the files changed as it was**: an edit made after it is done again (left by the two entries above).
+- A merge noted by a version before this one, and killed by it, is turned as well as that version's journal allows: its files' date may then come back otherwise.
+
+**Tests**: one new in `folder/merge.rs`, `a_merge_killed_at_each_step_is_made_good`: a merge of two books (title, cover and notes of the one that goes), the same with the other key pressed first, and a merge of three, killed at each step in both directions, turned again twice, with an edit made before or after beside it, and compared with the same merge not killed: cards, notes, covers, names of files, bin. A first form of it (four turns, without the other key) had 169 turns wrong on the code before; none now. Each part taken away alone makes it fail. It takes 34 to 59 s alone on this computer, by what else runs; the whole Rust suite, 102 to 140 s. And `an_edit_after_a_replacement_is_done_again_once_a_kill_is_made_good`, `a_gesture_made_after_a_kill_is_not_covered_by_the_merge_done_again`. 1,162 pass in the Rust.
+
+**Seen beside it, not touched**: `a_day_before_the_book_came_is_not_believed` (the Kobo server) fails between midnight and one o'clock in France: it compares the day here with the day of a moment in universal time. The CI, in universal time, never sees it.
+
+**Read by someone else** (`risk-reviewer`), three times: `PASS`, then `STOP` on what had been put right after it, then `PASS`. No book, format nor note lost. At the first reading, 150 random runs killed once or twice, compared with the same not killed: 21 differ on `main`, 8 here. At the third, 620 more, with edits after the kill: none loses a file.
+
+- Killed at the first step of a merge done again, then Ctrl+Z: the key went to an older edit, and said "changed since". Put right, and the test now compares what the other key leaves.
+- **The `STOP`**: that correction kept a merge killed during its Ctrl+Z on offer for Ctrl+Shift+Z after a new edit; the merge was then done again on top of it, and the book just edited went to the library's bin. A gesture made since gives the doing again up now (`given_up`).
+- A book the index did not find passed for one sent away already: its folder is now looked for first.
+- **Left, the same on `main`: a new gesture made after the kill**, in place of either key. What was in doubt is given up: a second copy of a format may stay in the folder with no card naming it (killed at the first step), or the book sent away stays in the library's bin, from which only the bin's window brings it back (killed at the last), or the kept book keeps the title and the publisher of the merge once both gestures are taken back, and nothing says so (killed at its card). No file is lost.
+- **Left, the same on `main` by reading: an edit killed while it is done again, then Ctrl+Z.** The key goes to the older gesture, says "changed since", and that gesture can no longer be taken back. It is the first fault above, for the gestures that are not merges.
+
+**Not tried**: the application's window; a real library; a cut of the power; the system's recycle bin (the tests stand in for it: the books go to the library's own).
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
@@ -5634,6 +5747,63 @@ The review NETWORK.md's decision 15 asks for before any version holds the server
 
 **Not tried**: a real reading application, browser, KOReader or Kobo; any network, so nothing from a second address, nothing of the firewall, no call from a public address; the window ("Who connected today" was read in the code); the reading page with a book written to do harm (NW3 tried it in Chromium); the engine that makes a KEPUB given a file written to do harm; the Mac and Linux. No test was run. 5,000 places were not written (it would have written some 50 GB): the 21 MB a call is worked out from 300. What a Kobo sends besides what Armarius reads is thought, not seen.
 
+### Two versions put together without asking (session EV1, 2026-12-29)
+
+A card, a book's notes, a shelf, the library's fields, the goals and an e-reader's record left in two versions by a sync tool are put together without asking when nothing is in doubt (`folder/together.rs`; docs/EVERYWHERE.md, "How two versions are put together"). Who changed a field is proven by `history/`, never guessed from a date. Both versions are kept there first; the copy goes to the bin last; Ctrl+Z takes it back. One doubt leaves the whole copy to the user. `.armarius/` is watched. Notes, shelves, fields and goals are put together entry by entry, the later change of each.
+
+**Two folders of one book are not put together, and this is less than was asked.** A title changed on one computer renames the book's folder, and the other's card, changed meanwhile, may be left alone in a folder of the old name. It was built, then taken out: the first two readings each showed a way it lost the book's card. A folder left behind and a folder still coming cannot be told apart from what the disk holds. The maintainer chose this reduced version. So "the title on one side, the tags on the other", the first line of "Done when", is met for the fields that do not rename the folder, and stays the user's to settle, most of the time, for a title or an author.
+
+**An undo does not go past two versions put together** ("Undo the last change", and a change of "To organize" taken back): what came before cannot be told from what the other computer changed. It answers "changed since". Ctrl+Z takes the putting together back.
+
+**An older fault, put right**: on the page of what does not go together, a field changed on both sides, then another change since, could be said to be changed by the copy only; "keep both changes" then took one side without a word. The proof by `history/` is asked first now.
+
+**Read by someone else, five times**: `STOP`, `STOP`, `PASS`, `PASS`, `PASS`.
+
+- First: a new folder whose card had come before its book went to the bin; a change of "To organize" taken back took back the other computer's instead.
+- Second: the same loss after a renaming taken back; and the first correction of the undo broke "Undo the last change" after two duplicates made one, and lost days finished in a rare case. The session stopped there, the pull request a draft, until the maintainer chose the reduced version. `revert_entry` reads `history/` as before for every book.
+- Third, on the reduced version: four findings, three put right. A copy that seems only older is left, no longer dropped without a word; a card that could not be written no longer stops an undo; two owners, colours or addresses given to one e-reader are left. The reader's random trial of two computers (159 seeds, run before and after) dropped three copies without a word before, none after.
+- Fourth: five findings, two put right (the versions kept go only if the card is still as it was read; the same card written otherwise goes away). Fifth: those lines.
+
+**Known, and left**:
+
+- A change taken back on one computer can come back when its card reaches the other before its history: with a message and its Undo when the copy also brings something else; without a word when that card is, byte for byte, a version put together before. Both versions are in `history/`.
+- An e-reader's record left under a name such as `k1-LAPTOP.json` is listed nowhere, and the reader shows twice in the list, as on `main`.
+- A write that fails with a full history can cost up to two of the oldest entries.
+- A sync tool that writes the card in the few milliseconds between its reading and its writing may leave the two versions in `history/` with nothing put together: "Undo the last change" then waits for the next change of that book.
+- Covers changed on both sides, and files attached on both, are the user's. Goals changed elsewhere show when "My reading" is opened again.
+
+**Figures** `[measured]`, 10,000 made-up books (a copy), the two programs in turn, six runs each, on a computer in use. Medians, taken before two folders were left out, which only takes work away:
+
+| | Before | After |
+|---|--:|--:|
+| Opening with nothing to do | 0.64 ms | 0.54 ms |
+| The index asked whether it is up to date | 0.11 ms | 0.11 ms |
+| Two versions looked for after an opening, none there | | 0.23 ms |
+| One book changed | 7.4 ms | 7.1 ms |
+| One book added | 23.3 ms | 25.5 ms |
+| What the watcher reads after 10,000 folders renamed (two runs) | 2,523 and 2,688 ms | 2,534 and 2,673 ms |
+
+**Not tried**: a real sync tool between two computers, a share, the application's own window, a phone (the Rust compiles for Android). The tests carry the files as Dropbox is said to do.
+
+### What the review of the server found, put right (2026-12-29)
+
+NWR's findings that a session can put right without a decision (the audit, "Review of 2026-12-29, on the home server"). NETWORK.md says each as it now is ("By the session that put NWR's findings right").
+
+**Eleven tests written first, seen to fail on `main`'s code**, each for the fault it names; then the code. Among what they showed: after nine wrong passwords and a Kobo's address, the right password was still answered at once (200) where it now waits (429); a book said finished on 2001-01-01 was written so; no `history/` was left; a name kept 1,001 places; the right password from an address that held 64 silent connections was hung up on.
+
+- **The passwords** (1): the wrong ones and the wrong addresses of a Kobo are counted apart.
+- **"Finished" by the network** (12): the card is kept in `history/` first, so "Undo the last change" gives the book back; a day more than 24 hours before the book was in the library becomes today's; the window says on how many books' cards a device wrote. The cable's road is unchanged.
+- **`scripts/risk.mjs`** (15) names `served/` and `commands/served.rs`.
+- **The low ones** (3, 4, 5, 7, 8, 10, 13, 14): the commonest passwords refused; the addresses made to wait shown; a silent connection gives its place; whether a book is here not said where no Kobo called from; 500 characters a search; 1,024 characters a place and 1,000 places a name; two sentences in the window, on a Kobo's address and on a user name.
+
+**Three proposals of the review not followed as written.** Eight silent connections for an address would hang up on an application that asks for fifty covers together: a silent one gives its place when there is none left. The password asked for a Kobo's highlights where none called from: it was built, then taken out, because a Kobo that opens a book after Armarius was started again, before it syncs, would be refused, and nobody knows what it then does with its highlights. A wrong answer held back a second: whoever guesses does not wait for it.
+
+**Read by someone else**: `PASS`, two findings, both put right with a test that failed first. A card that cannot be written left a copy in `history/` at each call: 25 "Finished" on a card marked read-only pushed out the user's own three changes; nothing is kept now. A part read on an impossible day, become today's, took up again a book set aside.
+
+**Left**: no count of wrong passwords for all addresses together; the name "Armarius" and "a Kobo syncs here", said without a password; undoing "Finished" does not put the book back on the shelf "To read", and a Kobo that says it again marks it again. Findings 2, 9 and 11 are the maintainer's.
+
+**Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
+
 ### People, in the Rust (session EV2, 2026-12-29)
 
 A library can hold several people, each with their own reading. Nothing shows yet: the window is EV3's. How it is built: [EVERYWHERE.md](EVERYWHERE.md), decisions 6 to 10 and "Changed while built".
@@ -5685,4 +5855,364 @@ The second reading said `PASS`, with two points put right: a file taken away for
 
 **Decided alone**: a mark that could go to the wrong person is refused rather than guessed; no `history/` for another person's marks (Ctrl+Z has them); two people cannot have one first name, accents and capitals apart; one removed keeps their file, and comes back with the same name.
 
+**Then stopped.** The two points put right after the `PASS` were read a third time: `STOP`, five findings, at the top of pull request 323. The worst: the e-reader of someone removed can become another's, who had that first name before, and a synced Kobo then loses its books. A second `STOP` ends a session's tries: the pull request became a draft.
+
+**Begun again, at the maintainer's word**: the five put right, and one more reading. Each was first shown by a test that failed (four tests, 1,169 in all pass). A first name is of who had it last; `people.json` says who has a file of marks, so that one that is away is awaited, also by an Armarius just opened; a person whose file is lost for good is removed, then added again, and begins anew.
+
+**The fourth reading: `STOP`**, five findings, each tried by the reader on a made-up library or followed in the code, and checked here:
+
+- `people.json` away for a moment: another person's Kobo is the first person's (`shelf::owner` asks `were_any`, which reads a missing list as "nobody else"). At its next sync by the network it is told to let go of that person's books. The rule was written for the names (`known`), and this way in was missed.
+- The e-reader's own record away: the same, and it lasts once the reader is plugged in.
+- Two versions of a reader's record that name two people are put together (EV1's `put_version` does not know `person`), and the wrong one can win.
+- A person added while `people.json` is away begins the list again without the others.
+- A first name typed for a reader that is someone's changes the name shown, not whose it is.
+
+Four of the five are one fault, a file that is away read as one that never was, found in a new place at each reading **[seen]**.
+
+**A last series, at the maintainer's word**, begun by the list of every place that reads one of these files, before anything was corrected. What each does when the file is away:
+
+| File | Who reads it | Before | Now |
+|---|---|---|---|
+| `people.json` | `list`, `name_of`, `were_any`, `rewrite` (add, name, remove), `with_marks` (two books made one) | nobody but the first | an error |
+| | `named`, `of_reader` | nobody's, unless its people had said nothing yet | nobody's |
+| | `chosen` (who is at the window) | the first, shown at the next reading of the folder | an error when someone was chosen here; the first when nobody was |
+| | `parsed` (a person's marks) | nothing said, when their file was away too | an error |
+| `marks.json` | `marks_of`, `OpenMark` | an error, unless they had said nothing yet | an error |
+| A reader's record | `owner` | the first's | nobody's |
+| | `earlier` (plugged in, sent to) | begun again as the first's | begun again as nobody's |
+| | `put_version` (two versions) | the last seen won | two persons are left to the user; "nobody's" gives way to what the other says |
+| | `remembered`, for the colour, the name, the address, what was mailed | an error | an error |
+| | `of_person`, `known` (the lists) | passed over | passed over: a person's former name still says the reader is theirs |
+
+The list found three things the readings had not. A person who had said nothing yet left no trace when `people.json` was away: each has a file from the day they are added. Whoever was chosen at the window became the first person at the next reading of the folder. And a Kobo that is nobody's for a moment, following the whole library, was told again that books were read which it knew were: what it was told now stays told. Two writers of one record inside Armarius also wait for each other now.
+
+Six tests, five of them new, one of them longer; each failed before the correction (the Kobo's by "deleted" for the two books it held).
+
+**What it costs**: in a library that has had several people, a new e-reader is nobody's until someone says whose it is, for nothing tells it from one whose record is away. Until EV3's window asks, the first name typed in Settings › E-readers says it.
+
+**The fifth reading: `STOP`**, four findings, each shown by a run on a made-up library, and right. None is put right: the maintainer had asked for one last series.
+
+- **The list is there, and does not name her.** Two computers each add someone before they have synced, and the sync tool keeps one of the two lists: Zoé is no longer in it, though her folder is. Her Kobo, hers by its first name alone, becomes the first person's, and is told to let go of her books at its next sync by the network. (Given by `person`, it is nobody's, which is right.) This was seen while correcting, and wrongly set aside as part of what is already said not to be done, two lists put together.
+- **The list and everyone's folder both away when Armarius is opened**: nothing says that there ever was someone else, though the reader's record and this computer's settings name her. Her Kobo is the first's, with the same end, and her stars at the window go on the first's cards.
+- Her marks taken away in the middle of "Update" on a Kobo: the update stops before the Kobo's database is told of the files already replaced. A second update puts it right. That a Kobo unplugged in between would take those books for new ones is **[thought]**, from what `device/kobo.rs` says.
+- `people.json` away at the moment a Kobo says that a book is finished: it is answered "Success", and nobody has the mark.
+
+**What five readings say.** The first person is the answer whenever nothing says otherwise, and that is worked out anew at each question from files that can each be missing, or late. Closing the ways in one by one found new ones each time. **[thought]** What would close them together is that it be written, not worked out: the library's own marker (`library.json`, without which no library is opened) says that it has several people; from then on every e-reader's record names its person, the first included, and one that names nobody is nobody's. Neither `people.json` nor a folder would then decide whose a reader is. It is another way of keeping it, to be weighed before it is built, not a sixth series of corrections.
+
+**Written, not worked out (2026-12-30).** The maintainer chose to have it done now rather than after 1.0. What changed:
+
+- **The library's marker says that it has several people** (`people` in `armarius.json`: the paragraph above calls that file `library.json`, wrongly). It is written after the list, once and for good, and again when the library is opened if another computer's marker does not say it. `[seen]` Every version from 0.1.0 to 0.9.3 keeps in that file what it does not know.
+- **An e-reader is of whom its record names, and of nobody else.** The first name no longer says it when the question is asked. It is written in the record when the user makes a gesture: chooses a person, types a name someone has, adds a person whose name a reader of nobody's has already.
+- **Nothing is written by default either**, which is not what was first proposed (each reader given to the first when a second person is added). Two computers that each add someone would each write it, and the one the sync tool keeps could say "first" over the "Zoé" the user had just chosen on the other.
+- **A name nobody has**, given by KOReader or to the catalogue, is nobody's among several people. It was the first's by the same default.
+- **Not known now is an error, and is not "nobody"**: a Kobo that syncs is refused, and asks again.
+- "Update" on a Kobo leaves out the book whose marks cannot be read, says it, and goes on.
+- A Kobo given to the first person after it was another's, or nobody's, is told of what they read: it was not, as long as their cards did not change. The changed test found it.
+- What stood for "not known" in a record (`?`) is gone, and so is what put it together with another version.
+
+Four tests, one for each finding of the fifth reading, failed before and pass now. The tests that said "else the first's" say "else nobody's". 1,194 Rust tests pass on this computer.
+
+**What it costs.** When a second person is added, the first person's own e-readers are nobody's too, until the user says whose they are: what is read on them is written nowhere meanwhile, and their Kobo's sync by the network stops at a book it says finished. EV3's window has to ask it as the person is added, and `readers_known` says which are nobody's. A computer still on 0.9.3 that sees a reader makes it nobody's again, for that version does not keep `person`. The first person has to give themselves the name their KOReader signs in with.
+
+**Not tried**: a real Kobo refused in the middle of its sync (that it says again what was refused is **[thought]**), a real sync tool, two real computers, the window.
+
+**The sixth reading: `STOP`**, of `bbb9d785`. Four findings; the maintainer asked for them to be put right, and for one more reading.
+
+1. **The first person is still the answer in one case** `[seen]`, by a run of the reader's and in the code. `shelf::owner_now` asks the list and the marker whether the library ever had two people, and answers "the first's" before it opens the reader's record. When both files are another computer's, one that had not heard of Zoé yet (there, the first person was given a name, and the number of earlier cards kept was changed), her Kobo is told that its books are gone, though its record names her. With one of the two files only, the sync is refused, as meant. The likely cure, not tried: a record that names someone is enough to say that there are several people, and so is a folder in `.armarius/people/`.
+2. Her `marks.json` replaced by another computer's version: with a smart shelf by what is read, her Kobo loses the books that version does not put there `[seen]`, by a run of the reader's. The shelf does what the file says. The cure is to put two versions of that file together, as EV1 does the others.
+3. The undoing of a merge, killed after her mark was put back and before the journal said so, then the merge done again: her days are no longer joined, and nothing says it `[seen]`, by a run of the reader's. No book is lost.
+4. A title and stars changed together for another person than the first: if her marks cannot be written once the card is, the change of the card has no Ctrl+Z `[thought]`.
+
+**What was done of them (2026-12-30).** Three are put right, each with a test that failed before:
+
+1. Anything that names another person than the first is enough to say that there are several: the list, the marker, a folder in `.armarius/people/`, a shelf "To read" of theirs, an e-reader's record. One function says it (`people::were_any`), and the marker is written again when the library is opened. A reader's record that cannot be opened now is an error, in a library of one person too. The test takes away, beside the list and the marker, her folder, then the list itself: her Kobo is told of nothing, what it says finished is refused, no card changes.
+2. Left as it is, and written among what is known (EVERYWHERE.md): the cure is a piece of work of its own.
+3. The step of a merge that holds another person's mark now says what it left, so that a turn killed after it wrote the mark is known for one. The test that kills a merge at each of its steps, turned either way, of two books and of three, now has another person's marks: 32 of its turns were wrong before, none is now.
+4. What a gesture wrote before it failed is noted, and has its Ctrl+Z `[seen]`: shown with marks of a later version, which are read and cannot be written.
+
+A library put back whole from a copy older than the second person is that of one person again: nothing in it says otherwise.
+
+**The seventh reading: `PASS`**, of `1d1311dd`, by reading the code alone: that reader built nothing and ran no test. Four remarks, none that loses a book. EV2 is merged as it was read, and they are put right with EV3, which is read in its turn; until then no window reaches any of it.
+
+1. A `people.json` lost for good is put back by hand only (EVERYWHERE.md says how): nothing in the application begins it again `[seen]`.
+2. "Update" on a Kobo asks whose the reader is, and what they read, after it chose the books to mark: a mark taken back or a reader given to someone else in between, and a book is said read that is not `[thought]`. On `main` too for the mark taken back.
+3. A second version of a person's `marks.json`, or one cut while it was written, is not listed among what the folder holds `[seen]`.
+4. While the list of people is away, `readers_known` shows no reader as nobody's `[seen]`.
+
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
+
+### The window in a hand (session EV5, 2026-12-29)
+
+A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.
+
+**What was done.**
+
+- **The menu is a bar at the bottom** under 480 points: Home, Library, Search, Series, Menu. "Menu" opens all of it over the page. The column took 60 points of 400; without it two covers stand side by side where there was one.
+- **A finger in a book.** Drawn to the left or to the right, 40 points at least, it turns the page; drawn at a slant it does nothing. A tap in the middle shows the bar and the foot, or puts them away. On a phone both lie over the page, which has the whole window. A passage selected by a finger has its colours and its words at the foot of the page, away from the system's own menu.
+- **What is pressed is large enough**: at 400 by 800, 54 kinds of controls were under about 40 points high; 21 are left, nearly all of them words in a sentence, whose press is heard 10 points around.
+- **What a phone does not have is not shown** (`src/phone.ts`): e-readers by cable, sharing, the assistant, a folder in the system's file manager, the search for an update. `src/phone.test.tsx` reads the list in `lib.rs`, opens every page and every part of Settings as a phone, and fails when one of those commands is asked.
+- **While books are being chosen on a phone, a tap chooses one more**: there is no Ctrl under a finger. The first is chosen from the menu of a cover held down.
+
+**A computer's window does not move.** 120 pictures at 900 by 600 and 1,280 by 820, in light, dark and light oak, in English and in German, compared with `main`'s: the same to 8 levels of grey, but for the e-reader page's moving progress bar and one picture whose covers were still loading (199 pixels).
+
+**What the real window showed, and put right.** At 400 by 600: `window-run.mjs`'s thirteen steps in the reader, in light, dark and light oak, in English and in German (69 pictures, no error), and its tour of every page in German, in light and light oak (130 pictures).
+
+- The strips at each side that turn the page lay over 4 points of the text (8 on `main` in a narrow window). A press on the first letter of a line fell on them, and selected nothing. Under a finger they are now 3 % of the page, the narrowest margin there is. At 900 wide the strip at the right still covers about 15 points of the lines' ends, as on `main`: left, since nothing was to change there.
+- In the bar of the books chosen, the cross fell alone on a third line and over "Send to …". The count and the cross now have a line of their own. Seen in a browser after that, not again in the window; at 900 and 1,280 wide the bar is `main`'s to the pixel.
+- The run itself did not know the bar: it now presses "Menu" or "Search" first.
+- Its first passes proved nothing: the build had failed ("access denied": the program was open), and the old program was the one looked at. The build was made again.
+
+**The first file**: 543.65 kB on `main`, 546.09 here (the threshold of session W0 is 580).
+
+**Decided alone**: the page turns when the finger leaves it and does not follow it; the bars lie over the page on a phone; Series is in the bar rather than Authors; a computer's window under 480 keeps the reader's buttons in two rows, since a row that scrolls hid "Full screen" from a mouse; an iPad counts as a phone.
+
+**Not tried**: a phone, a tablet, a real finger; Android's and an iPhone's own web views; the system's menu beside a passage selected; the keyboard that comes up; the places a phone draws over. A passage could not be selected by a long press in the imitation: the selection was made by a script after a touch. "Add books…" on a phone is EV6's. The one new word ("Menu", in 17 languages) was read by no native speaker.
+
+**Left**: Android's "Back" leaves Armarius instead of closing the book (read in the code, not seen). An iPhone gives no event for a cover held down, so its menu, and choosing several books, cannot be reached there.
+
+### ISFDB read from its own backup (2026-12-29)
+
+The second opinion of the same morning never had an answer: ISFDB refuses every program. This takes its data where it gives them, in the backup it publishes of its whole database, about once a week.
+
+**Why it refuses** `[seen]`: on purpose. Since 2026-12-24 every page of its site is behind a check for robots, and its own blog says so. It is not to be got round, and no exception is to be asked for. The same blog lists the backups.
+
+**What was built**
+
+- **A tool** (`examples/isfdb_file.rs`, `releases/isfdb/backup.rs`) reads the backup (a MySQL dump in a zip) row by row, without MySQL, and writes a small SQLite file: the series, their titles, the authors with their pen names, and what each omnibus holds. Nothing of ISFDB's users is kept (a test holds it). It writes the file and its announcement (day, size, sha256) in the website's `releases/isfdb/`.
+- **Armarius** (`releases/isfdb/file.rs`) asks armarius.app, once a day at most and only when it checks series, whether a newer file is there; it downloads it, checks its sha256, and keeps the one it has when anything fails. The pages of ISFDB, their pauses and their cache are gone from "Missing books" and from the lists of a series. No author's name is sent to ISFDB for them any more.
+- **What an omnibus holds** is what more than half of its editions contain, completed by the numbers ISFDB writes. It was guessed from titles and numbers before.
+- **The credit**, in Settings > About, in the 17 languages, with links to ISFDB and to the licence.
+
+**A fault of the morning's code, put right.** An omnibus the library owns, whose contents no source says, made the volumes ISFDB adds after it "missing", when the omnibus may hold them. They are now left out, and the disagreement is kept (`mayBeHeld`). The morning's tests could not show it: they stood on pages written by hand, one of which was wrong (ISFDB has a "Volume Two" and a sixth Darkblade by another writer). Those pages are deleted; the tests now read real rows of the backup (`isfdb_pages/two_series.sql`).
+
+**Figures** `[measured]`, on the backup of 2026-12-26 (1.6 GB unpacked):
+
+| | |
+|---|---|
+| Making the file | 22 s |
+| Downloaded | 14.0 MB |
+| Kept on the disk | 29.0 MB |
+| Series, titles | 47,362 and 304,961 |
+| Omnibuses in a series, whose contents are known | 9,384 of 9,719 |
+
+Against the ten real pages of ISFDB kept for the tests, every novel and every collection is the same, title, number and year; only instalments in magazines, essays and an excerpt are not in the file, on purpose.
+
+**On a copy of the real library's index**, with the real Hardcover, 58 series checked with the file: 51 are as they were without it, 7 change.
+
+| Series | Without | With the file |
+|---|---|---|
+| Darkblade | 4 owned | 6 owned |
+| The Long Price Quartet | 2 owned, 2 missing | 4 owned |
+| Warhammer Heroes | 3 owned, 7 missing | 8 owned, 2 missing |
+| Lost Histories | 4 owned | 6 owned |
+| The Rogues | 3 owned | 4 owned |
+| Everness | 2 owned | 3 owned |
+| Kal Jerico | 1 owned, 1 missing | 1 owned, 2 missing |
+
+The 37 of the first series took 94.4 s without the file and 91.2 s with it, once each: no difference to be seen. The 21 others were compared with the morning's run, not with one made just before.
+
+**Not tried**: the file downloaded from armarius.app, where it is not yet (a stand-in on the computer answered: brought once, replaced, damaged, refused); Armarius's own window (the credit was looked at in a browser: light, dark and light oak, at 1,280 and 900 and 400 wide, in English and in German, not in every pairing); the other series of the library; a Mac or Linux. **The licence, CC BY 4.0, was read in another project's words, not at the foot of isfdb.org, which no session can open**: the maintainer reads it before anything is published (F24 of the check-list). Until the file is published, nothing changes on screen.
+
+**Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).
+
+**Broken by it, and put right the same evening**: the runs from outside (the connector's, the window's, the bench) stood in for ISFDB by a page of its site, which nothing reads any more for the lists of a series; the connector's step "saga" failed on `main`. They now stand in for armarius.app, with a file made for the run (`scripts/isfdb-stand-in.mjs`). Run on Windows on the application as built, every step of `connector-run.mjs` passes: there the program itself fetched the file, checked it and read it. The window's step `connector-saga` and the bench were changed and not run. A second thing broke on `main` alone: the file was fetched by a function of the cover engine, which a phone's build leaves out, so the Rust no longer compiled for Android. The function is now in `net.rs`.
+
+### This computer named (from session EV3, 2026-12-29)
+
+Settings › My library has a last part, "This computer": one field, its name. It is the system's until another is given, kept with Enter or when the field is left; left empty, it is the system's again. The library's other computers say it when a book opens at the page reached here ("This is the page reached on “{{name}}”"). RD1 had made the Rust (`set_computer_name`) and RD9 had left its place in the window to EV3; it needs nothing of the people, so it is done apart, while EV2 waits for the maintainer.
+
+**Found on the way**: the sentence first written for it said that a note carries the computer's name too. It does not: a note's `from` is the program it was made with (`armarius`, `kobo`, `koreader`), and the window shows no computer beside one. The sentence now speaks of the page alone.
+
+**Tests**: the name given, taken back, not asked again when nothing changed; a refusal said, the former name put back. `window-run pages` gains the step `life-computer`, which reads `.armarius/computers/<id>/computer.json` in the library's folder. Run in the program built for release from this branch, on a copy of a made-up library of 1,000 books, in dark and in French, 900 by 600: no error in the page.
+
+**Looked at** in a browser on the stand-in: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German (18 pictures), and again once EV5's bar was in. The field goes under its label at 400. The run in the real window was made before EV5 came in.
+
+**The first file**: 543.65 kB at RD9, 543.72 here with EV1, before EV5 came in from `main` (threshold 580).
+
+**Not tried**: two real computers; a name that a sync tool brings to the other one. The 15 sentences in the languages other than English and French were read by no native speaker.
+
+### The website's pages in Brazilian Portuguese (2026-12-29)
+
+The website has Brazilian Portuguese since 2026-12-29 (`armarius-site`, pull request 17). The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in it when the window is in that language. The website's folder is `pt-br`, in lower case, where the window's language is `pt-BR`: the guide's address puts the language in lower case.
+
+**Before merging**: `armarius.app/pt-br/guide/` and `armarius.app/pt-br/privacidade/` answered 404 when this was written; the maintainer uploaded the website the same evening, and both answered 200 before the merge.
+
+**Not tried**: the built application and its window.
+
+### Safari on GitHub's Macs, too slow to start (2026-12-29)
+
+The job `macos` of the workflow "Window" failed three times that day before any page was opened (runs 52483890350, 52529462734, 52569020135): "The session timed out while connecting to a Safari instance". A fourth failure (52575447455) and a fifth (52581220443) had another cause, found on the way.
+
+**What the logs say.**
+
+- **Nothing of the Mac changed** `[seen]`: the same image (macos-15, 20261215.0925.1) in the nine runs of the day whose job started. In the six that gave a session, the same Safari (27.2); a refusal does not say its version.
+- **`safaridriver` gives up after 30 seconds** `[measured]`: 30.1 s, three times on Macs where Safari was held still on purpose or kept from the processor.
+- **A first start of Safari takes a good part of that** `[measured]`: 12.5 to 25.2 s on four Macs of the trial, 22.0 s on the one kept busy by nothing. In the runs of the day, the first session came 10 to 36 s after the step began.
+- **The Macs that failed are among the slow ones**, but slowness alone does not say which will fail. Seconds taken by the step before, which builds, beside what Safari did:
+
+| | The step before | Safari |
+|---|--:|---|
+| Gave a session within 22 s | 767, 908, 1,030, 1,128, 1,365 s | ready |
+| Gave one after 36 s | 2,000 s | ready, just |
+| Refused | 1,420, 1,565, 2,060 s | not ready |
+
+So the best explanation is a Mac too busy for the first start of Safari to hold in the driver's 30 seconds. What kept those three busy was not written down. On the one caught since (below), whose step before took 1,216 s, two programs of the system started within seconds of Safari and took nearly a whole processor each, of four: `simdiskimaged` (88 %) and `efilogin-helper` (89 %) `[measured]`. That they are the cause each time is `[thought]`; the log of the next refusal will say.
+
+**What was done.**
+
+- `scripts/safari-session.mjs`: the session is asked for a second time, once, and only after this very refusal. The log says how long each took, how busy the Mac was and what of Safari was running. Another refusal, or anything of a page, is never tried again.
+- `safaridriver` has a minute to answer at all, where it had 10 seconds: on one busy Mac of the trial that was too few.
+
+**The other cause: a book opened at the place of another.** The step gave three made-up files, one after the other, to the same book of the library. The second is laid out in advance, and its place is kept without a path in the page (`epubcfi(/6/2)`). The third, whose text flows, was opened there: "This book cannot be shown", and none of its notes could be pressed. It failed both times it ran on `main`; with a book for each file, as the run on Linux has always done, it passed on the six Macs of the trial whose site was whole and whose Safari started.
+
+**This is a fault of the reader too**, not put right here `[seen]`: `init` in `useEngine.ts` means to fall back on the part read when a place is not found, but `partsToNode` (`epubcfi.js`) throws first. A reader would meet it when the EPUB of a book laid out in advance is replaced by one whose text flows `[thought]`. (Put right the same evening, and it was wider than this: see the next entry.)
+
+**Tried on GitHub's Intel Macs**, by a workflow made for it and taken away since (runs 52585462677 and 52589818824):
+
+| | |
+|---|---|
+| Every page and every book, Safari left alone or the Mac busy (four Macs) | passed, first session |
+| Safari held still 40 s as it starts | refused, given the second time, passed |
+| 60 programs keeping the Mac busy | refused, given the second time, passed |
+| 300 such programs | refused twice: the job fails |
+| Held still 40 s, and the note's panel broken on purpose | given the second time, and the job fails for the notes |
+
+**A test that stopped the job `checks`**, met on the way: "the sub-series of the bench's saga keep the order they came out in" took 3.5 and 4.4 s on GitHub's machines, and twice more than the 5 s it has `[measured]`. The stand-in of ISFDB's file wrote each row in a transaction of its own; it writes them in one. On the maintainer's computer, three times each: 864 to 933 ms before, 70 to 96 after.
+
+**And it happened by itself**, in the workflow "Window" run by hand on the branch (run 52593707089): Safari was refused after 30.0 s, gave a session in 5.2 s the second time, and the 295 pictures and the books passed. Without the second attempt this run was a fourth failure of the kind.
+
+**Not tried**: Safari held longer than two attempts (GitHub had no Mac to lend for it; the 300 programs show the same end).
+
+### A book whose place leads nowhere opens at the part read (2026-12-29)
+
+**The fault.** A book is opened again at the very place it was left. When that place is not in the file any more, the reader said "This book cannot be shown", each time, instead of opening at the part read. Two ways to it, both seen with the true engine in a browser:
+
+- the place was kept in a book laid out in advance, and has no path in its page (`epubcfi(/6/4)`), and the file's text now flows;
+- the path leads to a paragraph the file no longer has. So any EPUB replaced by another edition could do it, not only a book laid out in advance.
+
+**Why.** `useEngine.ts` had the way out ("the part read is used instead"), for an engine that finds nothing and says nothing. The engine throws (`epubcfi.js`), once the chapter is laid out; it has said a place by then, the beginning of that chapter, so the way out would not have been taken either.
+
+**What was done.** What the engine throws at a place kept is caught, and the book opens at the part read. A book with no such place that cannot be opened still says so. The stand-in of the engine for the tests throws as the engine does (`engine.replaced`): two tests, which failed before. The beginning of the chapter, said meanwhile, is not kept as the place.
+
+**Seen** in a browser on the interface's stand-in, with the true engine and a made-up book left at 50 %: both places open it at page 7 of 15, 53 %, the page's own share.
+
+**Not tried**: Armarius's own window; WebKit; a real book replaced; a note or a highlight whose place is lost (they are found by their words, another road). "Back to where I was", when the place is another computer's and this one's own is lost, was read only: the engine goes to the chapter's beginning.
+
+**`main` was red for a while**: the test of ISFDB's stand-in was put right twice at once, by two sessions, and Git joined the two without a conflict: a transaction begun inside another. One was taken out (pull request 334). Two pull requests each green are not green together: `main` is looked at after a merge.
+
+### "To organize" reads ISFDB from its file (2026-12-29)
+
+"To organize" still asked ISFDB's site, which refuses every program since 2026-12-24, so it had nothing from its first source for science fiction, fantasy and horror. It now reads the file "Missing books" reads. No page of ISFDB is asked for any more, anywhere in Armarius, and no title nor author is sent to it.
+
+**The file had to hold more.** It had the books of a series only. It now has:
+
+- the books in no series, and the short pieces that came out by themselves ("Every Heart a Doorway");
+- **the name each title came out under**, when it is not its writer's. ISFDB files The Expanse under Daniel Abraham and Ty Franck, and "James S. A. Corey" has no work of its own there. Without that name, the author on the book would have been replaced by the two writers. The same goes for Sandy Mitchell, Richard Bachman and Cixin Liu.
+
+No file was published yet, so its form changed without a new number.
+
+| `[measured]`, on the backup of 2026-12-26 | Before | Now |
+|---|--:|--:|
+| Making the file | 22 s | 25 s |
+| Downloaded | 14.0 MB | 24.9 MB |
+| Kept on the disk | 29.0 MB | 50.9 MB |
+| Titles | 304,961 | 540,433 |
+
+**Against ISFDB's real pages, kept for the tests**: the fifteen books of Dark Sun are at the same places in the saga; of eight authors' pages, only the parts of serials are not in the file.
+
+**On the list of the development library** (1,704 books; titles and authors read, nothing written): ISFDB's records are found for 1,436. For 201 the author is known and not the title, mostly titles written with their number; for 67 the author is not known, mostly French ones. All of it took 8.0 s, the longest book 1.8 s (11.8 s after the corrections below, in a build that is not optimized), where the site had a pause of 1.2 s a page.
+
+**What gives another answer than the pages did**
+
+- **A place in a whole saga can be another number.** The omnibuses were to be left out of the count, and those ISFDB numbers "1-3" were counted by mistake: 98 books for Discworld, where the file gives 59, the 39 others being omnibuses. A place written on a card before is not changed until that book is organized again and accepted.
+- The number of books in a series counts its collections and anthologies, where it counted novels alone.
+
+**Until the file is on armarius.app** (F24 of the check-list), a book's page in "To organize" says that ISFDB did not answer, as it did while the site refused.
+
+**The bench** (`connector-run.mjs bench`, twenty books and the saga's forty, the assistant played by the script), run before the corrections below and again after the first five, with the same figures: as right as before, 13 books of 20 right whole for the engine alone and 19 with the assistant, 20 and 38 places of 40, none certain and wrong. Every step of `connector-run.mjs run` passed on the application as built before those corrections.
+
+**What the reader found, and put right.** The first reading ended on `STOP`: "Frankenstein" by Mary Shelley was given the co-author, the year and the series of a retelling of 1993. ISFDB files the original under its long title, so the retelling, a work of its own, came first. So did Verne's, Leroux's and Carroll's. Among titles of one name, the one whose people are those of the book now wins, and what came out more than fifty years after the first is left out ("The Time Machine" is the story of 1895, not a collection of 1975). Also from that reading: a story the file does not have is no longer taken for the collection "… and Other Stories"; a series made of short volumes and their collection is no longer said to hold one book; a file made by the earlier tool is refused, and replaced. Seen on the way: "Good Omens" was not found, since its long title has translations that begin the same.
+
+After it, on the same list: no record lost (1,435 found, by a trial that counts one book less than the first), and "The Hobbit" is the novel of 1937 where an adaptation of 2018 came first.
+
+The second reading ended on `PASS`, with three remarks. One is put right: a book by two writers, sold under the name of one, keeps that one ("The Shadow Matrix", Marion Zimmer Bradley). Two are left:
+
+- a card that names one of a novel's two writers can be given an older story of the same name by that writer: its date and series are then the story's ("The Waters and the Wild", Mercedes Lackey);
+- the beginning or the end of a title still finds a double volume for some stories the file does not have ("The Wheels of If", L. Sprague de Camp, which gains the author of the other half).
+
+**Not tried**: the real window; a real library organized with it; the file fetched from armarius.app, where it is not yet. "You might like" checks its books without ISFDB, as before. A story never published by itself is not found: with all of them the file would be about twice as large.
+
+**Published the same evening** by the maintainer, who read "Creative Commons Attribution 4.0 International License" at the foot of isfdb.org. The two files on armarius.app are, to the byte, those the tool made. The Rust that looks for the file, started on an empty data folder, fetched it from there, unpacked it and answered on a first book in 2.0 s (a build that is not optimized; one time). A task planned on the maintainer's computer makes the file again on the 1st of each month; sending it stays theirs. No published version reads it yet. Still not tried: the application's own window.
+
+**The publication broke two tests**, the same evening: they asked the real armarius.app, without a word, and had been living on its "404". A batch asks its sources on threads of its own, where the server a test puts in place of the internet does not stand. Once the file was there, each such test fetched 25 MB, and on GitHub's machines two of them ran out of time. In a test, a client that has no such server now refuses any address but this computer's (`net.rs`): over the whole suite only armarius.app had been asked, nine times. A third test that leaned on it keeps an empty file of its own.
+
+### The boxes typed by hand complete themselves (2026-12-29)
+
+Asked by the maintainer, after calibre: a name typed by hand is filled in from those the library knows.
+
+**What was done.** In a book's form, in the dialog of several books and in "My choice" of "To organize", the boxes of the authors, the series, the cycle, the tags and the publisher (in the first two), and of the library's own fields that hold a text or a list, write the rest of the name ahead, chosen, and list up to eight names with their number of books. The names come from the index (`library_names`), read when the box is entered.
+
+- **What is written ahead is not typed yet.** Enter, Tab, End or the arrow that goes on take it, and it is then written as the library writes it; a click in the list too. Escape, Backspace, a click elsewhere leave what was typed. A key that types goes over it: "war" shows "Warhammer", and "War and Peace" can still be typed.
+- **Which name comes first**: the one the most books carry, but a shorter known name at its beginning comes before it. "War" gives "Warhammer"; taken, and a space after it, "Warhammer 40,000".
+- A name is found by its words further on as well ("black com" lists "The Black Company"), and then only listed.
+- Nothing is written ahead of a name known already, whatever its capitals: a name being put right by hand is not put back.
+- In a box that holds several (tags, authors), the one being typed is completed, and those already there are not offered.
+
+**Two faults found on the way**, both of which lost a letter. The last letter of a name typed over the same letter written ahead was lost (a test of the own fields saw it). And in a true browser nothing could be typed at all, while every test passed: React drew the old text over the new one between the two phases of the event, which jsdom does not show. The box now listens in the other phase.
+
+**[measured]**, the matching alone, on 60,000 made-up names, on a busy computer: 404 ms once, when the names come; then 7 to 24 ms a key.
+
+**Seen** in a browser, on the interface's stand-in and a made-up library: light and the light oak bookcase at 1,280 by 820 in English, dark at 900 by 600 and light at 400 by 600 in German, and the dialog of several books. The list is wider than its box where the box is narrow.
+
+**Not tried**: Armarius's own window; WebKit (Mac, Linux); a real library; "My choice" of "To organize" drawn in a browser; a method that composes letters (Japanese, Chinese), but for a test that plays its events; a language read from right to left; a screen reader; how long the index takes to give the names at 100,000 books.
+
+### The Kobo of the Linux run had no number yet (2026-12-29)
+
+`a_reader_is_told_from_the_other_disks` failed on `main` (run 52614031651, commit `231bb87`, job `linux`, "Rust, on a real Linux, the disks"): the key of the made-up Kobo was `KOBO eReader-KOBO eReader@…` where it begins by `70A0-0070-`, the number its disk is made with. Once in the 132 runs of the CI that ended on `main` since 2026-12-21; no change merged since the last green run touches `device.rs`.
+
+- **Where the number comes from** [seen]. On Linux a disk's number is read in `/dev/disk/by-uuid`, where the system (udev) names each disk; a disk that is not named there is given the name of its folder instead (`device.rs`, `mounted`). The key that failed is that name written twice: the disk was mounted and not named.
+- **The system names a disk after it is mounted, and now and then a second after** [measured]. On a branch that is never merged, a workflow mounted the step's five disks as the step does, a hundred times a job, on 24 of GitHub's computers (Ubuntu 26.04, 4 processors), half of them with every processor kept busy as when `cargo` starts (run 52620963745). When the last disk was mounted, the Kobo had no name yet 29 times in 2,400 (23 at rest, 6 busy); it came more than 500 ms later 17 times, and 1,149 ms at the latest. Once named it stayed named.
+- **In the run that failed** the test began about a second after the mounts, by the times of its log (the packages installed at 21:22:29.07, the test at 21:22:31.13). That it fell in that second is the conclusion: the run kept nothing of `/dev/disk/by-uuid`.
+- **A first trial said nothing.** One mount a job on 24 computers: the name was there every time, 4 to 9 ms after the last mount. 24 was too few for a thing seen once in 132.
+- **The workflow now waits** before the two tests: `udevadm settle`, then until the Kobo's name is there, 30 seconds at most, and lists `/dev/disk/by-uuid` if it never comes. The second wait is for what the first series saw once: the system's queue found empty 65 ms before the name was there, asked without waiting.
+
+| `[measured]`, 2,400 mounts each series | Before | With the wait |
+|---|--:|--:|
+| The Kobo not named when the tests begin | 29 | 0 |
+| Waited, on average | 0 | 60 ms at rest, 74 ms busy |
+| Waited, at most | 0 | 1,214 ms |
+
+The second series (run 52622853285) counted the same 29 unnamed at the last mount (18 at rest, 11 busy), and none after `udevadm settle` alone.
+
+**The application is left as it is** [thought]. An e-reader that is plugged in is named by the system before a desktop mounts it. The second without a name is that of a file mounted as a disk by hand, and "Use it as an e-reader" pressed within it would be kept under the folder's name, then asked again.
+
+**Checked**: the job `linux` started by hand on this branch, the step and its two tests passing.
+
+**Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.
+
+### 2026-12-30 — A test that failed between midnight and one in the morning
+
+`served::tests::kobo::a_day_before_the_book_came_is_not_believed` failed on the maintainer's computer in the first hour of the day. It read the day off a moment kept in universal time and held it against the day here. GitHub's machines are at universal time and never saw it. The application is right (a card keeps the moment in universal time and the day as it is here); the test now asks that the moment be that of the call, and the day finished the day here of that moment.
+
+`[measured]` The fault shows at any hour with `TZ=AAA-20` or `TZ=AAA+12` before the test: failed in both before, passes in both and in the computer's own zone after.
+
+**Looked for elsewhere**: the whole Rust suite in those two zones. No other test depends on the hour it runs at. Three with days written in them fail there (`the_days_a_file_has_are_those_the_card_lacks`, `a_year_is_made_of_two_computers_journals`, `what_it_read_is_on_the_card_and_given_back`), and pass at 5 and 8 hours behind universal time, and at 9 and 13 ahead: left as they are.
+
+### A look at ISFDB's file waits for its own data folder only (2026-12-30)
+
+Found while reading why `checks` failed on 2026-12-29, and not the cause of it (that was the tests asking the real armarius.app, pull request 338). `Isfdb::brought` kept one lock for the whole program while it asked whether a newer file is published, a request that may last 30 seconds.
+
+- **The fault** [measured]. A look for one data folder waited for the look of another, whose site held its answer: the whole 30 seconds the other is allowed. The test `a_look_does_not_wait_for_another_data_folders` shows it and fails on `main`.
+- **Now one lock a data folder.** Two looks for the same folder still go one after the other, as they write the same `series.zip.part`: `two_looks_for_one_data_folder_go_one_after_the_other`, which fails when nothing holds the second back (tried, with a lock a thread).
+
+| `[measured]`, a build that is not optimized | One lock for all | One a data folder |
+|---|--:|--:|
+| A look, while another folder's is held | 30.03 s and 30.08 s (the code of the 29th, today's) | 0.04 to 0.10 s (three runs) |
+
+**For whom.** The application has one data folder: nothing changes for it. The tests have one each and run together: one whose server holds its answer no longer keeps the others waiting, which the refusal of pull request 338 does not cover (a server on this computer may hold as well).
+
+**Left as it is**: within one data folder, a "To organize" that is stopped still waits for a file "Missing books" is bringing, since the look is ended by the flag of whoever began it. A folder named in two ways (a link, another case) would get two locks; the application names its own in one place.
+
+**Checked**: the two tests, in five runs of the seven tests of the file; the whole Rust suite (1,164 tests, none failing, twice); `cargo fmt --check`; clippy.
+
+**Not tried**: the application's window; a real download in the middle of which a second look begins.

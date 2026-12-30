@@ -23,6 +23,7 @@ import { TO_READ } from "./readingLife";
 import { NOTHING, allOf, among, toggled, type Selection } from "./selection";
 import { typing } from "./keys";
 import { onMac } from "./mac";
+import { onPhone } from "./phone";
 import { layered } from "./popover";
 
 /**
@@ -107,6 +108,7 @@ export function useBookMenus({
   openShelfSearch,
 }: MenuOptions) {
   const { t } = useTranslation();
+  const enhance = onPhone() ? undefined : actions.enhance;
   const [menu, setMenu] = useState<Menu | null>(null);
   /** Puts the books on a shelf made by hand, or takes them off it, and says so. */
   const putOnShelf = async (shelf: Pick<Shelf, "id">, books: readonly Pick<Book, "id">[], on: boolean) => {
@@ -159,8 +161,8 @@ export function useBookMenus({
     },
     aside: (book, aside) => void actions.setAside(book, aside),
     organize,
-    enhance: actions.enhance,
-    reveal: actions.reveal,
+    enhance,
+    reveal: onPhone() ? undefined : actions.reveal,
     remove: actions.remove,
     openSeries: (name) => setView({ kind: "serie", name }),
     openAuthor,
@@ -243,7 +245,7 @@ export function useBookMenus({
         open: () => setView({ kind: "serie", name }),
         setRead: actions.setRead,
         organize: (all) => organize(all, name),
-        enhance: actions.enhance,
+        enhance,
         check: () => startWatch(true, [name]),
       }),
     });
@@ -255,7 +257,7 @@ export function useBookMenus({
     setMenu({
       at,
       title: shown,
-      items: groupMenu(t, books, !!editable, { open: () => openAuthor(shown), setRead: actions.setRead, organize: (all) => organize(all, shown), enhance: actions.enhance }),
+      items: groupMenu(t, books, !!editable, { open: () => openAuthor(shown), setRead: actions.setRead, organize: (all) => organize(all, shown), enhance }),
     });
   };
   /** The menu of a shelf: open it, rename it, show it in the menu at the left, delete it. */

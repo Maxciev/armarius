@@ -93,6 +93,7 @@
 //         and its goals; a made-up Goodreads export brought in, then taken back; the shelves of a
 //         stand-in for Hardcover brought in, then told what is read here (scripts/hardcover-stand-in.mjs);
 //         a second person added, at the window, whose marks are her own, then removed;
+//         this computer named in Settings, then given the system's name again;
 //       - the reader (docs/READER.md), the steps `reader-*` (scripts/reader-steps.mjs), on two books the run
 //         makes: a word looked for and gone to; a note beside its call; a word defined by the stand-in,
 //         asked only once the dictionary is on; a passage highlighted with the mouse, its note, its
@@ -482,7 +483,20 @@ class Page {
    * of the view when something lies over that point (at 900 by 600 the bar of the books chosen
    * covered the cover the Shift+click aimed at); false when there is none.
    */
+  /** A window as narrow as a hand has its menu in a bar (EV5): "Menu", or "Search", pressed first for what is behind them. */
+  async inHand(selector) {
+    if (!/^\.(sidebar|search)\b/.test(selector)) return;
+    const entry = selector.startsWith(".sidebar") ? '.sidebar.hand:not(.open) [data-hand="menu"]' : '.sidebar.hand:not(.open, .typing) [data-hand="search"]';
+    const at = await this.eval(
+      `(() => { const r = document.querySelector(${JSON.stringify(entry)})?.getBoundingClientRect(); return r?.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`,
+    );
+    if (!at) return;
+    await this.click(at[0], at[1]);
+    await sleep(300);
+  }
+
   async clickOn(selector, modifiers = 0, button = "left") {
+    await this.inHand(selector);
     const at = await this.eval(
       `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); let r = e.getBoundingClientRect(); if (!e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) { e.scrollIntoView({ block: "center", behavior: "instant" }); r = e.getBoundingClientRect(); } return [r.left + r.width / 2, r.top + r.height / 2]; })()`,
     );
@@ -1675,6 +1689,7 @@ ConvertTo-Json -Compress @($out)`;
   /** Clicks the first element of `selector` saying `key`'s words (any element of it with no key). */
   const press = async (selector, key = null, { button = "left", modifiers = 0, within = null, words: pattern = null } = {}) => {
     const like = pattern ?? (key ? words.like(key) : null);
+    await page.inHand(selector);
     const at = await page.eval(`(() => { const e = ${W}.find(${JSON.stringify(selector)}, ${JSON.stringify(like)}, ${JSON.stringify(within)}); return e ? ${W}.at(e) : null; })()`);
     if (!at) throw new Error(`nothing to click: ${selector}${key ? ` saying "${words.text(key)}"` : ""}`);
     await page.click(at[0], at[1], modifiers, button);
@@ -2828,6 +2843,8 @@ ConvertTo-Json -Compress @($out)`;
       author: "",
       works: books.map((b, n) => ({ title: b.title, author: b.authors[0], isfdb: n + 1, wikidata: swapped[n] ?? n + 1, year: 1950 + n })),
     };
+    // (ISFDB's file is looked for once a day: a check made before the saga was given found none)
+    rmSync(join(place.data, "isfdb", "looked"), { force: true });
     let lists;
     do lists = await one.call("series_lists", { name: sources.saga.name, mine: true });
     while (!lists.finished);

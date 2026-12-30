@@ -11,6 +11,9 @@ describe("what has to be read by someone else", () => {
       "an e-reader": ["src-tauri/src/device/mtp.rs"],
     });
     expect(atRisk([".github/actions/mac-tools/action.yml"])).toEqual({ "what is published": [".github/actions/mac-tools/action.yml"] });
+    // who the library is given to, which file, and what a caller may write
+    const served = ["src-tauri/src/served/guard.rs", "src-tauri/src/served/tests/kobo.rs", "src-tauri/src/commands/served.rs"];
+    expect(atRisk([...served, "src/served.ts"])).toEqual({ "what the house is given": served });
   });
 
   it("says nothing of a change that touches no zone", () => {

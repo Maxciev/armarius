@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReleaseStore, Settings, UnitResult, Volume } from "../types";
 import { normalize } from "../library";
+import { onPhone } from "../phone";
 import { byReleaseDate, isRecent, releasesByList, sourceLabel } from "../releases";
 import { Discover } from "./Discover";
 import { VolumeRow } from "./VolumeRow";
@@ -167,7 +168,8 @@ export function MissingPage(props: Props) {
           </section>
         </>
       )}
-      <Discover settings={props.settings} words={words} onOpenAssistant={props.onOpenAssistant} onOpenBook={props.onOpenBook} />
+      {/* (filled by an assistant, for whom a phone has no door) */}
+      {onPhone() ? null : <Discover settings={props.settings} words={words} onOpenAssistant={props.onOpenAssistant} onOpenBook={props.onOpenBook} />}
     </>
   );
 }

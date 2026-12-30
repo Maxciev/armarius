@@ -41,7 +41,8 @@ export interface GestureWhat {
     | "aside"
     | "notAside"
     | "finished"
-    | "rated";
+    | "rated"
+    | "merged";
   count: number;
   name: string;
 }
@@ -109,6 +110,8 @@ export function sayWhat(what: GestureWhat): string {
       return t("gesture.binEmptied");
     case "merge":
       return t("gesture.merge", { name: what.name });
+    case "merged":
+      return one ? t("gesture.mergedByItselfOne", { name: what.name }) : t("gesture.mergedByItself", { books });
     case "attach":
       return t("gesture.attach", { name: what.name });
     case "readings":
@@ -207,6 +210,23 @@ export async function sayDone(text: string, options: SayOptions = {}): Promise<v
   }
   const number = last?.number;
   say(text, number === undefined ? options : { ...options, next: { label: i18n.t("gesture.undo"), run: () => void turnGesture(true, number) } });
+}
+
+/**
+ * Says that the changes two computers made to `count` books were put together without asking
+ * (`folder/together.rs`), with "Undo" beside it. The journal says which gesture that was: the user
+ * may have made one since, which this "Undo" must not take back.
+ */
+export async function sayMerged(count: number): Promise<void> {
+  let last: LastGesture | null = null;
+  try {
+    last = await invoke<LastGesture | null>("gesture_last", { back: true });
+  } catch {
+    // (said without "Undo")
+  }
+  if (last?.what.kind !== "merged" || last.what.count !== count) return say(sayWhat({ kind: "merged", count, name: "" }));
+  const { number, what } = last;
+  say(sayWhat(what), { next: { label: i18n.t("gesture.undo"), run: () => void turnGesture(true, number) } });
 }
 
 /** Gives the gestures taken back what changes the library shown; set once, by `App.tsx`. */

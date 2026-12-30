@@ -368,4 +368,27 @@ export async function lifeSteps(kit) {
       return "two people, a book each";
     },
   );
+  await step("life-computer", "this computer named in Settings: kept, said in the library's folder for the others; then left empty, the system's name again", async () => {
+    await toLibrary();
+    await clearSaid();
+    await settingsPart("library");
+    const field = `input[aria-describedby="computer-hint"]`;
+    if (!(await until(`document.querySelector('${field}')`))) throw new Error("no field for this computer's name");
+    const own = await page.eval(`${W}.invoke("computer")`);
+    if (!own.name) throw new Error("the system gives this computer no name");
+    const named = async (typed, name) => {
+      await page.eval(`(document.querySelector('${field}').focus(), 0)`);
+      await set(field, typed);
+      await page.key("Enter");
+      if (!(await until(`${W}.invoke("computer").then((c) => c.name === ${JSON.stringify(name)} && document.querySelector('${field}').value === c.name)`, 10_000)))
+        throw new Error(`not named “${name}”: ${JSON.stringify(await page.eval(`${W}.invoke("computer")`))}`);
+      const said = JSON.parse(readFileSync(join(copy.library, ".armarius", "computers", own.id, "computer.json"), "utf8"));
+      if (said.name !== name) throw new Error(`the library's folder says “${said.name}”`);
+    };
+    await named("The attic", "The attic");
+    await page.eval(`(document.querySelector('${field}').scrollIntoView({ block: "center" }), 0)`);
+    await picture("life-computer");
+    await named("", own.name);
+    await toLibrary();
+  });
 }

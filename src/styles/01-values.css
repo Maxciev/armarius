@@ -87,6 +87,10 @@
   --space-16: 32px;
   --space-20: 40px;
   --space-28: 56px;
+  /* what a phone draws over the window's edges: nothing on a computer */
+  --clear-top: env(safe-area-inset-top, 0px);
+  --clear-right: env(safe-area-inset-right, 0px);
+  --clear-left: env(safe-area-inset-left, 0px);
 
   /* a scroll bar's width (`02-base.css`), which the menu's column keeps free (`03-sidebar.css`) */
   --scroll-bar: 12px;

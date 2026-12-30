@@ -259,9 +259,14 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
 }
 
 /// Writes a value as JSON in place of the file `seen` was read from, only if the file still holds
-/// `seen`. False when another program wrote it in the meantime: nothing is written then.
+/// `seen` (None: only if there is none). False when another program wrote it in the meantime: nothing
+/// is written then, nor over a file that is there and cannot be read.
 pub fn write_json_unless_changed<T: Serialize>(path: &Path, value: &T, seen: Option<&[u8]>) -> AppResult<bool> {
-    Ok(durable::write_unless_changed(path, &json_bytes(value)?, || fs::read(path).ok().as_deref() == seen)?)
+    let is_as_seen = || match fs::read(path) {
+        Ok(bytes) => Some(bytes.as_slice()) == seen,
+        Err(error) => seen.is_none() && error.kind() == std::io::ErrorKind::NotFound,
+    };
+    Ok(durable::write_unless_changed(path, &json_bytes(value)?, is_as_seen)?)
 }
 
 // ---------------------------------------------------------------- One writer
@@ -318,6 +323,26 @@ impl Open {
         let stamp = keep_bytes(&self.dir, &self.seen, now, with_cover)?;
         self.kept = Some(stamp.clone());
         Ok(stamp)
+    }
+
+    /// The bytes of the card's file, as this writer read or wrote them.
+    pub(super) fn bytes(&self) -> &[u8] {
+        &self.seen
+    }
+
+    /// Writes `card` in place of the one read, only if the file is still as it was read: false when
+    /// another program changed it, and nothing is written. (`write` makes a change again on what
+    /// that program left; a whole card made from the one read cannot be.)
+    pub(super) fn replace(&mut self, card: &Card) -> AppResult<bool> {
+        let path = self.dir.join(CARD_FILE);
+        let bytes = json_bytes(card)?;
+        let seen = &self.seen;
+        if !durable::write_unless_changed(&path, &bytes, || fs::read(&path).ok().as_ref() == Some(seen))? {
+            return Ok(false);
+        }
+        self.seen = bytes;
+        self.card = card.clone();
+        Ok(true)
     }
 
     /// Writes the card that `change` makes of the card on the disk; nothing when it makes no
@@ -412,6 +437,14 @@ pub fn own_file(dir: &Path, name: &str) -> Option<PathBuf> {
     own.then_some(path)
 }
 
+/// Whether two names are those of one file in the book's folder `dir`: the same name, or two that
+/// differ by their case alone where the disk makes no difference (Windows, a Mac). No path is
+/// followed: one of the two at least is a plain name.
+pub fn one_file(dir: &Path, a: &str, b: &str) -> bool {
+    let real = |name: &str| fs::canonicalize(dir.join(name)).ok();
+    a == b || ((plain_name(a) || plain_name(b)) && super::names::key(a) == super::names::key(b) && real(a).is_some_and(|there| real(b) == Some(there)))
+}
+
 /// The extension a book file keeps: ".kepub.epub" whole, else what follows its last dot, else its
 /// format as the card has it. Always a name in itself: the card's own words may be a path.
 pub fn extension_of(file: &BookFile) -> String {
@@ -502,6 +535,90 @@ fn keep_bytes(dir: &Path, card: &[u8], now: i64, with_cover: bool) -> AppResult<
         forget_entry(dir, &old.stamp);
     }
     Ok(name)
+}
+
+/// What ends the stamp of the two versions of a file kept before they are put together
+/// (`together.rs`): the one under the file's own name, and the one a sync tool left beside it.
+const VERSIONS: [&str; 2] = ["own", "copy"];
+
+/// Whether an entry of `history/` is one of two versions kept before they were put together.
+pub(super) fn is_a_version(stamp: &str) -> bool {
+    VERSIONS.iter().any(|which| stamp.contains(&format!("-{which}")))
+}
+
+/// The two versions kept of the card in `dir`, of every time two were put together: their stamps.
+fn versions(dir: &Path) -> Vec<String> {
+    history(dir).into_iter().map(|entry| entry.stamp).filter(|stamp| is_a_version(stamp)).collect()
+}
+
+/// Whether these bytes are one of the versions of the card put together before.
+pub(super) fn was_put_together(dir: &Path, bytes: &[u8]) -> bool {
+    versions(dir).iter().any(|stamp| fs::read(dir.join(HISTORY_DIR).join(format!("{stamp}-{CARD_FILE}"))).is_ok_and(|there| there == bytes))
+}
+
+/// Does `write`, which keeps two versions of the card in `dir` (`keep_versions`) and writes the
+/// one made of them. When it wrote nothing (an error, or None), the versions it kept go: nothing
+/// was put together, and they would stop an undo (`first_to_undo`). Only if the card still is
+/// `own`, as it was read: a system may say that a file it replaced was not.
+pub(super) fn keeping_versions<T>(dir: &Path, own: &[u8], write: impl FnOnce() -> AppResult<Option<T>>) -> AppResult<Option<T>> {
+    let before = versions(dir);
+    let done = write();
+    if !matches!(done, Ok(Some(_))) && fs::read(dir.join(CARD_FILE)).is_ok_and(|now| now == own) {
+        for stamp in versions(dir).iter().filter(|stamp| !before.contains(stamp)) {
+            forget_entry(dir, stamp);
+        }
+    }
+    done
+}
+
+/// The first of these entries (oldest first) an undo may take back: those after the last two
+/// versions put together. What a change made before them wrote cannot be told from what the other
+/// computer did; Ctrl+Z takes the putting together back.
+pub(super) fn first_to_undo(entries: &[HistoryEntry]) -> usize {
+    entries.iter().rposition(|entry| is_a_version(&entry.stamp)).map_or(0, |at| at + 1)
+}
+
+/// Keeps in `history/` the two versions of a file of the book in `dir` (`name`: its card, its
+/// notes) that are about to be put together. One kept there already as such, by a pass a cut
+/// ended or by another computer, is not kept twice. They come after every entry there, were it
+/// kept by a computer whose clock is ahead (`first_to_undo`). The stamps of the two; the oldest entries
+/// beyond what the library keeps go, never these two.
+pub(super) fn keep_versions(dir: &Path, name: &str, own: &[u8], copy: &[u8], now: i64) -> AppResult<[String; 2]> {
+    let history = dir.join(HISTORY_DIR);
+    fs::create_dir_all(&history)?;
+    let ending = format!("-{name}");
+    let stamps = || -> Vec<String> {
+        let mut all: Vec<String> = fs::read_dir(&history).into_iter().flatten().flatten().filter_map(|e| Some(e.file_name().to_string_lossy().strip_suffix(&ending)?.to_string())).collect();
+        all.sort_by(|a, b| stamp_order(a).cmp(&stamp_order(b)));
+        all
+    };
+    let last = stamps().iter().map(|there| stamp_order(there).0.split('-').next().unwrap_or_default().to_string()).max().unwrap_or_default();
+    let at = stamp(now).max(last);
+    let mut kept = Vec::new();
+    for (which, bytes) in VERSIONS.iter().zip([own, copy]) {
+        let there = stamps();
+        let same = there.iter().find(|stamp| is_a_version(stamp) && fs::read(history.join(format!("{stamp}{ending}"))).is_ok_and(|there| there == bytes));
+        if let Some(stamp) = same {
+            kept.push(stamp.clone());
+            continue;
+        }
+        let base = format!("{at}-{which}");
+        let stamp = (1..).map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") }).find(|stamp| !there.contains(stamp)).unwrap_or(base);
+        durable::write(&history.join(format!("{stamp}{ending}")), bytes)?;
+        kept.push(stamp);
+        super::cut_point();
+    }
+    let most = dir.parent().and_then(Path::parent).map_or(HISTORY_KEPT, history_kept);
+    let all = stamps();
+    for old in all.iter().take(all.len().saturating_sub(most)).filter(|stamp| !kept.contains(stamp)) {
+        if name == CARD_FILE {
+            forget_entry(dir, old);
+        } else {
+            let _ = fs::remove_file(history.join(format!("{old}{ending}")));
+        }
+    }
+    let [own, copy] = kept.try_into().map_err(|_| AppError::new("internal", "two versions kept"))?;
+    Ok([own, copy])
 }
 
 /// Removes one entry of `history/`, and the folder when it was the last.
@@ -716,6 +833,21 @@ pub fn author_sort(authors: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Two names that differ by their case are one file or two, as the disk has it.
+    #[test]
+    fn one_file_under_two_names_or_two_files() {
+        let dir = std::env::temp_dir().join(format!("armarius-one-file-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let (a, b) = ("\u{c9}mile.pdf", "\u{e9}mile.pdf");
+        fs::write(dir.join(a), b"one").unwrap();
+        fs::write(dir.join(b), b"two").unwrap();
+        assert_eq!(one_file(&dir, a, b), fs::read_dir(&dir).unwrap().count() == 1);
+        assert!(one_file(&dir, a, a) && one_file(&dir, "gone.pdf", "gone.pdf"));
+        assert!(!one_file(&dir, a, "other.pdf") && !one_file(&dir, "gone.pdf", "Gone.pdf"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_file_of_a_book_is_called_by_a_name_alone() {

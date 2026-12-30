@@ -56,7 +56,7 @@ pub fn answer(shared: &Shared, request: &Request) -> AppResult<Response> {
         ["shelves"] => all_shelves(shared, request, page),
         ["shelves", id] => shelf(shared, request, page, id),
         ["search"] => {
-            let words = request.param("q").unwrap_or_default();
+            let Some(words) = searched(request) else { return Ok(Response::says(400, "This search is too long.")) };
             // (what the window's box asks, the best answers first)
             let question = Question { query: words.into(), order: "author".into(), relevance: true, ..Default::default() };
             books(shared, page, &format!("Search: {words}"), &format!("/opds/search?q={}", percent_encode(words)), question)
@@ -69,6 +69,14 @@ pub fn answer(shared: &Shared, request: &Request) -> AppResult<Response> {
 /// The page asked for, from 1; None when what is said is no page.
 pub fn page_asked(request: &Request) -> Option<usize> {
     request.param("page").map_or(Some(1), |said| said.parse().ok().filter(|page| (1..=1_000_000).contains(page)))
+}
+
+/// The longest search, in characters: the assistant's door takes no longer one (`connector::tools`).
+pub const LONGEST: usize = 500;
+
+/// What is searched for; None when it is too long.
+pub fn searched(request: &Request) -> Option<&str> {
+    Some(request.param("q").unwrap_or_default()).filter(|words| words.chars().count() <= LONGEST)
 }
 
 // ---------------------------------------------------------------- Writing a feed
@@ -253,11 +261,11 @@ fn tags(shared: &Shared, page: usize) -> AppResult<Response> {
     Ok(feed.end(NAVIGATION))
 }
 
-/// The shelves of the person whose name the caller gives with the password; of the library's first,
-/// when it is nobody's there.
+/// The shelves of the person whose name the caller gives with the password; everyone's alone, when
+/// among several people it is nobody's there, or that cannot be known now.
 fn the_shelves(shared: &Shared, request: &Request) -> AppResult<Vec<shelves::Shelf>> {
     let library = shared.library()?;
-    let whose = people::named(&library, &guard::user(request));
+    let whose = people::named(&library, &guard::user(request)).unwrap_or(people::Whose::Nobody);
     shared.of_the_index(|| shelves::list_of(&library, &shared.data, &whose, crate::now_secs()))
 }
 

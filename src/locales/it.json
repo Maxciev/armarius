@@ -2,12 +2,14 @@
   "licences": {
     "title": "Licenze",
     "free": "Armarius è software libero, sotto la GPL, versione 3 (GPL-3.0). Il codice sorgente:",
+    "isfdb": "Alcuni elenchi di serie provengono dall’Internet Speculative Fiction Database (ISFDB), di cui Armarius conserva una parte, sotto la licenza CC BY 4.0:",
     "show": "Mostra le licenze",
     "reading": "Lettura…",
     "close": "Chiudi",
     "notRead": "Non è stato possibile leggere le licenze"
   },
   "nav": {
+    "menu": "Menu",
     "main": "Navigazione principale",
     "home": "Home",
     "library": "Biblioteca",
@@ -274,6 +276,7 @@
     "servedPortTaken": "Un altro programma di questo computer usa già questa porta. Scegline un’altra in Impostazioni › Condivisione.",
     "servedNoPassword": "La condivisione ha bisogno di una password: sceglila in Impostazioni › Condivisione.",
     "servedPasswordShort": "Questa password è troppo corta: scegline una di almeno {{detail}} caratteri.",
+    "servedPasswordCommon": "Questa password è una delle prime che chiunque proverebbe: scegline un’altra.",
     "servedFailed": "La condivisione non è partita. {{detail}}",
     "servedOff": "La condivisione è disattivata o vale solo per questo computer. In Impostazioni › Condivisione, attivala per i dispositivi della rete di casa.",
     "readerNotThere": "Collega prima {{detail}} con il suo cavo.",
@@ -582,6 +585,11 @@
       "sharing": "Condivisione",
       "about": "Informazioni"
     },
+    "computer": {
+      "title": "Questo computer",
+      "name": "Nome di questo computer",
+      "hint": "Quando un libro è stato letto più avanti qui, gli altri computer della biblioteca lo dicono con questo nome. Lasciato vuoto, è il nome del sistema."
+    },
     "advanced": "Avanzate"
   },
   "people": {
@@ -606,9 +614,6 @@
     "manage": "Nomi e colori…",
     "unnamed": "Prima persona",
     "nobody": "Qualcuno che non c’è più",
-    "computer": "Questo computer",
-    "computerName": "Nome di questo computer",
-    "computerHint": "Gli altri computer della biblioteca lo mostrano accanto a una pagina raggiunta o a una nota scritta qui. Lasciato vuoto, è il nome del sistema.",
     "busy": "I dettagli di un libro sono in modifica: prima salvali o chiudili."
   },
   "buy": {
@@ -1297,6 +1302,7 @@
     "vault": "È conservata nell’archivio sicuro del sistema, che la cifra.",
     "file": "Questo sistema non ha un archivio sicuro, o è rimasto bloccato: la password è conservata nel file delle impostazioni di Armarius, senza cifratura.",
     "passwordSaved": "La password è salvata.",
+    "koboAddress": "Un Kobo che si sincronizza ha un indirizzo tutto suo, che una nuova password non cambia. Per dargliene un altro, collegalo, poi disattiva e riattiva la sua sincronizzazione.",
     "reach": "Chi può raggiungerla",
     "reaches": {
       "computer": "Solo questo computer",
@@ -1317,7 +1323,7 @@
     "thingHints": {
       "catalogue": "Molte applicazioni di lettura sanno aprire un catalogo di questo tipo (OPDS) e prenderne dei libri.",
       "pages": "Le copertine, la ricerca e la pagina di ogni libro con i suoi file.",
-      "koreader": "Ogni dispositivo ritrova il punto raggiunto sugli altri, e ciò che è stato letto viene annotato sulla scheda del libro. Per questo, usa lo stesso nome utente su ogni dispositivo e scarica i tuoi libri da Armarius."
+      "koreader": "Ogni dispositivo ritrova il punto raggiunto sugli altri, e ciò che è stato letto viene annotato sulla scheda del libro. Per questo, usa lo stesso nome utente su ogni dispositivo e scarica i tuoi libri da Armarius. Un nome utente non protegge nulla: chi ha la password può vedere i punti salvati sotto qualsiasi nome."
     },
     "addresses": "Indirizzi da scrivere",
     "signIn": "Sull’altro dispositivo scrivi l’indirizzo, poi un nome utente qualsiasi e la tua password.",
@@ -1334,6 +1340,8 @@
     "calls_many": "{{count, number}} richieste",
     "calls_other": "{{count, number}} richieste",
     "nobody": "Ancora nessuno.",
+    "books": "Libri di cui è stata annotata la lettura: {{n, number}}",
+    "waited": "Sono arrivate troppe password sbagliate da: {{addresses}}. Se non è uno dei tuoi dispositivi, scegli un’altra password.",
     "web": {
       "empty": "Questa biblioteca non ha ancora libri.",
       "gone": "Non c’è nulla a questo indirizzo.",
@@ -2206,6 +2214,8 @@
     "editMany": "Modificati: {{books}}",
     "tagRenamed": "Etichetta rinominata «{{name}}»: {{books}}",
     "merge": "Fatti uno: «{{name}}»",
+    "mergedByItself": "Modifiche di due computer riunite: {{books}}",
+    "mergedByItselfOne": "Modifiche di due computer riunite: «{{name}}»",
     "attach": "File allegato: «{{name}}»",
     "rename": "Rinominate: {{folders}}",
     "readings": "Letture riportate: {{books}}"

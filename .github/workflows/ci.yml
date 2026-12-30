@@ -260,6 +260,9 @@ jobs:
       # theirs; a folder shared by this computer with itself (SMB); two small ones with a Kobo's
       # folder, one where a desktop mounts it and one mounted by hand in a home, which is on a disk
       # of its own.
+      # The system gives a disk its number (`/dev/disk/by-uuid`, which tells the Kobo from another
+      # of its name) once it is mounted, not before: 29 times in 2,400 it had not yet when the last
+      # disk was mounted, and came up to 1.2 s later. The tests wait for it.
       - name: Rust, on a real Linux, the disks
         working-directory: src-tauri
         run: |
@@ -284,6 +287,8 @@ jobs:
           sudo mount -o "loop,uid=$(id -u)" "$RUNNER_TEMP/by-hand.img" "/home/armarius/by hand"
           mkdir "/home/armarius/by hand/.kobo"
           mkdir -p "$HOME/armarius-books"
+          udevadm settle
+          timeout 30 sh -c 'until [ -e /dev/disk/by-uuid/70A0-0070 ]; do sleep 0.1; done' || { ls -l /dev/disk/by-uuid; exit 1; }
           ARMARIUS_DISKS="own=$HOME/armarius-books:open=/mnt/open:closed=/mnt/closed/books:network=/mnt/network" cargo test --lib the_desktops_bin_on_several_disks -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
           cargo test --lib a_reader_is_told_from_the_other_disks -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
 

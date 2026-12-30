@@ -22,6 +22,7 @@ import { onTurned } from "../undo";
 import { SortBook, type BookDrawn } from "./SortBook";
 import { SortCollect } from "./SortCollect";
 import { takeEnded, useCollecting } from "../collecting";
+import { onPhone } from "../phone";
 import type { LibraryEvents } from "../libraryEvents";
 
 interface Props {
@@ -60,7 +61,7 @@ function useSmallCovers(lib: LibraryView | null) {
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
-    if (!lib) return;
+    if (!lib || onPhone()) return;
     let live = true;
     invoke<number[] | null>("enhance_small_covers").then(
       (ids) => live && setFound(ids ?? []),
@@ -584,9 +585,11 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
       )}
       {canWrite && batch.libraryIds ? (
         <div className="sort-tools">
-          <button type="button" className="secondary" onClick={enhanceAll}>
-            {t("enhance.batch")}
-          </button>
+          {onPhone() ? null : (
+            <button type="button" className="secondary" onClick={enhanceAll}>
+              {t("enhance.batch")}
+            </button>
+          )}
           {coverNote ? (
             <span className="small" role="status">
               {coverNote}

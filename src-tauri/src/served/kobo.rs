@@ -25,6 +25,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::ErrorKind;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -37,7 +38,12 @@ const LOOKS: Duration = Duration::from_secs(5);
 const TALLEST: u32 = 2_000;
 const THUMB: u32 = 360;
 /// A place in a book, in the Kobo's words, is some two hundred letters.
-const PLACE: usize = 4_096;
+const PLACE: usize = 1_024;
+/// How long before a book was in the library a Kobo may say it was read: its clock is some hours off.
+/// Further than that it is wrong, as one is once the battery went flat. And the year of the first
+/// Kobo, for a card that does not say when the book came.
+const OFF: i64 = 24 * 3600;
+const FIRST_KOBO: &str = "2010-01-01T00:00:00Z";
 /// The files made for the Kobos, kept so many and so much together.
 const MADE: usize = 50;
 const MADE_BYTES: u64 = 500 << 20;
@@ -88,7 +94,9 @@ struct Held {
     folder: String,
     /// A print of the details it was given.
     mark: String,
-    /// What its owner said of the book then, when that is not on the card (`people::Marks::print`).
+    /// What its owner said of the book then, when that is not on the card (`people::Marks::print`);
+    /// "first" for the first of several people, whose word is on the card: what it was told of another
+    /// is not theirs.
     #[serde(skip_serializing_if = "String::is_empty")]
     said: String,
     /// It knows the book is read.
@@ -289,8 +297,11 @@ fn signed_in(request: &Request) -> Response {
 
 /// The calls a Kobo makes for its highlights: at an address of their own, without its token. An answer
 /// of "none" would erase those it holds, so it is told that nothing changed since the last time, and
-/// what it sends is left unread. Only while a Kobo syncs; nothing here says what the library holds.
-pub fn of_highlights(shared: &Shared, request: &Request) -> Option<Response> {
+/// what it sends is left unread. Only while a Kobo syncs. Whether a book is in the library is said
+/// only where a Kobo called from in the last day; anybody else is told what a Kobo is told of a book
+/// that is not here. (They are not asked the password: a Kobo that opens a book before its first
+/// sync of the day would be refused, and nobody knows what it then does with its highlights.)
+pub fn of_highlights(shared: &Shared, request: &Request, from: IpAddr) -> Option<Response> {
     let parts = request.parts();
     let is_one = matches!(parts.as_slice(), ["api", "v3", "content", ..] | ["api", "UserStorage", ..]);
     if !is_one || !kobo_sync::any(&shared.data) {
@@ -301,7 +312,7 @@ pub fn of_highlights(shared: &Shared, request: &Request) -> Option<Response> {
         ("POST", ["api", "v3", "content", "checkforchanges"]) => gives(&json!([])),
         ("PATCH", ["api", "v3", "content", card, "annotations"]) => {
             // (those of a book of its maker's are kept by the Kobo until they can go to its maker)
-            let ours = shared.of_the_index(|| index::by_card_id(&shared.data, card)).is_ok_and(|found| found.is_some());
+            let ours = shared.a_kobo_called(from) && shared.of_the_index(|| index::by_card_id(&shared.data, card)).is_ok_and(|found| found.is_some());
             if ours { with_status(204, Response::new("application/json; charset=utf-8", Vec::new())) } else { Response::says(503, "Armarius keeps no highlights.") }
         }
         ("GET" | "HEAD", ["api", "UserStorage", "Metadata"]) => gives(&json!({ "continuationToken": null, "metadata": [] })),
@@ -355,11 +366,15 @@ fn may_be_there(library: &Path, folder: &str, card: &str) -> bool {
     }
 }
 
+/// Whose this Kobo is; an error when that cannot be known now: it asks again.
+fn whose(library: &Path, caller: &Caller) -> AppResult<Whose> {
+    Ok(shelf::owner_now(library, caller.key)?.unwrap_or(Whose::Nobody))
+}
+
 /// The books this Kobo is to have, those it took off among them; and the cards of all the library's.
-fn wanted(shared: &Shared, library: &Path, caller: &Caller, given: &Given, now: i64) -> AppResult<(Vec<Seen>, HashSet<String>)> {
+fn wanted(shared: &Shared, library: &Path, caller: &Caller, whose: &Whose, given: &Given, now: i64) -> AppResult<(Vec<Seen>, HashSet<String>)> {
     let (all, on_shelf) = of_its_index(shared, caller, || {
-        let whose = shelf::owner(library, caller.key);
-        let on_shelf = caller.synced.shelf.as_deref().map(|shelf| shelves::books_on(library, &shared.data, &whose, shelf, now)).transpose()?;
+        let on_shelf = caller.synced.shelf.as_deref().map(|shelf| shelves::books_on(library, &shared.data, whose, shelf, now)).transpose()?;
         Ok((index::seen(&shared.data, None)?, on_shelf))
     })?;
     let on_shelf: Option<Option<HashSet<i64>>> = on_shelf.map(|books| books.map(|books| books.into_iter().collect()));
@@ -414,15 +429,22 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
     let mut kept = lock(&shared.kobo);
     let given = kept.of(&shared.data, caller.key, &caller.synced.token)?;
     given.heard(request.header("x-kobo-synctoken"));
-    let (wanted, listed) = wanted(shared, &library, caller, given, now)?;
+    let whose = whose(&library, caller)?;
+    let (wanted, listed) = wanted(shared, &library, caller, &whose, given, now)?;
     let names: HashSet<&str> = wanted.iter().map(|book| book.card.as_str()).collect();
     // (off the shelf, a book may be put on it again: it is given again)
     given.refused.retain(|card| names.contains(card.as_str()) || !listed.contains(card));
 
     // (one whose marks are in a file of theirs: a book they read has a card that did not change)
-    let whose = shelf::owner(&library, caller.key);
     let theirs = if let Whose::Other(person) = &whose { Some(people::marks_of(&library, person)?) } else { None };
-    let print = |card: &str| theirs.as_ref().map(|marks| marks.print(card)).unwrap_or_default();
+    // (nobody's: nothing is known of what was read, and what it was told stays told. Else it would be told all of it again, over what it says itself since)
+    let nobodys = whose == Whose::Nobody;
+    let first = if whose == Whose::First && people::were_any(&library)? { people::FIRST } else { "" };
+    let print = |card: &str, held: Option<&Held>| match (&theirs, held) {
+        (Some(marks), _) => marks.print(card),
+        (None, Some(held)) if nobodys => held.said.clone(),
+        (None, _) => first.to_string(),
+    };
     let (mut entries, mut said, mut more) = (Vec::new(), Vec::new(), false);
     let until = Instant::now() + LOOKS;
     // (a card that could not be read, in a folder renamed since, may be of any book not listed)
@@ -442,7 +464,7 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
     }
     for seen in wanted.iter().filter(|book| !given.refused.contains(&book.card)) {
         let held = given.books.get(&seen.card).filter(|held| held.sure);
-        if held.is_some_and(|held| held.times == seen.times && held.said == print(&seen.card)) {
+        if held.is_some_and(|held| held.times == seen.times && held.said == print(&seen.card, Some(held))) {
             if let Some(held) = given.books.get_mut(&seen.card).filter(|held| held.folder != seen.folder) {
                 held.folder.clone_from(&seen.folder);
             }
@@ -455,7 +477,8 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
         // (a card that cannot be read now, a sync tool holding it, is for the next time)
         let Ok(Some(book)) = read_book(&library, &whose, seen) else { continue };
         let details = details(caller, &book);
-        let is = Held { times: seen.times, folder: seen.folder.clone(), mark: mark_of(&book), said: print(&seen.card), read: marks::is_read(&book.card), sure: true };
+        let read = marks::is_read(&book.card) || (nobodys && held.is_some_and(|held| held.read));
+        let is = Held { times: seen.times, folder: seen.folder.clone(), mark: mark_of(&book), said: print(&seen.card, held), read, sure: true };
         let place = given.places.get(&seen.card);
         match held {
             None => entries.push(json!({ "NewEntitlement": { "BookEntitlement": entitlement(&book.card, now, false), "BookMetadata": details, "ReadingState": state(&book.card, place) } })),
@@ -493,14 +516,14 @@ fn found(shared: &Shared, caller: &Caller, card: &str) -> AppResult<Option<(Path
     let seen = if given.has(card) {
         of_its_index(shared, caller, || index::seen(&shared.data, Some(card)))?.pop()
     } else {
-        wanted(shared, &library, caller, given, crate::now_secs())?.0.into_iter().find(|book| book.card == card)
+        wanted(shared, &library, caller, &whose(&library, caller)?, given, crate::now_secs())?.0.into_iter().find(|book| book.card == card)
     };
     Ok(seen.map(|seen| (library, seen, place)))
 }
 
 fn of_a_book(shared: &Shared, caller: &Caller, card: &str, say: impl Fn(&Book, Option<&Value>) -> Response) -> AppResult<Response> {
     let Some((library, seen, place)) = found(shared, caller, card)? else { return Ok(nothing()) };
-    Ok(read_book(&library, &shelf::owner(&library, caller.key), &seen)?.map_or_else(nothing, |book| say(&book, place.as_ref())))
+    Ok(read_book(&library, &whose(&library, caller)?, &seen)?.map_or_else(nothing, |book| say(&book, place.as_ref())))
 }
 
 /// `DELETE v1/library/<book>`: it is not given again, until it leaves the shelf and comes back. The
@@ -640,7 +663,7 @@ fn state(card: &Card, place: Option<&Value>) -> Value {
 fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -> AppResult<Response> {
     let sent: Value = serde_json::from_slice(&request.body).unwrap_or_default();
     let done = json!({ "Result": "Success" });
-    let taken = gives(&json!({
+    let mut taken = gives(&json!({
         "RequestResult": "Success",
         "UpdateResults": [{ "CurrentBookmarkResult": done, "EntitlementId": card, "StatisticsResult": done, "StatusInfoResult": done }],
     }));
@@ -650,7 +673,8 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
     let now = crate::now_secs();
     let place = said["CurrentBookmark"].as_object().map(|said| place_of(said, now));
     let percent = place.as_ref().and_then(|place| place["ProgressPercent"].as_f64()).map(|percent| percent.round() as u8);
-    let whose = shelf::owner(&library, caller.key);
+    let said_of = shelf::owner_now(&library, caller.key)?;
+    let whose = said_of.clone().unwrap_or(Whose::Nobody);
     let known = Card::read(&library.join(&seen.folder)).and_then(|card| people::said_by(&library, &whose, card)).ok();
     let reading = known.as_ref().and_then(|card| card.reading.as_ref());
     // (none said, the one known stays)
@@ -664,6 +688,7 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         .max()
         .unwrap_or(now)
         .min(now);
+    let first = earliest(known.as_ref());
     let read = match said["StatusInfo"]["Status"].as_str() {
         // (its place is then the first page's again)
         Some("Finished") => Some(ReadState { status: "read", percent: None, date: Some(iso(when)) }),
@@ -672,11 +697,23 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         _ => None,
     }
     // (finished is news of a book being read, whatever its day; not of one marked not read since)
-    .filter(|read| (read.status == "read" && reading.is_some()) || !is_behind(known.as_ref(), read.percent, when));
+    .filter(|read| (read.status == "read" && reading.is_some()) || !is_behind(known.as_ref(), read.percent, when))
+    // (a day that cannot be is not written: it was read, and today is when that was said. A part read
+    // of such a day does not take up again a book set aside: nothing says it came after)
+    .filter(|read| when >= first || read.status == "read" || known.as_ref().is_none_or(|card| card.aside.is_none()))
+    .map(|read| if when < first { ReadState { date: Some(iso(now)), ..read } } else { read });
+    if said_of.is_none() && read.as_ref().is_some_and(|read| read.status == "read") {
+        // (it says so once: refused, it says it again, by when the user may have said whose it is. For
+        // someone who was removed it is taken, and written nowhere)
+        return Err(AppError::new("personMissing", caller.key));
+    }
     if let Some(read) = &read {
-        match shelf::take_reading(&library, &shared.data, &whose, &caller.synced.name, seen.id, Some(read), None, now)? {
+        match shelf::take_reading_from_afar(&library, &shared.data, &whose, &caller.synced.name, seen.id, read, now)? {
             Taken::Nothing => {}
-            Taken::Written { .. } => (shared.tell)(Told::Books(vec![seen.id])),
+            Taken::Written { .. } => {
+                taken.wrote = Some(seen.id);
+                (shared.tell)(Told::Books(vec![seen.id]));
+            }
             Taken::Refused(error) => return Err(error),
         }
     }
@@ -698,6 +735,11 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         kept.write(&shared.data, caller.key)?;
     }
     Ok(taken)
+}
+
+/// The first moment a Kobo's word on this book can be of: the book came from here.
+fn earliest(card: Option<&Card>) -> i64 {
+    moment(card.and_then(|card| card.added.as_deref())).as_deref().and_then(secs_of).map_or_else(|| secs_of(FIRST_KOBO).unwrap_or_default(), |added| added - OFF)
 }
 
 /// Whether the card knows better than this part read: it was read elsewhere since, or marked not read;

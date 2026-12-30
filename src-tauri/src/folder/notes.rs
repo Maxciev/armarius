@@ -305,6 +305,54 @@ fn read(dir: &Path) -> AppResult<Notes> {
     on_disk(&path)?.map_or(Ok(Notes::default()), |bytes| Notes::parse(&bytes, &path))
 }
 
+/// Puts with the notes of the book in `dir`, whose lock the caller holds, another version of the
+/// file (`theirs`, read from `from`): both versions are in `history/` first. The entry that holds
+/// this one as it was; None when the other had nothing more to say. An error when either is no
+/// notes, or of a later version: nothing is written then.
+pub(super) fn put_version(dir: &Path, theirs: &[u8], from: &Path, now: i64) -> AppResult<Option<String>> {
+    let path = dir.join(NOTES_FILE);
+    let other = Notes::parse(theirs, from)?.known(from)?;
+    for _ in 0..TRIES {
+        let seen = on_disk(&path)?.ok_or_else(|| AppError::new("noOriginal", path.display()))?;
+        let mine = Notes::parse(&seen, &path)?.known(&path)?;
+        let made = merged(&mine, &other);
+        let [own, _] = card::keep_versions(dir, NOTES_FILE, &seen, theirs, now)?;
+        if made == mine {
+            return Ok(None);
+        }
+        if replace(&path, &seen, &made.bytes()?)? {
+            return Ok(Some(own));
+        }
+    }
+    Err(AppError::new("notesChanged", path.display()))
+}
+
+/// Writes the file whole, only if it still holds `seen`.
+fn replace(path: &Path, seen: &[u8], bytes: &[u8]) -> AppResult<bool> {
+    let written = durable::write_unless_changed(path, bytes, || {
+        cut_point();
+        on_disk(path).is_ok_and(|now| now.as_deref() == Some(seen))
+    })?;
+    if written {
+        wrote(path, false, Some(seen), bytes);
+        cut_point();
+    }
+    Ok(written)
+}
+
+/// Puts back the notes the entry `kept` of `history/` holds, in the book in `dir`, whose lock the
+/// caller holds: only if the file is still as it was then (`is`). The entry that holds what they
+/// were until now.
+pub(super) fn put_back(dir: &Path, kept: &str, is: impl Fn(&[u8]) -> bool, now: i64) -> AppResult<String> {
+    let path = dir.join(NOTES_FILE);
+    let changed = || AppError::new("changedSince", path.display());
+    let seen = on_disk(&path)?.filter(|seen| is(seen)).ok_or_else(changed)?;
+    let before = on_disk(&dir.join(card::HISTORY_DIR).join(format!("{kept}-{NOTES_FILE}")))?.ok_or_else(|| AppError::new("historyGone", path.display()))?;
+    Notes::parse(&before, &path)?.known(&path)?;
+    let [again, _] = card::keep_versions(dir, NOTES_FILE, &seen, &before, now)?;
+    if replace(&path, &seen, &before)? { Ok(again) } else { Err(changed()) }
+}
+
 /// Changes the notes of the book in `dir`, whose lock the caller holds. A file another program
 /// changed between the reading and the writing is not written over: it is read again and `change`
 /// made on it. Nothing is written when `change` changes nothing. `by_window` says the window asked
@@ -530,8 +578,8 @@ fn all_shown(mine: &Notes, theirs: &Notes) -> bool {
 /// format (`another_file` names those), the place is let go, and the note is found by its text and
 /// its part of the book. `again` is what an earlier merge had brought and "Undo" took back: a note
 /// of it the other book has no more in any form comes back too. The notes brought, those of `again`
-/// that are there still included.
-pub(super) fn bring(dir: &Path, from: Option<&Path>, another_file: &[String], again: &Brought, now: i64) -> AppResult<Brought> {
+/// that are there still included, and those of it a turn that was killed brought already (`cut`).
+pub(super) fn bring(dir: &Path, from: Option<&Path>, another_file: &[String], again: &Brought, cut: bool, now: i64) -> AppResult<Brought> {
     let theirs = match from {
         Some(from) => read(from)?.known(&from.join(NOTES_FILE))?,
         None => Notes::default(),
@@ -539,7 +587,7 @@ pub(super) fn bring(dir: &Path, from: Option<&Path>, another_file: &[String], ag
     if theirs.list.is_empty() && again.is_empty() {
         return Ok(Brought::new());
     }
-    rewrite(dir, false, |mine| Ok(put_together(mine, &theirs, another_file, again, now)))
+    rewrite(dir, false, |mine| Ok(put_together(mine, &theirs, another_file, again, cut, now)))
 }
 
 /// The notes shown: each one's id → when it last changed.
@@ -548,7 +596,7 @@ fn live(notes: &Notes) -> BTreeMap<String, String> {
 }
 
 /// What `bring` does, on the notes themselves.
-fn put_together(mine: &mut Notes, theirs: &Notes, another_file: &[String], again: &Brought, now: i64) -> Brought {
+fn put_together(mine: &mut Notes, theirs: &Notes, another_file: &[String], again: &Brought, cut: bool, now: i64) -> Brought {
     let had = live(mine);
     for own in &mut mine.list {
         let taken_back = is_gone(own) && id_of(own).is_some_and(|id| again.get(id).is_some_and(|when| when == changed_of(own)));
@@ -603,7 +651,7 @@ fn put_together(mine: &mut Notes, theirs: &Notes, another_file: &[String], again
     if !coming.is_empty() || !unnamed.is_empty() {
         *mine = merged(mine, &Notes { rest: theirs.rest.clone(), list: coming.into_values().chain(unnamed).collect() });
     }
-    live(mine).into_iter().filter(|(id, when)| !had.contains_key(id) || again.get(id) == Some(when)).collect()
+    live(mine).into_iter().filter(|(id, when)| !had.contains_key(id) || again.get(id) == Some(when) || (cut && again.contains_key(id))).collect()
 }
 
 /// A note removed, as it was before.
@@ -623,22 +671,25 @@ fn new_id() -> String {
 /// Takes out of the book in `dir`, whose lock the caller holds, the notes a merge brought (they
 /// are `gone`, as a note removed is), but those changed since. Only those the other book, back in
 /// `other`, shows again with all that they say: one that did not come back (its bin was emptied),
-/// or came back without them, leaves them here, their only place. Those taken out.
-pub(super) fn take_back(dir: &Path, other: Option<&Path>, brought: &Brought, now: i64) -> AppResult<Brought> {
+/// or came back without them, leaves them here, their only place. Those taken out; those a turn that
+/// was killed took out already included (`cut`).
+pub(super) fn take_back(dir: &Path, other: Option<&Path>, brought: &Brought, cut: bool, now: i64) -> AppResult<Brought> {
     if brought.is_empty() {
         return Ok(Brought::new());
     }
     let theirs = other.map_or(Ok(Notes::default()), read)?;
-    rewrite(dir, false, |mine| Ok(take_out(mine, &theirs, brought, now)))
+    rewrite(dir, false, |mine| Ok(take_out(mine, &theirs, brought, cut, now)))
 }
 
 /// What `take_back` does, on the notes themselves.
-fn take_out(mine: &mut Notes, theirs: &Notes, brought: &Brought, now: i64) -> Brought {
+fn take_out(mine: &mut Notes, theirs: &Notes, brought: &Brought, cut: bool, now: i64) -> Brought {
     let mut out = Brought::new();
     for note in &mut mine.list {
         let Some(id) = id_of(note).map(str::to_string) else { continue };
         if !is_gone(note) && brought.get(&id).is_some_and(|when| when == changed_of(note)) && holds(theirs, note) {
             set_gone(note, true, now);
+            out.insert(id, changed_of(note).to_string());
+        } else if cut && is_gone(note) && brought.contains_key(&id) {
             out.insert(id, changed_of(note).to_string());
         }
     }
@@ -1017,7 +1068,7 @@ pub(crate) mod tests {
                             continue;
                         }
                         let theirs = books[other.book].clone();
-                        other.brought = take_out(&mut books[merge.keep], &theirs, &other.brought, now);
+                        other.brought = take_out(&mut books[merge.keep], &theirs, &other.brought, false, now);
                         let after = shown_of(&books[merge.keep]);
                         let both: Vec<Value> = after.iter().cloned().chain(shown_of(&theirs)).collect();
                         assert!(before.iter().all(|note| read_in(&both, note)), "seed {seed}, taken back: {story:?}");
@@ -1055,7 +1106,7 @@ pub(crate) mod tests {
             let theirs = books[other.book].clone();
             let mine = &mut books[merge.keep];
             other.shown_before = shown_of(mine);
-            other.brought = put_together(mine, &theirs, &[], &other.brought, now);
+            other.brought = put_together(mine, &theirs, &[], &other.brought, false, now);
             let after = shown_of(mine);
             assert!(shown_of(&theirs).iter().all(|note| read_in(&after, note)), "a text of {} is lost: {story:?}", other.book);
             assert!(other.shown_before.iter().all(|note| after.contains(note)), "a note of the book kept changed: {story:?}");
@@ -1073,7 +1124,7 @@ pub(crate) mod tests {
         };
         let together = |mine: &Notes, theirs: &Notes| {
             let mut mine = mine.clone();
-            put_together(&mut mine, theirs, &[], &Brought::new(), NOW + 100);
+            put_together(&mut mine, theirs, &[], &Brought::new(), false, NOW + 100);
             assert!(all_shown(&mine, theirs));
             mine.list.len()
         };

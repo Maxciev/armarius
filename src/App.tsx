@@ -32,6 +32,8 @@ import { useWatch } from "./useWatch";
 import { useBookMenus, useWindowKeys } from "./gestures";
 import { turnGesture, useTakingBack } from "./undo";
 import { say, sayAgain, sayFailed } from "./messages";
+import { useFingerSaid } from "./narrow";
+import { onPhone } from "./phone";
 import { whereSettingsAre } from "./folderFound";
 import { whereTheDictionaryIsSet } from "./reader/wordAsked";
 import { SaidNow } from "./components/Messages";
@@ -223,7 +225,8 @@ function App() {
   const { settings, setSettings } = useSettings();
   useAskPeople(lib?.folder ?? null);
   // the connector for an assistant: who is there, what it asked, and what it asks of the window (see `connector.ts`)
-  useConnectorBridge(!!settings?.connector?.on);
+  useFingerSaid();
+  useConnectorBridge(!!settings?.connector?.on && !onPhone());
   const { booksOfGroup, buyContext } = useGroupBooks(lines, i18n.language, settings?.preferredStore ?? null);
   // how many of each the sidebar and the library's head show: asked of the index
   const groupCounts = useGroupCounts(lib, events, i18n.language);
@@ -336,7 +339,7 @@ function App() {
       <DesignContext.Provider value={designContext}>
         <ReaderDots.Provider value={readerDots}>
           <BuyContext.Provider value={buyContext}>
-            <div className={readingBook && readingWide ? "app reading-wide" : "app"}>
+            <div className={readingBook && (readingWide || onPhone()) ? "app reading-wide" : "app"}>
               {barOf(worn) === "bar" ? <TileBar /> : null}
               <Sidebar
                 lib={lib}
@@ -627,6 +630,7 @@ function App() {
                           book={book}
                           reading={reading}
                           paper={worn?.paper}
+                          showTab={showTab}
                           closeTab={closeTab}
                           saveLook={saveLook}
                           saveOwn={saveOwn}

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Armarius</title>
     <!--
@@ -30,6 +30,15 @@
       .boot-column {
         flex: 0 0 248px;
         background: var(--sidebar, #ebe6de);
+      }
+      /* (as narrow as a hand, the menu is a bar at the foot: src/styles/25-hand.css) */
+      @media (max-width: 479.98px) {
+        .boot {
+          flex-direction: column-reverse;
+        }
+        .boot-column {
+          flex-basis: calc(56px + env(safe-area-inset-bottom, 0px));
+        }
       }
       @media (prefers-color-scheme: dark) {
         html {

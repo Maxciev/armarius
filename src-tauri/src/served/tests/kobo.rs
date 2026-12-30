@@ -179,7 +179,7 @@ fn a_token_is_all_it_gives_and_opens_nothing_else() {
         assert_eq!(bare(&format!("/kobo/{n:032}/v1/library/sync"), "").status, 401);
     }
     assert_eq!(kobo.ask(&house, "GET", "/v1/deals", "", "").status, 429);
-    house.server.shared.waits.lock().unwrap().forget();
+    house.server.shared.kobo_waits.lock().unwrap().forget();
     // turned off, it opens nothing
     kobo_sync::turn_off(&house.data, &kobo.device, 0).unwrap();
     assert_eq!(settings_of(&kobo.device), SETTINGS);
@@ -560,6 +560,7 @@ fn its_highlights_are_never_said_to_be_none() {
         assert_eq!((answered.status, answered.header("ETag"), answered.body.len()), (304, "W/\"0\"", 0));
     }
     assert_eq!(bare("POST", "/api/v3/content/checkforchanges").text(), "[]");
+    kobo.ask(&house, "GET", "/v1/initialization", "", "");
     assert_eq!((bare("PATCH", &address).status, bare("PATCH", "/api/v3/content/a-book-of-the-shop/annotations").status), (204, 503));
     assert_eq!(bare("GET", "/api/UserStorage/Metadata").text(), r#"{"continuationToken":null,"metadata":[]}"#);
     assert_eq!(bare("GET", "/api/anything").status, 401);
@@ -584,8 +585,15 @@ fn a_kobo_is_told_of_its_owners_reading_and_says_theirs() {
     let (zoe, lea) = (person(&house, "Zoé"), person(&house, "Léa"));
     let state = |n: usize| format!("/v1/library/{}/state", id(n));
     let status = |kobo: &Kobo, n: usize| kobo.json(&house, "GET", &state(n), &Value::Null)[0]["StatusInfo"]["Status"].clone();
-    // nobody's in particular, it is the first's, as before
+    // nobody said whose it is: it has its books, and is told nothing of what the first person read. That
+    // it finished one is not taken, for it would not say it again; how far it is in one is
     assert_eq!(kobo.sync(&house).len(), 3);
+    assert_eq!((status(&kobo, 0), kobo.finishes(&house, 1), card_of(&house, 1).reading), (json!("ReadyToRead"), 500, None));
+    let part = says(1, "Reading", json!(42), "2026-12-21T10:00:00Z").to_string();
+    assert_eq!((kobo.ask(&house, "PUT", &state(1), "", &part).status, card_of(&house, 1).reading), (200, None));
+    // given to the first, it is as before there were others
+    shelf::set_person(&house.library, &kobo.device.key, Some(people::FIRST)).unwrap();
+    assert_eq!(kobo.sync(&house), ["read 0"]);
     assert_eq!((status(&kobo, 0), status(&kobo, 1)), (json!("Finished"), json!("ReadyToRead")));
 
     shelf::set_person(&house.library, &kobo.device.key, Some(&zoe)).unwrap();
@@ -608,10 +616,358 @@ fn a_kobo_is_told_of_its_owners_reading_and_says_theirs() {
     assert_eq!(kobo.sync(&house), ["read 2"]);
     assert!(kobo.sync(&house).is_empty());
 
-    // of someone who left, it says nothing of anyone
+    // given to the first again, it is told of what they read: of hers alone, for a while, it was not
+    change(&house, 1, |card| card.reading = Some(Reading { status: "read".into(), ..Default::default() }));
+    assert!(kobo.sync(&house).is_empty(), "it knows that this one is read");
+    shelf::set_person(&house.library, &kobo.device.key, Some(people::FIRST)).unwrap();
+    assert_eq!(kobo.sync(&house), ["read 0"]);
+    assert!(kobo.sync(&house).is_empty());
+
+    // of someone who left, it says nothing of anyone, and keeps its books
     shelf::set_person(&house.library, &kobo.device.key, Some(&lea)).unwrap();
     people::remove(&house.library, &lea, 0).unwrap();
     let before = (0..3).map(|n| (card_of(&house, n), hers(n))).collect::<Vec<_>>();
     kobo.json(&house, "PUT", &state(0), &says(0, "Reading", json!(42), "2026-12-23T10:00:00Z"));
     assert_eq!((0..3).map(|n| (card_of(&house, n), hers(n))).collect::<Vec<_>>(), before);
+}
+
+/// The list of people, the reader's record or her marks not there for a moment: her Kobo loses no
+/// book, says nothing on the first person's cards, and is not told again of what it knows.
+#[test]
+fn a_kobo_whose_owner_is_not_known_for_a_moment_keeps_its_books() {
+    use crate::device::shelf;
+    use crate::folder::{marks, people};
+    let house = house("kobo-moment", 4);
+    let zoe = person(&house, "Zoé");
+    crate::folder::card::write_json(&house.data.join("settings.json"), &json!({ "person": zoe })).unwrap();
+    people::follow(&house.library, &house.data).unwrap();
+    let now = crate::now_secs();
+    for n in [0, 1] {
+        marks::set_read(&house.library, &house.data, index_of(&house, n), true, None, now, &mut Vec::new()).unwrap();
+    }
+    let read = shelves::Search { query: "read:yes".into(), ..Default::default() };
+    let smart = shelves::create(&house.library, &house.data, "Hers", Some(read), &[], now).unwrap().id;
+    let own = shelves::at_window(&house.library, &house.data, shelves::TO_READ).unwrap();
+    shelves::put(&house.library, &house.data, &own, &[index_of(&house, 2)], true, now).unwrap();
+    let aside = house.root.join("aside");
+    for (shelf, holds) in [(Some(smart.as_str()), 2), (Some(shelves::TO_READ), 1), (None, 4)] {
+        let mut kobo = kobo(&house, shelf);
+        shelf::remember(&house.library, &house.data, &kobo.device, &[], 0).unwrap();
+        shelf::set_person(&house.library, &kobo.device.key, Some(&zoe)).unwrap();
+        assert_eq!(kobo.sync(&house).iter().filter(|line| line.starts_with("new")).count(), holds, "{shelf:?}");
+        assert!(kobo.sync(&house).is_empty());
+        let mut records = fs::read_dir(house.library.join(shelf::READERS_DIR)).unwrap().map(|entry| entry.unwrap().path());
+        let record = records.find(|path| fs::read_to_string(path).unwrap().contains(&kobo.device.key)).unwrap();
+        for away in [house.library.join(".armarius/people.json"), house.library.join(people::PEOPLE_DIR), record] {
+            let cards = (0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>();
+            fs::rename(&away, &aside).unwrap();
+            // (it may be refused, and asks again; it is never told that a book is gone)
+            let answer = kobo.ask(&house, "GET", "/v1/library/sync?Filter=ALL", &format!("{TOKEN}: {}\r\n", kobo.mark), "");
+            if answer.status == 200 {
+                assert_eq!(answer.text(), "[]", "{shelf:?} {}", away.display());
+                kobo.mark = answer.header(TOKEN).to_string();
+            }
+            kobo.ask(&house, "PUT", &format!("/v1/library/{}/state", id(2)), "", &says(2, "Finished", json!(0), "2026-12-22T10:00:00Z").to_string());
+            assert_eq!((0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>(), cards);
+            fs::rename(&aside, &away).unwrap();
+            assert!(kobo.sync(&house).is_empty(), "{shelf:?} {}", away.display());
+        }
+        kobo_sync::turn_off(&house.data, &kobo.device, 0).unwrap();
+    }
+}
+
+/// Four books, two of them read by Zoé, who is at the window; her identity, and a shelf by what is read.
+fn read_by_zoe(name: &str) -> (House, String, String) {
+    use crate::folder::{marks, people};
+    let house = house(name, 4);
+    let zoe = person(&house, "Zoé");
+    crate::folder::card::write_json(&house.data.join("settings.json"), &json!({ "person": zoe })).unwrap();
+    people::follow(&house.library, &house.data).unwrap();
+    for n in [0, 1] {
+        marks::set_read(&house.library, &house.data, index_of(&house, n), true, None, crate::now_secs(), &mut Vec::new()).unwrap();
+    }
+    let read = shelves::Search { query: "read:yes".into(), ..Default::default() };
+    let smart = shelves::create(&house.library, &house.data, "Hers", Some(read), &[], crate::now_secs()).unwrap().id;
+    (house, zoe, smart)
+}
+
+/// A Kobo of hers, which holds her shelf; `named`: its record has her first name alone, as an earlier
+/// Armarius leaves it when it sees this reader.
+fn hers(house: &House, zoe: &str, shelf: Option<&str>, named: bool) -> (Kobo, PathBuf) {
+    use crate::device::shelf;
+    let mut kobo = kobo(house, shelf);
+    shelf::remember(&house.library, &house.data, &kobo.device, &[], 0).unwrap();
+    shelf::set_person(&house.library, &kobo.device.key, Some(zoe)).unwrap();
+    assert!(!kobo.sync(house).is_empty() && kobo.sync(house).is_empty());
+    let record = fs::read_dir(house.library.join(shelf::READERS_DIR)).unwrap().next().unwrap().unwrap().path();
+    if named {
+        let mut said: Value = serde_json::from_slice(&fs::read(&record).unwrap()).unwrap();
+        said.as_object_mut().unwrap().remove("person");
+        fs::write(&record, said.to_string()).unwrap();
+    }
+    (kobo, record)
+}
+
+impl Kobo {
+    /// The status of the answer to what it says of this book.
+    fn finishes(&self, house: &House, n: usize) -> u16 {
+        self.ask(house, "PUT", &format!("/v1/library/{}/state", id(n)), "", &says(n, "Finished", json!(0), "2026-12-22T10:00:00Z").to_string()).status
+    }
+
+    /// Asks what is new: refused or not, it is told of nothing.
+    fn is_told_nothing(&mut self, house: &House, when: &str) {
+        let answer = self.ask(house, "GET", "/v1/library/sync?Filter=ALL", &format!("{TOKEN}: {}\r\n", self.mark), "");
+        if answer.status == 200 {
+            assert_eq!(answer.text(), "[]", "{when}");
+            self.mark = answer.header(TOKEN).to_string();
+        }
+    }
+}
+
+/// The list of people there is another computer's, which does not know her: her Kobo is not the first
+/// person's for that, by her identity nor by her first name.
+#[test]
+fn a_list_that_does_not_name_her_takes_no_book_off_her_kobo() {
+    let theirs = [
+        r#"{"version":1,"people":[{"id":"0123456789abcdef","name":"Léa","changed":"","gone":false,"marks":false}]}"#,
+        r#"{"version":1,"people":[{"id":"first","name":"Max","changed":"","gone":false}]}"#,
+    ];
+    for (n, (named, list)) in [(false, theirs[0]), (true, theirs[0]), (false, theirs[1]), (true, theirs[1])].into_iter().enumerate() {
+        let (house, zoe, smart) = read_by_zoe(&format!("kobo-other-list-{n}"));
+        let (mut kobo, _) = hers(&house, &zoe, Some(&smart), named);
+        let cards = (0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>();
+        let file = house.library.join(".armarius/people.json");
+        let was = fs::read(&file).unwrap();
+        fs::write(&file, list).unwrap();
+        crate::folder::people::opened_again(&house.library);
+        kobo.is_told_nothing(&house, list);
+        assert_ne!(kobo.finishes(&house, 0), 200, "it says it again later");
+        assert_eq!((0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>(), cards, "{named} {list}");
+        fs::write(&file, was).unwrap();
+        kobo.is_told_nothing(&house, "the list is back");
+    }
+}
+
+/// The list and the library's marker are both another computer's, which had not heard of her when it
+/// wrote them: whatever else is there that names her, her Kobo is not the first person's for that.
+#[test]
+fn what_another_computer_wrote_before_it_knew_her_takes_no_book_off_her_kobo() {
+    use crate::device::shelf;
+    use crate::folder::people;
+    // what else is away: nothing; her folder; her folder and the list, not come yet
+    for (n, (folder_away, list_away)) in [(false, false), (true, false), (true, true)].into_iter().enumerate() {
+        for shelf_too in [true, false] {
+            let when = format!("folder away: {folder_away}, list away: {list_away}, a shelf: {shelf_too}");
+            let (house, zoe, smart) = read_by_zoe(&format!("kobo-not-heard-{n}-{shelf_too}"));
+            let (mut kobo, _) = hers(&house, &zoe, shelf_too.then_some(smart.as_str()), false);
+            let cards = (0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>();
+            let [list, marker, folder] = [".armarius/people.json", "armarius.json", people::PEOPLE_DIR].map(|at| house.library.join(at));
+            let was = [&list, &marker].map(|at| fs::read(at).unwrap());
+            fs::write(&list, r#"{"version":1,"people":[{"id":"first","name":"Max","changed":"","gone":false}]}"#).unwrap();
+            let mut said: Value = serde_json::from_slice(&was[1]).unwrap();
+            said.as_object_mut().unwrap().remove("people").unwrap();
+            fs::write(&marker, said.to_string()).unwrap();
+            if folder_away {
+                fs::rename(&folder, house.root.join("aside")).unwrap();
+            }
+            if list_away {
+                fs::remove_file(&list).unwrap();
+            }
+            people::opened_again(&house.library);
+            assert!(!matches!(shelf::owner_now(&house.library, &kobo.device.key), Ok(Some(people::Whose::First))), "{when}");
+            kobo.is_told_nothing(&house, &when);
+            assert_ne!(kobo.finishes(&house, 2), 200, "{when}");
+            assert_eq!((0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>(), cards, "{when}");
+            // all of it comes: she has her books, and what is said is hers
+            if folder_away {
+                fs::rename(house.root.join("aside"), &folder).unwrap();
+            }
+            fs::write(&list, &was[0]).unwrap();
+            kobo.is_told_nothing(&house, &when);
+            assert_eq!((kobo.finishes(&house, 2), card_of(&house, 2).reading), (200, None), "{when}");
+            // (a book it was not given says nothing)
+            assert_eq!(people::marks_of(&house.library, &zoe).unwrap().card(&id(2)).reading.is_some(), !shelf_too, "{when}");
+        }
+    }
+}
+
+/// Everything that says there are people, away when Armarius is opened: the library itself says it.
+#[test]
+fn people_all_away_when_armarius_opens_are_not_a_library_of_one() {
+    use crate::folder::{marks, people};
+    for named in [false, true] {
+        let (house, zoe, smart) = read_by_zoe(&format!("kobo-all-away-{named}"));
+        let (mut kobo, _) = hers(&house, &zoe, Some(&smart), named);
+        let cards = (0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>();
+        let places = [house.library.join(".armarius/people.json"), house.library.join(people::PEOPLE_DIR)];
+        for (n, place) in places.iter().enumerate() {
+            fs::rename(place, house.root.join(format!("aside-{n}"))).unwrap();
+        }
+        people::opened_again(&house.library);
+        kobo.is_told_nothing(&house, "all away");
+        assert_ne!(kobo.finishes(&house, 0), 200);
+        assert_eq!(people::follow(&house.library, &house.data).unwrap_err().code, "peopleUnreadable");
+        let stars = marks::rate(&house.library, &house.data, index_of(&house, 2), Some(5.0), 0, &mut Vec::new());
+        assert_eq!(stars.unwrap_err().code, "peopleUnreadable");
+        assert_eq!(people::add(&house.library, "Léa", 0).unwrap_err().code, "peopleUnreadable");
+        assert_eq!((0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>(), cards);
+        assert!(!places[0].exists() && !places[1].exists(), "nothing is begun again");
+        for (n, place) in places.iter().enumerate() {
+            fs::rename(house.root.join(format!("aside-{n}")), place).unwrap();
+        }
+        kobo.is_told_nothing(&house, "all back");
+    }
+}
+
+/// What a Kobo says while whose it is cannot be known is not answered as if it were taken.
+#[test]
+fn a_book_said_finished_while_the_people_are_away_is_said_again() {
+    use crate::folder::people;
+    let (house, zoe, _) = read_by_zoe("kobo-word");
+    let (kobo, record) = hers(&house, &zoe, None, false);
+    let read = || people::marks_of(&house.library, &zoe).unwrap().card(&id(2)).reading.map(|reading| reading.status);
+    let marks = house.library.join(people::PEOPLE_DIR).join(&zoe).join("marks.json");
+    for away in [house.library.join(".armarius/people.json"), marks, record] {
+        let aside = house.root.join("aside");
+        fs::rename(&away, &aside).unwrap();
+        let status = kobo.finishes(&house, 2);
+        fs::rename(&aside, &away).unwrap();
+        assert!(status >= 500 && read().is_none(), "{status} {}", away.display());
+    }
+    assert_eq!((kobo.finishes(&house, 2), read().as_deref()), (200, Some("read")));
+    // of someone removed, it is nobody's for good: it is not kept saying it
+    people::remove(&house.library, &zoe, 0).unwrap();
+    assert_eq!((kobo.finishes(&house, 3), card_of(&house, 3).reading), (200, None));
+}
+
+/// Whoever has a Kobo's address is held to ten wrong passwords a minute like anybody (the review of
+/// 2026-12-29, finding 1): what stands for the password of one thing says nothing of the other.
+#[test]
+fn a_kobo_s_address_forgets_no_wrong_password() {
+    let house = house("kobo-counts", 1);
+    let kobo = kobo(&house, None);
+    let guess = |password: &str| house.say(&format!("GET /opds HTTP/1.1\r\nHost: 127.0.0.1\r\n{}\r\n", basic(password))).status;
+    for _ in 0..9 {
+        assert_eq!(guess("a guess"), 401);
+    }
+    assert_eq!(kobo.ask(&house, "GET", "/v1/deals", "", "").status, 200);
+    assert_eq!((guess("a guess"), guess("a guess"), guess(PASSWORD)), (401, 429, 429));
+    // and the Kobo is not kept waiting for them
+    assert_eq!(kobo.ask(&house, "GET", "/v1/deals", "", "").status, 200);
+}
+
+/// The entries of a book's `history/`, as cards, the oldest first.
+fn kept_of(house: &House, n: usize) -> Vec<Card> {
+    let dir = house.library.join(format!("Author {n:03}/Book"));
+    crate::folder::card::history(&dir).iter().map(|entry| serde_json::from_slice(&fs::read(&entry.card).unwrap()).unwrap()).collect()
+}
+
+/// A book said finished by the network can be taken back from its page, as an edit is; and what is
+/// said again and again while a book is read does not push the user's own changes out of `history/`
+/// (the review of 2026-12-29, finding 12).
+#[test]
+fn a_book_finished_there_can_be_taken_back() {
+    let house = house("kobo-back", 2);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    let put = |status: &str, percent: i32, when: &str| kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(1)), &says(1, status, json!(percent), when));
+    for percent in 10..40 {
+        put("Reading", percent, &format!("2026-12-20T10:{percent}:00Z"));
+    }
+    assert!(kept_of(&house, 1).is_empty(), "a part read is kept nowhere: it is said at every page");
+    let before = card_of(&house, 1);
+    put("Finished", 0, "2026-12-21T10:00:00Z");
+    assert_eq!(card_of(&house, 1).reading.unwrap().status, "read");
+    assert_eq!(kept_of(&house, 1), std::slice::from_ref(&before));
+    // said once more, there is nothing new to keep
+    put("Finished", 0, "2026-12-21T10:00:00Z");
+    assert_eq!(kept_of(&house, 1).len(), 1);
+    crate::folder::edit::undo(&house.library, &house.data, index_of(&house, 1)).unwrap();
+    // (taking back gives the book's folder the name of its card, as after any edit)
+    let dir = house.library.join(index::by_card_id(&house.data, &id(1)).unwrap().unwrap().folder);
+    let after = Card::read(&dir).unwrap();
+    assert_eq!((&after.reading, &after.finished, &after.changed), (&before.reading, &before.finished, &before.changed));
+    assert!(crate::folder::card::history(&dir).is_empty());
+}
+
+/// A day before the book was in the library is not the day it was finished: a Kobo whose battery went
+/// flat says such ones, and so does whoever makes it up.
+#[test]
+fn a_day_before_the_book_came_is_not_believed() {
+    let house = house("kobo-day", 4);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    let put = |n: usize, status: &str, when: &str| kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(n)), &says(n, status, json!(40), when));
+    let before = crate::now_secs();
+    put(1, "Finished", "2001-01-01T00:00:00Z");
+    let card = card_of(&house, 1);
+    // (the moment is kept in universal time, the day is the one here: they part around midnight)
+    let told = crate::folder::card::secs_of(&card.reading.unwrap().date.unwrap()).unwrap();
+    assert!((before..=crate::now_secs()).contains(&told), "{told}, not from {before}");
+    assert_eq!(card.finished, [crate::folder::days::day_of(told)]);
+    // (the book came on 2026-01-01; the day before it is a clock some hours off)
+    put(2, "Finished", "2025-12-31T12:00:00Z");
+    assert_eq!(card_of(&house, 2).finished, ["2025-12-31"]);
+    // a part read of such a day does not take the place of one known
+    change(&house, 0, |card| card.reading = Some(Reading { status: "reading".into(), percent: Some(60), date: Some("2026-12-21T10:00:00Z".into()), source: Some("KOReader".into()) }));
+    put(0, "Reading", "2001-01-01T00:00:00Z");
+    assert_eq!(card_of(&house, 0).reading.unwrap().percent, Some(60));
+    // nor does it take up again a book set aside
+    change(&house, 3, |card| card.aside = Some("2026-12-21T10:00:00Z".into()));
+    put(3, "Reading", "2001-01-01T00:00:00Z");
+    let card = card_of(&house, 3);
+    assert_eq!((card.reading, card.aside.is_some()), (None, true));
+}
+
+/// A card that cannot be written leaves nothing in `history/`, however often a Kobo says it again:
+/// the user's own changes would be pushed out. (On Windows, where a file marked read-only is not
+/// replaced.)
+#[cfg(windows)]
+#[test]
+fn a_card_that_cannot_be_written_keeps_nothing() {
+    let house = house("kobo-refused", 2);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    let file = house.library.join("Author 001/Book/book.json");
+    let mark = |read_only: bool| {
+        let mut rights = fs::metadata(&file).unwrap().permissions();
+        rights.set_readonly(read_only);
+        fs::set_permissions(&file, rights).unwrap();
+    };
+    mark(true);
+    for _ in 0..3 {
+        kobo.ask(&house, "PUT", &format!("/v1/library/{}/state", id(1)), "", &says(1, "Finished", json!(0), "2026-12-21T10:00:00Z").to_string());
+    }
+    mark(false);
+    assert_eq!((card_of(&house, 1).reading, kept_of(&house, 1).len()), (None, 0));
+}
+
+/// The window says on how many books' cards each caller wrote.
+#[test]
+fn the_window_is_told_how_many_cards_were_written() {
+    let house = house("kobo-written", 3);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    for (n, percent) in [(1, 10), (1, 20), (2, 10)] {
+        kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(n)), &says(n, "Reading", json!(percent), "2026-12-20T10:00:00Z"));
+    }
+    let state = serde_json::to_value(house.server.state()).unwrap();
+    assert_eq!((&state["today"][0]["what"], &state["today"][0]["books"]), (&json!("kobo"), &json!(2)));
+}
+
+/// The highlights' address does not say whether a book is here where no Kobo called from (the review
+/// of 2026-12-29, finding 7). "Nothing changed" is still said there: a Kobo opens a book before it
+/// syncs, and an answer it does not know may cost it its highlights.
+#[test]
+fn whether_a_book_is_here_is_said_where_a_kobo_called_from() {
+    let house = house("kobo-stranger", 1);
+    let bare = |method: &str, address: &str| house.say(&format!("{method} {address} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 2\r\n\r\n[]")).status;
+    let kobo = kobo(&house, None);
+    let address = format!("/api/v3/content/{}/annotations", id(0));
+    assert_eq!((bare("GET", &address), bare("PATCH", &address), bare("PATCH", "/api/v3/content/another/annotations")), (304, 503, 503));
+    kobo.ask(&house, "GET", "/v1/initialization", "", "");
+    assert_eq!((bare("GET", &address), bare("PATCH", &address), bare("PATCH", "/api/v3/content/another/annotations")), (304, 204, 503));
+    // (a day later, it is a stranger again)
+    lock(&house.server.shared.callers).iter_mut().for_each(|caller| caller.at -= KEPT_FOR + 1);
+    assert_eq!((bare("GET", &address), bare("PATCH", &address)), (304, 503));
 }

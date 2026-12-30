@@ -10,8 +10,13 @@
 // it changes, in a query of one of the three sizes below, or of the last two together
 // (`narrow.test.tsx`): nothing of them is
 // read at 900 by 600 and over, where the pages stay as they were drawn.
+//
+// Under `HAND_UNDER` pixels wide, a phone held upright or a window as narrow (session EV5): the
+// column is a bar at the bottom, and opens as a sheet over the page. That, and what a finger needs
+// (`useForFinger`), is `src/styles/25-hand.css`.
 
-import { createContext, useContext, useEffect, useState, type RefObject } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type RefObject } from "react";
+import { onPhone } from "./phone";
 
 /**
  * The smallest the window can be made, its width and its height, where the user sizes it
@@ -29,23 +34,46 @@ export const TILE_UNDER = 900;
 /** Under this width, what stood side by side stands one under the other, and the margins narrow. */
 export const STACKED_UNDER = 700;
 
+/** Under this width, a window in a hand: the menu is a bar under the page. */
+export const HAND_UNDER = 480;
+
 /** Under this height, a low tile: what is laid over the page stays inside it. */
 export const LOW_UNDER = 600;
 
-const RAIL_QUERY = `(max-width: ${RAIL_UNDER - 0.02}px)`;
-
-/** True while the window is narrower than `RAIL_UNDER`. */
-export function useRail(): boolean {
-  const [rail, setRail] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(RAIL_QUERY).matches);
+/** True while the window is narrower than `width`. */
+function useUnder(width: number): boolean {
+  const asked = `(max-width: ${width - 0.02}px)`;
+  const [under, setUnder] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(asked).matches);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(RAIL_QUERY);
-    const changed = () => setRail(query.matches);
+    const query = window.matchMedia(asked);
+    const changed = () => setUnder(query.matches);
     changed();
     query.addEventListener("change", changed);
     return () => query.removeEventListener("change", changed);
-  }, []);
-  return rail;
+  }, [asked]);
+  return under;
+}
+
+/** True while the window is narrower than `RAIL_UNDER`. */
+export const useRail = () => useUnder(RAIL_UNDER);
+
+/** True while the window is narrower than `HAND_UNDER`. */
+export const useHand = () => useUnder(HAND_UNDER);
+
+/** True where the window is used by a finger: as narrow as a hand, or on a phone or a tablet of any width. */
+export const useForFinger = () => useHand() || onPhone();
+
+/** Says so on `<html>`, for the stylesheet: `data-finger`, and `data-phone` on a phone or a tablet alone. */
+export function useFingerSaid() {
+  const finger = useForFinger();
+  useLayoutEffect(() => {
+    const { dataset } = document.documentElement;
+    if (finger) dataset.finger = "";
+    else delete dataset.finger;
+    if (onPhone()) dataset.phone = "";
+    else delete dataset.phone;
+  }, [finger]);
 }
 
 /** Whether the menu's column is drawn as icons alone (closed: not opened over the page). */

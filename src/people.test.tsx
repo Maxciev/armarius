@@ -176,19 +176,6 @@ describe("an e-reader's person", () => {
   });
 });
 
-it("this computer is given a name, and the system's again when it is left empty", async () => {
-  const { backend, user, settings } = await open();
-  await settings("My library");
-  const name = await screen.findByRole<HTMLInputElement>("textbox", { name: "Name of this computer" });
-  expect(name.value).toBe("Desk");
-  await user.clear(name);
-  await user.type(name, "Kitchen{Enter}");
-  await waitFor(() => expect(backend.computer).toBe("Kitchen"));
-  await user.clear(name);
-  await user.tab();
-  await waitFor(() => expect(name.value).toBe("Desk"));
-});
-
 it("who a reader is, and who is at the window", () => {
   const all = [ADA, ZOE];
   expect([ownerOf(all, reader("a")), ownerOf(all, reader("a", "ZOE")), ownerOf(all, reader("a", "Max")), ownerOf(all, reader("a", "Zoé", FIRST)), ownerOf(all, reader("a", "Zoé", "gone"))]).toEqual([

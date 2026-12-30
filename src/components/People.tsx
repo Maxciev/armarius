@@ -1,9 +1,8 @@
 // Settings › People: who reads this library, each with their name and colour (docs/EVERYWHERE.md,
-// decisions 6 to 9). And, in Settings › My library, the name of this computer, which the others show.
+// decisions 6 to 9).
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
 import { confirmFirst } from "../dialogs";
 import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
@@ -132,30 +131,6 @@ function AddPerson({ people, readers, onReadersChanged }: { people: readonly Per
         {t("people.add")}
       </button>
     </form>
-  );
-}
-
-/** This computer's name, the system's until one is given; left empty, it is the system's again. */
-export function ThisComputer() {
-  const { t } = useTranslation();
-  const [name, setName] = useState<string | null>(null);
-  useEffect(() => {
-    let gone = false;
-    invoke<{ name: string }>("computer").then(
-      (found) => !gone && setName(found.name),
-      (e: unknown) => console.error("this computer", e),
-    );
-    return () => {
-      gone = true;
-    };
-  }, []);
-  if (name === null) return null;
-  return (
-    <section className="panel settings" aria-labelledby="t-computer">
-      <h2 id="t-computer">{t("people.computer")}</h2>
-      <p className="muted">{t("people.computerHint")}</p>
-      <NameInPlace label={t("people.computerName")} value={name} onSave={async (typed) => setName((await invoke<{ name: string }>("set_computer_name", { name: typed })).name)} />
-    </section>
   );
 }
 

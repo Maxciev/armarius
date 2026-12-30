@@ -279,7 +279,7 @@ function panelOf(steps: Step[], panels: Step[][]): "self" | "inside" | null {
 
 /** The column's own classes (`Sidebar.tsx`, `UnderWay.tsx`): their blocks stand on the column only. */
 const COLUMN =
-  /^(sidebar|brand|brand-button|nav|nav-item|nav-name|nav-shelf|nav-separator|settings-entry|sidebar-bottom|sidebar-scroll|under-way|work|work-[\w-]+|said-list-box|said-unseen|search-tips|under-way-open)$/;
+  /^(sidebar|brand|brand-button|nav|nav-item|nav-name|nav-shelf|nav-separator|settings-entry|sidebar-bottom|sidebar-scroll|under-way|work|work-[\w-]+|said-list-box|said-unseen|search-tips|under-way-open|hand-[\w-]+)$/;
 
 /**
  * Blocks that stand on a ground of their own, drawn by another block their selector does not

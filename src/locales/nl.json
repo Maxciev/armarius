@@ -2,12 +2,14 @@
   "licences": {
     "title": "Licenties",
     "free": "Armarius is vrije software, onder de GPL, versie 3 (GPL-3.0). De broncode:",
+    "isfdb": "Sommige lijsten van reeksen komen uit de Internet Speculative Fiction Database (ISFDB), waarvan Armarius een deel bewaart, onder de licentie CC BY 4.0:",
     "show": "Licenties tonen",
     "reading": "Bezig met lezen…",
     "close": "Sluiten",
     "notRead": "De licenties konden niet worden gelezen"
   },
   "nav": {
+    "menu": "Menu",
     "main": "Hoofdnavigatie",
     "home": "Start",
     "library": "Bibliotheek",
@@ -264,6 +266,7 @@
     "servedPortTaken": "Een ander programma op deze computer gebruikt deze poort al. Kies een andere in Instellingen › Delen.",
     "servedNoPassword": "Voor delen is een wachtwoord nodig: kies er een in Instellingen › Delen.",
     "servedPasswordShort": "Dit wachtwoord is te kort: kies er een van minstens {{detail}} tekens.",
+    "servedPasswordCommon": "Dit wachtwoord is een van de eerste die iedereen zou proberen: kies een ander.",
     "servedFailed": "Delen kon niet starten. {{detail}}",
     "servedOff": "Delen staat uit of bereikt alleen deze computer. Zet het in Instellingen › Delen aan voor de apparaten op je thuisnetwerk.",
     "readerNotThere": "Sluit eerst {{detail}} aan met de kabel.",
@@ -572,6 +575,11 @@
       "sharing": "Delen",
       "about": "Over"
     },
+    "computer": {
+      "title": "Deze computer",
+      "name": "Naam van deze computer",
+      "hint": "Is een boek hier verder gelezen, dan zeggen de andere computers van de bibliotheek dat met deze naam. Leeg gelaten is het de naam van het systeem."
+    },
     "advanced": "Geavanceerd"
   },
   "people": {
@@ -596,9 +604,6 @@
     "manage": "Namen en kleuren…",
     "unnamed": "Eerste persoon",
     "nobody": "Iemand die er niet meer is",
-    "computer": "Deze computer",
-    "computerName": "Naam van deze computer",
-    "computerHint": "De andere computers van de bibliotheek tonen hem bij een hier bereikte pagina of een hier geschreven notitie. Leeg gelaten is het de naam van het systeem.",
     "busy": "De gegevens van een boek worden bewerkt: sla ze eerst op of sluit ze."
   },
   "buy": {
@@ -1242,6 +1247,7 @@
     "vault": "Het wordt bewaard in de beveiligde opslag van je systeem, die het versleutelt.",
     "file": "Dit systeem heeft geen beveiligde opslag, of die bleef vergrendeld: het wachtwoord wordt onversleuteld bewaard in het instellingenbestand van Armarius.",
     "passwordSaved": "Het wachtwoord is bewaard.",
+    "koboAddress": "Een Kobo die synchroniseert heeft een eigen adres, dat een nieuw wachtwoord niet verandert. Sluit hem aan en zet zijn synchronisatie uit en weer aan om hem een ander te geven.",
     "reach": "Wie erbij kan",
     "reaches": {
       "computer": "Alleen deze computer",
@@ -1262,7 +1268,7 @@
     "thingHints": {
       "catalogue": "Veel leesapps kunnen zo’n catalogus (OPDS) openen en er boeken uit halen.",
       "pages": "De omslagen, het zoeken en de pagina van elk boek met zijn bestanden.",
-      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd. Gebruik hiervoor op elk apparaat dezelfde gebruikersnaam en download je boeken uit Armarius."
+      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd. Gebruik hiervoor op elk apparaat dezelfde gebruikersnaam en download je boeken uit Armarius. Een gebruikersnaam beschermt niets: wie het wachtwoord heeft, kan de plekken zien die onder elke naam zijn bewaard."
     },
     "addresses": "Adressen om te typen",
     "signIn": "Typ op het andere apparaat het adres, daarna een willekeurige gebruikersnaam en je wachtwoord.",
@@ -1278,6 +1284,8 @@
     "calls_one": "{{count, number}} verzoek",
     "calls_other": "{{count, number}} verzoeken",
     "nobody": "Nog niemand.",
+    "books": "Boeken waarvan het lezen is genoteerd: {{n, number}}",
+    "waited": "Er kwamen te veel verkeerde wachtwoorden van: {{addresses}}. Is dat niet een van je apparaten, kies dan een ander wachtwoord.",
     "web": {
       "empty": "Deze bibliotheek heeft nog geen boeken.",
       "gone": "Op dit adres is niets te vinden.",
@@ -2114,6 +2122,8 @@
     "editMany": "Bewerkt: {{books}}",
     "tagRenamed": "Label hernoemd tot ‘{{name}}’: {{books}}",
     "merge": "Eén gemaakt: ‘{{name}}’",
+    "mergedByItself": "Wijzigingen van twee computers samengevoegd: {{books}}",
+    "mergedByItselfOne": "Wijzigingen van twee computers samengevoegd: ‘{{name}}’",
     "attach": "Bestand toegevoegd: ‘{{name}}’",
     "rename": "Hernoemd: {{folders}}",
     "readings": "Leeswerk overgenomen: {{books}}"
