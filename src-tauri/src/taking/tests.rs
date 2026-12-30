@@ -410,7 +410,8 @@ fn a_change_stopped_between_the_files_and_the_card_is_the_computer_s_still() {
     two.take();
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(220));
     assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(301, 90_000));
-    assert!(record_of(&two.phone, &id(0)).unwrap().unwrap().placing.is_empty() && in_the_bin(&two) == 0);
+    // (after a cut, what is replaced goes to the bin: it is less sure whose it is)
+    assert!(record_of(&two.phone, &id(0)).unwrap().unwrap().placing.is_empty() && in_the_bin(&two) == 1);
 }
 
 #[test]
@@ -1069,7 +1070,7 @@ fn a_file_that_a_cut_left_without_a_name_is_named_or_taken_away() {
             _ => vec![(NEW.to_string(), bytes(21, 900))],
         };
         assert!(files == wanted, "{after}: {:?}", names_in(&here));
-        assert_eq!((here.join(NEW).exists(), in_the_bin(&two)), if after == "removed" { (false, 1) } else { (true, 0) }, "{after}");
+        assert_eq!((here.join(NEW).exists(), in_the_bin(&two)), (after != "removed", usize::from(["removed", "changed"].contains(&after))), "{after}");
         assert!(Card::read(&here).unwrap().files.iter().all(|file| !file.format.is_empty()));
     }
 }
@@ -1111,4 +1112,82 @@ fn a_card_damaged_for_good_holds_back_no_book() {
     // (the damaged one's folder is left as it is, with its files)
     assert_eq!(names_in(&library.join("Author 1")), ["Book 1", "Book 1 (2)"]);
     assert_eq!(counts(&two.take()), (0, 0, 6, 0));
+}
+
+#[test]
+fn the_last_copy_of_a_file_the_computer_lost_is_not_replaced() {
+    let two = two("last-copy");
+    without_the_first(&two);
+    retitle(&two, &two.computer, 1, "Right");
+    two.take();
+    let only = bytes(1, 5_000);
+    // renamed there, lost, then the title set back: another file has the name this one has here
+    retitle(&two, &two.computer, 1, "Wrong");
+    fs::remove_file(two.at(&two.computer, 1).join("Wrong - Author 1.epub")).unwrap();
+    retitle(&two, &two.computer, 1, "Right");
+    let there = two.at(&two.computer, 1);
+    let new = file(&there, "Right - Author 1.epub", "EPUB", &bytes(41, 3_000));
+    two.change(&two.computer, 1, |card| card.files.push(new.clone()));
+    let both = [("Right - Author 1 (2).epub".to_string(), bytes(41, 3_000)), ("Right - Author 1.epub".to_string(), only)];
+    for rating in [1.0, 2.0] {
+        two.take();
+        let mut files = held(&two.here(1));
+        files.sort();
+        assert!(files == both, "{:?}", names_in(&two.here(1)));
+        two.change(&two.computer, 1, |card| card.rating = Some(rating));
+    }
+}
+
+#[test]
+fn a_file_given_back_changed_or_lost_there_after_a_cut_is_followed() {
+    const NAME: &str = "Été 100% #1.epub";
+    let two = two("cut-back");
+    without_the_first(&two);
+    two.take();
+    let there = two.at(&two.computer, 1);
+    let put_there = |what: &[u8]| {
+        let new = file(&there, NAME, "EPUB", what);
+        two.change(&two.computer, 1, |card| card.files[0] = new.clone());
+    };
+    let is_here = |what: &[u8]| assert!(held(&two.here(1)) == [(NAME.to_string(), what.to_vec())], "{:?}", names_in(&two.here(1)));
+    // the one before is put back there
+    put_there(&bytes(31, 4_000));
+    cut_at(&two, 2);
+    put_there(&bytes(1, 5_000));
+    two.take();
+    is_here(&bytes(1, 5_000));
+    // lost there, taken to the end, then another in its place
+    put_there(&bytes(32, 3_000));
+    cut_at(&two, 2);
+    fs::remove_file(there.join(NAME)).unwrap();
+    two.take();
+    is_here(&bytes(32, 3_000));
+    put_there(&bytes(33, 2_000));
+    two.take();
+    is_here(&bytes(33, 2_000));
+}
+
+#[test]
+fn a_file_put_back_from_the_bin_after_a_cut_is_not_lost() {
+    const NEW: &str = "New.azw3";
+    let two = two("cut-put-back");
+    without_the_first(&two);
+    let there = two.at(&two.computer, 1);
+    let theirs = file(&there, NEW, "AZW3", &bytes(21, 900));
+    two.change(&two.computer, 1, |card| card.files.push(theirs.clone()));
+    two.take();
+    remove_file_of(&two, &two.computer, 1, NEW);
+    two.take();
+    // it comes again, and is cut before it is in its place; put back here from the bin meanwhile
+    file(&there, NEW, "AZW3", &bytes(21, 900));
+    two.change(&two.computer, 1, |card| card.files.push(theirs.clone()));
+    cut_at(&two, 1);
+    let library = two.phone.join(LIBRARY_DIR);
+    let binned = bin::list(&library).unwrap();
+    bin::put_back(&library, &two.phone, &binned[0].entry).unwrap();
+    let other = file(&there, NEW, "AZW3", &bytes(22, 800));
+    two.change(&two.computer, 1, |card| card.files[1] = other.clone());
+    two.take();
+    let left: Vec<Vec<u8>> = folder_bytes(&library).into_values().collect();
+    assert!(left.contains(&bytes(21, 900)) && left.contains(&bytes(22, 800)), "{:?}", names_in(&two.here(1)));
 }

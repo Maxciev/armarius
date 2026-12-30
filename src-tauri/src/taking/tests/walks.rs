@@ -36,7 +36,7 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
     let cover = |data: &Path| fs::read(two.at(data, 1).join(COVER_FILE)).ok();
     for _ in 0..22 {
         unique += 1;
-        let quiet = seed % 5 == 0; // one in five: the phone is never touched
+        let quiet = seed.is_multiple_of(5); // one in five: the phone is never touched
         let phone = !quiet && rng.below(2) == 0;
         let data = if phone { &two.phone } else { &two.computer };
         let dir = two.at(data, 1);
@@ -52,9 +52,12 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
         let drop_old = |name: &str, own: &mut Vec<Vec<u8>>, saved: &mut Vec<Vec<u8>>| {
             let old = fs::read(dir.join(name)).unwrap();
             own.retain(|b| *b != old);
-            saved.retain(|b| *b != old);
+            // (unless it is there under another name too)
+            if names_in(&dir).iter().filter(|other| fs::read(dir.join(other)).is_ok_and(|b| b == old)).count() < 2 {
+                saved.retain(|b| *b != old);
+            }
         };
-        match (phone, rng.below(if phone { 11 } else { 9 })) {
+        match (phone, rng.below(if phone { 11 } else { 10 })) {
             (_, 0) => {
                 titles += 1;
                 let t = if rng.below(3) == 0 { "Same".to_string() } else { format!("T{titles}") };
@@ -111,7 +114,8 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
                 let lib = if phone { &library } else { &two.library };
                 edit::set_cover(lib, data, book, &own_file, 1_795_000_100).unwrap();
                 if phone {
-                    (own_cover, no_cover) = (cover(data), None);
+                    // (two pictures of one plain colour, or nearly, are the same bytes)
+                    (own_cover, no_cover) = (cover(data).filter(|now| !theirs_cover.contains(&print_of_bytes(now))), None);
                 }
             }
             (true, 6) => {
@@ -185,6 +189,16 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
                 }
                 two.read_again(data);
             }
+            (false, 9) if !there.is_empty() && !earlier.is_empty() => {
+                let old = earlier[rng.below(earlier.len())].clone();
+                let print = print_of_bytes(&old);
+                if card.files.iter().all(|f| f.sha256.as_ref() != Some(&print)) && !saved.contains(&old) && !own.contains(&old) {
+                    let f = there[rng.below(there.len())].clone();
+                    said.push(format!("computer puts an earlier one as {}", f.name));
+                    let n = file(&dir, &f.name, &f.format, &old);
+                    two.change(data, 1, |card| card.files.iter_mut().filter(|x| x.name == n.name).for_each(|x| *x = n.clone()));
+                }
+            }
             _ => {}
         }
         if rng.below(2) != 0 {
@@ -194,6 +208,11 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
         let there = two.at(&two.computer, 1);
         let theirs: Vec<Vec<u8>> = Card::read(&there).unwrap().files.iter().filter_map(|f| fs::read(there.join(&f.name)).ok()).collect();
         earlier.extend(theirs.iter().cloned());
+        // what the computer names and has lost, and that is here
+        let missing: Vec<String> = Card::read(&there).unwrap().files.iter().filter(|f| !there.join(&f.name).is_file()).filter_map(|f| f.sha256.clone()).collect();
+        let last_copies: Vec<Vec<u8>> = folder_bytes(&two.here(1)).into_values().filter(|b| missing.contains(&print_of_bytes(b))).collect();
+        // (once the computer has the very same picture, it is the computer's)
+        let same_there = own_cover.is_some() && cover(&two.computer) == own_cover;
         CUT.with(|cut| cut.set(at));
         let report = two.take_from(&two.address, None).unwrap();
         CUT.with(|cut| cut.set(0));
@@ -214,8 +233,14 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
         if saved.iter().any(|b| !on_disk.contains(b)) {
             wrong.push("a file saved here is nowhere".into());
         }
+        if last_copies.iter().any(|b| !on_disk.contains(b)) {
+            wrong.push("a file the computer lost was here, and is nowhere".into());
+        }
         if own_cover.as_ref().is_some_and(|own| fs::read(here.join(COVER_FILE)).ok().as_ref() != Some(own)) {
             wrong.push("the cover chosen here is another".into());
+        }
+        if same_there {
+            own_cover = None;
         }
         if title.as_ref().is_some_and(|t| *t != card.title) {
             wrong.push(format!("title {title:?} is {}", card.title));
@@ -247,7 +272,7 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
             if !unnamed.is_empty() {
                 wrong.push(format!("left and unnamed {unnamed:?}"));
             }
-            if record_of(&two.phone, &id(1)).unwrap().is_some_and(|r| !r.placing.is_empty()) {
+            if record_of(&two.phone, &id(1)).unwrap().is_some_and(|r| !r.placing.is_empty() || r.next.is_some()) {
                 wrong.push("placing left".into());
             }
             if !phone_touched {
@@ -255,7 +280,8 @@ fn one_seed(seed: u64) -> Result<(usize, usize), String> {
                     wrong.push("not brought".into());
                 }
                 let missing = Card::read(&there).unwrap().files.len() - theirs.len();
-                if named.len() > theirs.len() + missing {
+                // (one lost there may keep two here: the one of its name, and the one of its bytes)
+                if named.len() > theirs.len() + 2 * missing {
                     wrong.push(format!("{} files here, {} there and {missing} missing", named.len(), theirs.len()));
                 }
                 let computer = Card::read(&there).unwrap();

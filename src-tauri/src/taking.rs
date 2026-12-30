@@ -800,7 +800,7 @@ impl Taking<'_> {
         // (without what it was given as, everything that differs is taken as changed here)
         let mut record = record.unwrap_or_else(|| Record { id: theirs.id.clone(), library: self.source.to_string(), card: Card { id: theirs.id.clone(), ..Default::default() }, ..Default::default() });
         // The files to bring: read before anything is held, since they may be long to come.
-        pairing::name_what_a_cut_left(dir, &mut mine, &record)?;
+        pairing::name_what_a_cut_left(dir, &mut mine, &mut record)?;
         let looked = pairing::plan(dir, &mine, given, &record)?;
         let wanted: Vec<usize> = (0..given.files.len()).filter(|n| matches!(looked.does[*n].0, Does::Comes { .. })).collect();
         let coming = self.bring(given, &theirs, &wanted, at)?;
@@ -810,7 +810,7 @@ impl Taking<'_> {
             return Err(AppError::new("cardChanged", ""));
         }
         let mut mine = open.card.clone();
-        pairing::name_what_a_cut_left(dir, &mut mine, &record)?;
+        pairing::name_what_a_cut_left(dir, &mut mine, &mut record)?;
         if let Some(next) = record.next.take() {
             record.card = folder::found::base_of_a_cut(&mine, &record.card, &next)?;
         }
@@ -819,6 +819,9 @@ impl Taking<'_> {
         // The cover before anything is written: one that cannot be read now is not one that is not there.)
         let plan = pairing::plan(dir, &mine, given, &record)?;
         let cover_here = cover_print(dir)?;
+        // (what a file that comes replaces is the computer's, and is not kept. After a cut that is less
+        // sure, the user may have put it there since: it goes to the bin.)
+        let unsure = !record.placing.is_empty();
         // (first what is about to come: stopped in the middle, it is still known as the computer's)
         if !coming.files.is_empty() || coming.cover.is_some() {
             record.placing.extend(coming.prints());
@@ -848,6 +851,11 @@ impl Taking<'_> {
                         files.extend(at.map(|at| mine.files[at].clone()));
                         continue;
                     };
+                    if let Some(at) = at.filter(|_| unsure) {
+                        let mut others = mine.clone();
+                        let replaced = others.files.remove(at);
+                        bin::file_away(self.library, dir, &others, &replaced, &mine.title)?;
+                    }
                     // (the name of the same file, by other capitals)
                     if let Some(old) = at.map(|at| &mine.files[at].name).filter(|old| *old != name)
                         && let Some(old) = own_file(dir, old)
