@@ -6026,3 +6026,27 @@ Asked by the maintainer, after calibre: a name typed by hand is filled in from t
 **Seen** in a browser, on the interface's stand-in and a made-up library: light and the light oak bookcase at 1,280 by 820 in English, dark at 900 by 600 and light at 400 by 600 in German, and the dialog of several books. The list is wider than its box where the box is narrow.
 
 **Not tried**: Armarius's own window; WebKit (Mac, Linux); a real library; "My choice" of "To organize" drawn in a browser; a method that composes letters (Japanese, Chinese), but for a test that plays its events; a language read from right to left; a screen reader; how long the index takes to give the names at 100,000 books.
+
+### The Kobo of the Linux run had no number yet (2026-12-29)
+
+`a_reader_is_told_from_the_other_disks` failed on `main` (run 52614031651, commit `231bb87`, job `linux`, "Rust, on a real Linux, the disks"): the key of the made-up Kobo was `KOBO eReader-KOBO eReader@…` where it begins by `70A0-0070-`, the number its disk is made with. Once in the 132 runs of the CI that ended on `main` since 2026-12-21; no change merged since the last green run touches `device.rs`.
+
+- **Where the number comes from** [seen]. On Linux a disk's number is read in `/dev/disk/by-uuid`, where the system (udev) names each disk; a disk that is not named there is given the name of its folder instead (`device.rs`, `mounted`). The key that failed is that name written twice: the disk was mounted and not named.
+- **The system names a disk after it is mounted, and now and then a second after** [measured]. On a branch that is never merged, a workflow mounted the step's five disks as the step does, a hundred times a job, on 24 of GitHub's computers (Ubuntu 26.04, 4 processors), half of them with every processor kept busy as when `cargo` starts (run 52620963745). When the last disk was mounted, the Kobo had no name yet 29 times in 2,400 (23 at rest, 6 busy); it came more than 500 ms later 17 times, and 1,149 ms at the latest. Once named it stayed named.
+- **In the run that failed** the test began about a second after the mounts, by the times of its log (the packages installed at 21:22:29.07, the test at 21:22:31.13). That it fell in that second is the conclusion: the run kept nothing of `/dev/disk/by-uuid`.
+- **A first trial said nothing.** One mount a job on 24 computers: the name was there every time, 4 to 9 ms after the last mount. 24 was too few for a thing seen once in 132.
+- **The workflow now waits** before the two tests: `udevadm settle`, then until the Kobo's name is there, 30 seconds at most, and lists `/dev/disk/by-uuid` if it never comes. The second wait is for what the first series saw once: the system's queue found empty 65 ms before the name was there, asked without waiting.
+
+| `[measured]`, 2,400 mounts each series | Before | With the wait |
+|---|--:|--:|
+| The Kobo not named when the tests begin | 29 | 0 |
+| Waited, on average | 0 | 60 ms at rest, 74 ms busy |
+| Waited, at most | 0 | 1,214 ms |
+
+The second series (run 52622853285) counted the same 29 unnamed at the last mount (18 at rest, 11 busy), and none after `udevadm settle` alone.
+
+**The application is left as it is** [thought]. An e-reader that is plugged in is named by the system before a desktop mounts it. The second without a name is that of a file mounted as a disk by hand, and "Use it as an e-reader" pressed within it would be kept under the folder's name, then asked again.
+
+**Checked**: the job `linux` started by hand on this branch, the step and its two tests passing.
+
+**Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.
