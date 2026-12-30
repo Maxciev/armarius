@@ -1358,6 +1358,8 @@
     "sources": "Waar deze gegevens vandaan komen",
     "summaryMore": "Verder lezen",
     "summaryLess": "Inklappen",
+    "moreTags_one": "nog {{n}}",
+    "moreTags_other": "nog {{n}}",
     "stars_one": "{{n}} ster",
     "stars_other": "{{n}} sterren",
     "edit": "Bewerken",

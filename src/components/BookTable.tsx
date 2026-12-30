@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -31,7 +31,7 @@ const LABELS: Record<BuiltInColumn, string> = {
 };
 const WIDTHS: Record<BuiltInColumn, string> = {
   // (the title and the author never narrower than their floor, `FLOORS`)
-  title: "minmax(200px, 2fr)",
+  title: "minmax(200px, 3.6fr)",
   authors: "minmax(120px, 1.5fr)",
   series: "minmax(0, 1.6fr)",
   seriesIndex: "5.5rem",
@@ -47,7 +47,7 @@ const WIDTHS: Record<BuiltInColumn, string> = {
 /** About the width of each column in pixels on a usual window: the share a column takes when it
  *  is shown again after others were resized. */
 const SHARES: Record<BuiltInColumn, number> = {
-  title: 260,
+  title: 330,
   authors: 190,
   series: 200,
   seriesIndex: 88,
@@ -186,6 +186,14 @@ export function libraryLook(fields: readonly Field[]): TableLook<Book, TableColu
   };
   looks.set(fields, look);
   return look;
+}
+
+/** A cell cut by its column's edge says the whole of what it holds under the pointer; one read whole says nothing more. */
+function sayWhole(e: MouseEvent<HTMLElement>) {
+  const cell = (e.target as HTMLElement).closest<HTMLElement>(".table-cell");
+  if (!cell) return;
+  if (cell.scrollWidth > cell.clientWidth) cell.title = cell.textContent ?? "";
+  else cell.removeAttribute("title");
 }
 
 interface RowProps<R extends Numbered, C extends string> {
@@ -410,17 +418,23 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
   };
   /** A double click on an edge gives every column its usual width again. */
   const resetWidths = () => keepSettings({ [set.kept.widths]: {} });
-  /** The part of the table's width a resized column takes, in percent (for screen readers). */
-  const share = (column: C): number | undefined => {
-    const own = widths[column];
-    if (!own) return undefined;
-    const total = columns.reduce((sum, c) => sum + (widths[c] ?? shares[c]), 0);
-    return Math.round((own / total) * 100);
-  };
-
   // (the same object while the language stays: the rows are not drawn again for it)
   const words = useMemo(() => cellWords(t, i18n.language), [t, i18n.language]);
   const template = columnTemplate(columns, widths, look.widths, shares, set);
+  // The part of the table's width each column takes, in percent: what its edge says to a screen
+  // reader, moved before or not. As drawn; about as much until it is.
+  const [parts, setParts] = useState<number[]>([]);
+  useLayoutEffect(() => {
+    const px = [...(headRef.current?.children ?? [])].map((cell) => cell.getBoundingClientRect().width);
+    const all = px.reduce((sum, one) => sum + one, 0);
+    const next = all > 0 ? px.map((one) => Math.round((one / all) * 100)) : [];
+    setParts((was) => (sameWidths(was, next) ? was : next));
+  }, [template, room]);
+  const part = (at: number): number => {
+    if (parts.length === columns.length) return parts[at];
+    const about = columns.map((c) => widths[c] ?? shares[c]);
+    return Math.round((about[at] / about.reduce((sum, one) => sum + one, 0)) * 100);
+  };
   return (
     <>
       <details className="table-columns">
@@ -442,7 +456,6 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
         <div ref={headRef} className="book-table-head" role="row" style={{ gridTemplateColumns: template }}>
           {columns.map((column, i) => {
             const label = labelIn(look, column, t);
-            const percent = share(column);
             return (
               <div key={column} role="columnheader" className="table-head-cell" aria-sort={sort.column === column ? (sort.descending ? "descending" : "ascending") : "none"}>
                 <button type="button" className={look.numeric.includes(column) ? "table-cell table-number" : "table-cell"} title={label} onClick={() => sortOn(column)}>
@@ -457,9 +470,9 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
                     role="separator"
                     aria-orientation="vertical"
                     aria-label={t("table.resize", { column: label })}
-                    aria-valuenow={percent}
-                    aria-valuemin={percent === undefined ? undefined : 0}
-                    aria-valuemax={percent === undefined ? undefined : 100}
+                    aria-valuenow={part(i)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
                     title={t("table.resize", { column: label })}
                     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a separator that takes the focus is ARIA's splitter: the arrow keys move it too
                     tabIndex={0}
@@ -489,6 +502,7 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
           }}
           onKeyUp={list.onKeyUp}
           onFocus={list.onFocus}
+          onMouseOver={sayWhole}
         >
           {drawn.map((row) => {
             const id = ids[row.index];

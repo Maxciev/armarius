@@ -1425,6 +1425,9 @@
     "sources": "D’où viennent ces informations",
     "summaryMore": "Lire la suite",
     "summaryLess": "Replier",
+    "moreTags_one": "{{n}} autre",
+    "moreTags_many": "{{n}} autres",
+    "moreTags_other": "{{n}} autres",
     "stars_one": "{{n}} étoile",
     "stars_many": "{{n}} étoiles",
     "stars_other": "{{n}} étoiles",
@@ -1693,7 +1696,7 @@
   },
   "reading": {
     "read": "Lire",
-    "resume": "Reprendre la lecture ({{percent}})",
+    "resume": "Reprendre ({{percent}})",
     "cannot": "Armarius n’affiche pas encore ce format ({{formats}}).",
     "fileToRead": "Fichier à lire",
     "fileToReadNow": "Fichier à lire : {{format}}",

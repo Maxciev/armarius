@@ -1358,6 +1358,8 @@
     "sources": "Where this comes from",
     "summaryMore": "Read more",
     "summaryLess": "Show less",
+    "moreTags_one": "{{n}} other",
+    "moreTags_other": "{{n}} others",
     "stars_one": "{{n}} star",
     "stars_other": "{{n}} stars",
     "edit": "Edit",
@@ -1612,7 +1614,7 @@
   },
   "reading": {
     "read": "Read",
-    "resume": "Continue reading ({{percent}})",
+    "resume": "Continue ({{percent}})",
     "cannot": "Armarius cannot show this format yet ({{formats}}).",
     "fileToRead": "File to read",
     "fileToReadNow": "File to read: {{format}}",

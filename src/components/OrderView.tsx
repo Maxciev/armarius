@@ -2,12 +2,12 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "rea
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "../types";
-import { thumbUrl } from "../library";
+import { fmtIndex, thumbUrl } from "../library";
 import { confirmFirst } from "../dialogs";
 import { isolated } from "../languages";
 import { sourceLabel } from "../releases";
 import { agreement, choiceAt, isToLookAt, orderLines, placeOf, type OrderLine, type Said } from "../order";
-import { choiceOf, fmtIndex, reasonsOf, renderMessage, typedNumber, type BookChoice, type ReviewBatch, type SagaOrder } from "../sorting";
+import { choiceOf, reasonsOf, renderMessage, typedNumber, type BookChoice, type ReviewBatch, type SagaOrder } from "../sorting";
 import { useBatch, type SetBatch } from "../useBatch";
 import { AcrossBox } from "./AcrossBox";
 import { BatchSaid } from "./BatchSaid";

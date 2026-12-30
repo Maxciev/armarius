@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import i18n from "i18next";
 import { identifierName } from "./identifiers";
 import { isolated } from "./languages";
+import { fmtIndex } from "./library";
 import { normalizeLanguage } from "./metadata/languages";
 
 export interface Message {
@@ -555,16 +556,18 @@ export function fmtPubdate(date: string | null | undefined): string {
   return new Intl.DateTimeFormat(i18n.language, { year: "numeric", month: "long", timeZone: "UTC" }).format(month);
 }
 
-export function fmtIndex(n: number | null | undefined): string {
-  if (n === null || n === undefined) return "";
-  return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(n);
-}
+/** A name whose first letter is of a writing read from the right (Hebrew, Arabic, Syriac, Thaana, N'Ko…). */
+const FROM_THE_RIGHT = /^[^\p{L}]*[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/u;
 
 export function seriesText(t: TFunction, name: string | null | undefined, index: number | null | undefined): string {
   if (!name) return "";
   if (index === null || index === undefined) return name;
   const number = fmtIndex(index);
-  if (i18n.dir() !== "rtl") return t("sort.seriesNumber", { series: name, index: number });
+  if (i18n.dir() !== "rtl") {
+    // (the same the other way: a name written from the right would turn the line round, and "n° 1"
+    // would stand before it: U+200E, and the name set apart)
+    return FROM_THE_RIGHT.test(name) ? `\u200e${t("sort.seriesNumber", { series: isolated(name), index: number })}` : t("sort.seriesNumber", { series: name, index: number });
+  }
   // a language written from the right: a name in Latin letters would turn the line round, so the
   // line says its way first (U+200F, drawn as nothing), and the name is set apart in it
   return `\u200f${t("sort.seriesNumber", { series: isolated(name), index: number })}`;
