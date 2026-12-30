@@ -8,6 +8,7 @@
 use super::bin::{self, Gone};
 use super::card;
 use super::find::{self, Filters};
+use super::people::{self, Whose};
 use super::{index, lock};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -23,6 +24,11 @@ const NAME_LENGTH: usize = 80;
 /// The shelf "To read" (READING-LIFE.md, decision 3): the library's own, an ordered list, made the
 /// first time a book is put on it. Its identity is its name, so that two computers that each make it
 /// make the same one.
+///
+/// Each person has theirs (EVERYWHERE.md, decision 8). This one's file is the library's first
+/// person's; another's is `to-read-<person>` ([`to_read_of`]) and says whose it is. To who asks for
+/// a person's shelves (the window, an e-reader), theirs is named `to-read` as well, and the others'
+/// are not there.
 pub const TO_READ: &str = "to-read";
 /// What its file says it is, for the window to name it in the user's language.
 const TO_READ_KIND: &str = "toRead";
@@ -46,6 +52,9 @@ struct Kept {
     /// "toRead" for the shelf of the books to read; absent for the user's own.
     #[serde(skip_serializing_if = "Option::is_none")]
     kind: Option<String>,
+    /// The person it is of; absent for a shelf of everyone's, and for the first's "To read".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    of: Option<String>,
     /// The books put on the shelf by hand (their cards' ids), in the order they were put.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     books: Vec<String>,
@@ -70,12 +79,39 @@ pub struct Shelf {
     /// "toRead" for the shelf of the books to read; absent for the user's own.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    /// The person it is of (`people.rs`); absent for a shelf of everyone's, and for the first's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub of: Option<String>,
     /// The search of a smart shelf; absent for a shelf made by hand.
     pub search: Option<Search>,
     pub pinned: bool,
     /// The books on it now (index ids): in the order they were put, or as the search finds them.
     pub books: Vec<i64>,
     pub created: String,
+}
+
+/// The shelf "To read" of this person (None: the library's first).
+pub fn to_read_of(person: Option<&str>) -> String {
+    person.map_or_else(|| TO_READ.to_string(), |person| format!("{TO_READ}-{person}"))
+}
+
+/// The shelf the window names so: "to-read" is that of who is there.
+pub fn at_window(library: &Path, data: &Path, id: &str) -> AppResult<String> {
+    if id == TO_READ { Ok(to_read_of(people::at_window(library, data)?.as_deref())) } else { Ok(id.to_string()) }
+}
+
+/// Whose shelf "To read" it is, None for the first's; None when it is another shelf.
+fn to_read_owner(id: &str) -> Option<Option<&str>> {
+    match id.strip_prefix(TO_READ)? {
+        "" => Some(None),
+        rest => rest.strip_prefix('-').filter(|person| people::is_id(person)).map(Some),
+    }
+}
+
+/// The people who have a shelf "To read" of their own, by the names of the files.
+pub(super) fn with_to_read(library: &Path) -> Vec<String> {
+    let names = fs::read_dir(library.join(SHELVES_DIR)).into_iter().flatten().flatten().map(|entry| entry.file_name().to_string_lossy().into_owned());
+    names.filter_map(|name| Some(to_read_owner(name.strip_suffix(".json")?)??.to_string())).collect()
 }
 
 fn path(library: &Path, id: &str) -> AppResult<PathBuf> {
@@ -216,18 +252,62 @@ fn shown(library: &Path, data: &Path, kept: Kept, ids: &HashMap<String, i64>, no
         Some(search) => find::find(data, Some(library), &search.query, &search.filters, now).map(|found| found.ids).unwrap_or_default(),
         None => kept.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect(),
     };
-    Shelf { id: kept.id, name: kept.name, kind: kept.kind, search: kept.search, pinned: kept.pinned, books, created: kept.created }
+    named(kept, books)
+}
+
+fn named(kept: Kept, books: Vec<i64>) -> Shelf {
+    // (a person's own "To read" is named as the first's is: the name of its file is for an Armarius
+    // that knows of no people, and would show two)
+    let theirs = to_read_owner(&kept.id).flatten().is_some();
+    let id = if theirs { TO_READ.into() } else { kept.id };
+    let name = if theirs && kept.name.starts_with(&format!("{TO_READ_NAME} (")) { TO_READ_NAME.into() } else { kept.name };
+    Shelf { id, name, kind: kept.kind, of: kept.of, search: kept.search, pinned: kept.pinned, books, created: kept.created }
 }
 
 fn show(library: &Path, data: &Path, kept: Kept, now: i64) -> AppResult<Shelf> {
     Ok(shown(library, data, kept, &index::ids_by_uuid(data)?, now))
 }
 
-/// Every shelf of the library, by name.
+/// Whether a person has this shelf in their list: everyone's, and their own.
+fn is_shown_to(kept: &Kept, person: Option<&str>) -> bool {
+    match to_read_owner(&kept.id) {
+        Some(owner) => owner == person,
+        None => kept.of.is_none() || kept.of.as_deref() == person,
+    }
+}
+
+/// Every shelf of the library the person at the window has, by name.
 pub fn list(library: &Path, data: &Path, now: i64) -> AppResult<Vec<Shelf>> {
+    let person = index::shown(data)?;
     let ids = index::ids_by_uuid(data)?;
+    // (what the window is given it knows: another person's list, asked by an e-reader, tells it nothing)
     let files = files(library);
     TOLD.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default().insert(library.to_path_buf(), files.clone());
+    Ok(every(library, &files, |kept| is_shown_to(kept, person.as_deref()), |kept| shown(library, data, kept, &ids, now)))
+}
+
+/// `list`, as this person has it whoever is at the window; everyone's shelves alone for nobody.
+pub fn list_of(library: &Path, data: &Path, whose: &Whose, now: i64) -> AppResult<Vec<Shelf>> {
+    let (person, own) = match whose {
+        Whose::First => (None, true),
+        Whose::Other(person) => (Some(person.as_str()), true),
+        Whose::Nobody => (None, false),
+    };
+    if own && index::shown(data)?.as_deref() == person {
+        return list(library, data, now);
+    }
+    let ids = index::ids_by_uuid(data)?;
+    let is_theirs = |kept: &Kept| if own { is_shown_to(kept, person) } else { to_read_owner(&kept.id).is_none() && kept.of.is_none() };
+    Ok(every(library, &files(library), is_theirs, |kept| {
+        let books = match &kept.search {
+            Some(search) => find::find_for(data, library, person, &search.query, &search.filters, now).map(|found| found.ids).unwrap_or_default(),
+            None => kept.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect(),
+        };
+        named(kept, books)
+    }))
+}
+
+fn every(library: &Path, files: &Files, is_wanted: impl Fn(&Kept) -> bool, show: impl Fn(Kept) -> Shelf) -> Vec<Shelf> {
     let mut shelves: Vec<Shelf> = files
         .iter()
         .filter_map(|(name, bytes)| {
@@ -235,19 +315,31 @@ pub fn list(library: &Path, data: &Path, now: i64) -> AppResult<Vec<Shelf>> {
             path(library, id).ok()?;
             Some(Kept { id: id.to_string(), ..serde_json::from_slice(bytes).ok()? })
         })
-        .map(|kept| shown(library, data, kept, &ids, now))
+        .filter(is_wanted)
+        .map(show)
         .collect();
     shelves.sort_by(|a, b| find::fold(&a.name).cmp(&find::fold(&b.name)).then(a.id.cmp(&b.id)));
-    Ok(shelves)
+    shelves
 }
 
-/// The books on a shelf now (index ids); None when there is no such shelf, or its file cannot be read.
+/// The books on a shelf now (index ids), as this person has it: their own "To read", and a search by
+/// what they read; for nobody, only a shelf that is everyone's and no search. None when there is no such shelf, or its file cannot be read.
 /// A search that cannot be answered now is an error here, where `list` shows an empty shelf: who asks
 /// takes books away by the answer.
-pub fn books_on(library: &Path, data: &Path, id: &str, now: i64) -> AppResult<Option<Vec<i64>>> {
-    let Ok(kept) = read(library, id) else { return Ok(None) };
+pub fn books_on(library: &Path, data: &Path, whose: &Whose, id: &str, now: i64) -> AppResult<Option<Vec<i64>>> {
+    let person = match whose {
+        Whose::First => None,
+        Whose::Other(person) => Some(person.as_str()),
+        Whose::Nobody if id == TO_READ => return Err(AppError::new("personMissing", id)),
+        Whose::Nobody => None,
+    };
+    let id = if id == TO_READ { to_read_of(person) } else { id.to_string() };
+    let Ok(kept) = read(library, &id) else { return Ok(None) };
+    if *whose == Whose::Nobody && kept.search.is_some() {
+        return Err(AppError::new("personMissing", id));
+    }
     Ok(Some(match &kept.search {
-        Some(search) => find::find(data, Some(library), &search.query, &search.filters, now)?.ids,
+        Some(search) => find::find_for(data, library, person, &search.query, &search.filters, now)?.ids,
         None => {
             let ids = index::ids_by_uuid(data)?;
             kept.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect()
@@ -262,6 +354,7 @@ pub fn create(library: &Path, data: &Path, name: &str, search: Option<Search>, b
         id: uuid::Uuid::new_v4().to_string(),
         name: clean_name(name)?,
         kind: None,
+        of: None,
         books: if search.is_some() { Vec::new() } else { books.iter().filter_map(|id| uuids.get(id).cloned()).collect() },
         search,
         pinned: true,
@@ -301,28 +394,34 @@ pub fn change(library: &Path, data: &Path, id: &str, change: Change, now: i64) -
     show(library, data, kept, now)
 }
 
-/// Makes the shelf "To read", empty, unless there is one.
-fn make_to_read(library: &Path, now: i64) -> AppResult<()> {
-    let _held = lock::hold([lock::shelf(TO_READ)]);
-    let file = path(library, TO_READ)?;
+/// Makes the shelf "To read" of this person, empty, unless there is one.
+fn make_to_read(library: &Path, person: Option<&str>, now: i64) -> AppResult<()> {
+    let id = to_read_of(person);
+    let _held = lock::hold([lock::shelf(&id)]);
+    let file = path(library, &id)?;
     if file.exists() {
         return Ok(());
     }
     let when = card::iso(now);
-    let kept = Kept { id: TO_READ.into(), name: TO_READ_NAME.into(), kind: Some(TO_READ_KIND.into()), pinned: true, created: when.clone(), changed: when, ..Default::default() };
+    let name = match person {
+        Some(_) => format!("{TO_READ_NAME} ({})", people::name_of(library, person)?),
+        None => TO_READ_NAME.into(),
+    };
+    let kept = Kept { id, name, kind: Some(TO_READ_KIND.into()), of: person.map(str::to_string), pinned: true, created: when.clone(), changed: when, ..Default::default() };
     fs::create_dir_all(library.join(SHELVES_DIR))?;
     // (one a sync tool brings at this moment is not written over)
     card::write_json_unless_changed(&file, &kept, None)?;
     Ok(())
 }
 
-/// Takes a book (its card's id) off the shelf "To read", since it was read: the place it had there;
-/// None when it was not on it, or the shelf could not be written.
-pub fn leave_to_read(library: &Path, book: &str, now: i64) -> Option<usize> {
+/// Takes a book (its card's id) off this person's shelf "To read", since they read it: the place it
+/// had there; None when it was not on it, or the shelf could not be written.
+pub fn leave_to_read(library: &Path, person: Option<&str>, book: &str, now: i64) -> Option<usize> {
+    let id = to_read_of(person);
     // (looked at first: most books read are on no such shelf, and its file is then left alone)
-    read(library, TO_READ).ok()?.books.iter().position(|uuid| uuid == book)?;
+    read(library, &id).ok()?.books.iter().position(|uuid| uuid == book)?;
     let place = Cell::new(None);
-    rewrite(library, TO_READ, now, |kept| {
+    rewrite(library, &id, now, |kept| {
         place.set(kept.books.iter().position(|uuid| uuid == book));
         kept.books.retain(|uuid| uuid != book);
         Ok(())
@@ -331,11 +430,11 @@ pub fn leave_to_read(library: &Path, book: &str, now: i64) -> Option<usize> {
     place.get()
 }
 
-/// Puts a book back on the shelf "To read" where it was; false when there is no such shelf any more,
-/// or the book is on it already.
-pub fn back_to_read(library: &Path, book: &str, place: usize, now: i64) -> bool {
+/// Puts a book back on this person's shelf "To read" where it was; false when there is no such shelf
+/// any more, or the book is on it already.
+pub fn back_to_read(library: &Path, person: Option<&str>, book: &str, place: usize, now: i64) -> bool {
     let put = Cell::new(false);
-    let written = rewrite(library, TO_READ, now, |kept| {
+    let written = rewrite(library, &to_read_of(person), now, |kept| {
         put.set(!kept.books.iter().any(|uuid| uuid == book));
         if put.get() {
             kept.books.insert(place.min(kept.books.len()), book.to_string());
@@ -370,8 +469,8 @@ pub fn order(library: &Path, data: &Path, id: &str, books: &[i64], now: i64) -> 
 pub fn put(library: &Path, data: &Path, id: &str, books: &[i64], on: bool, now: i64) -> AppResult<Shelf> {
     let uuids: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
     let chosen: Vec<&String> = books.iter().filter_map(|id| uuids.get(id)).collect();
-    if on && id == TO_READ {
-        make_to_read(library, now)?;
+    if on && let Some(person) = to_read_owner(id) {
+        make_to_read(library, person, now)?;
     }
     let kept = rewrite(library, id, now, |kept| {
         if kept.search.is_some() {
@@ -397,7 +496,7 @@ pub fn put(library: &Path, data: &Path, id: &str, books: &[i64], on: bool, now: 
 /// journal of gestures looks at before books are put on it or taken off (`undo.rs`).
 pub fn hand_books(library: &Path, id: &str) -> AppResult<Vec<String>> {
     // (not made yet: it has none)
-    if id == TO_READ && !path(library, id)?.exists() {
+    if to_read_owner(id).is_some() && !path(library, id)?.exists() {
         return Ok(Vec::new());
     }
     read(library, id).map(|kept| kept.books)

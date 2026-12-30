@@ -6,9 +6,9 @@ use crate::calibre::Book;
 use crate::error::AppResult;
 use crate::folder::goals::{self, Goals};
 use crate::folder::journal::{self, GoalsNow, ReadingYear, Stretch};
-use crate::folder::marks;
 use crate::folder::shelves::{self, Shelf};
 use crate::folder::undo::Kind;
+use crate::folder::{index, marks, people};
 use crate::{data_dir, join_error, library_folder, now_secs, one_gesture};
 use std::path::Path;
 use tauri::AppHandle;
@@ -48,7 +48,7 @@ pub async fn book_rate(app: AppHandle, id: i64, rating: Option<f64>) -> AppResul
 /// Puts a shelf's books in the order given.
 #[tauri::command]
 pub async fn shelf_order(app: AppHandle, id: String, books: Vec<i64>) -> AppResult<Shelf> {
-    on_library(&app, move |library, data| shelves::order(library, data, &id, &books, now_secs())).await
+    on_library(&app, move |library, data| shelves::order(library, data, &shelves::at_window(library, data, &id)?, &books, now_secs())).await
 }
 
 /// Writes down a stretch read in Armarius's reader.
@@ -65,12 +65,12 @@ pub async fn reading_year(app: AppHandle, year: Option<i64>) -> AppResult<Readin
 
 #[tauri::command]
 pub async fn goals(app: AppHandle) -> AppResult<Goals> {
-    on_library(&app, |library, _| goals::get(library)).await
+    on_library(&app, |library, data| goals::get_of(library, index::shown(data)?.as_deref())).await
 }
 
 #[tauri::command]
 pub async fn set_goals(app: AppHandle, goals: Goals) -> AppResult<Goals> {
-    on_library(&app, move |library, _| goals::set(library, goals, now_secs())).await
+    on_library(&app, move |library, data| goals::set_of(library, people::at_window(library, data)?.as_deref(), goals, now_secs())).await
 }
 
 /// Where the goals stand.

@@ -4,6 +4,7 @@
 #[cfg(desktop)]
 pub mod calibre_columns;
 pub mod fields;
+pub mod people;
 pub mod reader;
 pub mod reading_life;
 #[cfg(desktop)]

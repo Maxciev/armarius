@@ -4,7 +4,7 @@
 //! it from the folder.
 
 use super::card::{self, CARD_FILE, COVER_FILE, Card};
-use super::{find, marks, names, read_marker, stat, stat_of};
+use super::{find, marks, names, people, read_marker, stat, stat_of};
 use crate::calibre::{Book, CustomSeries};
 use crate::error::{AppError, AppResult};
 use crate::library;
@@ -12,6 +12,7 @@ use rayon::prelude::*;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::ops::{Deref, DerefMut};
@@ -24,6 +25,10 @@ use std::time::Instant;
 /// authors (`find`), which an index of 5 does not have: its cards are read again.
 /// 7: a book in a series without a number is shown without one (an index of 6 said 1 of it).
 const INDEX_VERSION: &str = "7";
+/// The version of an index that shows the marks of another than the library's first person (see
+/// `show`). An earlier Armarius, which knows of no people, takes it for one to be made again from
+/// the cards, and does not show one person's marks for another's.
+const PERSON_VERSION: &str = "7, a person's";
 
 pub fn index_path(data: &Path) -> PathBuf {
     data.join("index.db")
@@ -263,8 +268,8 @@ fn connect(data: &Path) -> AppResult<Connection> {
 /// Whether the index is of this version, for the books and for searching: one small question,
 /// asked at each request.
 fn current(conn: &Connection) -> bool {
-    conn.prepare_cached("SELECT (SELECT value FROM meta WHERE key = 'version') IS ?1 AND (SELECT value FROM meta WHERE key = 'search') IS ?2")
-        .and_then(|mut stmt| stmt.query_row([INDEX_VERSION, find::SEARCH_VERSION], |r| r.get::<_, bool>(0)))
+    conn.prepare_cached("SELECT coalesce((SELECT value FROM meta WHERE key = 'version') IN (?1, ?3), 0) AND (SELECT value FROM meta WHERE key = 'search') IS ?2")
+        .and_then(|mut stmt| stmt.query_row([INDEX_VERSION, find::SEARCH_VERSION, PERSON_VERSION], |r| r.get::<_, bool>(0)))
         .unwrap_or(false)
 }
 
@@ -312,7 +317,7 @@ fn declare(conn: &Connection) -> AppResult<()> {
     // read again at the next scan. The rows stay, and with them each book's number: a book is not
     // given another number because Armarius was updated.
     let version: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'version'", [], |r| r.get(0)).ok();
-    if version.as_deref() != Some(INDEX_VERSION) {
+    if !matches!(version.as_deref(), Some(INDEX_VERSION | PERSON_VERSION)) {
         conn.execute_batch("UPDATE books SET card_mtime = -1;")?;
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?1)", [INDEX_VERSION])?;
         // The thumbnails an earlier version named by number (0.4.0) go at the next scan.
@@ -353,6 +358,11 @@ pub fn about(card: &Card) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// The stars of a card, in half stars.
+fn stars(card: &Card) -> Option<i64> {
+    card.rating.map(|stars| (stars * 2.0).round() as i64).filter(|r| *r > 0)
+}
+
 /// The book as the interface shows it, from its card.
 pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
     let mut formats: Vec<String> = card.files.iter().map(|f| f.format.to_uppercase()).collect();
@@ -372,7 +382,7 @@ pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
         formats,
         pubdate: card.published.clone(),
         added: card.added.clone(),
-        rating: card.rating.map(|stars| (stars * 2.0).round() as i64).filter(|r| *r > 0),
+        rating: stars(card),
         has_cover,
         has_comments: card.description.as_ref().is_some_and(|d| !d.trim().is_empty()),
         path: folder.to_string(),
@@ -824,7 +834,12 @@ where
     if to_write > 0 {
         progress(library::Progress { step: "writing", done: 0, total: to_write });
     }
-    let tx = conn.transaction()?;
+    // (taken at once: whose marks it shows is read first, and stays so until the end)
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if fresh {
+        shows(&tx, None)?;
+    }
+    let whose = Whose::of(&tx, library)?;
     if fresh || anew {
         tx.execute_batch("DELETE FROM books; DELETE FROM files;")?;
         find::clear(&tx)?;
@@ -877,6 +892,7 @@ where
                 id
             }
         };
+        let card = whose.said(&tx, id, &card)?;
         let book = view(id, &f.folder, &card, f.cover_mtime.is_some());
         let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
         tx.execute(
@@ -1213,9 +1229,9 @@ pub fn of_an_earlier_version(data: &Path) -> bool {
     let earlier = |conn: &Connection| {
         conn.prepare_cached(
             "SELECT EXISTS (SELECT 1 FROM meta WHERE key = 'version')
-                AND NOT ((SELECT value FROM meta WHERE key = 'version') IS ?1 AND (SELECT value FROM meta WHERE key = 'search') IS ?2)",
+                AND NOT ((SELECT value FROM meta WHERE key = 'version') IN (?1, ?3) AND (SELECT value FROM meta WHERE key = 'search') IS ?2)",
         )
-        .and_then(|mut stmt| stmt.query_row([INDEX_VERSION, find::SEARCH_VERSION], |r| r.get::<_, bool>(0)))
+        .and_then(|mut stmt| stmt.query_row([INDEX_VERSION, find::SEARCH_VERSION, PERSON_VERSION], |r| r.get::<_, bool>(0)))
         .unwrap_or(false)
     };
     let kept = kept().get(data).cloned();
@@ -1524,11 +1540,12 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     let card = Card::read(&dir)?;
     let (card_mtime, card_size) = stat(&dir.join(CARD_FILE)).ok_or_else(|| AppError::new("badCard", dir.display()))?;
     let cover_mtime = stat(&dir.join(COVER_FILE)).map(|(m, _)| m);
+    let mut conn = open(data)?;
+    // (one write to the disk for the book's row, its files and what the search keeps of it)
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let card = Whose::of(&tx, library)?.said(&tx, id, &card)?;
     let book = view(id, folder, &card, cover_mtime.is_some());
     let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
-    let conn = open(data)?;
-    // (one write to the disk for the book's row, its files and what the search keeps of it)
-    let tx = conn.unchecked_transaction()?;
     let updated = tx.execute(
         "UPDATE books SET folder = ?2, card_mtime = ?3, card_size = ?4, cover_mtime = ?5, view = ?6, about = ?7, folder_key = ?8 WHERE id = ?1",
         params![id, folder, card_mtime, card_size as i64, cover_mtime, json, about(&card), names::key(folder)],
@@ -1753,8 +1770,10 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
         gone.push((row.id, row.uuid.clone()));
     }
 
+    let whose = Whose::of(&tx, library)?;
     let mut covers: Vec<(String, String, Option<i64>, bool)> = Vec::new();
     for (id, Found { folder, card_mtime, card_size, cover_mtime }, card, new_cover) in writes {
+        let card = whose.said(&tx, id, &card)?;
         let book = view(id, &folder, &card, cover_mtime.is_some());
         let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
         tx.execute(
@@ -1831,6 +1850,264 @@ fn follow_fields(library: &Path, conn: &mut Connection) -> AppResult<()> {
     find::fields_are(&tx, &fields)?;
     tx.commit()?;
     find::say_again(library, conn)
+}
+
+// ---------------------------------------------------------------- Whose marks are shown
+
+/// The marks of a book as the lists show them: what `view` makes of a card's.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Shown {
+    read: Option<String>,
+    rating: Option<i64>,
+    days: Vec<String>,
+}
+
+impl Shown {
+    fn of(card: &Card) -> Shown {
+        Shown { read: marks::state(card).map(str::to_string), rating: stars(card), days: marks::days(card) }
+    }
+
+    /// The days as one text, which no day holds a space in.
+    fn joined(&self) -> String {
+        self.days.join(" ")
+    }
+
+    fn apart(days: Option<String>) -> Vec<String> {
+        marks::days_of(days.unwrap_or_default().split_whitespace().map(str::to_string))
+    }
+}
+
+/// Whose marks the index shows: None for the library's first person, whose are on the cards.
+fn whose(conn: &Connection) -> AppResult<Option<String>> {
+    let mut stmt = conn.prepare_cached("SELECT p.value FROM meta v CROSS JOIN meta p WHERE v.key = 'version' AND v.value = ?1 AND p.key = 'person'")?;
+    Ok(stmt.query_row([PERSON_VERSION], |r| r.get(0)).optional()?)
+}
+
+/// Whose marks the index shows; None is the library's first person.
+pub fn shown(data: &Path) -> AppResult<Option<String>> {
+    whose(&*open(data)?)
+}
+
+/// Says whose marks the index shows from now on.
+fn shows(conn: &Connection, person: Option<&str>) -> AppResult<()> {
+    let mut put = conn.prepare_cached("INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)")?;
+    match person {
+        Some(person) => {
+            put.execute(["person", person])?;
+            put.execute(["version", PERSON_VERSION])?;
+        }
+        None => {
+            conn.execute("DELETE FROM meta WHERE key = 'person'", [])?;
+            put.execute(["version", INDEX_VERSION])?;
+        }
+    }
+    Ok(())
+}
+
+/// What says that some rows were written while the marks shown could not be read (`Whose::Unread`),
+/// until they are shown again (`show`).
+const UNREAD: &str = "person-unread";
+
+fn is_unread(conn: &Connection) -> AppResult<bool> {
+    let mut stmt = conn.prepare_cached("SELECT 1 FROM meta WHERE key = ?1")?;
+    Ok(stmt.exists([UNREAD])?)
+}
+
+/// Whose marks the index shows, and whether some of its rows may not say them as they are.
+pub(super) fn shown_how(data: &Path) -> AppResult<(Option<String>, bool)> {
+    let mut conn = open(data)?;
+    let tx = conn.transaction()?;
+    Ok((whose(&tx)?, is_unread(&tx)?))
+}
+
+/// The marks a book's row has now, as a card would say them; none for a book not there.
+fn row_marks(conn: &Connection, id: i64) -> AppResult<Card> {
+    let mut stmt = conn.prepare_cached("SELECT read, rating, (SELECT group_concat(day, ' ') FROM finished_days d WHERE d.book = f.book) FROM facts f WHERE book = ?1")?;
+    let row = stmt.query_row([id], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?))).optional()?;
+    let Some((read, rating, days)) = row else { return Ok(Card::default()) };
+    let aside = (read.as_deref() == Some("aside")).then(|| super::card::iso(0));
+    let reading = read.filter(|_| aside.is_none()).map(|status| super::card::Reading { status, ..Default::default() });
+    Ok(Card { reading, aside, rating: rating.map(|halves| halves as f64 / 2.0), finished: Shown::apart(days), ..Default::default() })
+}
+
+/// The stars, in halves, the lists show of a book, when they are perhaps not what their person said
+/// (`UNREAD`); None when they are.
+pub(super) fn stars_unsure(data: &Path, id: i64) -> AppResult<Option<Option<i64>>> {
+    let conn = open(data)?;
+    if !is_unread(&conn)? {
+        return Ok(None);
+    }
+    Ok(Some(halves(row_marks(&conn, id)?.rating)))
+}
+
+/// Stars in halves, as the lists have them.
+pub(super) fn halves(rating: Option<f64>) -> Option<i64> {
+    stars(&Card { rating, ..Default::default() })
+}
+
+/// The marks the lists show of the book of this card, for who cannot read them where they are kept.
+pub(super) fn marks_shown(data: &Path, uuid: &str) -> AppResult<Card> {
+    let conn = open(data)?;
+    let id: Option<i64> = conn.query_row("SELECT id FROM books WHERE uuid = ?1", [uuid], |r| r.get(0)).optional()?;
+    id.map_or_else(|| Ok(Card::default()), |id| row_marks(&conn, id))
+}
+
+/// Whose marks the books being written are shown with.
+enum Whose {
+    /// The library's first person's: the cards' own.
+    Cards,
+    Theirs(Arc<people::Marks>),
+    /// Another's, whose file cannot be read now.
+    Unread,
+}
+
+impl Whose {
+    fn of(conn: &Connection, library: &Path) -> AppResult<Whose> {
+        let Some(person) = whose(conn)? else { return Ok(Whose::Cards) };
+        // (a file that cannot be read now does not stop the library being shown: a book keeps the
+        // marks its row had, and the index says that they are to be looked at again)
+        Ok(match people::marks_of(library, &person) {
+            Ok(marks) => Whose::Theirs(marks),
+            Err(_) => {
+                conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')", [UNREAD])?;
+                Whose::Unread
+            }
+        })
+    }
+
+    /// The card as the lists show it. When the marks shown are not its own, those are kept beside
+    /// (`card_marks`), for the day its reader is back.
+    fn said<'a>(&self, conn: &Connection, id: i64, card: &'a Card) -> AppResult<Cow<'a, Card>> {
+        let said = match self {
+            Whose::Cards => return Ok(Cow::Borrowed(card)),
+            Whose::Theirs(marks) => marks.card(&card.id),
+            Whose::Unread => row_marks(conn, id)?,
+        };
+        let own = Shown::of(card);
+        conn.prepare_cached("INSERT OR REPLACE INTO card_marks (book, read, rating, days) VALUES (?1, ?2, ?3, ?4)")?.execute(params![id, own.read, own.rating, own.joined()])?;
+        Ok(Cow::Owned(people::put_on(card.clone(), said)))
+    }
+}
+
+/// The marks the cards have, while another person's are shown: the library's first person's.
+fn own_marks(conn: &Connection) -> AppResult<HashMap<i64, Shown>> {
+    let mut stmt = conn.prepare("SELECT book, read, rating, days FROM card_marks")?;
+    let rows = stmt.query_map([], |r| Ok((r.get(0)?, Shown { read: r.get(1)?, rating: r.get(2)?, days: Shown::apart(r.get(3)?) })))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// Shows the marks of this person (None: the library's first) in the place of those the index
+/// shows, and what their file says now where it said something else. Only the books whose marks
+/// differ are written: their numbers. The rest of the index (words, order, series) is everyone's.
+pub(super) fn show(library: &Path, data: &Path, person: Option<&str>) -> AppResult<Vec<i64>> {
+    let mut conn = open(data)?;
+    // (taken at once: a mark written meanwhile is either in the file read here, or puts itself in
+    // the index after)
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let changed = show_in(&tx, library, person)?;
+    tx.commit()?;
+    if !changed.is_empty() {
+        books_changed(data);
+    }
+    Ok(changed)
+}
+
+/// Asks the index something as it would show the library to this person, whoever is at the window:
+/// their marks are put in it, and taken out again unwritten. For another than the library's first
+/// person their file is read, though the index should show them already: who asks takes books away
+/// by the answer, and a row may say less than the file (`Whose::Unread`).
+pub(super) fn as_shown_to<T>(library: &Path, data: &Path, person: Option<&str>, ask: impl FnOnce(&Connection) -> AppResult<T>) -> AppResult<T> {
+    let mut conn = open(data)?;
+    {
+        // (one reading of the index for the two questions: a person may be chosen meanwhile)
+        let tx = conn.transaction()?;
+        if person.is_none() && whose(&tx)?.is_none() {
+            return ask(&tx);
+        }
+    }
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    show_in(&tx, library, person)?;
+    // (never committed: let go of, the transaction leaves the index as it was)
+    ask(&tx)
+}
+
+/// `show`, in a write under way.
+fn show_in(tx: &Connection, library: &Path, person: Option<&str>) -> AppResult<Vec<i64>> {
+    let was = whose(tx)?;
+    if person.is_none() && was.is_none() {
+        return Ok(Vec::new());
+    }
+    let theirs = person.map(|person| people::marks_of(library, person)).transpose()?;
+    if was.is_none() {
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS card_marks (book INTEGER PRIMARY KEY, read TEXT, rating INTEGER, days TEXT NOT NULL);
+             DELETE FROM card_marks;
+             INSERT INTO card_marks (book, read, rating, days)
+                 SELECT book, read, rating, coalesce((SELECT group_concat(day, ' ') FROM finished_days d WHERE d.book = f.book), '') FROM facts f;",
+        )?;
+    }
+    let own = if theirs.is_none() { own_marks(tx)? } else { HashMap::new() };
+    let mut changed: Vec<(i64, Shown)> = Vec::new();
+    {
+        let mut stmt = tx.prepare(
+            "SELECT b.id, b.uuid, f.read, f.rating, (SELECT group_concat(day, ' ') FROM finished_days d WHERE d.book = b.id)
+             FROM books b JOIN facts f ON f.book = b.id ORDER BY b.id",
+        )?;
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            let id: i64 = row.get(0)?;
+            let now = Shown { read: row.get(2)?, rating: row.get(3)?, days: Shown::apart(row.get(4)?) };
+            let wanted = match &theirs {
+                Some(marks) => Shown::of(&marks.card(&row.get::<_, String>(1)?)),
+                None => own.get(&id).cloned().unwrap_or_default(),
+            };
+            if wanted != now {
+                changed.push((id, wanted));
+            }
+        }
+        let mut view = tx.prepare_cached("SELECT view FROM books WHERE id = ?1")?;
+        let mut write = tx.prepare_cached("UPDATE books SET view = ?2 WHERE id = ?1")?;
+        for (id, marks) in &changed {
+            let mut book: Book = serde_json::from_str(&view.query_row([id], |r| r.get::<_, String>(0))?).map_err(|e| AppError::new("internal", e))?;
+            (book.read, book.rating, book.finished) = (marks.read.clone(), marks.rating, marks.days.last().cloned());
+            write.execute(params![id, serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?])?;
+            find::mark(tx, *id, marks.read.as_deref(), marks.rating, &marks.days)?;
+        }
+    }
+    if !changed.is_empty() {
+        find::recount_marks(tx)?;
+    }
+    if was.as_deref() != person {
+        shows(tx, person)?;
+    }
+    tx.execute("DELETE FROM meta WHERE key = ?1", [UNREAD])?;
+    if person.is_none() {
+        tx.execute_batch("DELETE FROM card_marks;")?;
+    }
+    Ok(changed.into_iter().map(|(id, _)| id).collect())
+}
+
+/// These books, with the marks of this person in the place of those shown: for an e-reader, which
+/// is told of its owner's reading whoever is at the window.
+pub fn said_by(library: &Path, data: &Path, whose_marks: &people::Whose, books: &mut [Book]) -> AppResult<()> {
+    let put = |book: &mut Book, marks: Shown| (book.read, book.rating, book.finished) = (marks.read, marks.rating, marks.days.last().cloned());
+    match whose_marks {
+        people::Whose::First => {
+            let conn = open(data)?;
+            // (one reading of the index for the two questions: a person may be chosen meanwhile)
+            let tx = conn.unchecked_transaction()?;
+            if whose(&tx)?.is_some() {
+                let mut own = own_marks(&tx)?;
+                books.iter_mut().for_each(|book| put(book, own.remove(&book.id).unwrap_or_default()));
+            }
+        }
+        people::Whose::Other(person) => {
+            let marks = people::marks_of(library, person)?;
+            books.iter_mut().for_each(|book| put(book, book.uuid.as_deref().map(|uuid| Shown::of(&marks.card(uuid))).unwrap_or_default()));
+        }
+        people::Whose::Nobody => books.iter_mut().for_each(|book| put(book, Shown::default())),
+    }
+    Ok(())
 }
 
 /// The books that came from calibre: each one's number, its card's id and calibre's number.

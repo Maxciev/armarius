@@ -17,7 +17,7 @@
 //! versions of one note the later is kept (`merged`).
 
 use super::card::{self, Open};
-use super::{cut_point, index};
+use super::{cut_point, index, people};
 use crate::durable;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -241,9 +241,9 @@ impl Notes {
     }
 
     /// The notes to show: those not gone, of a kind and a shape this version knows, in the order
-    /// of the book.
-    fn shown(&self) -> Vec<Note> {
-        let mut notes: Vec<Note> = self.list.iter().filter(|note| !is_gone(note)).filter_map(read_note).collect();
+    /// of the book; those of this person (None: the library's first), as each has their own.
+    fn shown(&self, person: Option<&str>) -> Vec<Note> {
+        let mut notes: Vec<Note> = self.list.iter().filter(|note| !is_gone(note)).filter_map(read_note).filter(|note| note.by.as_deref() == person).collect();
         notes.sort_by(|a, b| a.fraction.total_cmp(&b.fraction).then_with(|| a.made.cmp(&b.made)).then_with(|| a.id.cmp(&b.id)));
         notes
     }
@@ -419,19 +419,19 @@ pub fn told_already(dir: &Path) -> bool {
 
 // ---------------------------------------------------------------- The window's gestures
 
-/// The book's notes, in its order, those removed left out.
+/// The book's notes, in its order, those removed left out: those of who is at the window.
 pub fn get(library: &Path, data: &Path, id: i64) -> AppResult<Vec<Note>> {
     let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
     let path = library.join(&location.folder).join(NOTES_FILE);
     let bytes = on_disk(&path)?;
     let notes = bytes.as_deref().map_or(Ok(Notes::default()), |bytes| Notes::parse(bytes, &path))?;
     known().get_or_insert_default().insert(path, mark(bytes.as_deref()));
-    Ok(notes.shown())
+    Ok(notes.shown(index::shown(data)?.as_deref()))
 }
 
-/// How many notes `get` would show of the book in `dir`; none when they cannot be read.
-pub fn count(dir: &Path) -> usize {
-    read(dir).map_or(0, |notes| notes.shown().len())
+/// How many notes `get` would show this person of the book in `dir`; none when they cannot be read.
+pub fn count(dir: &Path, person: Option<&str>) -> usize {
+    read(dir).map_or(0, |notes| notes.shown(person).len())
 }
 
 fn one(library: &Path, data: &Path, id: i64, change: impl Fn(&mut Notes) -> AppResult<Value>) -> AppResult<Note> {
@@ -443,7 +443,11 @@ fn one(library: &Path, data: &Path, id: i64, change: impl Fn(&mut Notes) -> AppR
 /// Puts a note in the book: a new one, or one it has, changed. One removed meanwhile (on another
 /// computer) comes back with the change, which is the later of the two.
 pub fn put(library: &Path, data: &Path, id: i64, draft: &NoteDraft, now: i64) -> AppResult<Note> {
-    let fields = draft.fields()?;
+    let mut fields = draft.fields()?;
+    // (it is of who is at the window, whom the window does not name)
+    if let Some(person) = people::at_window(library, data)? {
+        fields.insert("by".into(), person.into());
+    }
     let new = new_id();
     one(library, data, id, |notes| {
         let Some(id) = &draft.id else {
@@ -700,6 +704,10 @@ pub(crate) mod tests {
 
     const NOW: i64 = 1_795_500_000;
 
+    fn count(dir: &Path) -> usize {
+        super::count(dir, None)
+    }
+
     struct Place {
         tmp: PathBuf,
         library: PathBuf,
@@ -877,7 +885,7 @@ pub(crate) mod tests {
                 there.list.push(theirs.clone());
                 fs::write(place.file(), there.bytes()?)?;
             }
-            let id = notes.shown().last().unwrap().id.clone();
+            let id = notes.shown(None).last().unwrap().id.clone();
             set_gone(notes.find(&id).unwrap(), true, NOW + 1);
             Ok(())
         })

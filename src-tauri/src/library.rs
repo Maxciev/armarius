@@ -257,6 +257,8 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
     // A reading that fails does not keep the library shut: the books the index holds are shown,
     // and the failure with them.
     let reading_failed = if reachable { bring_up_to_date(Path::new(&folder), data, progress).err() } else { None };
+    // (whose marks are shown: another computer may have written theirs, or removed them)
+    let reading_failed = reading_failed.or_else(|| if reachable { crate::folder::people::follow(Path::new(&folder), data).err() } else { None });
     // the thumbnails a reading left are made now, the library shown without them meanwhile
     if reachable {
         crate::folder::index::resume_thumbs(Path::new(&folder), data);

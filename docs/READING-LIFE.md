@@ -52,7 +52,7 @@ book.json gains, at its top
   { "version": 1, "goals": { "first": { "booksAYear": 24, "minutesAWeek": null, "pagesAWeek": 150, "changed": "…" } } }
 ```
 
-`by` and the key of `goals` are a person (EVERYWHERE.md, "People"); `null` and `"first"` are the library's first, the only one until people are built.
+`by` and the key of `goals` are a person (EVERYWHERE.md, "People"); `null` and `"first"` are the library's first; another is named by their identity (since EV2).
 
 ## The contract between the Rust and the window
 

@@ -6,10 +6,14 @@
 //! aside": becoming read takes the word away; and one set aside keeps how far it was read, so that
 //! taking the word away gives it back as it was.
 //!
+//! A card says this of the library's first person. What another says is in a file of theirs
+//! (`people.rs`), and changes by the same rules: [`Holds`] is either, held for writing.
+//!
 //! Each mark set by the user is one gesture Ctrl+Z takes back (`undo::Way::Reading`), and renames
 //! neither the folder nor the files.
 
 use super::card::{self, Card, Open, Reading};
+use super::people::{self, OpenMark};
 use super::undo::Way;
 use super::{days, index, shelves};
 use crate::calibre::Book;
@@ -113,31 +117,119 @@ fn given(day: &str, now: i64) -> AppResult<String> {
     if days::is_day(day) && *day <= *days::day_of(now) { Ok(day.to_string()) } else { Err(AppError::new("badDate", day)) }
 }
 
-/// Writes a mark into the book's card, and notes how it is taken back. A card `change` leaves as it
+/// What is said of a book, held for writing: its card, or another person's mark, shown as a card
+/// with nothing else on it.
+pub(crate) trait Holds {
+    /// What is on the disk: as read, or as last written.
+    fn card(&self) -> &Card;
+    /// Keeps the card in `history/`; the entry's name. A person's mark has no such entries, and the
+    /// name is empty: what it was is in the journal of gestures alone.
+    fn keep(&mut self, now: i64) -> AppResult<String>;
+    /// Lets go of such an entry.
+    fn forget(&self, kept: &str);
+    /// Writes what `change` makes of what is on the disk (it may be asked more than once, see
+    /// `card::Open::write`); nothing when it changes nothing. Whether it wrote.
+    fn write(&mut self, now: i64, change: &dyn Fn(&mut Card)) -> AppResult<bool>;
+    /// The way back, saying whose mark it is of.
+    fn sign(&self, way: Way) -> Way {
+        way
+    }
+}
+
+impl Holds for Open {
+    fn card(&self) -> &Card {
+        &self.card
+    }
+
+    fn keep(&mut self, now: i64) -> AppResult<String> {
+        Open::keep(self, now, false)
+    }
+
+    fn forget(&self, kept: &str) {
+        card::forget_entry(&self.dir, kept);
+    }
+
+    fn write(&mut self, _now: i64, change: &dyn Fn(&mut Card)) -> AppResult<bool> {
+        Open::write(self, |card| change(card))
+    }
+}
+
+/// A book held for its marks: this person's, or its card's for the library's first (None).
+pub(crate) struct Held {
+    book: Open,
+    theirs: Option<(String, OpenMark)>,
+}
+
+impl Held {
+    pub(crate) fn of(book: Open, library: &Path, person: Option<&str>) -> AppResult<Held> {
+        let theirs = person.map(|person| OpenMark::open(library, person, &book.card.id).map(|mark| (person.to_string(), mark))).transpose()?;
+        Ok(Held { book, theirs })
+    }
+
+    /// The book's own card.
+    pub(crate) fn book(&self) -> &Card {
+        &self.book.card
+    }
+}
+
+impl Holds for Held {
+    fn card(&self) -> &Card {
+        self.theirs.as_ref().map_or(&self.book.card, |(_, mark)| &mark.card)
+    }
+
+    fn keep(&mut self, now: i64) -> AppResult<String> {
+        if self.theirs.is_some() { Ok(String::new()) } else { Holds::keep(&mut self.book, now) }
+    }
+
+    fn forget(&self, kept: &str) {
+        if self.theirs.is_none() {
+            Holds::forget(&self.book, kept);
+        }
+    }
+
+    fn write(&mut self, now: i64, change: &dyn Fn(&mut Card)) -> AppResult<bool> {
+        match &mut self.theirs {
+            Some((_, mark)) => mark.write(now, change),
+            None => Holds::write(&mut self.book, now, change),
+        }
+    }
+
+    fn sign(&self, way: Way) -> Way {
+        match &self.theirs {
+            Some((person, _)) => way.said_by(person, &self.book.card.title),
+            None => way,
+        }
+    }
+}
+
+/// Writes a mark of the person at the window into the book's card (into their own file, when they
+/// are not the library's first), and notes how it is taken back. A card `change` leaves as it
 /// is is not written, and gives no way. A change that takes days off the card keeps it in `history/`
 /// first: typed by the user, they are nowhere else. A book finished leaves the shelf "To read".
 pub(super) fn marked(library: &Path, data: &Path, id: i64, now: i64, noted: &mut Vec<Way>, change: impl Fn(&mut Card)) -> AppResult<Book> {
-    let (location, mut open) = Open::book(library, data, id)?;
+    let person = people::at_window(library, data)?;
+    let (location, open) = Open::book(library, data, id)?;
+    let mut open = Held::of(open, library, person.as_deref())?;
     // (`write` makes the change again on the card another program left: the last is the one written over)
-    let earlier = RefCell::new(open.card.clone());
-    let mut wanted = open.card.clone();
+    let earlier = RefCell::new(open.card().clone());
+    let mut wanted = open.card().clone();
     change(&mut wanted);
-    let days_off = open.card.finished.iter().any(|day| !wanted.finished.contains(day));
-    let kept = days_off.then(|| open.keep(now, false)).transpose()?;
-    let wrote = open.write(|card| {
+    let days_off = open.card().finished.iter().any(|day| !wanted.finished.contains(day));
+    let kept = days_off.then(|| open.keep(now)).transpose()?;
+    let wrote = open.write(now, &|card| {
         earlier.replace(card.clone());
         change(card);
     })?;
     if let Some(kept) = kept.as_ref().filter(|_| !wrote) {
-        card::forget_entry(&open.dir, kept);
+        open.forget(kept);
     }
-    let (before, after) = (earlier.into_inner(), open.card.clone());
+    let (before, after) = (earlier.into_inner(), open.card().clone());
+    let mut way = open.sign(Way::reading(id, &before, &after));
     drop(open);
     if wrote {
-        let mut way = Way::reading(id, &before, &after);
         way.kept_days(kept);
         if was_finished(&before, &after) {
-            way.left_to_read(shelves::leave_to_read(library, &after.id, now));
+            way.left_to_read(shelves::leave_to_read(library, person.as_deref(), &after.id, now));
         }
         noted.push(way);
     }
@@ -197,11 +289,13 @@ pub fn set_finished(library: &Path, data: &Path, id: i64, given_days: &[String],
 /// kept in `history/` first, as by any edit of the stars; its folder is not renamed.
 pub fn rate(library: &Path, data: &Path, id: i64, rating: Option<f64>, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
     let rating = super::edit::stars(rating);
-    let (location, mut open) = Open::book(library, data, id)?;
-    if open.card.rating != rating {
-        let kept = open.keep(now, false)?;
-        let earlier = RefCell::new(open.card.clone());
-        let wrote = open.write(|card| {
+    let person = people::at_window(library, data)?;
+    let (location, open) = Open::book(library, data, id)?;
+    let mut open = Held::of(open, library, person.as_deref())?;
+    if open.card().rating != rating {
+        let kept = open.keep(now)?;
+        let earlier = RefCell::new(open.card().clone());
+        let wrote = open.write(now, &|card| {
             earlier.replace(card.clone());
             if card.rating != rating {
                 card.rating = rating;
@@ -210,9 +304,9 @@ pub fn rate(library: &Path, data: &Path, id: i64, rating: Option<f64>, now: i64,
             }
         })?;
         if wrote {
-            noted.push(Way::rated(id, &earlier.into_inner(), &open.card, kept));
+            noted.push(open.sign(Way::rated(id, &earlier.into_inner(), open.card(), kept)));
         } else {
-            card::forget_entry(&open.dir, &kept);
+            open.forget(&kept);
         }
     }
     drop(open);

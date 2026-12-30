@@ -8,7 +8,7 @@
 use super::{By, Found, Line, Look, Missing, Service, Status};
 use crate::error::AppResult;
 use crate::folder::card::Card;
-use crate::folder::{index, marks, shelves};
+use crate::folder::{index, marks, people, shelves};
 use crate::titles::{forms, norm, split_edition_base};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -146,7 +146,10 @@ impl Shelf {
 
     pub(super) fn read(library: &Path, data: &Path) -> AppResult<Shelf> {
         // (a shelf that cannot be read is said when a book is put on it)
-        let wanted: HashSet<String> = shelves::hand_books(library, shelves::TO_READ).unwrap_or_default().into_iter().collect();
+        // (the reading of who is at the window, as the index shows it)
+        let person = index::shown(data)?;
+        let wanted: HashSet<String> = shelves::hand_books(library, &shelves::to_read_of(person.as_deref())).unwrap_or_default().into_iter().collect();
+        let whose = people::Whose::of(person);
         let read = || -> AppResult<Vec<Owned>> {
             let conn = index::open(data)?;
             let mut stmt = conn.prepare(
@@ -166,7 +169,7 @@ impl Shelf {
                 };
                 // (the index does not have it, and few books are being read at once)
                 let folder: String = r.get(9)?;
-                let last = (read == Some(Status::Reading)).then(|| Card::read(&library.join(&folder)).ok()).flatten();
+                let last = (read == Some(Status::Reading)).then(|| people::said_by(library, &whose, Card::read(&library.join(&folder)).ok()?).ok()).flatten();
                 Ok(Owned {
                     id: r.get(0)?,
                     wanted: wanted.contains(&r.get::<_, String>(1)?),

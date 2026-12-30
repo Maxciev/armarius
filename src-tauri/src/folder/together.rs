@@ -522,7 +522,7 @@ fn put(library: &Path, data: &Path, copies: Vec<String>, now: i64, system: Bin) 
             What::Fields => (None, own_copy(library, path, fields::FIELDS_FILE, now, system, |theirs, keep| fields::put_version(library, theirs, keep))),
             What::Goals => (None, own_copy(library, path, goals::GOALS_FILE, now, system, |theirs, keep| goals::put_version(library, theirs, keep))),
             What::Shelf(own) => (None, own_copy(library, path, own, now, system, |theirs, keep| shelves::put_version(library, theirs, keep))),
-            What::Reader(own) => (None, own_copy(library, path, own, now, system, |theirs, keep| readers::put_version(&library.join(readers::READERS_DIR).join(own), theirs, keep))),
+            What::Reader(own) => (None, own_copy(library, path, own, now, system, |theirs, keep| readers::put_version(library, own, theirs, keep))),
         };
         let became = became.unwrap_or_else(|error| {
             crate::faults::note("together", &format!("{path}: {}: {}", error.code, error.detail));
