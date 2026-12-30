@@ -1923,6 +1923,48 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
+    /// Found by the reader of #351: a cover deleted, and another of its name in the reserve since. That
+    /// one is never taken for it: not after a kill, when an earlier version did not say which picture
+    /// went, nor when the deletion is done again.
+    #[test]
+    fn another_cover_of_the_same_name_is_not_taken_for_the_one_deleted() {
+        for said in [true, false] {
+            let (place, id, _) = two_morts(&format!("spare-other-{said}"));
+            let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+            let [other, spare] = [60, 70].map(|width| bookfile::to_jpeg(&png(width, 100)).unwrap());
+            let elsewhere = place.tmp.join("system-bin");
+            let take = |path: &Path| fs::rename(path, &elsewhere).map_err(|e| e.to_string());
+            let restore = |path: &Path| if path.exists() { Err("taken".to_string()) } else { fs::rename(&elsewhere, path).map_err(|e| e.to_string()) };
+            let bins = Bins { take: &take, restore: &restore };
+            folder::apply::save_spare(&dir, &spare).unwrap();
+            let name = edit::spares(&place.library, &place.data, id).unwrap()[0].name.clone();
+            let mut ways = Vec::new();
+            edit::delete_cover_noted(&place.library, &place.data, id, Some(&name), 1_795_500_000, &take, &mut ways).unwrap();
+            if !said {
+                let undo::Way::Spare { seen, .. } = &mut ways[0] else { panic!("{ways:?}") };
+                *seen = None;
+            }
+            noted(&place, Kind::CoverDeleted, ways);
+            // killed before it asked the bin; the other picture has its name
+            folder::apply::save_spare(&dir, &other).unwrap();
+            assert_eq!(edit::spares(&place.library, &place.data, id).unwrap()[0].name, name);
+            assert!(killed_at(&place, true, 1));
+            assert_eq!(turn_with(&place, None, true, &bins).left.len(), 1);
+            assert_eq!((fs::read(dir.join(&name)).unwrap(), fs::read(&elsewhere).unwrap()), (other.clone(), spare.clone()));
+            // back at last, then another in its place once more: it does not go to the bin
+            fs::remove_file(dir.join(&name)).unwrap();
+            folder::apply::save_spare(&dir, &spare).unwrap();
+            fs::remove_file(&elsewhere).unwrap();
+            let mut ways = Vec::new();
+            edit::delete_cover_noted(&place.library, &place.data, id, Some(&name), 1_795_500_000, &take, &mut ways).unwrap();
+            noted(&place, Kind::CoverDeleted, ways);
+            assert!(turn_with(&place, None, true, &bins).left.is_empty());
+            fs::write(dir.join(&name), &other).unwrap();
+            assert_eq!(turn_with(&place, None, false, &bins).left[0].error.code, "changedSince");
+            assert_eq!(fs::read(dir.join(&name)).unwrap(), other);
+        }
+    }
+
     /// Found by the reader of #347: what the killed turn wrote beside the journal is not there (an
     /// earlier version, a cut of the power). With the other key, a mark that turn had changed cannot be
     /// known: it is said, not passed over; one it had not come to is as the journal says.
