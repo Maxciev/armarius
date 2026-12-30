@@ -172,9 +172,13 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
               <strong>{count("welcome.foundArmarius", found.books)}</strong>
             </p>
           ) : found.kind === "empty" ? (
-            <p>
-              <strong>{t("welcome.foundEmpty")}</strong>
-            </p>
+            <>
+              <p>
+                <strong>{t("welcome.foundEmpty")}</strong>
+              </p>
+              {/* (where the folder should be, said while it is still a choice: for a library that begins) */}
+              {first ? <p className="muted">{t("welcome.backup")}</p> : null}
+            </>
           ) : (
             <p className="banner banner-error">{t("welcome.foundNothing")}</p>
           )}

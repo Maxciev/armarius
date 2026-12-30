@@ -1630,7 +1630,7 @@
   },
   "welcome": {
     "title": "Dans quel dossier se situe votre bibliothèque ?",
-    "intro": "Choisissez le dossier où se trouve votre bibliothèque, quel que soit le logiciel utilisé jusqu’ici. Armarius y trouve tous les livres et y enregistre ses propres petits fichiers. Rien n’est copié, rien n’est supprimé : vous pouvez essayer Armarius sur la bibliothèque que vous avez déjà.",
+    "intro": "Armarius y trouve tous les livres et y enregistre ses propres petits fichiers. Rien n’est copié, rien n’est supprimé.",
     "backup": "Conseil : choisissez un dossier sauvegardé en ligne (Google Drive, Dropbox, OneDrive, iCloud Drive…). Vos livres, et tout ce qu’Armarius sait d’eux, sont alors à l’abri si cet ordinateur tombe en panne.",
     "none": "Pas encore de livres ? Choisissez un dossier vide : votre bibliothèque commence là.",
     "choose": "Choisir le dossier…",
@@ -1690,6 +1690,7 @@
   },
   "empty": {
     "library": "Vos livres se rangeront ici : ajoutez-les, ou déposez des fichiers ou des dossiers sur cette fenêtre.",
+    "home": "Vos lectures en cours et vos derniers livres viendront ici : commencez par en ajouter.",
     "series": "Vos séries viendront ici : organiser vos livres trouve la série de chacun.",
     "authors": "Les auteurs de vos livres viendront ici, chacun avec ses livres.",
     "tags": "Vos étiquettes viendront ici : organiser vos livres en propose, et vous pouvez ajouter les vôtres.",
@@ -2037,7 +2038,8 @@
   "palette": {
     "label": "Pages et actions",
     "placeholder": "Une page, une action, un livre, une série, un auteur…",
-    "none": "Rien ne correspond."
+    "none": "Rien ne correspond.",
+    "chooseFirst": "Ouvrez ou choisissez d’abord un livre"
   },
   "macMenu": {
     "about": "À propos d’Armarius",
@@ -2072,6 +2074,7 @@
     "closeBook": "Fermer le livre",
     "leaveBook": "Revenir à la page d’où il a été ouvert, en laissant le livre ouvert",
     "palette": "Toutes les pages et toutes les actions, par leur nom",
+    "show": "Afficher cette liste",
     "search": "Rechercher",
     "back": "Page précédente",
     "forward": "Page suivante",

@@ -11,6 +11,16 @@ export interface Command {
   hint?: string;
   /** The keys that do the same. */
   keys?: string;
+  /** What to know before it, or why it cannot be done now: a line under the label. */
+  note?: string;
+  /** Named and not done: greyed. */
+  disabled?: boolean;
+  /** One of several, the one in use: ticked. */
+  checked?: boolean;
+  /** Other words that find it. */
+  words?: string;
+  /** Not in the list before something is typed. */
+  typedOnly?: boolean;
   run: () => void;
 }
 
@@ -43,7 +53,9 @@ const MOST = { shelves: 5, series: 5, authors: 5, books: 12 };
 export function CommandPalette({ commands, findBooks, findGroups, shelves, onBook, onSeries, onAuthor, onShelf, onClose }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const [at, setAt] = useState(0);
+  // the entry chosen with the arrows or the pointer, by its key: what can be done to a book comes a
+  // moment after the rest, and does not take the place of the one chosen
+  const [on, setOn] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
@@ -74,8 +86,8 @@ export function CommandPalette({ commands, findBooks, findGroups, shelves, onBoo
   }, [typed, ask]);
   const found = useMemo((): Command[] => {
     const words = normalize(typed).split(" ").filter(Boolean);
-    if (!words.length) return commands;
-    const out = commands.filter((c) => wideMatch(searchText(c.label), words));
+    if (!words.length) return commands.filter((c) => !c.typedOnly);
+    const out = commands.filter((c) => wideMatch(searchText(c.words ? `${c.label} ${c.words}` : c.label), words));
     const take = <T,>(all: T[], most: number, matches: (one: T, i: number) => boolean) => {
       const some: T[] = [];
       for (let i = 0; i < all.length && some.length < most; i++) if (matches(all[i], i)) some.push(all[i]);
@@ -91,7 +103,16 @@ export function CommandPalette({ commands, findBooks, findGroups, shelves, onBoo
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the handlers and `t` are new at each of the window's drawings and do the same
   }, [typed, commands, shelves, booksFound, groupsFound]);
-  const active = Math.min(at, found.length - 1);
+  // (none chosen yet: the first that can be done)
+  const chosen = on === null ? -1 : found.findIndex((c) => c.key === on);
+  const active =
+    chosen >= 0
+      ? chosen
+      : Math.max(
+          0,
+          found.findIndex((c) => !c.disabled),
+        );
+  const setAt = (at: number) => setOn(found[at]?.key ?? null);
 
   // what had the keyboard before the palette, given back once it closes
   const opener = useRef<HTMLElement | null>(null);
@@ -112,7 +133,7 @@ export function CommandPalette({ commands, findBooks, findGroups, shelves, onBoo
   }, [active, found]);
 
   const run = (command: Command | undefined) => {
-    if (!command) return;
+    if (!command || command.disabled) return;
     onClose();
     command.run();
   };
@@ -171,7 +192,7 @@ export function CommandPalette({ commands, findBooks, findGroups, shelves, onBoo
           autoComplete="off"
           onChange={(e) => {
             setQuery(e.currentTarget.value);
-            setAt(0);
+            setOn(null);
           }}
         />
         <div ref={list} id="palette-list" className="palette-list" role="listbox" aria-label={t("palette.label")}>
@@ -182,6 +203,8 @@ export function CommandPalette({ commands, findBooks, findGroups, shelves, onBoo
               id={`palette-${i}`}
               role="option"
               aria-selected={i === active}
+              aria-disabled={command.disabled || undefined}
+              aria-checked={command.checked}
               className="palette-item"
               onPointerMove={() => {
                 if (i !== active) setAt(i);
@@ -200,6 +223,16 @@ export function CommandPalette({ commands, findBooks, findGroups, shelves, onBoo
                 <kbd className="menu-keys" dir="ltr">
                   {command.keys}
                 </kbd>
+              ) : null}
+              {command.checked ? (
+                <span className="palette-tick" aria-hidden="true">
+                  ✓
+                </span>
+              ) : null}
+              {command.note ? (
+                <span className="muted small palette-note" dir="auto">
+                  {command.note}
+                </span>
               ) : null}
             </div>
           ))}

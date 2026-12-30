@@ -366,13 +366,15 @@ interface HeadProps {
   onAdd: (() => void) | null;
   canAdd: boolean;
   busy?: boolean;
+  /** A library with no book: nothing to show otherwise, to order, to group nor to filter. */
+  bare?: boolean;
 }
 
 /**
  * The Library's head, laid out by what it has room for (`headLine.ts`), as high for the wall as for
  * the table and while words are looked for: its notes hold on one line.
  */
-function LibraryHead({ library, withRelevance, notes, set, filters, onAdd, canAdd, busy }: HeadProps) {
+function LibraryHead({ library, withRelevance, notes, set, filters, onAdd, canAdd, busy, bare }: HeadProps) {
   const { t, i18n } = useTranslation();
   const head = useRef<HTMLElement>(null);
   const actions = useRef<HTMLDivElement>(null);
@@ -390,12 +392,14 @@ function LibraryHead({ library, withRelevance, notes, set, filters, onAdd, canAd
       <h1 data-part="title">{t("library.title")}</h1>
       <div className="head-notes">{notes}</div>
       {set}
-      <div className="head-actions" ref={actions} data-wrap={wrapped || undefined}>
-        <ViewChips library={library} />
-        {fold < 2 ? <OrderMenu library={library} withRelevance={withRelevance} /> : null}
-        {fold ? <MoreMenu library={library} withOrder={fold === 2} withRelevance={withRelevance} /> : <GroupMenu library={library} />}
-        <div data-part="filters">{filters}</div>
-      </div>
+      {bare ? null : (
+        <div className="head-actions" ref={actions} data-wrap={wrapped || undefined}>
+          <ViewChips library={library} />
+          {fold < 2 ? <OrderMenu library={library} withRelevance={withRelevance} /> : null}
+          {fold ? <MoreMenu library={library} withOrder={fold === 2} withRelevance={withRelevance} /> : <GroupMenu library={library} />}
+          <div data-part="filters">{filters}</div>
+        </div>
+      )}
       <div className="head-add" data-part={plus ? "plus" : "add"}>
         {onAdd ? (
           <button type="button" className="primary" onClick={onAdd} disabled={!canAdd} aria-label={plus ? t("add.button") : undefined} title={plus ? t("add.button") : undefined}>
@@ -486,7 +490,7 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
             ) : null}
             <Corrections corrected={answer.corrected} />
             {answer.plain && asksIndexOnly(query, filters) ? <p className="muted small">{t("search.indexOnly")}</p> : null}
-            {readers.length ? (
+            {readers.length && !bare ? (
               // (the last on the line, and the first to go where it is short: its names are in "Filters" too)
               <p className="muted small reader-legend" title={t("reader.dotsHint")}>
                 {readers.map((r) => (
@@ -520,6 +524,7 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
         }
         onAdd={bare ? null : () => addBooks()}
         canAdd={canAdd}
+        bare={bare}
       />
       {!shownIds ? (
         // (the library's first answer, a few milliseconds away)

@@ -6640,6 +6640,29 @@ A search took 21.5 px off the head in every size: 0 after. With a book open, in 
 
 **Not tried**: the application's window; a Mac and Linux, whose WebKit has other scroll bars; the theme Grimoire, set aside; a language written from right to left; a frame rate on a wall of 10,000 books.
 
+### The first look, the palette, the help (2026-12-30)
+
+Lot G of [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked at again on `main` at `79f89a11` in the preview, on a made-up library of 48 books, on none and with no folder chosen, all given by the test browser (nothing of it is in the repository), then held by a test that fails there.
+
+- **The first look (G1)**. A folder read, three things came at once: the theme's question, the green box, and a message that said the box again. There is one now: the box, which says the library is ready; the message is said in its place only when the box is not there to say it. The box closed, the theme is asked, and the keyboard goes to that question. A library read with nothing to say more goes straight to the theme.
+- **The welcome (G1)**: two short sentences, the folders found, "Choose another folder…", one line for who has no books. In French, 19 words between the question and the folders, for 45, and no framed advice after. That advice (a folder kept online) is said where it can be followed: when a library is begun in an empty folder. While the folder is read, the page says so and asks nothing.
+- **An empty library (G2)**: Home says what will come there, with "Add books…"; the Library's head is its title and its numbers.
+- **The palette (G3)** has what is done to a book: the one whose page is open, else those chosen, else the one the keyboard was on. Each line says which. They are the entries of the menu under the right button (`bookItems`) and of the page's own buttons, which the page itself gives (`openBook.ts`): **one path for a button and for its line**, so the same question before a book leaves the library, and the same refusal, said, when a format is there already. What is off is never what Enter runs. "Remove from the library…" is the last line of all. With no book, "conv" names the actions, off, with "Open or choose a book first". The themes: the one worn is ticked.
+- **While a book is read**, the palette leaves out what its page does and what would take the book away (open, read, edit, undo, remove). The rest stays: marked as read, converted (its files stay), sent.
+- **Read by someone else before the merge**, who found three faults, each with its test now. From a file of the table "On the e-reader", whose rows have numbers of their own, the palette acted on the library's book of the same number `[measured on the stand-in: marked as read, sent, proposed for removal]`: such lists now say that their numbers are their own (`OWN_NUMBERS`), and the palette offers nothing there. A book read over a shelf's page could be "taken off" that shelf without being on it, with an "Undo" that undid something else. A failure on a book read over its own page was shown on the page, under the book.
+- **"?" (G4)** opens the list over the page (`ShortcutsDialog.tsx`), again or Escape closes it, and the keyboard goes back where it was. The key is taken by what it writes, not by its place: a French or a German keyboard has it elsewhere; the Arabic and the full-width marks too. It is a letter in a field. From the inside of a book's page, which is a document of its own, it is passed to the window, with Ctrl+K. The list in Settings › About is the same one.
+- **The composer (G5)**: six parts that fold, the one in use open, the others showing their colours. Choosing in a part closes no other.
+
+**What no longer stood, or not as written.** All five stood. Before a folder was chosen the menu was not wholly live: "Shelves" and "To organize" were, with Settings, which stays. The welcome was three paragraphs and the folders proposed, not five. The palette had a line for the shortcuts: it led to Settings › About. The composer showed 26 chips and a button.
+
+**Tests**: `palette.test.tsx`, a part of `firstMinute.test.tsx` and of `settings.test.tsx`: 16 that failed on `main`, and one in `bookReader.test.tsx` for the keys pressed inside a book. Three older tests held the former order (theme beside the box; the shortcuts' line leading to About) and hold the new one.
+
+**The first file**: 530.02 kB, of 600; the list of shortcuts is loaded apart.
+
+**Looked at**: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German: the welcome, the box, the theme's question, the empty library, the palette, "conv", "?", the composer: 144 pictures, none that overflows across. The palette and "?" by the keyboard alone. In German "conv" finds nothing, the word being "Umwandeln".
+
+**Not tried**: a real first start in the application's window; a Mac, Linux; a screen reader; a real e-reader (the sending goes to a stand-in); the theme Grimoire, set aside. The 15 languages other than French and English were not read by someone who speaks them.
+
 ### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
 
 Asked by the maintainer, once the website was in Simplified Chinese: the seven typefaces the reader ships draw no Chinese.

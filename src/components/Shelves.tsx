@@ -72,10 +72,12 @@ interface NavProps {
   dropOn?: (shelf: Shelf) => object;
   /** What "Shelves" takes, while books are dragged: the shelves made by hand offered where they are let go. */
   dropOnAll?: object;
+  /** No library yet: nothing to open. */
+  disabled?: boolean;
 }
 
 /** In the menu: "Shelves", and under it the shelves pinned there. */
-export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu, dropOn, dropOnAll }: NavProps) {
+export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu, dropOn, dropOnAll, disabled }: NavProps) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   const pinned = shelves.filter((s) => s.pinned);
@@ -91,6 +93,7 @@ export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu, dropOn, dro
           count={shelves.length ? number.format(shelves.length) : ""}
           active={active === "all" || (active !== null && !pinned.some((s) => s.id === active))}
           onClick={onAll}
+          disabled={disabled}
           {...dropOnAll}
         />
       </li>

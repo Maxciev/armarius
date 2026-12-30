@@ -1630,7 +1630,7 @@
   },
   "welcome": {
     "title": "In quale cartella si trova la tua biblioteca?",
-    "intro": "Scegli la cartella in cui è conservata la tua biblioteca, qualunque programma tu abbia usato finora. Armarius vi trova tutti i libri e vi tiene i suoi piccoli file. Niente viene copiato, niente viene eliminato: puoi provare Armarius sulla biblioteca che hai già.",
+    "intro": "Armarius vi trova tutti i libri e vi tiene i suoi piccoli file. Niente viene copiato, niente viene eliminato.",
     "backup": "Consiglio: scegli una cartella salvata online (Google Drive, Dropbox, OneDrive, iCloud Drive…). Così i tuoi libri, e tutto ciò che Armarius sa di loro, sono al sicuro se questo computer si guasta.",
     "none": "Non hai ancora libri? Scegli una cartella vuota: la tua biblioteca comincia da lì.",
     "choose": "Scegli la cartella…",
@@ -1690,6 +1690,7 @@
   },
   "empty": {
     "library": "Qui staranno i tuoi libri: aggiungili, o trascina file o cartelle su questa finestra.",
+    "home": "Qui compariranno i libri che stai leggendo e gli ultimi aggiunti: comincia con l’aggiungerne qualcuno.",
     "series": "Qui compariranno le tue serie: organizzare i libri trova la serie di ciascuno.",
     "authors": "Qui compariranno gli autori dei tuoi libri, ciascuno con i suoi libri.",
     "tags": "Qui compariranno le tue etichette: organizzare i libri ne propone alcune, e puoi aggiungere le tue.",
@@ -2037,7 +2038,8 @@
   "palette": {
     "label": "Pagine e azioni",
     "placeholder": "Una pagina, un’azione, un libro, una serie, un autore…",
-    "none": "Nessuna corrispondenza."
+    "none": "Nessuna corrispondenza.",
+    "chooseFirst": "Prima apri o seleziona un libro"
   },
   "macMenu": {
     "about": "Informazioni su Armarius",
@@ -2072,6 +2074,7 @@
     "closeBook": "Chiudere il libro",
     "leaveBook": "Tornare alla pagina da cui è stato aperto, lasciando il libro aperto",
     "palette": "Tutte le pagine e tutte le azioni, per nome",
+    "show": "Mostra questo elenco",
     "search": "Cerca",
     "back": "Indietro",
     "forward": "Avanti",

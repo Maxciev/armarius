@@ -1559,7 +1559,7 @@
   },
   "welcome": {
     "title": "Kitaplığınız hangi klasörde?",
-    "intro": "Şimdiye kadar hangi programı kullanmış olursanız olun, kitaplığınızın bulunduğu klasörü seçin. Armarius içindeki bütün kitapları bulur ve kendi küçük dosyalarını orada saklar. Hiçbir şey kopyalanmaz, hiçbir şey silinmez: Armarius’u elinizdeki kitaplıkla deneyebilirsiniz.",
+    "intro": "Armarius içindeki bütün kitapları bulur ve kendi küçük dosyalarını orada saklar. Hiçbir şey kopyalanmaz, hiçbir şey silinmez.",
     "backup": "Öneri: Çevrimiçi olarak yedeklenen bir klasör seçin (Google Drive, Dropbox, OneDrive, iCloud Drive…). Böylece bu bilgisayar bozulursa kitaplarınız ve Armarius’un onlar hakkında bildiği her şey güvende olur.",
     "none": "Henüz kitabınız yok mu? Boş bir klasör seçin: Kitaplığınız orada başlar.",
     "choose": "Klasörü seç…",
@@ -1609,6 +1609,7 @@
   },
   "empty": {
     "library": "Kitaplarınız burada duracak: onları ekleyin ya da dosya veya klasörleri bu pencereye bırakın.",
+    "home": "Okuduğunuz kitaplar ve son eklenenler burada görünecek: birkaç kitap ekleyerek başlayın.",
     "series": "Serileriniz burada görünecek: kitaplarınızı düzenlemek her birinin serisini bulur.",
     "authors": "Kitaplarınızın yazarları burada, her biri kendi kitaplarıyla görünecek.",
     "tags": "Etiketleriniz burada görünecek: kitaplarınızı düzenlemek bazılarını önerir, kendi etiketlerinizi de ekleyebilirsiniz.",
@@ -1944,7 +1945,8 @@
   "palette": {
     "label": "Sayfalar ve işlemler",
     "placeholder": "Bir sayfa, bir işlem, bir kitap, bir seri, bir yazar…",
-    "none": "Eşleşen bir şey yok."
+    "none": "Eşleşen bir şey yok.",
+    "chooseFirst": "Önce bir kitap açın veya seçin"
   },
   "macMenu": {
     "about": "Armarius Hakkında",
@@ -1979,6 +1981,7 @@
     "closeBook": "Kitabı kapat",
     "leaveBook": "Kitabı açık bırakıp açıldığı sayfaya dön",
     "palette": "Tüm sayfalar ve tüm işlemler, adıyla",
+    "show": "Bu listeyi göster",
     "search": "Ara",
     "back": "Geri",
     "forward": "İleri",
