@@ -44,7 +44,7 @@ import { drawTexture, drawWallpaper } from "../textures";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 import { CONTACT, reportProblem } from "../report";
 import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
-import { READER_COLORS, addedByHand, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
+import { READER_COLORS, addedByHand, autoReaderColor, dotStyle, readerColor, readerInitial, type KnownReader } from "../readers";
 import { AssistantPart } from "./Assistant";
 import { SharingPart } from "./Sharing";
 import { KoboSync } from "./KoboSync";
@@ -67,6 +67,8 @@ interface Props {
   updates: Updates;
   adoption: Adoption;
   onAdopt: (target: string, columns: string[]) => void;
+  /** The library books are taken into from a computer, on a phone. */
+  onLibrary: (view: LibraryView) => void;
   rescan: () => Promise<ScanReport | null>;
   /** What the window shows of the library changed, from "My library". */
   onLibraryChanged: (changed: LibraryChanged) => void;
@@ -97,6 +99,7 @@ export function SettingsPage({
   updates,
   adoption,
   onAdopt,
+  onLibrary,
   rescan,
   onLibraryChanged,
   onShelvesChanged,
@@ -117,7 +120,17 @@ export function SettingsPage({
     case "library":
       shown = (
         <>
-          <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} hardcover={!!settings?.hardcoverShelves} />
+          <LibraryFolder
+            lib={lib}
+            phone={!!updates.info?.phone}
+            onLibrary={onLibrary}
+            adoption={adoption}
+            onAdopt={onAdopt}
+            rescan={rescan}
+            onChanged={onLibraryChanged}
+            onShelvesChanged={onShelvesChanged}
+            hardcover={!!settings?.hardcoverShelves}
+          />
           {lib ? <ThisComputer /> : null}
         </>
       );
@@ -448,11 +461,17 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
               <span className="composer-family">
                 <span className="muted small">{t("settings.orPaint")}</span>
                 {PAINT_ORDER.map((id) => pick(`paint-${id}`, t(`settings.paints.${id}`), !!chosen && back === `paint-${id}`, () => choose(column, `paint-${id}`)))}
-                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- one of the paints' radios, and the label of the colour picker it holds */}
-                <label className="chip material" aria-checked={!!ownPaint} role="radio">
+                {/* (a field and its name; the paint in use is said by the field, as the others say theirs) */}
+                <label className="chip material">
                   <i style={{ background: ownPaint ? wallColour(ownPaint) : "conic-gradient(#b4583a, #d9a441, #9aab8f, #1e5a62, #7a1f2b, #b4583a)" }} aria-hidden="true" />
                   {t("settings.paintOwn")}
-                  <input type="color" className="color-pick" value={ownPaint ?? "#9aab8f"} onChange={(e) => choose(column, `paint-${e.currentTarget.value.toLowerCase()}`)} />
+                  <input
+                    type="color"
+                    className="color-pick"
+                    aria-current={ownPaint ? true : undefined}
+                    value={ownPaint ?? "#9aab8f"}
+                    onChange={(e) => choose(column, `paint-${e.currentTarget.value.toLowerCase()}`)}
+                  />
                 </label>
               </span>
               <span className="composer-family">
@@ -567,7 +586,7 @@ function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; on
             return (
               <li key={reader.key}>
                 <span className="reader-color-name">
-                  <span className={reader.owner ? "reader-dot reader-dot-initial" : "reader-dot reader-dot-big"} style={{ background: current }} aria-hidden="true">
+                  <span className={reader.owner ? "reader-dot reader-dot-initial" : "reader-dot reader-dot-big"} style={dotStyle(current)} aria-hidden="true">
                     {readerInitial(reader.owner)}
                   </span>{" "}
                   <bdi id={nameId}>{reader.name || t("reader.familyOther")}</bdi>

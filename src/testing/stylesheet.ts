@@ -66,3 +66,83 @@ export function rulesOf(text: string): Rule[] {
   walk(0, css.length);
   return rules;
 }
+
+// ---------------------------------------------------------------- what wins
+
+/** The parts of a list at its top commas (those inside brackets are left alone). */
+function parts(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < list.length; i++) {
+    if ("([".includes(list[i])) depth++;
+    else if (")]".includes(list[i])) depth--;
+    else if (list[i] === "," && !depth) {
+      out.push(list.slice(from, i).trim());
+      from = i + 1;
+    }
+  }
+  return [...out, list.slice(from).trim()];
+}
+
+type Weight = [ids: number, classes: number, tags: number];
+const heavier = (a: Weight, b: Weight) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+
+/** The weight of one selector (no comma at its top), as the browser counts it. */
+export function weightOf(selector: string): Weight {
+  const weight: Weight = [0, 0, 0];
+  let rest = selector;
+  // `:where()` weighs nothing; `:is()`, `:not()` and `:has()` weigh as the heaviest of their list
+  for (let at; (at = /:(where|is|not|has)\(/.exec(rest));) {
+    const open = at.index + at[0].length;
+    let end = open;
+    for (let depth = 1; depth; end++) depth += rest[end] === "(" ? 1 : rest[end] === ")" ? -1 : 0;
+    if (at[1] !== "where") {
+      const most = parts(rest.slice(open, end - 1))
+        .map(weightOf)
+        .reduce((a, b) => (heavier(b, a) > 0 ? b : a));
+      most.forEach((n, i) => (weight[i] += n));
+    }
+    rest = rest.slice(0, at.index) + rest.slice(end);
+  }
+  const count = (pattern: RegExp) => {
+    let n = 0;
+    rest = rest.replace(pattern, () => (n++, " "));
+    return n;
+  };
+  weight[1] += count(/\[[^\]]*\]/g);
+  weight[2] += count(/::[\w-]+(\([^)]*\))?/g);
+  weight[0] += count(/#[\w-]+/g);
+  weight[1] += count(/\.[\w-]+/g) + count(/:[\w-]+(\([^)]*\))?/g);
+  weight[2] += count(/[a-z][\w-]*/gi);
+  return weight;
+}
+
+/** The whole sheet's rules, read once. */
+let sheetRules: Rule[] | undefined;
+
+/**
+ * The value in force on `element` for the first of `names` declared last and heaviest (a shorthand
+ * and its long form are given together), as the browser chooses among the rules: their weight, then
+ * their order. `lessMovement`: the system asks for it. An element under the pointer carries
+ * `data-pointed`, which stands for `:hover`. `not (forced-colors: active)` is
+ * answered, the other media queries are not.
+ */
+export function inForce(element: Element, names: string[], { lessMovement = false } = {}): string | null {
+  let won: { weight: Weight; important: boolean; value: string } | null = null;
+  for (const { selector, decls, media } of (sheetRules ??= rulesOf(stylesheet()))) {
+    const name = [...names].reverse().find((n) => n in decls);
+    if (!name) continue;
+    if (media?.startsWith("@media") && media !== "@media not (forced-colors: active)" && !media.includes(`(prefers-reduced-motion: ${lessMovement ? "reduce" : "no-preference"})`)) continue;
+    // (what WebKit alone reads)
+    if (media?.includes("-webkit-hyphens")) continue;
+    const important = decls[name].endsWith("!important");
+    for (const one of parts(selector)) {
+      if (/::|:-webkit/.test(one) || !element.matches(one.replaceAll(":hover", "[data-pointed]"))) continue;
+      const weight = weightOf(one);
+      const order = won ? Number(important) - Number(won.important) || heavier(weight, won.weight) : 1;
+      if (order >= 0) won = { weight, important, value: decls[name].replace(/\s*!important$/, "") };
+    }
+  }
+  return won?.value ?? null;
+}

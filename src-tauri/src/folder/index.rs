@@ -1391,6 +1391,80 @@ pub fn by_card_id(data: &Path, card_id: &str) -> AppResult<Option<Location>> {
     }
 }
 
+/// Where the book with this card id is, for who is about to put one of that id in the library and
+/// holds its lock. The index is enough when it has none; when it names a folder that went, the cards
+/// are read: `names::rename_all` tells the index of the new names once many folders have theirs.
+pub(crate) fn still_there(library: &Path, data: &Path, card_id: &str) -> AppResult<Option<String>> {
+    let Some(place) = by_card_id(data, card_id)? else { return Ok(None) };
+    if library.join(&place.folder).join(CARD_FILE).try_exists().unwrap_or(true) {
+        return Ok(Some(place.folder));
+    }
+    let (mut books, unread) = books_on_disk(library)?;
+    match (books.remove(card_id), unread) {
+        (Some(folder), _) => Ok(Some(folder)),
+        (None, Some(unread)) => Err(AppError::new("badCard", unread)),
+        (None, None) => Ok(None),
+    }
+}
+
+/// The id in the card of this folder; None when the card is damaged, or holds none.
+pub(crate) fn card_id_in(dir: &Path) -> std::io::Result<Option<String>> {
+    let bytes = fs::read(dir.join(CARD_FILE))?;
+    Ok(serde_json::from_slice::<serde_json::Value>(&bytes).ok().and_then(|card| Some(card.get("id")?.as_str()?.to_string())))
+}
+
+/// The folder of each book of a library, by its card, every card read; and something that could not
+/// be read, if there is. A folder that went while they were read has another name by then: they are
+/// read again.
+pub(crate) fn books_on_disk(library: &Path) -> AppResult<(HashMap<String, String>, Option<String>)> {
+    let folders = |dir: &Path| -> std::io::Result<Vec<String>> {
+        let mut names = Vec::new();
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.starts_with('.') && entry.file_type()?.is_dir() {
+                names.push(name);
+            }
+        }
+        Ok(names)
+    };
+    let mut tries = 0;
+    loop {
+        tries += 1;
+        let (mut books, mut unread, mut gone) = (HashMap::new(), None, None);
+        for author in folders(library)? {
+            let titles = match folders(&library.join(&author)) {
+                Ok(titles) => titles,
+                Err(error) => {
+                    if error.kind() == std::io::ErrorKind::NotFound { &mut gone } else { &mut unread }.get_or_insert(author);
+                    continue;
+                }
+            };
+            for title in titles {
+                let folder = format!("{author}/{title}");
+                match card_id_in(&library.join(&folder)) {
+                    Ok(Some(id)) => {
+                        books.entry(id).or_insert(folder);
+                    }
+                    // (a card damaged for good is no reason to wait: the book comes, in a folder of its own)
+                    Ok(None) => {}
+                    Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                        unread.get_or_insert(folder);
+                    }
+                    // (a folder with no card is what an adding cut leaves)
+                    Err(_) if library.join(&folder).exists() => {}
+                    Err(_) => {
+                        gone.get_or_insert(folder);
+                    }
+                }
+            }
+        }
+        if gone.is_none() || tries == 3 {
+            return Ok((books, unread.or(gone)));
+        }
+    }
+}
+
 /// The id in the card of the book with this index id.
 pub fn card_id_of(data: &Path, id: i64) -> AppResult<Option<String>> {
     let conn = open(data)?;

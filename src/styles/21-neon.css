@@ -72,7 +72,7 @@
     text-transform: uppercase;
     letter-spacing: var(--title-tracking);
   }
-  :root[data-titles-case="heads"] :is(.settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
+  :root[data-titles-case="heads"] :is(.settings-sub, .book-part-head, .filter-panel h2, .shelf-menu h3) {
     text-transform: uppercase;
     letter-spacing: calc(3 * var(--title-tracking));
   }
@@ -335,6 +335,10 @@
   :root[data-panels-title="slab"] h2 {
     font-weight: 700;
   }
+  /* (the filters' heads are small ones, whatever their level) */
+  :root[data-panels-title="slab"] .filter-panel h2 {
+    font-weight: 600;
+  }
   /* the heads of the home page's rows: three strokes before them */
   :root[data-panels-title="slab"] .home-row-head h2 {
     font-size: var(--text-xl);
@@ -456,7 +460,7 @@
     color: var(--accent-ink);
     font-size: var(--text-xl);
   }
-  :root[data-panels-title="slab"] :is(.settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
+  :root[data-panels-title="slab"] :is(.settings-sub, .book-part-head, .filter-panel h2, .shelf-menu h3) {
     display: flex;
     align-items: center;
     gap: var(--space-5);

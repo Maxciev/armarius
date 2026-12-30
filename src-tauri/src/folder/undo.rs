@@ -37,7 +37,7 @@ use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry,
 use super::create::hash_file;
 use super::marks::{Held, Holds};
 use super::waiting::{self, Called};
-use super::{bin, edit, fields, find, index, names, notes, people, shelves};
+use super::{bin, edit, fields, find, index, lock, names, notes, people, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -1471,6 +1471,8 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             let changed = match entry {
                 Some(entry) => bin::put_back(library, data, entry)?.changed,
                 None => {
+                    let _held = lock::hold([lock::book(book)]);
+                    bin::not_there_again(library, data, book)?;
                     if let Some(author) = library.join(folder).parent() {
                         fs::create_dir_all(author)?;
                     }

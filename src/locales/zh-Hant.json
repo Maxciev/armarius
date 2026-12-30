@@ -11,6 +11,7 @@
   "nav": {
     "menu": "選單",
     "main": "主要導覽",
+    "toPage": "跳到頁面",
     "home": "首頁",
     "library": "書庫",
     "series": "系列",
@@ -270,7 +271,21 @@
     "noteNotFound": "這則筆記已不在書庫中。",
     "noteTooLong": "對筆記來說太長了：選取的文字最多 2,000 個字元，您寫的內容最多 20,000 個字元。",
     "badNotes": "無法讀取這本書的筆記檔案（其資料夾中的 notes.json）。Armarius 未更動該檔案。",
-    "notesChanged": "另一個程式正在更改這本書的筆記。請稍後再試。"
+    "notesChanged": "另一個程式正在更改這本書的筆記。請稍後再試。",
+    "takingBadAddress": "Armarius 無法使用此位址：{{detail}}。位址的形式類似 192.168.1.20:8380。",
+    "takingNotFound": "此位址沒有電腦回應。請檢查電腦上的 Armarius 是否已開啟、共享是否已開啟，以及兩台裝置是否在同一個家庭網路中。",
+    "takingNotHouse": "此位址不在您家的網路中：{{detail}}。您的密碼沒有送出。",
+    "takingLost": "電腦不再回應。",
+    "takingPassword": "這不是在電腦的「設定 › 共享」中設定的密碼。",
+    "takingWait": "密碼錯誤次數過多：請等一分鐘再試。",
+    "takingNotGiven": "這台電腦沒有把書共享給其他裝置上的 Armarius。請更新電腦上的 Armarius，然後查看「設定 › 共享」。",
+    "takingNoLibrary": "電腦上沒有開啟書庫，或書庫仍在讀取。",
+    "takingRefused": "電腦給出了無法使用的內容（{{detail}}）。",
+    "takingNotArmarius": "在此位址回應的不是 Armarius。",
+    "takingNewer": "電腦上的 Armarius 版本較新。請更新這台裝置上的 Armarius。",
+    "takingFull": "這台裝置的空間不足。",
+    "takingOther": "這裡開啟著另一個書庫。書籍只會取到專用的書庫中。",
+    "takingChanged": "取書時電腦上的一個檔案發生了變化。下次更新會重新取它。"
   },
   "missing": {
     "title": "缺少的書",
@@ -1185,19 +1200,22 @@
     "things": {
       "catalogue": "供閱讀應用程式使用的目錄",
       "pages": "在瀏覽器中檢視書庫",
-      "koreader": "KOReader 裝置之間的閱讀位置"
+      "koreader": "KOReader 裝置之間的閱讀位置",
+      "armarius": "您的書籍，供手機上的 Armarius 使用"
     },
     "thingHints": {
       "catalogue": "許多閱讀應用程式都能開啟這種目錄（OPDS）並從中取書。",
       "pages": "封面、搜尋，以及每本書的頁面和檔案。",
-      "koreader": "每台裝置都能找到其他裝置讀到的位置，讀過的內容會記錄在書的卡片上。為此，請在每台裝置上使用相同的使用者名稱，並從 Armarius 下載書籍。使用者名稱沒有保護作用：知道密碼的人可以看到以任何名稱儲存的位置。"
+      "koreader": "每台裝置都能找到其他裝置讀到的位置，讀過的內容會記錄在書的卡片上。為此，請在每台裝置上使用相同的使用者名稱，並從 Armarius 下載書籍。使用者名稱沒有保護作用：知道密碼的人可以看到以任何名稱儲存的位置。",
+      "armarius": "手機上的 Armarius 會複製您在那裡選擇的書，連同封面和卡片，讓您出門在外也能閱讀。"
     },
     "addresses": "要輸入的位址",
     "signIn": "在另一台裝置上輸入位址，然後輸入任意使用者名稱和您的密碼。",
     "typeIn": {
       "catalogue": "在閱讀應用程式中（OPDS）",
       "pages": "在瀏覽器中",
-      "koreader": "在 KOReader 中，作為同步伺服器"
+      "koreader": "在 KOReader 中，作為同步伺服器",
+      "armarius": "在手機上的 Armarius 中"
     },
     "others": "如果該位址沒有回應，可以試試這台電腦的其他位址：",
     "mayChange": "位址以後可能會變：如果某台裝置找不到您的書庫，請再回到這裡查看。",
@@ -1923,7 +1941,8 @@
     "renaming": "正在重新命名資料夾",
     "readings": "正在向 BnF 查詢原書名",
     "hardcoverShelves": "正在讀取您的 Hardcover 書架",
-    "hardcoverSend": "正在傳送到 Hardcover"
+    "hardcoverSend": "正在傳送到 Hardcover",
+    "taking": "正在從電腦取書"
   },
   "said": {
     "title": "訊息",
@@ -1973,7 +1992,8 @@
     "coverNotRead": "無法讀取這本書的封面。",
     "notCopied": "無法複製。",
     "settingNotSaved": "此設定沒有儲存。",
-    "signInFailed": "登入 Hardcover 沒有成功。"
+    "signInFailed": "登入 Hardcover 沒有成功。",
+    "takingNotStopped": "無法停止取書。"
   },
   "gesture": {
     "columns": "已匯入 calibre 的欄位：{{books}}",
@@ -2296,5 +2316,32 @@
     "sortFinished": "讀完日期",
     "notRead": "無法統計您的閱讀。",
     "notKept": "您的閱讀時間未能儲存。"
+  },
+  "taking": {
+    "title": "從您的電腦取書",
+    "intro": "您的書庫在一台執行 Armarius 的電腦上。選擇要取的內容：這台裝置會透過家中的網路複製這些書，之後您可以在任何地方閱讀。電腦上不會有任何變化。",
+    "where": "在哪裡找到這些資訊：在電腦上開啟 Armarius，然後進入「設定 › 共享」。在那裡設一個密碼，開啟共享，並與您家網路中的裝置共享。位址顯示在同一頁面上。",
+    "address": "電腦的位址",
+    "look": "連線",
+    "looking": "正在連線…",
+    "books": "書籍：{{n}}",
+    "which": "要取的內容",
+    "whole": "整個書庫",
+    "some": "僅這些書架",
+    "start": "取這些書",
+    "here": "您在這裡所做的變更留在這台裝置上：不會有任何內容傳回電腦。",
+    "from": "書籍來自：",
+    "last": "上次更新：{{date}}",
+    "again": "立即更新",
+    "others": "選擇其他書籍…",
+    "forget": "忘記這台電腦",
+    "forgotten": "已忘記這台電腦。從它取來的書仍在這裡。",
+    "notBegun": "沒有取到任何書。",
+    "done": "新書：{{taken}}。已更新的書：{{changed}}。",
+    "upToDate": "全部都是最新的。",
+    "left": "您不再取、但仍留在這台裝置上的書：{{n}}。",
+    "stopped": "已停止。已取到的書在這裡；重新開始即可取其餘的書。",
+    "cut": "書籍不再傳來。已取到的書在這裡；重新開始即可取其餘的書。",
+    "notAll": "無法取到的書：{{n}}。"
   }
 }
