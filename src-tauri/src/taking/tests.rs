@@ -1404,7 +1404,7 @@ fn a_file_whose_name_another_took_is_known_after_a_cut_between_the_two() {
                     fs::remove_file(there.join(name)).unwrap();
                 }
                 let files: Vec<BookFile> = files.iter().map(|(name, what)| file(&there, name, "EPUB", what)).collect();
-                two.change(&two.computer, 1, |card| card.files = files.clone());
+                two.change(&two.computer, 1, |card| (card.files, card.rating) = (files.clone(), Some(card.rating.unwrap_or_default() + 0.5)));
             };
             are_there(first);
             two.take();
