@@ -63,6 +63,7 @@
     "sortByShown": "Ordenar por: {{shown}}",
     "sortByShownWay": "Ordenar por: {{shown}}, {{way}}",
     "groupByShown": "Agrupar por: {{shown}}",
+    "groupOff": "A tabela não é agrupada: só as capas",
     "group": {
       "off": "Nenhum",
       "tag": "Etiqueta",

@@ -158,8 +158,12 @@
 
 /* the page: the whole width, the bar under it */
 :root:not([data-skin]) .app:not(.reading-wide):has(> .sidebar.hand) .workspace-body {
+  --above-page: 0px;
   margin: 0;
   border-radius: 0;
+}
+:root:not([data-skin]) .app:not(.reading-wide):has(> .sidebar.hand) .tabs + .workspace-body {
+  --above-page: var(--tabs-height);
 }
 
 /* ---------- A book's page on a phone: the whole window ---------- */
@@ -209,6 +213,12 @@
 .reading-hand > .reading-bar[data-across] {
   -webkit-mask-image: none;
   mask-image: none;
+}
+
+/* (the tabs that high, and the page's title under them) */
+:root[data-finger] {
+  --tabs-height: 48px;
+  --page-top: 56px;
 }
 
 /* ---------- What a finger presses: 44 pixels high, or nearly, where the pointer had 20 to 38 ---------- */

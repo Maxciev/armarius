@@ -286,6 +286,7 @@ button {
   background: var(--sidebar);
 }
 :root:not([data-skin]) .app:not(.reading-wide) .workspace-body {
+  --above-page: var(--space-5);
   margin-block: var(--space-5);
   margin-inline-end: var(--space-5);
   border-radius: var(--radius-sheet);
@@ -294,6 +295,7 @@ button {
   box-shadow: var(--shadow-sheet);
 }
 :root:not([data-skin]) .app:not(.reading-wide) .tabs + .workspace-body {
+  --above-page: var(--tabs-height);
   margin-block-start: 0;
 }
 

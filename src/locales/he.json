@@ -69,6 +69,7 @@
     "sortByShown": "מיון לפי: {{shown}}",
     "sortByShownWay": "מיון לפי: {{shown}}, {{way}}",
     "groupByShown": "קיבוץ לפי: {{shown}}",
+    "groupOff": "הטבלה אינה מקובצת, רק הכריכות",
     "group": {
       "off": "ללא",
       "tag": "תגית",

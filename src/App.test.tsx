@@ -339,7 +339,8 @@ describe("the wall grouped", () => {
     expect(screen.getByText(/^6 books · /)).toBeTruthy();
 
     await user.click(screen.getByRole("radio", { name: "Table" }));
-    expect(screen.queryByRole("button", { name: /^Group by/ })).toBeNull();
+    // (off rather than gone: the buttons beside it stay where they were)
+    expect((screen.getByRole("button", { name: "Group by: Tag" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
   });
 

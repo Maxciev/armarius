@@ -51,6 +51,7 @@
     "sortByShown": "排序方式：{{shown}}",
     "sortByShownWay": "排序方式：{{shown}}，{{way}}",
     "groupByShown": "分組方式：{{shown}}",
+    "groupOff": "表格不分組，僅封面可分組",
     "group": {
       "off": "無",
       "tag": "標籤",

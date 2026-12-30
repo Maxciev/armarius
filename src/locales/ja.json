@@ -51,6 +51,7 @@
     "sortByShown": "並べ替え：{{shown}}",
     "sortByShownWay": "並べ替え：{{shown}}、{{way}}",
     "groupByShown": "グループ化：{{shown}}",
+    "groupOff": "表はグループ化されません（表紙のみ）",
     "group": {
       "off": "なし",
       "tag": "タグ",

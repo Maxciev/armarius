@@ -20,11 +20,11 @@ function declarations(property: RegExp): string[] {
 function unnamed(value: string, allowed: RegExp): string[] {
   // var(--x) and calc(...) are taken out first: what is left is plain values; of a named value a
   // theme's drawing may set, what is written beside it, var(--x, this), is looked at too, and of the
-  // least of two named values, both
+  // least or the greatest of two named values, both
   const rest = value
     .replace(/var\(--[a-z0-9-]+\)/g, " ")
     .replace(/var\(--[a-z0-9-]+,([^()]*)\)/g, "$1")
-    .replace(/(?:calc|min)\([^)]*\)/g, (one) => (/^min/.test(one) ? one.slice(4, -1) : " "));
+    .replace(/(?:calc|min|max)\([^)]*\)/g, (one) => (/^m/.test(one) ? one.slice(4, -1) : " "));
   return rest.split(/[\s/,]+/).filter((part) => part && !allowed.test(part));
 }
 
@@ -33,6 +33,7 @@ describe("the named values of the stylesheet", () => {
     expect(unnamed(" 12px var(--space-4) calc(100% - 3px) 0", /^0$/)).toEqual(["12px"]);
     expect(unnamed(" var(--control-radius, var(--radius-m)) var(--control-radius, 7px)", /^0$/)).toEqual(["7px"]);
     expect(unnamed(" min(var(--window-gap), var(--space-4)) min(var(--window-gap), 7px)", /^0$/)).toEqual(["7px"]);
+    expect(unnamed(" max(var(--space-28), var(--foot-room)) max(var(--foot-room), 7px)", /^0$/)).toEqual(["7px"]);
   });
 
   it("has them at its head", () => {

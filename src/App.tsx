@@ -15,6 +15,7 @@ import { AuthorsList } from "./components/AuthorsList";
 import { SeriesPage } from "./components/SeriesPage";
 import { useUpdates } from "./updates";
 import { useWhatIsNew } from "./whatIsNew";
+import { useFootRoom } from "./footRoom";
 import { WhatIsNewCard } from "./components/WhatIsNew";
 import { ReaderDots } from "./readers";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -130,6 +131,9 @@ function App() {
   const [typed] = useState(() => new Typed());
   const setQuery = typed.set;
   const scrollRef = useRef<HTMLElement>(null);
+  // the page's frame: room is kept under the last row for what is laid over its foot
+  const frameRef = useRef<HTMLDivElement>(null);
+  useFootRoom(frameRef);
   const searchRef = useRef<HTMLInputElement>(null);
   // the library's counts (how many books: as the index counts them now, else as it was opened) and its shelves
   const facets = useFacets(lib, events);
@@ -378,7 +382,7 @@ function App() {
                     onClose={closeTab}
                   />
                 ) : null}
-                <div className="workspace-body" id="page">
+                <div className="workspace-body" id="page" ref={frameRef}>
                   <main className="content" ref={scrollRef} inert={!!readingBook || view.kind === "book"}>
                     {/* (above what is said of the taking in: the report that comes at its end does not move the looks under the pointer) */}
                     {firstLook && lib && page.kind === "library" ? <FirstLook theme={theme} onTheme={chooseTheme} onClose={() => setFirstLook(false)} /> : null}

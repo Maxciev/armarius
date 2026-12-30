@@ -57,6 +57,7 @@
     "sortByShown": "Sorteren op: {{shown}}",
     "sortByShownWay": "Sorteren op: {{shown}}, {{way}}",
     "groupByShown": "Groeperen op: {{shown}}",
+    "groupOff": "De tabel wordt niet gegroepeerd, alleen de omslagen",
     "group": {
       "off": "Geen",
       "tag": "Label",
