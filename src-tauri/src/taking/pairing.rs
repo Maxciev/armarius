@@ -156,7 +156,7 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
         record.given.contains(file) || (file.sha256.is_some() && file.sha256 == last_print(n))
     };
     // (a file that is only missing there was not removed)
-    let gone: Vec<&BookFile> = record.card.files.iter().filter(|file| !missing_there(given, file) && last.iter().flatten().all(|last| last.name != file.name)).collect();
+    let gone: Vec<&BookFile> = record.card.files.iter().filter(|file| !missing_there(given, file) && last.iter().flatten().all(|last| last != file)).collect();
     let by_name = |name: &str| mine.files.iter().position(|file| same_name(&file.name, name));
 
     // The card alone changed there, and every file has its name here: none is read.
