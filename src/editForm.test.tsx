@@ -107,7 +107,7 @@ describe("the form of a book, by the keyboard", () => {
 
   it("keeps “Save” and “Cancel” in sight at its foot, and what has the keyboard out from under them", () => {
     const rules = rulesOf(stylesheet());
-    const foot = rules.find((rule) => rule.selector === ".book-form-foot");
+    const foot = rules.find((rule) => rule.selector === ".panel > .book-form-foot");
     expect(foot?.decls.position).toBe("sticky");
     expect(foot?.decls.bottom).toBeTruthy();
     expect(rules.find((rule) => rule.selector.includes(".book-layer:has(.book-form-foot)"))?.decls["scroll-padding-bottom"]).toBeTruthy();
