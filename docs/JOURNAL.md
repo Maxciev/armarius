@@ -6299,3 +6299,18 @@ The times are one run each, on a computer where other sessions were compiling: t
 **Checked**: the whole Rust suite with the new setting (1,164 tests, none failing, 6 ignored).
 
 **Not tried**: Linux and the Mac (their jobs run it); `tauri dev` and the application's window; a debugger; a release build, whose settings are not touched; how long a session takes to build in a worktree another left full, against one emptied by `cargo clean -p armarius`. A shared cache of what is compiled (`sccache`) would save time and no room: not installed, not tried.
+
+### The design of the window, audited (2026-12-28 to 30)
+
+Asked by the maintainer: an audit of the design of the application, step by step, each step read by them before the next. Nothing of the application was changed. The page is [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 48 findings in eight lots, each with its correction and what was seen, measured or only thought.
+
+- **Seen** in the preview (`pnpm dev`, the stand-in of `src/devMock.ts`), in headless Chrome driven by Playwright, on `main` at `89f8ad4`: 13 runs of about 38 screens (themes, sizes, languages), the first launch and the empty library.
+- **Measured**: the contrast of every run of text from the pixels (23 of 1,827 under WCAG AA in light, 21 in dark, 25 in oak), the sizes of text and of targets, a walk by Tab, axe-core 4.14.1 on 30 screens.
+- **Scored**: 26 of 40 on Nielsen's ten heuristics. The lowest: what one may do without the mouse and how one gets out (the edit form and the reader), and what a fault says.
+- **Solidity**: a made-up library of 1,877 books, 173 of them hard (a title of 370 characters, 34 authors, 64 tags, a series of 151 volumes, Arabic, Japanese, Thai, no cover, a cover that fails), given to the preview by the test browser. No page overflows across on any of 122 screens; what breaks is in lot C. One book, no book and 20,000 books too (20,000: the first wall in 8.0 s in the stand-in, about 500 nodes on a page).
+- **Movement**: every animation and transition recorded over 30 gestures in four settings. The book's page still plays its 150 ms under `prefers-reduced-motion` (the rule of `02-base.css` is undone by a later one of `13-messages.css`): lot E.
+- **Tried again on `main` at `32f941d`** (29 December): 25 facts behind the findings. All stand but one: Alt+Left now leaves the reader.
+- **Decided by the maintainer** on 29 and 30 December, the second time on pictures of each choice (today, and changed by a style injected in the preview): the wall shows its covers whole; a long title and every author are shown whole on the book's page, with no limit of length; the series' strip keeps all its volumes; the reading tabs scroll with arrows; the secondary buttons take the chips' ground and the theme's edge; Escape does not leave the reader, Ctrl+W does; The Grid's flicker stays; the cover travels to its place on the book's page if the timing allows it; the smallest text is 13 px.
+- **Started on 30 December**, one session a lot: A (the edit form and the way out of the reader), C (long titles and large numbers), E (the accessibility debts). B, D, F, G and H wait for the maintainer's word (CHECKLIST-1.0, N).
+
+**Not tried**: the real window (its feel, frames lost, a book dragged onto a shelf, the system's dialogs); a Mac and Linux; a screen reader; Windows' contrast themes; 100,000 books (the preview's page fell: its stand-in reads the 56 MB again at each request, which says nothing of the engine); Grimoire; the pages that came after `32f941d`. `main` was 282 commits past `32f941d` when this was merged: each session looks at its findings again first. The pictures and the scripts are in the session's scratch folder, not in the repository.
