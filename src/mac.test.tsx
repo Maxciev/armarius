@@ -72,6 +72,8 @@ describe("the shortcuts, as they are shown", () => {
         "Ctrl + Shift + U: Read aloud",
         "Ctrl + 0: The whole page again (comic, PDF)",
         "F11: Full screen",
+        "Ctrl + W: Close the book",
+        "Alt + ←: Leave the book open and go back to the page it was opened from",
         en.shortcuts.mouse,
       ]);
       expect(en.shortcuts.mouse).toContain("Ctrl and a click");
@@ -86,6 +88,7 @@ describe("the shortcuts, as they are shown", () => {
     expect(lines).toContain("⌘ + K: Every page and every action, by name");
     expect(lines).toContain("⌥ + ←: Back");
     expect(lines).toContain("⌘ + Shift + Z: Redo what was undone");
+    expect(lines).toContain("⌘ + W: Close the book");
     expect(lines).toContain("⌘ + A: Select every book shown");
     expect(lines).toContain("⌫: Remove from the library (asked first)");
     expect(lines[lines.length - 1]).toContain("⌘ and a click selects a book");

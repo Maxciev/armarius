@@ -271,7 +271,21 @@
     "noteNotFound": "这条笔记已不在书库中。",
     "noteTooLong": "对笔记来说太长了：选中的文字最多 2,000 个字符，您写的内容最多 20,000 个字符。",
     "badNotes": "无法读取这本书的笔记文件（其文件夹中的 notes.json）。Armarius 未改动该文件。",
-    "notesChanged": "另一个程序正在更改这本书的笔记。请稍后重试。"
+    "notesChanged": "另一个程序正在更改这本书的笔记。请稍后重试。",
+    "takingBadAddress": "Armarius 无法使用此地址：{{detail}}。地址的形式类似 192.168.1.20:8380。",
+    "takingNotFound": "此地址没有电脑应答。请检查电脑上的 Armarius 是否已打开、共享是否已开启，以及两台设备是否在同一个家庭网络中。",
+    "takingNotHouse": "此地址不在您家的网络中：{{detail}}。您的密码没有发送。",
+    "takingLost": "电脑不再应答。",
+    "takingPassword": "这不是在电脑的“设置 › 共享”中设定的密码。",
+    "takingWait": "密码错误次数过多：请等一分钟再试。",
+    "takingNotGiven": "这台电脑没有把书共享给其他设备上的 Armarius。请更新电脑上的 Armarius，然后查看“设置 › 共享”。",
+    "takingNoLibrary": "电脑上没有打开书库，或书库仍在读取。",
+    "takingRefused": "电脑给出了无法使用的内容（{{detail}}）。",
+    "takingNotArmarius": "在此地址应答的不是 Armarius。",
+    "takingNewer": "电脑上的 Armarius 版本更新。请更新这台设备上的 Armarius。",
+    "takingFull": "这台设备的空间不足。",
+    "takingOther": "这里打开着另一个书库。书籍只会取到专用的书库中。",
+    "takingChanged": "取书时电脑上的一个文件发生了变化。下次更新会重新取它。"
   },
   "missing": {
     "title": "缺失的书",
@@ -1186,19 +1200,22 @@
     "things": {
       "catalogue": "供阅读应用使用的目录",
       "pages": "在浏览器中查看书库",
-      "koreader": "KOReader 设备之间的阅读位置"
+      "koreader": "KOReader 设备之间的阅读位置",
+      "armarius": "您的书籍，供手机上的 Armarius 使用"
     },
     "thingHints": {
       "catalogue": "许多阅读应用都能打开这种目录（OPDS）并从中取书。",
       "pages": "封面、搜索，以及每本书的页面和文件。",
-      "koreader": "每台设备都能找到其他设备读到的位置，读过的内容会记录在书的卡片上。为此，请在每台设备上使用相同的用户名，并从 Armarius 下载书籍。用户名起不到保护作用：知道密码的人可以看到以任何名称保存的位置。"
+      "koreader": "每台设备都能找到其他设备读到的位置，读过的内容会记录在书的卡片上。为此，请在每台设备上使用相同的用户名，并从 Armarius 下载书籍。用户名起不到保护作用：知道密码的人可以看到以任何名称保存的位置。",
+      "armarius": "手机上的 Armarius 会复制您在那里选择的书，连同封面和卡片，让您出门在外也能阅读。"
     },
     "addresses": "要输入的地址",
     "signIn": "在另一台设备上输入地址，然后输入任意用户名和您的密码。",
     "typeIn": {
       "catalogue": "在阅读应用中（OPDS）",
       "pages": "在浏览器中",
-      "koreader": "在 KOReader 中，作为同步服务器"
+      "koreader": "在 KOReader 中，作为同步服务器",
+      "armarius": "在手机上的 Armarius 中"
     },
     "others": "如果该地址没有响应，可以试试这台电脑的其他地址：",
     "mayChange": "地址以后可能会变：如果某台设备找不到您的书库，请再回到这里查看。",
@@ -1329,6 +1346,13 @@
     "formAuthorsHint": "每行一位。",
     "formSeries": "系列",
     "formNumber": "编号",
+    "formSeriesNumber": "系列中的编号",
+    "formCycleNumber": "子系列中的编号",
+    "formTitleMissing": "书需要有书名。",
+    "formHeading": "编辑“{{title}}”",
+    "formLeave": "不保存就离开吗？您输入的内容将会丢失。",
+    "formLeaveYes": "不保存",
+    "formLeaveNo": "继续编辑",
     "formCycle": "子系列",
     "formCycleHint": "大型传奇系列中的一个子系列（如果有）。",
     "formTags": "标签",
@@ -1821,6 +1845,8 @@
       "reader": "在正在阅读的书中"
     },
     "pageSide": "那一侧的页面",
+    "closeBook": "关闭这本书",
+    "leaveBook": "返回打开它的页面，书保持打开",
     "palette": "按名称找到所有页面和操作",
     "search": "搜索",
     "back": "后退",
@@ -1924,7 +1950,8 @@
     "renaming": "正在重命名文件夹",
     "readings": "正在向 BnF 查询原书名",
     "hardcoverShelves": "正在读取您的 Hardcover 书架",
-    "hardcoverSend": "正在发送到 Hardcover"
+    "hardcoverSend": "正在发送到 Hardcover",
+    "taking": "正在从电脑取书"
   },
   "said": {
     "title": "消息",
@@ -1974,7 +2001,8 @@
     "coverNotRead": "无法读取这本书的封面。",
     "notCopied": "无法复制。",
     "settingNotSaved": "此设置没有保存。",
-    "signInFailed": "登录 Hardcover 没有成功。"
+    "signInFailed": "登录 Hardcover 没有成功。",
+    "takingNotStopped": "无法停止取书。"
   },
   "gesture": {
     "columns": "已导入 calibre 的列：{{books}}",
@@ -2297,5 +2325,32 @@
     "sortFinished": "读完日期",
     "notRead": "无法统计您的阅读。",
     "notKept": "您的阅读时间未能保存。"
+  },
+  "taking": {
+    "title": "从您的电脑取书",
+    "intro": "您的书库在一台运行 Armarius 的电脑上。选择要取的内容：这台设备会通过家中的网络复制这些书，之后您可以在任何地方阅读。电脑上不会有任何变化。",
+    "where": "在哪里找到这些信息：在电脑上打开 Armarius，然后进入“设置 › 共享”。在那里设一个密码，开启共享，并与您家网络中的设备共享。地址显示在同一页面上。",
+    "address": "电脑的地址",
+    "look": "连接",
+    "looking": "正在连接…",
+    "books": "书籍：{{n}}",
+    "which": "要取的内容",
+    "whole": "整个书库",
+    "some": "仅这些书架",
+    "start": "取这些书",
+    "here": "您在这里所做的更改留在这台设备上：不会有任何内容传回电脑。",
+    "from": "书籍来自：",
+    "last": "上次更新：{{date}}",
+    "again": "立即更新",
+    "others": "选择其他书籍…",
+    "forget": "忘记这台电脑",
+    "forgotten": "已忘记这台电脑。从它取来的书仍在这里。",
+    "notBegun": "没有取到任何书。",
+    "done": "新书：{{taken}}。已更新的书：{{changed}}。",
+    "upToDate": "全部都是最新的。",
+    "left": "您不再取、但仍留在这台设备上的书：{{n}}。",
+    "stopped": "已停止。已取到的书在这里；重新开始即可取其余的书。",
+    "cut": "书籍不再传来。已取到的书在这里；重新开始即可取其余的书。",
+    "notAll": "无法取到的书：{{n}}。"
   }
 }

@@ -43,6 +43,22 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
   const [added, setAdded] = useState<AddReport | null>(null);
   const [dropping, setDropping] = useState(false);
 
+  // (another library: every page asks again for what it shows, from the top of the Library)
+  const toLibrary = useCallback(
+    (view: LibraryView) => {
+      if (!showLibrary(askLibrary(), view)) return false;
+      bumpThumbs();
+      setStatus("ready");
+      setQuery("");
+      setFilters({});
+      setView({ kind: "library" });
+      return true;
+    },
+    [showLibrary, askLibrary, setStatus, setQuery, setFilters, setView],
+  );
+  /** The library books are taken into from a computer (`taking.ts`): shown from its top the first time, where the page is after. */
+  const intoLibrary = useCallback((view: LibraryView) => void (lib ? showLibrary(askLibrary(), view) : toLibrary(view)), [lib, showLibrary, askLibrary, toLibrary]);
+
   // Taking a folder as the library, where it is: at the first opening, or another folder later.
   const startAdopt = useCallback(
     async (target: string, columns: string[]) => {
@@ -51,16 +67,6 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
       setAdopted(null);
       setAdoption({ running: true, progress: null, report: null });
       const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
-      // (another library: every page asks again for what it shows, from the top of the Library)
-      const toLibrary = (view: LibraryView) => {
-        if (!showLibrary(askLibrary(), view)) return false;
-        bumpThumbs();
-        setStatus("ready");
-        setQuery("");
-        setFilters({});
-        setView({ kind: "library" });
-        return true;
-      };
       // A folder of books or a calibre library: the library is sent before its first card is
       // written, and its books come as they are taken in ("library-changed", as from the
       // watcher), after those shown (session N3 of the audit).
@@ -98,7 +104,7 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
         unlistenView();
       }
     },
-    [showLibrary, setView, askLibrary, fail, setStatus, setQuery, setFilters, t, i18n],
+    [showLibrary, toLibrary, askLibrary, fail, t, i18n],
   );
 
   // How far each is, in the one place for what is being done (`underWay.ts`); a folder being
@@ -234,5 +240,5 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
       .catch((e) => sayFailed(t("said.openedNotAdded"), e));
   }, [canAdd, openedTick, addBooks, t]);
 
-  return { adoption, adopted, setAdopted, adding, added, setAdded, dropping, startAdopt, addBooks, canAdd };
+  return { adoption, adopted, setAdopted, adding, added, setAdded, dropping, startAdopt, intoLibrary, addBooks, canAdd };
 }

@@ -473,6 +473,41 @@ fn merged_as(mine: &Map<String, Value>, theirs: &Map<String, Value>, fields: &[F
     Ok(out)
 }
 
+/// `mine` brought up to `theirs`, both made of `base` (a book taken from another computer,
+/// `taking`): each field from the card that changed it, and mine where both did. The files and the
+/// cover stay mine: they are the caller's to say.
+pub(crate) fn brought_up(mine: &Card, theirs: &Card, base: &Card) -> AppResult<Card> {
+    let (mine, theirs, base) = (fields_beside(mine, mine)?, fields_beside(mine, theirs)?, fields_beside(mine, base)?);
+    let both = compare(&mine, &theirs, Some(&base)).0.into_iter().filter(|field| field.changed_by.is_none());
+    let picks = both.map(|field| (field.name, Side::Original)).collect();
+    let card = super::fields::together(merged(&mine, &theirs, Some(&base), &picks)?);
+    serde_json::from_value(Value::Object(card)).map_err(|e| AppError::new("badCard", e))
+}
+
+/// What `mine` was made of, when a program ended while it was brought up from `last` to `next` and
+/// nothing says whether it was written: a field that is as `next` has it came from there.
+pub(crate) fn base_of_a_cut(mine: &Card, last: &Card, next: &Card) -> AppResult<Card> {
+    let (now, mut base, next) = (fields_beside(mine, mine)?, fields_beside(mine, last)?, fields_beside(mine, next)?);
+    for name in now.keys().chain(next.keys()).chain(&base.keys().cloned().collect::<Vec<_>>()).filter(|name| now.get(*name) == next.get(*name)) {
+        match next.get(name) {
+            Some(value) => base.insert(name.clone(), value.clone()),
+            None => base.remove(name),
+        };
+    }
+    let base: Card = serde_json::from_value(Value::Object(super::fields::together(base))).map_err(|e| AppError::new("badCard", e))?;
+    Ok(Card { files: last.files.clone(), cover: last.cover.clone(), ..base })
+}
+
+/// The fields of a card to be compared with `mine`, whose files and cover it is given: those are
+/// not compared.
+fn fields_beside(mine: &Card, card: &Card) -> AppResult<Map<String, Value>> {
+    let card = Card { files: mine.files.clone(), cover: mine.cover.clone(), ..card.clone() };
+    match serde_json::to_value(card).map_err(|e| AppError::new("internal", e))? {
+        Value::Object(fields) => Ok(super::fields::apart(fields)),
+        _ => Err(AppError::new("internal", "a card that is no object")),
+    }
+}
+
 /// What a conflict settled did.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]

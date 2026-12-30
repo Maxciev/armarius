@@ -24,6 +24,8 @@ type Held = ReturnType<typeof useLibrary>;
 interface BookLayerProps {
   lib: LibraryView;
   view: Extract<View, { kind: "book" }>;
+  /** A book being read is over it: out of the keyboard's reach meanwhile. */
+  covered: boolean;
   /** Leaves for the page this one was opened from. */
   leaveTo: (target: View) => void;
   setView: (view: View) => void;
@@ -49,7 +51,26 @@ interface BookLayerProps {
 }
 
 /** A book's page, over the page it was opened from. */
-export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt, readIn, library, readers, send, lines, events }: BookLayerProps) {
+export function BookLayer({
+  lib,
+  view,
+  covered,
+  leaveTo,
+  setView,
+  setQuery,
+  changeBooks,
+  dropBooks,
+  startSort,
+  readBook,
+  shelves,
+  readAt,
+  readIn,
+  library,
+  readers,
+  send,
+  lines,
+  events,
+}: BookLayerProps) {
   const { t } = useTranslation();
   const openTag = useTagOpening(library, setView);
   // the page grows from the cover pressed (see "The movement" in 02-base.css)
@@ -65,7 +86,7 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once: the page opened from it, another volume of the series grows from the middle
   }, []);
   return (
-    <div className="content book-layer" ref={layer}>
+    <div className="content book-layer" ref={layer} inert={covered}>
       <ErrorBoundary key={view.id} onBack={() => leaveTo(view.back)}>
         <BookPage
           lib={lib}
@@ -158,7 +179,9 @@ export function ReadingLayer({
   // (the same object from one drawing to the next: the page is laid out again when it changes)
   const look = useMemo(() => lookUnder(reading.look, paper, format), [reading.look, paper, format]);
   return (
-    <div className="reading-layer" data-away={shown ? undefined : ""} inert={!shown} aria-hidden={shown ? undefined : true}>
+    // (the window's main part by its role, not by the element: what the themes draw on a page's
+    // `main` and on its title is not for the reader)
+    <div className="reading-layer" role="main" data-away={shown ? undefined : ""} inert={!shown} aria-hidden={shown ? undefined : true}>
       <ErrorBoundary key={`${readingKey(book)}:${format}`} onBack={() => closeTab(readingKey(book))}>
         <Suspense
           fallback={

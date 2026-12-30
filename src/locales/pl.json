@@ -301,7 +301,21 @@
     "noteNotFound": "Tej notatki nie ma już w bibliotece.",
     "noteTooLong": "To za długie na notatkę: fragment może mieć 2000 znaków, a Twój tekst 20 000.",
     "badNotes": "Pliku z notatkami tej książki (notes.json, w jej folderze) nie da się odczytać. Armarius zostawił go bez zmian.",
-    "notesChanged": "Inny program zmienia notatki tej książki. Spróbuj ponownie za chwilę."
+    "notesChanged": "Inny program zmienia notatki tej książki. Spróbuj ponownie za chwilę.",
+    "takingBadAddress": "Armarius nie może użyć tego adresu: {{detail}}. Adres wygląda tak: 192.168.1.20:8380.",
+    "takingNotFound": "Pod tym adresem nie odpowiada żaden komputer. Sprawdź, czy Armarius jest otwarty na komputerze, czy udostępnianie jest włączone i czy oba urządzenia są w tej samej sieci domowej.",
+    "takingNotHouse": "Ten adres nie należy do Twojej sieci domowej: {{detail}}. Hasło nie zostało wysłane.",
+    "takingLost": "Komputer już nie odpowiada.",
+    "takingPassword": "To nie jest hasło wybrane na komputerze, w Ustawienia › Udostępnianie.",
+    "takingWait": "Zbyt wiele błędnych haseł: poczekaj minutę i spróbuj ponownie.",
+    "takingNotGiven": "Ten komputer nie udostępnia książek Armariusowi na innych urządzeniach. Zaktualizuj tam Armarius, a potem sprawdź Ustawienia › Udostępnianie.",
+    "takingNoLibrary": "Na komputerze nie jest otwarta żadna biblioteka albo jest ona jeszcze wczytywana.",
+    "takingRefused": "Komputer dał coś, czego nie można użyć ({{detail}}).",
+    "takingNotArmarius": "To, co odpowiada pod tym adresem, to nie Armarius.",
+    "takingNewer": "Na komputerze jest nowsza wersja Armariusa. Zaktualizuj Armarius na tym urządzeniu.",
+    "takingFull": "Na tym urządzeniu nie ma już dość miejsca.",
+    "takingOther": "Otwarta jest tu inna biblioteka. Książki są pobierane tylko do osobnej biblioteki.",
+    "takingChanged": "Plik zmienił się na komputerze podczas pobierania. Następna aktualizacja pobierze go ponownie."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -1351,19 +1365,22 @@
     "things": {
       "catalogue": "Katalog dla aplikacji do czytania",
       "pages": "Biblioteka w przeglądarce",
-      "koreader": "Miejsce w książce, między urządzeniami z KOReader"
+      "koreader": "Miejsce w książce, między urządzeniami z KOReader",
+      "armarius": "Twoje książki, dla Armariusa na telefonie"
     },
     "thingHints": {
       "catalogue": "Wiele aplikacji do czytania potrafi otworzyć taki katalog (OPDS) i pobierać z niego książki.",
       "pages": "Okładki, wyszukiwanie i strona każdej książki z jej plikami.",
-      "koreader": "Każde urządzenie znajduje miejsce, do którego doszły inne, a to, co przeczytano, jest zapisywane na karcie książki. W tym celu użyj tej samej nazwy użytkownika na każdym urządzeniu i pobieraj książki z Armariusa. Nazwa użytkownika niczego nie chroni: kto ma hasło, może zobaczyć miejsca zapisane pod każdą nazwą."
+      "koreader": "Każde urządzenie znajduje miejsce, do którego doszły inne, a to, co przeczytano, jest zapisywane na karcie książki. W tym celu użyj tej samej nazwy użytkownika na każdym urządzeniu i pobieraj książki z Armariusa. Nazwa użytkownika niczego nie chroni: kto ma hasło, może zobaczyć miejsca zapisane pod każdą nazwą.",
+      "armarius": "Armarius na telefonie kopiuje wybrane tam książki, z okładkami i kartami, aby można je było czytać poza domem."
     },
     "addresses": "Adresy do wpisania",
     "signIn": "Na drugim urządzeniu wpisz adres, a potem dowolną nazwę użytkownika i swoje hasło.",
     "typeIn": {
       "catalogue": "W aplikacji do czytania (OPDS)",
       "pages": "W przeglądarce",
-      "koreader": "W KOReader, jako serwer synchronizacji"
+      "koreader": "W KOReader, jako serwer synchronizacji",
+      "armarius": "W Armariusie na telefonie"
     },
     "others": "Inne adresy tego komputera, jeśli tamten nie odpowiada:",
     "mayChange": "Adres może się kiedyś zmienić: jeśli urządzenie nie znajduje już biblioteki, sprawdź go tutaj.",
@@ -1536,6 +1553,13 @@
     "formAuthorsHint": "Jeden w wierszu.",
     "formSeries": "Seria",
     "formNumber": "Numer",
+    "formSeriesNumber": "Numer w serii",
+    "formCycleNumber": "Numer w cyklu",
+    "formTitleMissing": "Książka musi mieć tytuł.",
+    "formHeading": "Edytuj „{{title}}”",
+    "formLeave": "Wyjść bez zapisywania? Wpisane zmiany zostaną utracone.",
+    "formLeaveYes": "Nie zapisuj",
+    "formLeaveNo": "Edytuj dalej",
     "formCycle": "Cykl",
     "formCycleHint": "Cykl w obrębie dużej sagi, jeśli taki jest.",
     "formTags": "Etykiety",
@@ -2100,6 +2124,8 @@
       "reader": "W czytanej książce"
     },
     "pageSide": "Strona po tej stronie książki",
+    "closeBook": "Zamknij książkę",
+    "leaveBook": "Wróć do strony, z której otwarto książkę, i zostaw ją otwartą",
     "palette": "Wszystkie strony i wszystkie działania, po nazwie",
     "search": "Szukaj",
     "back": "Wstecz",
@@ -2203,7 +2229,8 @@
     "renaming": "Zmiana nazw folderów",
     "readings": "Pytanie BnF o tytuły oryginalne",
     "hardcoverShelves": "Odczytywanie półek Hardcover",
-    "hardcoverSend": "Wysyłanie do Hardcover"
+    "hardcoverSend": "Wysyłanie do Hardcover",
+    "taking": "Pobieranie książek z komputera"
   },
   "said": {
     "title": "Komunikaty",
@@ -2253,7 +2280,8 @@
     "coverNotRead": "Nie udało się odczytać okładki tej książki.",
     "notCopied": "Nie udało się skopiować.",
     "settingNotSaved": "To ustawienie nie zostało zapisane.",
-    "signInFailed": "Logowanie do Hardcover nie powiodło się."
+    "signInFailed": "Logowanie do Hardcover nie powiodło się.",
+    "takingNotStopped": "Nie udało się zatrzymać pobierania książek."
   },
   "gesture": {
     "columns": "Przeniesiono kolumny calibre: {{books}}",
@@ -2594,5 +2622,32 @@
     "sortFinished": "Dzień ukończenia",
     "notRead": "Nie udało się policzyć Twoich lektur.",
     "notKept": "Czas czytania nie został zapisany."
+  },
+  "taking": {
+    "title": "Pobierz książki z komputera",
+    "intro": "Twoja biblioteka jest na komputerze, na którym działa Armarius. Wybierz, co chcesz z niej pobrać: to urządzenie skopiuje te książki przez sieć domową i będzie można je czytać wszędzie. Na komputerze nic się nie zmienia.",
+    "where": "Gdzie to znaleźć: na komputerze otwórz Armarius, a potem Ustawienia › Udostępnianie. Wybierz tam hasło, włącz udostępnianie i udostępnij bibliotekę urządzeniom w sieci domowej. Adres jest na tej samej stronie.",
+    "address": "Adres komputera",
+    "look": "Połącz",
+    "looking": "Łączenie…",
+    "books": "Książki: {{n}}",
+    "which": "Co pobrać",
+    "whole": "Całą bibliotekę",
+    "some": "Tylko te półki",
+    "start": "Pobierz te książki",
+    "here": "To, co zmienisz tutaj, zostaje na tym urządzeniu: nic nie jest odsyłane do komputera.",
+    "from": "Książki pochodzą z:",
+    "last": "Ostatnia aktualizacja: {{date}}",
+    "again": "Zaktualizuj teraz",
+    "others": "Wybierz inne książki…",
+    "forget": "Zapomnij ten komputer",
+    "forgotten": "Komputer został zapomniany. Pobrane z niego książki nadal tu są.",
+    "notBegun": "Nie pobrano żadnej książki.",
+    "done": "Nowe książki: {{taken}}. Zaktualizowane książki: {{changed}}.",
+    "upToDate": "Wszystko jest aktualne.",
+    "left": "Książki, których już nie pobierasz, a które zostają na tym urządzeniu: {{n}}.",
+    "stopped": "Zatrzymano. Pobrane już książki są tutaj; zacznij ponownie, aby pobrać resztę.",
+    "cut": "Książki przestały napływać. Pobrane już są tutaj; zacznij ponownie, aby pobrać resztę.",
+    "notAll": "Książki, których nie udało się pobrać: {{n}}."
   }
 }

@@ -93,8 +93,12 @@ export function CommandPalette({ commands, findBooks, findGroups, shelves, onBoo
   }, [typed, commands, shelves, booksFound, groupsFound]);
   const active = Math.min(at, found.length - 1);
 
+  // what had the keyboard before the palette, given back once it closes
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
+    // (set up again with the keyboard already in the field, as React does in development: the one before stays)
+    if (document.activeElement !== input.current) opener.current = document.activeElement as HTMLElement | null;
+    const before = opener.current;
     input.current?.focus();
     return () => {
       // (unless what was done took the keyboard elsewhere)

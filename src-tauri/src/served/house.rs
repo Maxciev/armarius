@@ -31,7 +31,7 @@ fn own_address(to: Ipv4Addr) -> Option<Ipv4Addr> {
     let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
     socket.connect((to, 9)).ok()?;
     match socket.local_addr().ok()?.ip() {
-        IpAddr::V4(own) if !own.is_loopback() && !own.is_unspecified() && super::guard::of_the_house(IpAddr::V4(own)) => Some(own),
+        IpAddr::V4(own) if !own.is_loopback() && !own.is_unspecified() && crate::net::of_the_house(IpAddr::V4(own)) => Some(own),
         _ => None,
     }
 }
@@ -60,7 +60,7 @@ mod tests {
         // (whatever this computer is on, what is given is of a house, and never this computer alone)
         for given in addresses("0.0.0.0:8380".parse().unwrap()) {
             let ip: IpAddr = given.trim_start_matches("http://").trim_end_matches(":8380").parse().unwrap();
-            assert!(super::super::guard::of_the_house(ip) && !ip.is_loopback(), "{given}");
+            assert!(crate::net::of_the_house(ip) && !ip.is_loopback(), "{given}");
         }
     }
 }
