@@ -125,9 +125,20 @@ pub fn in_use(error: &io::Error) -> bool {
 /// and what reads one mostly has it for a moment (a cover for its thumbnail, an antivirus): with
 /// `wait`, the name is asked for again a few times before the refusal is taken for an answer.
 pub fn rename_folder(from: &Path, to: &Path, wait: bool) -> io::Result<()> {
+    asked_again(wait, || fs::rename(from, to))
+}
+
+/// `rename`, asked for again as `rename_folder` is: a file open elsewhere, on Windows, mostly is for
+/// a moment. What has the name `to` by then (a sync tool brought it meanwhile) is not replaced.
+pub fn rename_waiting(from: &Path, to: &Path, wait: bool) -> io::Result<()> {
+    let lower = |path: &Path| path.to_string_lossy().to_lowercase();
+    asked_again(wait, || if to.exists() && lower(from) != lower(to) { Err(io::ErrorKind::AlreadyExists.into()) } else { rename(from, to) })
+}
+
+fn asked_again(wait: bool, rename: impl Fn() -> io::Result<()>) -> io::Result<()> {
     let mut pauses = PAUSES.iter().filter(|_| cfg!(windows) && wait);
     loop {
-        match fs::rename(from, to) {
+        match rename() {
             Err(error) if in_use(&error) => match pauses.next() {
                 Some(pause) => std::thread::sleep(std::time::Duration::from_millis(*pause)),
                 None => return Err(error),
@@ -240,5 +251,19 @@ mod tests {
         let journal = crate::faults::read(&turn.data);
         let line = journal.lines().find(|l| l.contains(" rename: ") && l.contains(": <data>")).expect("the fallback is in the journal");
         assert!(line.contains(" rename: given its name without waiting for the disk, the system's way having refused ("), "{line}");
+    }
+
+    #[test]
+    fn a_name_taken_meanwhile_is_not_replaced() {
+        let dir = folder("taken");
+        let [from, to] = ["old.epub", "new.epub"].map(|name| dir.join(name));
+        fs::write(&from, "mine").unwrap();
+        fs::write(&to, "brought").unwrap();
+        assert!(rename_waiting(&from, &to, true).is_err());
+        assert_eq!([&from, &to].map(|path| fs::read_to_string(path).unwrap()), ["mine", "brought"]);
+        fs::remove_file(&to).unwrap();
+        rename_waiting(&from, &to, true).unwrap();
+        assert_eq!(fs::read_to_string(&to).unwrap(), "mine");
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

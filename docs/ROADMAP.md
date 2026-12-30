@@ -289,7 +289,6 @@ Themes, the bookcase, wallpapers, the accent, the size of covers and of the inte
 
 - Everywhere: Wikidata, Wikipedia, Google Books, Open Library, Apple Books (the store of the book's language), ISFDB for science fiction, fantasy and horror.
 - National and community sources first when the language is known. Done: BnF (French), OPAC SBN (Italian). The other languages were surveyed on 2026-12-30, door by door: [CATALOGUES.md](CATALOGUES.md). Next, in this order: Deutsche Nationalbibliothek (German), Biblioteca Nacional de España (Spanish), Biblioteka Narodowa (Polish), which one reader of MARC 21 serves; then KB (Dutch), the National Library of Korea, FantLab (Russian). To ask first: the National Library of Israel, Bangumi (Chinese). Nothing good for Portuguese, Turkish and Arabic: Wikidata asked when organizing. noosfere for French science fiction, once its terms are checked.
-- A book's language told from its text for the ten languages of the window it is not told for today (Dutch was taken for Spanish once): CATALOGUES.md says how.
 - Sources marked `verify` in `src/metadata/sources.ts` have their access terms checked before they are wired in.
 
 ## What Armarius will not do
