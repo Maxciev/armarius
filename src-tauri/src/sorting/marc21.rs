@@ -1,6 +1,6 @@
 //! MARC 21, the format the records of most national catalogues come in, as their SRU services write
 //! it. What each field holds is the same everywhere; how a library fills them is its own: that is in
-//! the catalogue's module (`dnb`, `bne`).
+//! the catalogue's module (`dnb`, `bne`, `bn_pl`).
 
 use super::catalogue::{Field, sub};
 use regex::Regex;
@@ -17,7 +17,7 @@ pub(super) struct Record<'a> {
 }
 
 impl<'a> Record<'a> {
-    fn of(record: roxmltree::Node<'a, 'a>) -> Self {
+    pub fn of(record: roxmltree::Node<'a, 'a>) -> Self {
         let of = |kind: &'static str| record.children().filter(move |n| n.tag_name().name() == kind);
         let field = |node: roxmltree::Node<'a, 'a>| {
             let subfields = node.children().filter(|n| n.tag_name().name() == "subfield");

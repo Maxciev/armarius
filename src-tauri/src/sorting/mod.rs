@@ -8,6 +8,7 @@
 //! Nothing here writes anything: the engine only proposes.
 
 pub mod arbitrate;
+pub mod bn_pl;
 pub mod bne;
 pub mod bnf;
 pub mod catalogue;

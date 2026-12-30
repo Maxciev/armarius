@@ -19,7 +19,7 @@
 //! What only the title page says is believed when another place says it, or when two publishers give
 //! the same name and number: a collection is of one house.
 
-use super::catalogue::{Editions, Field, both_lengths, each_title, isbns, most_said, sub, subs};
+use super::catalogue::{AFTER_SERIES, Editions, Field, both_lengths, each_title, isbns, most_said, sub, subs};
 use super::collect::{Net, Service, before, encode, norm, person, same_person};
 use super::marc21::{Record, answer, name, part, quoted, tidy};
 use regex::Regex;
@@ -361,7 +361,7 @@ fn chosen(records: Vec<Value>, titles: &[String], authors: &[String], isbns: &[S
 /// The editions of the book in the catalogue, by its ISBNs, and by title and author, with the series
 /// and the original title they agree on.
 pub fn lookup(net: &Net, titles: &[String], authors: &[String], isbns: &[String]) -> Value {
-    let titles = each_title(titles);
+    let titles = each_title(titles, &AFTER_SERIES);
     let Some(question) = question(&titles, authors, isbns) else { return json!({ "error": "nothing to ask" }) };
     let records = match net.get_soon(Service::Bne, &sru_url(&question)).and_then(|bytes| answer(&String::from_utf8_lossy(&bytes), read)) {
         Ok((_, records)) => records,
@@ -412,7 +412,7 @@ mod tests {
     /// What a book's records say of it.
     fn of(title: &str, author: &str, isbns: &[&str], records: &[String]) -> Value {
         let isbns: Vec<String> = isbns.iter().map(|i| i.to_string()).collect();
-        weighed(chosen(all(records), &each_title(&[title.to_string()]), &[author.to_string()], &isbns))
+        weighed(chosen(all(records), &each_title(&[title.to_string()], &AFTER_SERIES), &[author.to_string()], &isbns))
     }
 
     // The records below are the catalogue's, as it gave them on 2026-12-30, shortened.

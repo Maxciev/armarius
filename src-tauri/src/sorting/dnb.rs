@@ -19,7 +19,7 @@
 //! (240) or, in older records, that of the work the book holds (700, `$t`). There is no summary: the
 //! records only link to the publishers' texts, whose terms are not said: they are not asked for.
 
-use super::catalogue::{Editions, Field, both_lengths, each_title, isbns, most_said, sub, subs};
+use super::catalogue::{AFTER_SERIES, Editions, Field, both_lengths, each_title, isbns, most_said, sub, subs};
 use super::collect::{Net, Service, before, encode, norm, part_number, person, same_person};
 use super::marc21::{Record, answer, name, part, quoted, tidy};
 use regex::Regex;
@@ -134,7 +134,7 @@ fn read(record: &Record) -> Option<Value> {
 // ---------------------------------------------------------------- The book
 
 /// The same person, or the same single name ("Janosch").
-fn same_author(ours: &str, theirs: &str) -> bool {
+pub(super) fn same_author(ours: &str, theirs: &str) -> bool {
     let (o, t) = (person(ours), person(theirs));
     same_person(ours, theirs) || (o.len() == 1 && o == t)
 }
@@ -202,7 +202,7 @@ fn weighed(mut editions: Vec<Value>, authors: &[String]) -> Value {
 /// The editions of the book in the catalogue, by its ISBNs, and by title and author, with the series
 /// and the original title they agree on.
 pub fn lookup(net: &Net, titles: &[String], authors: &[String], isbns: &[String]) -> Value {
-    let titles = each_title(titles);
+    let titles = each_title(titles, &AFTER_SERIES);
     let known: Vec<String> = isbns.iter().flat_map(|isbn| both_lengths(isbn)).collect();
     let mut editions = Editions { titles: &titles, authors, isbns: &known, same_author, found: Vec::new() };
     let mut asked = 0;
@@ -496,7 +496,7 @@ mod tests {
 
     #[test]
     fn a_title_after_its_series_is_looked_for_alone() {
-        let of = |title: &str| each_title(&[title.to_string()]);
+        let of = |title: &str| each_title(&[title.to_string()], &AFTER_SERIES);
         assert_eq!(of("Eragon - Der Auftrag des Ältesten"), ["Der Auftrag des Ältesten", "Eragon - Der Auftrag des Ältesten"]);
         assert_eq!(of("Die Tribute von Panem 1: Tödliche Spiele"), ["Tödliche Spiele", "Die Tribute von Panem 1: Tödliche Spiele"]);
         assert_eq!((of("Der nasse Fisch"), of("Panem - 1")), (vec!["Der nasse Fisch".to_string()], vec!["Panem - 1".to_string()]));
