@@ -44,6 +44,7 @@ export const ZONES = {
       "names",
       "notes",
       "overlap",
+      "people",
       "rules",
       "shelves",
       "undo",

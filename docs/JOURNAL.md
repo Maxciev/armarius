@@ -5834,6 +5834,145 @@ NWR's findings that a session can put right without a decision (the audit, "Revi
 
 **Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
 
+### People, in the Rust (session EV2, 2026-12-29)
+
+A library can hold several people, each with their own reading. Nothing shows yet: the window is EV3's. How it is built: [EVERYWHERE.md](EVERYWHERE.md), decisions 6 to 10 and "Changed while built".
+
+**What is kept.** `.armarius/people.json` (who they are) and `.armarius/people/<person>/marks.json` (what one of them says of each book). The first person's reading stays on the cards, where 0.9.3 reads it. The index shows one person at a time, the one this computer's settings name; changing them writes only the books whose marks differ.
+
+**What follows the person at the window**: read, set aside, the part read, the days, the stars; the filters, the orders and the smart shelves made of these; "To read"; "My reading" and the goals; the name on a note; Ctrl+Z, which takes a mark back where it was written. The title, the tags, the shelves made by hand, the covers are everyone's.
+
+**An e-reader is a person's.** What is read on it is written to that person, by the cable, by a Kobo's own sync, by KOReader (whose user name says who). A reader of someone removed, or whose record is damaged, is nobody's: what it says is written nowhere.
+
+**With one person, nothing changes.** The 1,083 tests there were pass without an assertion changed. The speeds at 10,000 books, before and after:
+
+| | Before | After | Ceiling | |
+|---|--:|--:|--:|---|
+| `search-word` | 0.211 to 0.336 | 0.206 to 0.345 | 0.7 | ms |
+| `opening` | 0.140 to 0.243 | 0.157 to 0.337 | 0.5 | ms |
+| `sent` | 154 | 154 | 10000 | bytes |
+| `book-changed` | 1.11 to 1.35 | 1.44 to 1.45 | 2.3 | ms |
+| `groups-series` | 0.828 to 1.13 | 0.994 to 1.14 | 2.7 | ms |
+| `groups-author` | 0.933 to 1.23 | 1.08 to 1.21 | 3.6 | ms |
+| `groups-tag` | 0.800 to 1.10 | 0.939 to 1.12 | 2.8 | ms |
+| `groups-year` | 0.642 to 0.921 | 0.700 to 0.949 | 2.8 | ms |
+| `groups-series-first` | 5.79 to 8.82 | 6.53 to 6.82 | 14.2 | ms |
+| `groups-author-first` | 7.39 to 10.6 | 7.74 to 8.55 | 17.7 | ms |
+| `groups-tag-first` | 7.43 to 11.2 | 8.16 to 8.83 | 20.3 | ms |
+| `groups-year-first` | 4.24 to 7.62 | 4.78 to 5.99 | 12.5 | ms |
+| `tags-page` | 0.850 to 1.09 | 1.01 to 1.12 | 3.4 | ms |
+| `tags-page-word` | 0.350 to 0.465 | 0.440 to 0.464 | 1.2 | ms |
+| `tags-page-tag` | 1.63 to 2.17 | 1.97 to 2.11 | 4.6 | ms |
+| `tag-renamed` | 25261 to 40271 | 35193 to 38474 | 81500 | ms |
+| `tag-renamed-back` | 25661 to 42472 | 37085 to 39323 | 82300 | ms |
+| `text-word` | 14.8 to 20.3 | 17.5 to 20.2 | 42.6 | ms |
+| `text-typed` | 6.73 to 9.86 | 7.99 to 9.49 | 20.4 | ms |
+| `text-weight` | 43.6 to 43.8 | 43.6 to 43.8 | 48 | MB |
+
+Before is `main` at its last three merges, after is this branch at its two runs, each in the job `budgets` of GitHub's Windows runners **[measured]**. These runners differ from one run to the next by more than what is looked for here (`main` alone goes from 0.21 to 0.34 ms on `search-word`), so the table shows that the ceilings hold and that nothing doubled, not that nothing moved by a tenth.
+
+**One line is slower, `book-changed`**: 1.44 and 1.45 ms, where the last fourteen merges of `main` give 1.08 to 1.39 ms, 1.31 in the middle **[measured]**. A book written now asks the index first whose marks it shows, with one person too; that this question is the whole of the difference is **[thought]**. It is a tenth of a millisecond a book, and the ceiling (2.3) is left as it is. A series before and after on this computer was begun and given up: other builds held it, and its figures would have said how busy it was.
+
+**Read by someone else.** The first reading said `STOP`, and was right on its five points, each now with its test:
+
+- A person's file held for a moment by a sync tool read as "nothing said", and a Kobo that follows a smart shelf would have lost its books. A question asked for a reader now reads the file itself, or fails.
+- A person removed on another computer while at the window here: the next marks were written as the first person's. They are refused, and the window says so.
+- An e-reader's record lost made it the first person's. It is nobody's until someone says whose.
+- Two books made one stopped halfway when one person's file was a later version's. Every file is looked at first.
+- A person added with the first name an e-reader has takes it, and a synced Kobo's shelf changes at once. That is decision 9; EV3's window has to say it before.
+
+The second reading said `PASS`, with two points put right: a file taken away for a moment is an error too, not "nothing said"; a person given another name is still known by the former, which their KOReader signs in with.
+
+**Decided alone**: a mark that could go to the wrong person is refused rather than guessed; no `history/` for another person's marks (Ctrl+Z has them); two people cannot have one first name, accents and capitals apart; one removed keeps their file, and comes back with the same name.
+
+**Then stopped.** The two points put right after the `PASS` were read a third time: `STOP`, five findings, at the top of pull request 323. The worst: the e-reader of someone removed can become another's, who had that first name before, and a synced Kobo then loses its books. A second `STOP` ends a session's tries: the pull request became a draft.
+
+**Begun again, at the maintainer's word**: the five put right, and one more reading. Each was first shown by a test that failed (four tests, 1,169 in all pass). A first name is of who had it last; `people.json` says who has a file of marks, so that one that is away is awaited, also by an Armarius just opened; a person whose file is lost for good is removed, then added again, and begins anew.
+
+**The fourth reading: `STOP`**, five findings, each tried by the reader on a made-up library or followed in the code, and checked here:
+
+- `people.json` away for a moment: another person's Kobo is the first person's (`shelf::owner` asks `were_any`, which reads a missing list as "nobody else"). At its next sync by the network it is told to let go of that person's books. The rule was written for the names (`known`), and this way in was missed.
+- The e-reader's own record away: the same, and it lasts once the reader is plugged in.
+- Two versions of a reader's record that name two people are put together (EV1's `put_version` does not know `person`), and the wrong one can win.
+- A person added while `people.json` is away begins the list again without the others.
+- A first name typed for a reader that is someone's changes the name shown, not whose it is.
+
+Four of the five are one fault, a file that is away read as one that never was, found in a new place at each reading **[seen]**.
+
+**A last series, at the maintainer's word**, begun by the list of every place that reads one of these files, before anything was corrected. What each does when the file is away:
+
+| File | Who reads it | Before | Now |
+|---|---|---|---|
+| `people.json` | `list`, `name_of`, `were_any`, `rewrite` (add, name, remove), `with_marks` (two books made one) | nobody but the first | an error |
+| | `named`, `of_reader` | nobody's, unless its people had said nothing yet | nobody's |
+| | `chosen` (who is at the window) | the first, shown at the next reading of the folder | an error when someone was chosen here; the first when nobody was |
+| | `parsed` (a person's marks) | nothing said, when their file was away too | an error |
+| `marks.json` | `marks_of`, `OpenMark` | an error, unless they had said nothing yet | an error |
+| A reader's record | `owner` | the first's | nobody's |
+| | `earlier` (plugged in, sent to) | begun again as the first's | begun again as nobody's |
+| | `put_version` (two versions) | the last seen won | two persons are left to the user; "nobody's" gives way to what the other says |
+| | `remembered`, for the colour, the name, the address, what was mailed | an error | an error |
+| | `of_person`, `known` (the lists) | passed over | passed over: a person's former name still says the reader is theirs |
+
+The list found three things the readings had not. A person who had said nothing yet left no trace when `people.json` was away: each has a file from the day they are added. Whoever was chosen at the window became the first person at the next reading of the folder. And a Kobo that is nobody's for a moment, following the whole library, was told again that books were read which it knew were: what it was told now stays told. Two writers of one record inside Armarius also wait for each other now.
+
+Six tests, five of them new, one of them longer; each failed before the correction (the Kobo's by "deleted" for the two books it held).
+
+**What it costs**: in a library that has had several people, a new e-reader is nobody's until someone says whose it is, for nothing tells it from one whose record is away. Until EV3's window asks, the first name typed in Settings › E-readers says it.
+
+**The fifth reading: `STOP`**, four findings, each shown by a run on a made-up library, and right. None is put right: the maintainer had asked for one last series.
+
+- **The list is there, and does not name her.** Two computers each add someone before they have synced, and the sync tool keeps one of the two lists: Zoé is no longer in it, though her folder is. Her Kobo, hers by its first name alone, becomes the first person's, and is told to let go of her books at its next sync by the network. (Given by `person`, it is nobody's, which is right.) This was seen while correcting, and wrongly set aside as part of what is already said not to be done, two lists put together.
+- **The list and everyone's folder both away when Armarius is opened**: nothing says that there ever was someone else, though the reader's record and this computer's settings name her. Her Kobo is the first's, with the same end, and her stars at the window go on the first's cards.
+- Her marks taken away in the middle of "Update" on a Kobo: the update stops before the Kobo's database is told of the files already replaced. A second update puts it right. That a Kobo unplugged in between would take those books for new ones is **[thought]**, from what `device/kobo.rs` says.
+- `people.json` away at the moment a Kobo says that a book is finished: it is answered "Success", and nobody has the mark.
+
+**What five readings say.** The first person is the answer whenever nothing says otherwise, and that is worked out anew at each question from files that can each be missing, or late. Closing the ways in one by one found new ones each time. **[thought]** What would close them together is that it be written, not worked out: the library's own marker (`library.json`, without which no library is opened) says that it has several people; from then on every e-reader's record names its person, the first included, and one that names nobody is nobody's. Neither `people.json` nor a folder would then decide whose a reader is. It is another way of keeping it, to be weighed before it is built, not a sixth series of corrections.
+
+**Written, not worked out (2026-12-30).** The maintainer chose to have it done now rather than after 1.0. What changed:
+
+- **The library's marker says that it has several people** (`people` in `armarius.json`: the paragraph above calls that file `library.json`, wrongly). It is written after the list, once and for good, and again when the library is opened if another computer's marker does not say it. `[seen]` Every version from 0.1.0 to 0.9.3 keeps in that file what it does not know.
+- **An e-reader is of whom its record names, and of nobody else.** The first name no longer says it when the question is asked. It is written in the record when the user makes a gesture: chooses a person, types a name someone has, adds a person whose name a reader of nobody's has already.
+- **Nothing is written by default either**, which is not what was first proposed (each reader given to the first when a second person is added). Two computers that each add someone would each write it, and the one the sync tool keeps could say "first" over the "Zoé" the user had just chosen on the other.
+- **A name nobody has**, given by KOReader or to the catalogue, is nobody's among several people. It was the first's by the same default.
+- **Not known now is an error, and is not "nobody"**: a Kobo that syncs is refused, and asks again.
+- "Update" on a Kobo leaves out the book whose marks cannot be read, says it, and goes on.
+- A Kobo given to the first person after it was another's, or nobody's, is told of what they read: it was not, as long as their cards did not change. The changed test found it.
+- What stood for "not known" in a record (`?`) is gone, and so is what put it together with another version.
+
+Four tests, one for each finding of the fifth reading, failed before and pass now. The tests that said "else the first's" say "else nobody's". 1,194 Rust tests pass on this computer.
+
+**What it costs.** When a second person is added, the first person's own e-readers are nobody's too, until the user says whose they are: what is read on them is written nowhere meanwhile, and their Kobo's sync by the network stops at a book it says finished. EV3's window has to ask it as the person is added, and `readers_known` says which are nobody's. A computer still on 0.9.3 that sees a reader makes it nobody's again, for that version does not keep `person`. The first person has to give themselves the name their KOReader signs in with.
+
+**Not tried**: a real Kobo refused in the middle of its sync (that it says again what was refused is **[thought]**), a real sync tool, two real computers, the window.
+
+**The sixth reading: `STOP`**, of `bbb9d785`. Four findings; the maintainer asked for them to be put right, and for one more reading.
+
+1. **The first person is still the answer in one case** `[seen]`, by a run of the reader's and in the code. `shelf::owner_now` asks the list and the marker whether the library ever had two people, and answers "the first's" before it opens the reader's record. When both files are another computer's, one that had not heard of Zoé yet (there, the first person was given a name, and the number of earlier cards kept was changed), her Kobo is told that its books are gone, though its record names her. With one of the two files only, the sync is refused, as meant. The likely cure, not tried: a record that names someone is enough to say that there are several people, and so is a folder in `.armarius/people/`.
+2. Her `marks.json` replaced by another computer's version: with a smart shelf by what is read, her Kobo loses the books that version does not put there `[seen]`, by a run of the reader's. The shelf does what the file says. The cure is to put two versions of that file together, as EV1 does the others.
+3. The undoing of a merge, killed after her mark was put back and before the journal said so, then the merge done again: her days are no longer joined, and nothing says it `[seen]`, by a run of the reader's. No book is lost.
+4. A title and stars changed together for another person than the first: if her marks cannot be written once the card is, the change of the card has no Ctrl+Z `[thought]`.
+
+**What was done of them (2026-12-30).** Three are put right, each with a test that failed before:
+
+1. Anything that names another person than the first is enough to say that there are several: the list, the marker, a folder in `.armarius/people/`, a shelf "To read" of theirs, an e-reader's record. One function says it (`people::were_any`), and the marker is written again when the library is opened. A reader's record that cannot be opened now is an error, in a library of one person too. The test takes away, beside the list and the marker, her folder, then the list itself: her Kobo is told of nothing, what it says finished is refused, no card changes.
+2. Left as it is, and written among what is known (EVERYWHERE.md): the cure is a piece of work of its own.
+3. The step of a merge that holds another person's mark now says what it left, so that a turn killed after it wrote the mark is known for one. The test that kills a merge at each of its steps, turned either way, of two books and of three, now has another person's marks: 32 of its turns were wrong before, none is now.
+4. What a gesture wrote before it failed is noted, and has its Ctrl+Z `[seen]`: shown with marks of a later version, which are read and cannot be written.
+
+A library put back whole from a copy older than the second person is that of one person again: nothing in it says otherwise.
+
+**The seventh reading: `PASS`**, of `1d1311dd`, by reading the code alone: that reader built nothing and ran no test. Four remarks, none that loses a book. EV2 is merged as it was read, and they are put right with EV3, which is read in its turn; until then no window reaches any of it.
+
+1. A `people.json` lost for good is put back by hand only (EVERYWHERE.md says how): nothing in the application begins it again `[seen]`.
+2. "Update" on a Kobo asks whose the reader is, and what they read, after it chose the books to mark: a mark taken back or a reader given to someone else in between, and a book is said read that is not `[thought]`. On `main` too for the mark taken back.
+3. A second version of a person's `marks.json`, or one cut while it was written, is not listed among what the folder holds `[seen]`.
+4. While the list of people is away, `readers_known` shows no reader as nobody's `[seen]`.
+
+**An opening looked twice at the same files.** The job `budgets` of the commit read measured 0.528 ms for `opening` (ceiling 0.5) on one of its two runners, 0.220 on the other; seven runs of EV2 give 0.159 to 0.528, seven of `main` and of other branches 0.086 to 0.285 `[measured]`. That runner was slow in everything, and EV2 did add work: with one person, whether anything names another (the marker, three folders) was asked by the reading of the list, then again just after. It is asked once. `people::follow`, a thousand calls five times, on this computer, not optimised: 3.7 to 4.0 ms a call before, 1.0 to 1.2 after `[measured]`. The ceiling is left as it is.
+
+**Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
+
 ### The window in a hand (session EV5, 2026-12-29)
 
 A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.

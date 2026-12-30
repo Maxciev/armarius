@@ -37,7 +37,7 @@ Taken by the main session on 2026-12-28.
 6. **The people of a library** are in `<library>/.armarius/people.json`: an identity, a first name, a colour. Until a second is added there is one, and nothing shows.
 7. **The card keeps the first person's reading**, as today, so an earlier version reads it right. **Each other person's is a file of their own**, `<library>/.armarius/people/<person>/marks.json`: by book, the status, the part read, the days finished, the stars.
 8. **Who is at the window** is this computer's to remember, changed at the foot of the menu. What they see is theirs: the marks on the covers, the filters by reading, "To read" (a shelf each), "My reading", the goals, the notes they wrote. The books, their cards, the other shelves are everyone's.
-9. **An e-reader is a person's**: its marks are written to them. The first name it has today becomes that person.
+9. **An e-reader is a person's**: its marks are written to them. The first name it has today becomes that person. **Whose it is is written in its record, never worked out**: once a library has had a second person, a reader whose record names nobody is nobody's, not the first's, until the user says (decided on 2026-12-30, after five readings of EV2).
 10. **The home server knows people by KOReader's user name** (NETWORK.md, decision 11), and gives a Kobo its owner's reading.
 
 ### A phone, a tablet
@@ -66,7 +66,7 @@ Built by EV1 (2026-12-29), in `folder/together.rs`.
 | Files, cover | that side, if they are in the folder | a doubt |
 | Everything else, one's own fields one by one | that side | a doubt |
 
-**One doubt leaves the whole copy** to the user, and nothing is written. So does a card that differs and seems only older, unless it was put together before: it may be a change taken back on the other computer, whose history has not come. An e-reader's record too, when the two give it two owners, two colours or two addresses; "My library" lists that one only when its name holds the tool's words ("conflicted copy"). It is looked at again when something of that book changes.
+**One doubt leaves the whole copy** to the user, and nothing is written. So does a card that differs and seems only older, unless it was put together before: it may be a change taken back on the other computer, whose history has not come. An e-reader's record too, when the two give it two owners, two persons, two colours or two addresses, or when one names a person and the other another first name; "My library" lists that one only when its name holds the tool's words ("conflicted copy"). It is looked at again when something of that book changes.
 
 **The order**: both versions in `history/` (`…-own-book.json`, `…-copy-book.json`), then the card, only if its file is still as it was read, then the copy to the bin, only if it is still as it was read. Those of `.armarius/` are kept in `.armarius/history/`, the last sixty.
 
@@ -146,6 +146,8 @@ Built by EV6 (2026-12-29). `src-tauri/src/taking.rs`; what is asked is in NETWOR
 <library>/.armarius/computers/<computer>/computer.json   { "id", "name", "system", "seen" }       (READER.md, RD1)
 <library>/.armarius/people.json                          { "version": 1, "people": [ { "id", "name", "colour", "changed", "gone" } ] }
 <library>/.armarius/people/<person>/marks.json           { "version": 1, "marks": { "<card's uuid>": { "status", "percent", "date", "finished": [], "rating", "changed" } } }
+<library>/.armarius/shelves/to-read-<person>.json        a person's own "To read"
+<library>/armarius.json gains                            people: true, once a second person was added, and for good
 <data>/settings.json gains                               person: string | null
 an e-reader's record gains                               person: string | null
 a shelf gains                                            of: string | null
@@ -164,7 +166,8 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 - `people() -> Person[]`, `person_add(name) -> Person[]`, `person_change(id, { name?, colour? }) -> Person[]`, `person_remove(id) -> Person[]` (their marks are kept in their folder).
 - `set_person(id: string | null) -> PublicSettings`: every question is then answered for them, and `library-changed` is sent whole.
-- `reader_set_person(key, person: string | null)`, answering as `reader_set_owner` does.
+- `reader_set_person(key, person: string | null)`, answering as `reader_set_owner` does; null: nobody's.
+- `KnownReader` gains `person: string` when it has one, and `nobodys: true` when it is nobody's in a library that has, or had, several people. The window has to say it, even once one person is left: nothing that reader says is written until then.
 - Every command that reads or writes a mark (`book_set_read`, `book_rate`, `book_mark_reading`, `book_set_aside`, `book_finished`, the filters and orders by reading, `reading_year`, `goals`) is for the person at the window. None takes a person.
 
 **A phone** (EV4 to EV6): what crosses between a phone and a computer is the home server's, under `/sync`, written by EV6 in NETWORK.md.
@@ -177,6 +180,24 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 **By EV6: a phone does not give back its own files yet.** Decision 13 says that it does (its places, its journal, its notes). What a phone changes is written on the phone, in its library's `.armarius/computers/<its own>/` as on any computer, and stays there: the window says so before books are taken. Giving it back needs the server to write in the library for a caller, which it does for nothing but the part read; that is read again by the review of the server (NWR) first, and what is given back has to be put together as EV1 does it. It is a line of the roadmap.
 
+**EV2**, on 2026-12-29. Built before EV1 was merged, and brought together with it since. The commands are as the contract says.
+
+- **The first person is listed first**, always, with the identity `first` (as in `goals.json`) and an empty name until one is given with `person_change("first", …)`. They cannot be removed. `set_person("first")` is `set_person(null)`.
+- **Names**: forty characters at most, one person a name, whatever its capitals and accents (`personTaken`). A person removed stays in the file (`gone`), and the same name added again brings them back with their marks. One given another name keeps the former (`formerly`), as KOReader still signs in with it, until someone else takes it: it is then theirs for good, and nobody's once they are removed.
+- **`marks.json` has some keys more**, written only when they say something: `source` (the e-reader that said it), `aside` (since when), `changes` (when each part changed). What a later version adds is kept.
+- **Another person's marks have no `history/`**: only the journal of gestures holds what they were. Ctrl+Z takes such a mark back where it was written, whoever is at the window by then, as long as that person said nothing else of the book since. Days another person takes off by hand are therefore found again by Ctrl+Z alone. And a book their Kobo says finished over the network cannot be taken back from its page, as the first person's can: it is marked not read by hand.
+- **"To read"** is `to-read` for the window whoever is there; the files are `to-read.json` for the first and `to-read-<person>.json` for another, named "To read (Zoé)" so that an earlier version lists two shelves that can be told apart. The key `of` of a shelf is read and nothing writes it yet.
+- **What is said of one person's marks is never written as another's.** When the marks shown are no longer those of the person chosen (a person removed on another computer, the settings begun again), every mark is refused with `personChanged` (with `peopleUnreadable` while the list of people, or that person's file, is not there), until `set_person` or a new reading of the folder shows the right ones. The window then says who is reading again.
+- **A file that is away is not one that never was.** Each person has a `marks.json` from the day they are added, empty as it is, and `people.json` says who has one (`marks`). One that is not there is then awaited: nothing is written for that person, no two books are made one, and what an e-reader asks fails, also when Armarius was opened again since. A file lost for good is let go by removing the person, who begins anew when added again. **The library itself says that it has several people** (`people` in `armarius.json`, without which no library is opened; every version since 0.1.0 keeps there what it does not know), **and so does anything that names one**: the list, a folder in `.armarius/people/`, a shelf `to-read-<person>.json`, an e-reader's record. (The list and `armarius.json` may both be those of a computer that had not heard of the second person.) When `people.json` is away then, whatever asks who there is fails: nobody is added, named or removed, no two books are made one, and whose an e-reader or a name is is not known. So is it for who is at the window when the list there does not name them though something else here does. The first person at the window goes on: their marks are the cards'. Lost for good, `people.json` is put back from a copy; without one, a file written by hand that says `{"version":1,"people":[]}` begins the list again: the marks of the others stay in their folders, and the e-readers are nobody's until the user says.
+- **A `marks.json` that cannot be read for a moment** (a sync tool holds it): a book keeps the marks its row had, and the row is looked at again before the next mark. A question asked for an e-reader is never answered from such a row: it reads the person's file, or fails, since the reader takes books away by the answer.
+- **The index shows one person at a time.** Changing who is there writes only the books whose marks differ. While another than the first is shown, the index bears another version, so that an earlier Armarius on this computer reads the cards again rather than show one person's marks for another's.
+- **Two books made one** put together what each other person said of both: the days of both, the further reading, the stars of the book kept, else the other's. When one of these files cannot be read, or is of a later version, nothing is made one.
+- **An e-reader** is of whom its record names (`person`; `first` for the first), and that is written by the user's own gesture alone: `reader_set_person`; the first name typed for it (`reader_set_owner`), when someone has it; a person added whose first name a reader that is nobody's has already. **One whose record names nobody is nobody's**: what it says is written nowhere, it is told of nobody's reading, and a Kobo keeps the books it has. That is every reader without the new person's name when a second person is added, the first person's own included, one never seen before, and one an earlier version saw since (0.9.3 lets go of `person`, and leaves the first name). EV3's window asks whose they are. A reader of someone removed is nobody's too.
+- **Not known now is not nobody's.** When the list of people, a reader's record or a person's marks are away, a Kobo that syncs by the network is refused, and asks again. One that is nobody's gets its books, from a shelf that is neither "To read" nor a search; that it finished a book is refused until the user says whose it is, which ends its sync there, rather than taken and lost. By the cable, all of it is read again the next time.
+- **A first name an e-reader has already, given to a person added, makes that reader theirs at once** (decision 9), unless it is someone's. A Kobo that syncs by the network with "To read", or with a smart shelf by what is read or by the stars, then holds the books of that person's shelf: the others leave it at its next sync. EV3's window says it before the person is added.
+- **The home server**: a KOReader's user name that is a person's says that what it read is theirs. Alone, any name is the first's, as before; among several people, **a name nobody has writes on no card** (the devices still agree), the first's own included until they have it in the window. The catalogue's shelves are those of the person whose name is given with the password; for another name, everyone's. The same for a phone that takes its books (EV6), which gives no one's name yet: among several people it is shown everyone's shelves, and neither "To read" nor a person's own. The card it is given has the first's marks, as the card always has.
+- **Not watched**: a mark another computer writes for a person shows at the next opening, or at "Read the folder again". The event `people-changed` is EV1's, and nothing sends it.
+
 ## Tried, and not tried
 
 **Two versions put together (EV1, 2026-12-29)**
@@ -184,6 +205,14 @@ PublicSettings gains   person: string | null        who is at the window; null i
 - Tried, by tests: two libraries of one book changed by the program's own writers, and a stand-in for the sync tool that carries each file as Dropbox does; the process ended at each step.
 - **Not tried: a real sync tool.** The names each one gives are those its maker documents, read by earlier sessions. How long it takes to bring `history/` after the card, and whether it renames a folder or makes it again, are not known.
 - Not tried: a share (SMB), the application's own window, a Mac, a phone.
+
+**People, in the Rust (EV2, 2026-12-29)**
+
+- Tried, by tests on made-up libraries: each mark, its Ctrl+Z, the filters, the shelves, the notes, the journal, the goals, an edit by hand, two books made one, for two and three people; a Kobo made from a folder, by the cable and by the network; KOReader's calls; files that do not read, and those a later version wrote.
+- **Read seven times by someone else**, and done again after the fifth so that whose a reader is is written, not worked out (the journal, "Written, not worked out"). The last reading is a `PASS`, with four remarks for EV3.
+- **Known, and not put right** (the sixth reading, in the journal): when a person's `marks.json` is replaced by another version, a Kobo that follows a smart shelf by what is read loses the books that version does not put there. They stay in the library, and come back to the Kobo when the marks do. It needs two versions of that file to be put together.
+- **Two versions of `people.json` or of a `marks.json` are not put together.** Both are written as a shelf is (`version`, `changed`, `gone`, what is not known kept), so that EV1's merges can take them; they do not yet. Until then a sync tool that leaves two versions leaves the one it chose, and the other beside it under a name Armarius does not read. A person who is not in the one it chose is then not among the people, and their e-readers are nobody's; nothing of theirs is written as another's, and it is all there again with their list.
+- Not tried: a real e-reader, two real computers, a real family.
 
 **The Rust for a phone (EV4, 2026-12-29)**
 

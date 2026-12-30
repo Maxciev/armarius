@@ -91,15 +91,25 @@ fn given(request: &Request) -> Given {
     if kosync::asked(request) {
         return kosync::key_of(request).map_or(Given::Nothing, Given::Key);
     }
-    let Some((scheme, said)) = request.header("authorization").and_then(|value| value.split_once(' ')) else { return Given::Nothing };
-    if !scheme.eq_ignore_ascii_case("basic") {
-        return Given::Nothing;
-    }
-    let bytes = base64::engine::general_purpose::STANDARD.decode(said.trim()).unwrap_or_default();
-    // (any user name is taken: there is one library, and one password)
+    let Some(bytes) = basic(request) else { return Given::Nothing };
+    // (any user name is taken: there is one library, and one password; `user` says whose name it is)
     let password = bytes.iter().position(|byte| *byte == b':').map_or(&[][..], |at| &bytes[at + 1..]);
     let latin = (!password.is_ascii()).then(|| password.iter().map(|byte| *byte as char).collect());
     Given::Password(String::from_utf8_lossy(password).into_owned(), latin)
+}
+
+/// The name and the password a caller gives, as they come: "name:password".
+fn basic(request: &Request) -> Option<Vec<u8>> {
+    let (scheme, said) = request.header("authorization")?.split_once(' ')?;
+    scheme.eq_ignore_ascii_case("basic").then(|| base64::engine::general_purpose::STANDARD.decode(said.trim()).unwrap_or_default())
+}
+
+/// The user name a caller gives with the password; empty when there is none.
+pub fn user(request: &Request) -> String {
+    let bytes = basic(request).unwrap_or_default();
+    let name = bytes.split(|byte| *byte == b':').next().unwrap_or_default();
+    // (in Latin-1, as older programs write it, when it is no UTF-8)
+    std::str::from_utf8(name).map_or_else(|_| name.iter().map(|byte| *byte as char).collect(), str::to_string)
 }
 
 /// The wrong passwords each address gave. (The wrong addresses of a Kobo are counted in another of

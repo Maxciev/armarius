@@ -4,7 +4,7 @@
 use super::*;
 use crate::folder::card::{BookFile, CARD_FORMAT, COVER_FILE, Card, SeriesRef};
 use crate::folder::shelves::{self, Search};
-use crate::folder::{find, index};
+use crate::folder::{find, index, people};
 use base64::Engine;
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -1238,6 +1238,55 @@ fn the_part_read_is_written_on_the_card_of_a_book_given() {
     assert_eq!(changed(&before.1, &after.1).into_iter().collect::<HashSet<_>>(), HashSet::from(["kosync-books.json".to_string(), "kosync-places.json".to_string()]));
 }
 
+/// A person of the library is known by the name they give: KOReader's part read is theirs, and the
+/// catalogue has their shelves.
+#[test]
+fn a_person_is_known_by_the_name_they_give() {
+    use crate::folder::people;
+    let house = house("kosync-person", 3);
+    let document = print(&house.get(&format!("/file/{}/epub", id(1))).body);
+    let put = |user: &str, part: f64| assert_eq!(kosync(&house, "PUT", "/syncs/progress", user, KEY, &says_read(&document, part, "Kobo")).0, 200);
+    let first = || card_of(&house, 1).reading.and_then(|reading| reading.percent);
+    let number = index::by_card_id(&house.data, &id(1)).unwrap().unwrap().id;
+    shelves::put(&house.library, &house.data, "to-read", &[number], true, 0).unwrap();
+    put("zoe", 0.2);
+    assert_eq!(first(), Some(20), "alone, any name is the first's");
+
+    let zoe = people::add(&house.library, "Zoé", 0).unwrap()[1].id.clone();
+    let hers = || people::marks_of(&house.library, &zoe).unwrap().card(&id(1)).reading.and_then(|reading| reading.percent);
+    put("Zoe", 0.4);
+    put("ann", 0.3);
+    assert_eq!((first(), hers()), (Some(20), Some(40)), "nobody there is called Ann");
+
+    let listed = |user: &str| {
+        let said = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{PASSWORD}"));
+        house.say(&format!("GET /opds/shelves HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Basic {said}\r\n\r\n")).text().contains("To read")
+    };
+    assert_eq!((listed("ann"), listed("zoé")), (false, false));
+    let ann = people::Change { name: Some("Ann".into()), ..Default::default() };
+    people::change(&house.library, people::FIRST, &ann, 0).unwrap();
+    put("ann", 0.3);
+    assert_eq!((first(), hers(), listed("ann"), listed("zoé")), (Some(30), Some(40), true, false));
+
+    // the list of people not there for a moment: what she reads then is not the first's
+    let (list, aside) = (house.library.join(".armarius/people.json"), house.root.join("people.json"));
+    fs::rename(&list, &aside).unwrap();
+    put("zoe", 0.7);
+    assert_eq!((first(), listed("zoe")), (Some(30), false));
+    fs::rename(&aside, &list).unwrap();
+
+    // given another name in the window, she is still known by the one her e-reader signs in with
+    let named = people::Change { name: Some("Zélie".into()), ..Default::default() };
+    people::change(&house.library, &zoe, &named, 0).unwrap();
+    put("zoe", 0.45);
+    assert_eq!((first(), hers()), (Some(30), Some(45)));
+    put("zelie", 0.4);
+
+    people::remove(&house.library, &zoe, 0).unwrap();
+    put("zoé", 0.9);
+    assert_eq!((first(), hers()), (Some(30), Some(40)), "a name removed is nobody's");
+}
+
 #[test]
 fn a_place_is_kept_though_the_card_cannot_be_written() {
     let house = house("kosync-gone", 2);
@@ -1295,4 +1344,29 @@ fn koreader_s_progress_turned_off_is_not_there_and_remembers_nothing() {
     house.server.follow(&on(), Some(PASSWORD));
     kosync(&house, "GET", "/users/auth", "ann", KEY, "");
     assert_eq!((house.server.state().today[0].what, &house.server.state().today[0].name), (What::Koreader, &None));
+}
+
+/// Among several people, another Armarius is given the shelves the catalogue gives to the same name.
+#[test]
+fn another_armarius_is_given_no_shelf_of_someone_else() {
+    let house = house("sync-people", 3);
+    let ids = index::ids_by_uuid(&house.data).unwrap();
+    let everyones = shelves::create(&house.library, &house.data, "Sea", None, &[ids[&id(2)]], 0).unwrap().id;
+    shelves::put(&house.library, &house.data, shelves::TO_READ, &[ids[&id(0)]], true, 0).unwrap();
+    let given = || -> Vec<String> {
+        let said: serde_json::Value = serde_json::from_slice(&house.get("/sync").body).unwrap();
+        said["shelves"].as_array().unwrap().iter().map(|shelf| shelf["id"].as_str().unwrap().to_string()).collect()
+    };
+    let to_read = format!("/sync/books/{}", shelves::TO_READ);
+    let mut both = vec![shelves::TO_READ.to_string(), everyones.clone()];
+    let mut alone = given();
+    both.sort();
+    alone.sort();
+    assert_eq!((alone, house.get(&to_read).status), (both, 200), "alone, every name is the first's");
+
+    people::add(&house.library, "Zoé", 0).unwrap();
+    assert_eq!((given(), house.get(&to_read).status), (vec![everyones.clone()], 404));
+    let on: serde_json::Value = serde_json::from_slice(&house.get(&format!("/sync/books/{everyones}")).body).unwrap();
+    let every: serde_json::Value = serde_json::from_slice(&house.get("/sync/books").body).unwrap();
+    assert_eq!((on.as_array().unwrap().len(), every.as_array().unwrap().len()), (1, 3));
 }

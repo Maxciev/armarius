@@ -9,8 +9,8 @@
 //!
 //! Only this computer writes its files, at their end: no sync tool ever meets two versions. The
 //! statistics read every computer's. A line that does not read (cut in the middle, or of a later
-//! version) is passed over; the others count. `by` is whose reading it is: absent or null for the
-//! library's first person, the only one there is until people are built (EVERYWHERE.md).
+//! version) is passed over; the others count. `by` is whose reading it is (`people.rs`): absent or
+//! null for the library's first person. The year and the goals are those of who is at the window.
 //!
 //! The days books were finished are on their cards (`marks.rs`), and in the index from there.
 
@@ -18,7 +18,7 @@ use super::card;
 use super::computers::{self, COMPUTERS_DIR};
 use super::fields::number_value;
 use super::find::{self, Count};
-use super::{days, index};
+use super::{days, index, people};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -62,12 +62,13 @@ pub fn note(library: &Path, data: &Path, book: &str, stretch: Stretch, now: i64)
     if seconds < LEAST_SECONDS || find::numbers_of(data, &[book.to_string()])?.is_empty() {
         return Ok(());
     }
+    let by = people::at_window(library, data)?;
     let at = card::iso(now);
     let part = |part: f64| number_value((part.clamp(0.0, 1.0) * 10_000.0).round() / 10_000.0);
     let line = json!({
         "at": at,
         "book": book,
-        "by": null,
+        "by": by,
         "from": part(from),
         "to": part(to),
         "seconds": number_value(seconds.min(MOST_SECONDS).round()),
@@ -103,10 +104,12 @@ struct Line {
     pages: f64,
 }
 
-/// A line of the library's first person; None for one that does not read, or is another's.
-fn line(text: &str) -> Option<Line> {
+/// A line of this person (None: the library's first); None for one that does not read, or is
+/// another's.
+fn line(text: &str, person: Option<&str>) -> Option<Line> {
     let line: Value = serde_json::from_str(text.trim()).ok()?;
-    if !line.get("by").is_none_or(Value::is_null) {
+    let by = line.get("by").filter(|by| !by.is_null());
+    if by.map(Value::as_str) != person.map(Some) {
         return None;
     }
     let number = |key: &str, most: f64| line.get(key).and_then(Value::as_f64).unwrap_or(0.0).clamp(0.0, most);
@@ -126,19 +129,20 @@ fn files(library: &Path) -> Vec<(i64, PathBuf)> {
         .collect()
 }
 
-/// The stretches that ended from one moment to another (not itself), on every computer. A file's
-/// year is the universal one: the moments of a year here may be in the files of the ones beside it.
-fn stretches(files: &[(i64, PathBuf)], from: i64, to: i64) -> Vec<Line> {
+/// The lines of a file that are this person's.
+fn lines_of(path: &Path, person: Option<&str>) -> Vec<Line> {
+    // (read as bytes: a line that is not text costs that line alone)
+    let bytes = fs::read(path).unwrap_or_default();
+    bytes.split(|b| *b == b'\n').filter_map(|text| line(std::str::from_utf8(text).ok()?, person)).collect()
+}
+
+/// The stretches this person read that ended from one moment to another (not itself), on every
+/// computer. A file's year is the universal one: the moments of a year here may be in the files of
+/// the ones beside it.
+fn stretches(files: &[(i64, PathBuf)], person: Option<&str>, from: i64, to: i64) -> Vec<Line> {
     let year = |secs: i64| card::iso(secs)[..4].parse::<i64>().unwrap_or(0);
     let (first, last) = (year(from), year(to));
-    files
-        .iter()
-        .filter(|(year, _)| (first..=last).contains(year))
-        // (read as bytes: a line that is not text costs that line alone)
-        .filter_map(|(_, path)| fs::read(path).ok())
-        .flat_map(|bytes| bytes.split(|b| *b == b'\n').filter_map(|text| line(std::str::from_utf8(text).ok()?)).collect::<Vec<_>>())
-        .filter(|read| (from..to).contains(&read.at))
-        .collect()
+    files.iter().filter(|(year, _)| (first..=last).contains(year)).flat_map(|(_, path)| lines_of(path, person)).filter(|read| (from..to).contains(&read.at)).collect()
 }
 
 #[derive(Serialize, Clone, Copy, Debug, Default, PartialEq)]
@@ -195,6 +199,8 @@ pub fn year(library: &Path, data: &Path, year: Option<i64>, now: i64) -> AppResu
     if find::stale(&conn) {
         return Err(AppError::new("searchNotReady", ""));
     }
+    let person = index::shown(data)?;
+    let person = person.as_deref();
     let files = files(library);
     let mut months = vec![Month::default(); 12];
 
@@ -209,7 +215,7 @@ pub fn year(library: &Path, data: &Path, year: Option<i64>, now: i64) -> AppResu
 
     let begins: Vec<i64> = (0..=12).map(|month| if month < 12 { days::starts(&format!("{year:04}-{:02}-01", month + 1)) } else { days::starts(&format!("{:04}-01-01", year + 1)) }).collect();
     let mut sums = [(0.0, 0.0); 12];
-    for read in stretches(&files, begins[0], begins[12]) {
+    for read in stretches(&files, person, begins[0], begins[12]) {
         let month = begins.partition_point(|begin| *begin <= read.at).clamp(1, 12) - 1;
         sums[month].0 += read.pages;
         sums[month].1 += read.seconds;
@@ -218,7 +224,9 @@ pub fn year(library: &Path, data: &Path, year: Option<i64>, now: i64) -> AppResu
         (month.pages, month.seconds) = (whole(pages), whole(seconds));
     }
 
-    let mut years: BTreeSet<i64> = files.iter().map(|(year, _)| *year).collect();
+    // (alone, every file is the first's; else a year is a person's when they read something in it)
+    let alone = people::list(library).is_ok_and(|people| people.len() == 1);
+    let mut years: BTreeSet<i64> = files.iter().filter(|(_, path)| alone || !lines_of(path, person).is_empty()).map(|(year, _)| *year).collect();
     for with_books in conn.prepare_cached("SELECT DISTINCT CAST(substr(day, 1, 4) AS INTEGER) FROM finished_days")?.query_map([], |r| r.get(0))? {
         years.insert(with_books?);
     }
@@ -276,7 +284,7 @@ pub fn goals_now(library: &Path, data: &Path, now: i64) -> AppResult<GoalsNow> {
     let books: i64 = conn.prepare_cached("SELECT count(*) FROM finished_days WHERE day >= ?1 AND day < ?2")?.query_row([format!("{year:04}-01-01"), format!("{:04}-01-01", year + 1)], |r| r.get(0))?;
     let monday = days::starts(&days::monday_of(&days::day_of(now)));
     let (mut seconds, mut pages) = (0.0, 0.0);
-    for read in stretches(&files(library), monday, now + 1) {
+    for read in stretches(&files(library), index::shown(data)?.as_deref(), monday, now + 1) {
         seconds += read.seconds;
         pages += read.pages;
     }
@@ -291,6 +299,10 @@ mod tests {
 
     /// 2026-11-23, a Monday, at 10:30.
     const NOW: i64 = 1_795_429_800;
+
+    fn line(text: &str) -> Option<Line> {
+        super::line(text, None)
+    }
 
     fn library(name: &str, cards: Vec<Card>) -> (PathBuf, PathBuf, PathBuf) {
         let tmp = std::env::temp_dir().join(format!("armarius-journal-{name}-{}", std::process::id()));
