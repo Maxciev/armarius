@@ -24,7 +24,7 @@ afterEach(async () => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
 });
 
-const LIB = { thumbsDir: "", importedAt: "" } as LibraryView;
+const LIB = { thumbsDir: "", importedAt: "" } as unknown as LibraryView;
 const rules = rulesOf(stylesheet());
 /** What the sheet says of a selector, its plain rules put together (none of a theme's, nor of a media query's). */
 const said = (selector: string) => Object.assign({}, ...rules.filter((rule) => !rule.media && rule.selector.split(/,\s*/).includes(selector)).map((rule) => rule.decls)) as Record<string, string>;
