@@ -27,6 +27,7 @@ import { RailContext, useHand, useMoreShown, useRail } from "../narrow";
 import { onPhone } from "../phone";
 import { columnShown, otherShade, turnColumn, watchColumn, type Theme } from "../theme";
 import { lookName } from "./Looks";
+import { WhoReads, type WhoReadsProps } from "./WhoReads";
 
 /** The search box: a key draws it again, and nothing else (the question listens to the words, see `asking.ts`). */
 function SearchBox({ typed, searchRef, label, placeholder, onFocus }: { typed: Typed; searchRef: RefObject<HTMLInputElement | null>; label: string; placeholder: string; onFocus: () => void }) {
@@ -122,9 +123,10 @@ interface Props {
   under: Parameters<typeof UnderWay>[0];
   theme: Theme;
   onTheme: (theme: Theme) => void;
+  who: WhoReadsProps;
 }
 
-export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, bookCount, groupCounts, shelves, onShelfMenu, missingCount, under, theme, onTheme }: Props) {
+export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, bookCount, groupCounts, shelves, onShelfMenu, missingCount, under, theme, onTheme, who }: Props) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   // books dragged from the wall or the table: the shelves made by hand and the reader plugged in take them
@@ -293,6 +295,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
         />
         <div className="sidebar-bottom">
           <SaidList actions={faultActions(t)} />
+          {lib ? <WhoReads {...who} /> : null}
           {/* settings sit at the bottom left, where people look for them */}
           <div className="settings-row">
             <NavEntry rail={rail} icon="settings" name={t("nav.settings")} className="nav-item settings-entry" active={page?.kind === "settings"} onClick={() => setView({ kind: "settings" })} />

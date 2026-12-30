@@ -748,6 +748,25 @@ fn a_list_that_does_not_name_her_takes_no_book_off_her_kobo() {
     }
 }
 
+/// The list is begun again while her marks are away too: they are awaited, and are not nothing said.
+#[test]
+fn a_list_begun_again_without_her_marks_takes_no_book_off_her_kobo() {
+    use crate::folder::people;
+    let (house, zoe, smart) = read_by_zoe("kobo-begun-again");
+    let (mut kobo, _) = hers(&house, &zoe, Some(&smart), false);
+    let (marks, aside) = (house.library.join(people::PEOPLE_DIR).join(&zoe).join("marks.json"), house.root.join("aside"));
+    fs::remove_file(house.library.join(".armarius/people.json")).unwrap();
+    fs::rename(&marks, &aside).unwrap();
+    people::opened_again(&house.library);
+    kobo.is_told_nothing(&house, "both away");
+    people::begin_again(&house.library, true, crate::now_secs()).unwrap();
+    people::opened_again(&house.library);
+    kobo.is_told_nothing(&house, "the list is there again, her marks are not");
+    assert_eq!(people::marks_of(&house.library, &zoe).unwrap_err().code, "peopleUnreadable");
+    fs::rename(&aside, &marks).unwrap();
+    kobo.is_told_nothing(&house, "her marks are back");
+}
+
 /// The list and the library's marker are both another computer's, which had not heard of her when it
 /// wrote them: whatever else is there that names her, her Kobo is not the first person's for that.
 #[test]

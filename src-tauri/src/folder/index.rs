@@ -592,10 +592,12 @@ fn strays(library: &Path, books: &[Listed], no_card: &[String]) -> (Vec<String>,
             places.push(format!("{own}/{}", entry.file_name().to_string_lossy()));
         }
     }
-    // (each computer has a folder of its own under that one)
-    for entry in fs::read_dir(library.join(super::computers::COMPUTERS_DIR)).into_iter().flatten().flatten() {
-        if entry.file_type().is_ok_and(|t| t.is_dir()) {
-            places.push(format!("{}/{}", super::computers::COMPUTERS_DIR, entry.file_name().to_string_lossy()));
+    // (each computer, and each person, has a folder of its own under those)
+    for own in [super::computers::COMPUTERS_DIR, super::people::PEOPLE_DIR] {
+        for entry in fs::read_dir(library.join(own)).into_iter().flatten().flatten() {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                places.push(format!("{own}/{}", entry.file_name().to_string_lossy()));
+            }
         }
     }
     places.extend(books.iter().flat_map(|book| book.inner.iter().cloned()));
@@ -2388,6 +2390,9 @@ mod tests {
         leave(".armarius/shelves/abc [Conflict].json");
         leave(".armarius/computers/0123456789abcdef/places (conflicted copy).json");
         leave(".armarius/computers/0123456789abcdef/places.json");
+        // (another person's marks: no other person is made of the folder by this test's library)
+        leave(".armarius/people/fedcba9876543210/marks.sync-conflict-20261203-101010-ABCDEFG.json");
+        leave(".armarius/people/fedcba9876543210/marks.json.1234-5.part");
         // what a cut leaves
         leave("Ursula K. Le Guin/The Conflict/book.json.1234-5.part");
         leave("Ursula K. Le Guin/The Conflict/history/20261123T103000Z-cover.jpg.1234-6.part");
@@ -2411,6 +2416,7 @@ mod tests {
         let mut conflicts = vec![
             ".armarius/shelves/abc [Conflict].json".to_string(),
             ".armarius/computers/0123456789abcdef/places (conflicted copy).json".to_string(),
+            ".armarius/people/fedcba9876543210/marks.sync-conflict-20261203-101010-ABCDEFG.json".to_string(),
             book_folder("notes (1).json"),
             book_folder("notes-LAPTOP.json"),
             book_folder("book (1).json"),
@@ -2426,6 +2432,7 @@ mod tests {
         assert_eq!(
             report.unfinished,
             vec![
+                ".armarius/people/fedcba9876543210/marks.json.1234-5.part".to_string(),
                 book_folder("book.json.1234-5.part"),
                 book_folder("history/20261123T103000Z-cover.jpg.1234-6.part"),
                 "armarius.json.1234-7.part".to_string(),

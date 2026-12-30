@@ -51,6 +51,18 @@ export class LifeStandIn {
     this.begun = new Set(kept.begun);
   }
 
+  /** All one person said, when another takes the window (`peopleLocally.ts`); null: nothing yet. */
+  whole() {
+    return { ...this.kept(), goals: this.goals, stretches: [...this.stretches], toRead: [...(this.held.shelves().find((s) => s.id === TO_READ)?.books ?? [])] };
+  }
+  become(said: ReturnType<LifeStandIn["whole"]> | null) {
+    this.restore(said ?? { days: new Map(), begun: new Set() });
+    this.goals = said?.goals ?? NO_GOALS;
+    this.stretches.splice(0, this.stretches.length, ...(said?.stretches ?? []));
+    const shelf = this.held.shelves().find((s) => s.id === TO_READ);
+    if (shelf || said?.toRead.length) (shelf ?? this.toRead()).books = [...(said?.toRead ?? [])];
+  }
+
   finished(id: number): string[] {
     return this.days.get(id) ?? [];
   }

@@ -28,6 +28,7 @@ import type { Field } from "../ownFields";
 import { FieldsStandIn } from "../ownFieldsLocally";
 import { TO_READ } from "../readingLife";
 import { LifeStandIn } from "../readingLifeLocally";
+import { PeopleStandIn } from "../peopleLocally";
 import { DictionaryStandIn } from "../dictionaryLocally";
 import { NotesStandIn } from "../notesLocally";
 import { notItsTurn } from "../gesturesLocally";
@@ -266,6 +267,16 @@ export class Backend {
     },
     shelves: () => this.shelves,
   });
+  /** The people of the library: one, unless a test adds some. */
+  readonly people = new PeopleStandIn({
+    books: () => this.books,
+    put: (book) => {
+      this.books = this.books.map((b) => (b.id === book.id ? book : b));
+    },
+    life: this.life,
+    readers: () => this.readers,
+    putReader: (key, change) => void this.changeReader(key, change),
+  });
   /** This computer's name; "Desk" is the system's. */
   computer = "Desk";
   /** The highlights, notes and bookmarks (docs/READER.md); `notes.on` false: not known to the program. */
@@ -382,6 +393,12 @@ export class Backend {
       if (changed.size) this.books = this.books.map((b) => changed.get(b.id) ?? b);
       return ofFields.said;
     }
+    const ofPeople = this.people.answer(cmd, args);
+    if (cmd === "set_person") {
+      void this.emit("library-changed", { whole: true });
+      return this.ownAnswer("get_settings", {});
+    }
+    if (ofPeople !== undefined) return ofPeople;
     switch (cmd) {
       case "set_computer_name":
         this.computer = String(args.name).trim() || "Desk";
@@ -418,6 +435,7 @@ export class Backend {
           connector: this.connector,
           served: this.served,
           hasServedPassword: this.hasServedPassword,
+          person: this.people.person,
         };
       // the connector for an assistant (docs/CONNECTOR.md, "Between the Rust and the window")
       case "set_dictionary":
@@ -536,7 +554,7 @@ export class Backend {
         this.readers = this.readers.filter((r) => r.key !== args.key);
         return null;
       case "readers_known":
-        return [...this.readers];
+        return this.readers.map((reader) => (this.people.isNobodys(reader) ? { ...reader, nobodys: true } : reader));
       case "devices":
         return [...this.plugged];
       case "convert_plans":
