@@ -1642,8 +1642,8 @@ export function installDevMock() {
           settings.preferredStore = (args?.store as string | null) ?? null;
           return { ...settings };
         case "apple_offer":
-          // The browser test mode cannot reach Apple: pretend the book was not found.
-          return null;
+          // The browser test mode cannot reach Apple: every store has the book, at a made-up price.
+          return { store: "apple", title: args?.title, url: `https://books.apple.com/${args?.storefront}`, formattedPrice: args?.storefront === "us" ? "$11.99" : "9,99 €" };
         case "sort_batches": {
           const b = sortOpened ? await loadSortBatch() : null;
           if (!b) return [];
