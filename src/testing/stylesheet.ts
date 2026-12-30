@@ -131,7 +131,7 @@ let sheetRules: Rule[] | undefined;
 export function inForce(element: Element, names: string[], { lessMovement = false } = {}): string | null {
   let won: { weight: Weight; important: boolean; value: string } | null = null;
   for (const { selector, decls, media } of (sheetRules ??= rulesOf(stylesheet()))) {
-    const name = names.filter((n) => n in decls).at(-1);
+    const name = [...names].reverse().find((n) => n in decls);
     if (!name) continue;
     if (media?.startsWith("@media") && media !== "@media not (forced-colors: active)" && !media.includes(`(prefers-reduced-motion: ${lessMovement ? "reduce" : "no-preference"})`)) continue;
     // (what WebKit alone reads)
