@@ -167,7 +167,7 @@ describe("an e-reader's person", () => {
     await user.type(await screen.findByRole("textbox", { name: "First name of who has read here so far" }), "Ada");
     await user.type(screen.getByRole("textbox", { name: "First name of who joins" }), "Zoé");
     const asked = within(await screen.findByRole("group", { name: "Whose are the e-readers?" }));
-    const [a, b, c] = ["Reader a", "Reader b", "Reader c"].map((name) => asked.getByRole<HTMLSelectElement>("combobox", { name }));
+    const [a, b, c] = ["Reader a", "Reader b · zoe", "Reader c"].map((name) => asked.getByRole<HTMLSelectElement>("combobox", { name }));
     // (the one that has her first name already is proposed as hers, with what its shelf loses)
     expect([a, b, c].map((select) => select.selectedOptions[0].text)).toEqual(["Ada", "Zoé", "Ada"]);
     expect(asked.getByText(/other books may leave the e-reader/)).toBeTruthy();
@@ -191,6 +191,48 @@ describe("an e-reader's person", () => {
     expect(screen.queryByRole("group", { name: "Whose are the e-readers?" })).toBeNull();
   });
 
+  it("that has the name of yet another is left as it is, for them", async () => {
+    const { backend, user, settings } = await open([], (backend) => {
+      backend.readers = [reader("a", "Ada"), reader("b"), reader("c", "Léa")];
+    });
+    await settings("People");
+    await user.type(await screen.findByRole("textbox", { name: "First name of who has read here so far" }), "Ada");
+    await user.type(screen.getByRole("textbox", { name: "First name of who joins" }), "Zoé");
+    const asked = within(await screen.findByRole("group", { name: "Whose are the e-readers?" }));
+    expect(asked.getByRole<HTMLSelectElement>("combobox", { name: "Reader c · Léa" }).selectedOptions[0].text).toBe("No one yet");
+    expect(asked.getAllByText(/^Nothing read on it is marked until/)).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(backend.people.people).toHaveLength(2));
+    expect(backend.readers.map((r) => [r.person ?? null, r.owner])).toEqual([
+      [FIRST, "Ada"],
+      [FIRST, "Ada"],
+      [null, "Léa"],
+    ]);
+    // (she is added, and it is hers)
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "First name of who joins" })).toHaveProperty("value", ""));
+    await user.type(screen.getByRole("textbox", { name: "First name of who joins" }), "Léa");
+    expect((await screen.findByRole<HTMLSelectElement>("combobox", { name: "Reader c · Léa" })).selectedOptions[0].text).toBe("Léa");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(backend.readers[2]).toMatchObject({ person: "person-2", owner: "Léa" }));
+  });
+
+  it("changed on a Kobo that syncs a shelf: asked first, with what leaves it", async () => {
+    const { backend, user, settings } = await open(["Zoé"], (backend) => {
+      backend.readers = [{ ...reader("a", "Ada", FIRST), sync: { on: true, shelf: "to-read", asked: null } }];
+    });
+    await settings("E-readers");
+    await user.selectOptions((await whose())[0], "Zoé");
+    let asked = within(await screen.findByRole("dialog"));
+    expect(asked.getByText(/other books may leave the e-reader/)).toBeTruthy();
+    await user.click(asked.getByRole("button", { name: "Cancel" }));
+    expect(backend.readers[0].person).toBe(FIRST);
+    expect(await shown()).toEqual(["Ada"]);
+    await user.selectOptions((await whose())[0], "Zoé");
+    asked = within(await screen.findByRole("dialog"));
+    await user.click(asked.getByRole("button", { name: "Give it to Zoé" }));
+    await waitFor(() => expect(backend.readers[0].person).toBe("person-1"));
+  });
+
   it("is still asked when the first is alone again", async () => {
     const { backend, user, settings } = await open(["Zoé"], (backend) => {
       backend.readers = [reader("a", "Zoé", "person-1")];
@@ -208,6 +250,23 @@ describe("an e-reader's person", () => {
 });
 
 describe("the list of people away", () => {
+  it("someone it does not name, whose marks are there, is put back in it", async () => {
+    const { backend, user, settings } = await open(["Zoé"], (backend) => {
+      backend.people.leftOut = [{ id: "person-9", name: "", colour: null }];
+    });
+    await settings("People");
+    expect(await screen.findByText(/^Someone who has read here is not in this list/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Put them in the list" }));
+    await waitFor(() => expect(screen.queryByText(/^Someone who has read here is not in this list/)).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // someone without a name could not be brought back once removed: a name first
+    expect(screen.getAllByRole("button", { name: /^Remove / })).toHaveLength(1);
+    const names = screen.getAllByRole("textbox", { name: "First name" });
+    await user.type(names[2], "Léa{Enter}");
+    expect(await screen.findByRole("button", { name: "Remove Léa" })).toBeTruthy();
+    expect(backend.people.people[2].name).toBe("Léa");
+  });
+
   it("is said, and is begun again once the user says that it is lost", async () => {
     const { backend, user, settings } = await open(["Zoé"], (backend) => {
       backend.readers = [reader("a", "Zoé", "person-1")];

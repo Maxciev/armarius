@@ -134,7 +134,8 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 - `people() -> Person[]`, `person_add(name) -> Person[]`, `person_change(id, { name?, colour? }) -> Person[]`, `person_remove(id) -> Person[]` (their marks are kept in their folder).
 - `set_person(id: string | null) -> PublicSettings`: every question is then answered for them, and `library-changed` is sent whole.
-- `people_begin_again() -> Person[]`: the list lost for good made again from what else names people (EV3). A list that can be read stays as it is.
+- `people_begin_again() -> Person[]`: the list lost for good made again from what else names people (EV3). A list that can be read keeps what it says, and is given whoever it does not name.
+- `people_left_out() -> number`: how many people have something in the library's folder and are not in its list, not even as removed.
 - `reader_set_person(key, person: string | null)`, answering as `reader_set_owner` does; null: nobody's.
 - `KnownReader` gains `person: string` when it has one, and `nobodys: true` when it is nobody's in a library that has, or had, several people. The window has to say it, even once one person is left: nothing that reader says is written until then.
 - Every command that reads or writes a mark (`book_set_read`, `book_rate`, `book_mark_reading`, `book_set_aside`, `book_finished`, the filters and orders by reading, `reading_year`, `goals`) is for the person at the window. None takes a person.
@@ -182,6 +183,10 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 - **With one person, nothing shows** but the part "People" of Settings, where another is added.
 - **The second person added, the first is named with them**, and whose each e-reader is is asked in the same form: the first's, unless its first name is already that of who joins. Those of the first are written before the other is there, so that none is nobody's in between. Later, only the readers that are nobody's are asked about.
+- **A reader that has yet another first name is left as it is** by that form: nobody's, until someone of that name is added, who then has it at once.
+- **A Kobo that syncs a shelf by the network is given to someone else once the user has read what may leave it**: before it is written, wherever it is done.
+- **A list begun again awaits the marks of everyone it names**, there or not: each has had a file from the day they were added. Whoever's marks are lost for good is let go by removing them, once they have a name: without one nothing could bring them back, and "Remove" is not offered.
+- **Someone the list does not name, whose folder came later**, is said in Settings › People, with a button that puts them in it. Nothing does it by itself: the folder may only have come before the list.
 - **A reader that is nobody's is said to be**, in Settings › E-readers and on the reader's own page while it is plugged in, with what it costs: nothing read on it is marked. Also when one person is left.
 - **Who is reading** is at the foot of the menu once there are several; pressed, it offers the others. It is not changed while a book's details are being edited: the form holds the stars of who was there.
 - **Another person added on another computer** is seen when the window is come back to (`people-changed` is sent by nothing yet).

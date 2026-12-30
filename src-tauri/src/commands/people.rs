@@ -22,8 +22,14 @@ pub async fn people(app: AppHandle) -> AppResult<Vec<Person>> {
     in_turn(data_dir(&app), |data| people::list(&library_folder(data)?)).await
 }
 
+/// How many people have something in the library's folder and are not in its list.
+#[tauri::command]
+pub async fn people_left_out(app: AppHandle) -> AppResult<usize> {
+    in_turn(data_dir(&app), |data| people::how_many_left_out(&library_folder(data)?)).await
+}
+
 /// Begins the list of people again, the one there was being lost for good: the user says so. Their
-/// marks are shown again.
+/// marks are shown again. A list that is there is given those it does not name, and nothing else.
 #[tauri::command]
 pub async fn people_begin_again(app: AppHandle) -> AppResult<Vec<Person>> {
     let people = in_turn(data_dir(&app), |data| {

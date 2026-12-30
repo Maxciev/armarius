@@ -574,6 +574,13 @@ pub fn settle(library: &Path, data: &Path, copy: &str, keep: Keep, picks: &BTree
     }
     let changed = match &found.book {
         Some(book) => index::read_places(library, data, std::slice::from_ref(book), &[])?,
+        // (what a person said of the books, or who there is: the books are shown with it)
+        None if keep == Keep::Copy && super::people::is_of_people(copy) => {
+            if let Err(error) = super::people::follow(library, data) {
+                crate::faults::note_error("people", &error);
+            }
+            index::Changed { whole: true, ..Default::default() }
+        }
         None => index::Changed::default(),
     };
     Ok(Settled { gone, changed })

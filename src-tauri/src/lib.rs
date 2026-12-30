@@ -3187,6 +3187,7 @@ pub fn run() {
             commands::people::reader_set_person,
             commands::people::people,
             commands::people::people_begin_again,
+            commands::people::people_left_out,
             commands::people::person_add,
             commands::people::person_change,
             commands::people::person_remove,

@@ -1032,6 +1032,7 @@ export const BEGINNINGS = [
     does: [page("settings"), part(4), typed(".person-add label:nth-of-type(1) input", "Maxime"), typed(".person-add label:nth-of-type(2) input", "Zoé"), `await __words.at(".person-readers select")`],
   },
   { name: "people-away", at: "?people=away", does: [page("settings"), part(4), `await __words.at('#t-people ~ [role="status"]')`] },
+  { name: "people-left-out", at: "?people=left-out", does: [page("settings"), part(4), `(await __words.at(".people-left-out")).scrollIntoView({ block: "center" })`] },
   { name: "settings-hardcover", at: "?hardcover-key", does: [page("settings"), part(5)] },
   { name: "settings-nothing-found", at: "?nothingfound", does: [page("settings"), part(3)] },
   // books sent by mail (docs/MAIL.md): the account to set up, saved, refused; a Kindle written to by

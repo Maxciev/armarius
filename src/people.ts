@@ -77,7 +77,9 @@ const changed = async (cmd: string, args: Record<string, unknown>) => {
 export const addPerson = async (name: string) => (await changed("person_add", { name })).find((person) => sameName(person.name, name))?.id;
 export const changePerson = (id: string, change: { name?: string; colour?: string | null }) => changed("person_change", { id, change });
 export const removePerson = (id: string) => changed("person_remove", { id });
-/** Begins the list again, the one there was being lost for good. */
+/** How many people have something in the library's folder and are not in the list; none when it cannot be known now. */
+export const askLeftOut = () => invoke<number>("people_left_out").catch(() => 0);
+/** Begins the list again, the one there was being lost for good; one that is there is given those it does not name. */
 export const beginAgain = () => changed("people_begin_again", {});
 /** Says whose an e-reader is. */
 export const giveReader = (key: string, person: string) => invoke("reader_set_person", { key, person });
@@ -99,6 +101,9 @@ export const personColour = (all: readonly Person[], id: string): string => {
 };
 
 export const sameName = (a: string, b: string) => !!normalize(a) && normalize(a) === normalize(b);
+
+/** Whether an e-reader given to this person changes the shelf it syncs by the network: books may leave it then. */
+export const takesShelf = (all: readonly Person[], reader: KnownReader, person: string) => !!person && person !== ownerOf(all, reader) && !!reader.sync?.on && !!reader.sync.shelf;
 
 /** Whose an e-reader is, as the Rust side says it. Null: nobody's, or someone's who is no longer there. */
 export function ownerOf(all: readonly Person[], reader: Pick<KnownReader, "person" | "nobodys">): string | null {

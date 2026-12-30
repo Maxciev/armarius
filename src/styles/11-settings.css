@@ -532,7 +532,7 @@
   gap: var(--space-3) var(--space-5);
   max-width: none;
 }
-.person-readers bdi {
+.person-readers label > span {
   flex: 0 1 14rem;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -540,6 +540,17 @@
 .reader-nobodys {
   flex-basis: 100%;
   font-weight: 400;
+}
+
+/* Someone who has read here and is not in the list: what it is, and the way back in it. */
+.people-left-out {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.people-left-out p {
+  margin: 0;
 }
 
 /* A Kobo's own sync, under its line in Settings › E-readers. */

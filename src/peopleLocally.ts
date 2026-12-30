@@ -34,6 +34,8 @@ export class PeopleStandIn {
   private made = 0;
   /** The list is not there: nothing is known of who there is. */
   isAway = false;
+  /** Those the list does not name, though something of theirs is there. */
+  leftOut: Person[] = [];
 
   constructor(private readonly held: Held) {}
 
@@ -71,10 +73,14 @@ export class PeopleStandIn {
   /** The answer to a command about people; undefined when it is none. (`set_person` answers with the settings: the caller's.) */
   answer(cmd: string, args: Record<string, unknown> = {}): unknown {
     if (cmd === "people_begin_again") this.isAway = false;
-    if (this.isAway && /^people$|^person_|^set_person$|^reader_set_person$/.test(cmd)) throw refused("peopleUnreadable", "people.json");
+    if (this.isAway && /^people$|^people_left_out$|^person_|^set_person$|^reader_set_person$/.test(cmd)) throw refused("peopleUnreadable", "people.json");
     switch (cmd) {
       case "people":
+        break;
+      case "people_left_out":
+        return this.leftOut.length;
       case "people_begin_again":
+        this.people = [...this.people, ...this.leftOut.splice(0)];
         break;
       case "person_add": {
         const person = { id: `person-${++this.made}`, name: this.checked(String(args.name)), colour: null };

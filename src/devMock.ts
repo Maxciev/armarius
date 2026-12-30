@@ -341,7 +341,8 @@ export function installDevMock() {
     shelves: () => keptShelves,
   });
   // the people of the library (?people in the address: Maxime, Zoé and Léa, the Kobo being Zoé's and
-  // the Kindle nobody's; ?people=away: their list is not there)
+  // the Kindle nobody's; ?people=away: their list is not there; ?people=left-out:
+  // it does not name someone whose marks are)
   const readerPeople = new Map<string, string | null>();
   const people = new PeopleStandIn({
     books: () => heldBooks,
@@ -362,6 +363,7 @@ export function installDevMock() {
     for (const name of ["Zoé", "Léa"]) people.answer("person_add", { name });
     people.answer("reader_set_person", { key: "A1-KOBOeReader", person: "person-1" });
     people.isAway = new URLSearchParams(location.search).get("people") === "away";
+    if (new URLSearchParams(location.search).get("people") === "left-out") people.leftOut = [{ id: "person-9", name: "", colour: null }];
   }
   let computerName = "Desk";
   let shelfCount = 0;

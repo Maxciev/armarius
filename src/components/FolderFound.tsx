@@ -6,6 +6,7 @@ import { takeFoundWanted } from "../folderFound";
 import { fmtBytes } from "../library";
 import { say, sayFailed } from "../messages";
 import { fieldOfCard, fieldText, isOwnLine, type FieldValue } from "../ownFields";
+import { personName, usePeople, type Person } from "../people";
 import { languageName } from "../sorting";
 import { AcrossBox } from "./AcrossBox";
 import { LIBRARY_BIN, type AddedLeft, type CardField, type Conflict, type Found, type Gone, type Keep, type LibraryChanged, type Seen, type Settled, type Side, type Unfinished } from "../types";
@@ -289,6 +290,9 @@ function conflictTitle(c: Conflict): string {
   return isFieldsFile(c) ? i18n.t("found.fields") : i18n.t("found.other", { name: c.original.path });
 }
 
+/** Whoever's marks these are (`.armarius/people/<id>/`), for the path says their identity alone. */
+const whoseMarks = (c: Conflict, people: readonly Person[]) => people.find((person) => c.copy.path.startsWith(`.armarius/people/${person.id}/`));
+
 /** The file of the library's own fields (`fields.rs`): whichever version stays, the other's fields are added to it. */
 const isFieldsFile = (c: Conflict): boolean => c.original?.path.toLowerCase() === ".armarius/fields.json";
 
@@ -330,6 +334,7 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
     t,
     i18n: { language },
   } = useTranslation();
+  const people = usePeople();
   const [found, setFound] = useState<FoundHere | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -438,6 +443,11 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
                       {c.copy.path}
                     </p>
                     {isFieldsFile(c) ? <p>{t("found.fieldsHint")}</p> : null}
+                    {whoseMarks(c, people) ? (
+                      <p>
+                        <bdi>{personName(whoseMarks(c, people)!, t)}</bdi>
+                      </p>
+                    ) : null}
                     {c.of === "card" && c.original ? (
                       <CardConflict conflict={c} busy={busy !== null} labelledBy={headingId} settle={(keep, picks) => void settle(c, keep, picks)} />
                     ) : (

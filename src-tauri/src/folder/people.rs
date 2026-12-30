@@ -143,6 +143,12 @@ pub fn is_id(id: &str) -> bool {
     (1..=48).contains(&id.len()) && id != FIRST && id.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_lowercase() || b == b'-')
 }
 
+/// Whether this file, a path in the library, is one that says who there is or what they said of the
+/// books, or a copy of one.
+pub(super) fn is_of_people(path: &str) -> bool {
+    path.starts_with(PEOPLE_DIR)
+}
+
 fn path(library: &Path) -> PathBuf {
     library.join(DIR).join(PEOPLE_FILE)
 }
@@ -248,26 +254,50 @@ pub fn list(library: &Path) -> AppResult<Vec<Person>> {
 /// without a name until they are given one, and who had been removed is there again. What could not be
 /// read is kept beside. A list that can be read stays as it is.
 pub fn begin_again(library: &Path, now: i64) -> AppResult<Vec<Person>> {
-    let _held = lock::hold([lock::people(library)]);
-    if let Ok((file, _)) = read(library) {
-        return Ok(shown(&file));
+    let held = lock::hold([lock::people(library)]);
+    if read(library).is_ok() {
+        drop(held);
+        // (whoever it does not name is put back in it: their folder came after it was begun again)
+        return rewrite(library, |file| {
+            let new = left_out(library, file)?;
+            put_back(library, file, new, now);
+            Ok(())
+        });
     }
     let path = path(library);
     let seen = bytes_of(&path)?;
     if let Some(damaged) = &seen {
         fs::write(path.with_file_name(format!("people-damaged-{now}.json")), damaged)?;
     }
-    let mut names = crate::device::shelf::names_with_readers(library);
     let mut file = File::default();
-    for id in std::iter::once(FIRST.to_string()).chain(traces(library)?) {
-        let name = names.remove(&id).and_then(|name| clean(&name).ok()).filter(|name| free(&file, name, None).is_ok()).unwrap_or_default();
-        let marks = id != FIRST && has_file(library, &id);
-        file.people.push(Kept { id, name, marks, changed: card::iso(now), ..Default::default() });
-    }
+    let all = std::iter::once(FIRST.to_string()).chain(traces(library)?).collect();
+    put_back(library, &mut file, all, now);
     if !card::write_json_unless_changed(&path, &file, seen.as_deref())? {
         return Err(AppError::new("peopleChanged", path.display()));
     }
     Ok(shown(&file))
+}
+
+/// Names these people in the list, as far as their e-readers say how they are called.
+fn put_back(library: &Path, file: &mut File, people: Vec<String>, now: i64) {
+    let mut names = crate::device::shelf::names_with_readers(library);
+    for id in people {
+        let name = names.remove(&id).and_then(|name| clean(&name).ok()).filter(|name| free(file, name, None).is_ok()).unwrap_or_default();
+        // (each has a file from the day they are added: one that is not there is awaited, and is not
+        // nothing said)
+        let marks = id != FIRST;
+        file.people.push(Kept { id, name, marks, changed: card::iso(now), ..Default::default() });
+    }
+}
+
+/// Those something else than the list names, and the list does not, not even as someone removed.
+fn left_out(library: &Path, file: &File) -> AppResult<Vec<String>> {
+    Ok(traces(library)?.into_iter().filter(|id| file.people.iter().all(|kept| kept.id != *id)).collect())
+}
+
+/// How many people have something in the library's folder and are not in its list.
+pub fn how_many_left_out(library: &Path) -> AppResult<usize> {
+    Ok(left_out(library, &read(library)?.0)?.len())
 }
 
 /// Changes the file, as a shelf's is changed (`shelves::rewrite`).
@@ -1738,9 +1768,42 @@ mod tests {
             assert_eq!((at_window(library, data).unwrap(), place.card("Mort").rating), (Some(zoe.clone()), None));
             change(library, &lea, &Change { name: Some("Léa".into()), ..Default::default() }, NOW).unwrap();
         }
+        // someone whose folder comes once the list was begun again is put back by the same gesture, and
+        // so is who was removed only when the list does not say it
+        let folder = |id: &str| library.join(PEOPLE_DIR).join(id);
+        fs::rename(folder(&lea), library.join("aside")).unwrap();
+        fs::remove_file(path(library)).unwrap();
+        opened_again(library);
+        assert!(begin_again(library, NOW).unwrap().iter().all(|person| person.id != lea));
+        assert_eq!(how_many_left_out(library).unwrap(), 0);
+        fs::rename(library.join("aside"), folder(&lea)).unwrap();
+        assert_eq!(how_many_left_out(library).unwrap(), 1);
+        remove(library, "0123456789abcdef", NOW).unwrap();
+        let ids = |people: Vec<Person>| people.into_iter().map(|person| person.id).collect::<BTreeSet<_>>();
+        assert_eq!(ids(begin_again(library, NOW).unwrap()), BTreeSet::from([FIRST.to_string(), zoe.clone(), lea.clone()]));
+        assert_eq!(how_many_left_out(library).unwrap(), 0);
         // what could not be read is kept beside
         let kept = fs::read_dir(library.join(DIR)).unwrap().flatten().find(|entry| entry.file_name().to_string_lossy().starts_with("people-damaged-")).unwrap();
         assert_eq!(fs::read(kept.path()).unwrap(), b"{");
+    }
+
+    /// Two versions of the marks of who is at the window: once the copy is kept, it is what is shown.
+    #[test]
+    fn marks_kept_from_a_conflict_copy_are_shown_at_once() {
+        use crate::folder::found::{Keep, settle};
+        let place = place("marks-conflict", &["Mort"]);
+        let (library, data) = (&place.library, &place.data);
+        let zoe = place.person("Zoé");
+        place.sits(Some(&zoe));
+        marks::rate(library, data, place.id("Mort"), Some(4.0), NOW, &mut Vec::new()).unwrap();
+        let own = marks_path(library, &zoe).unwrap();
+        let copy = own.with_file_name("marks (conflicted copy 2026-12-30).json");
+        fs::copy(&own, &copy).unwrap();
+        marks::rate(library, data, place.id("Mort"), Some(2.0), NOW + 1, &mut Vec::new()).unwrap();
+        let named = format!("{PEOPLE_DIR}/{zoe}/marks (conflicted copy 2026-12-30).json");
+        let done = settle(library, data, &named, Keep::Copy, &Default::default(), NOW + 2, &|_| Err("no bin".into())).unwrap();
+        assert!(done.changed.whole, "the window asks for the books again");
+        assert_eq!(index::load(data).unwrap()[0].rating, Some(8));
     }
 
     /// The list there is another computer's, which does not know who is at the window: what they say is
