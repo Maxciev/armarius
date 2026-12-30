@@ -226,6 +226,28 @@ describe("the text justified", () => {
   });
 });
 
+describe("the typefaces for Chinese", () => {
+  const offered = () =>
+    within(screen.getByRole("radiogroup", { name: "Typeface" }))
+      .getAllByRole("radio")
+      .map((radio) => radio.textContent);
+
+  it("are not in the panel of a book in English", async () => {
+    const { user } = await reading();
+    await open(user);
+    expect(offered()).toEqual(["The book’s own", "Garamond", "Baskerville", "Caslon", "Crimson", "Source Serif", "Literata", "Atkinson Hyperlegible", "Another…"]);
+  });
+
+  it("are chosen, imposed on the page and still offered once in use", async () => {
+    const { user, view, looks } = await reading({ font: "song" });
+    await open(user);
+    expect(checked("Typeface")).toEqual(["思源宋体"]);
+    await user.click(choice("Typeface", "霞鹜文楷"));
+    expect(looks[0].font).toBe("wenkai");
+    expect(view.renderer.styles).toMatch(/font-family: "LXGW WenKai"[^}]*!important/);
+  });
+});
+
 describe("a typeface of one's own", () => {
   it("is typed by its name, kept, and imposed on the page as those offered are", async () => {
     const { user, view, looks } = await reading();

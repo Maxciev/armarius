@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { DEFAULT_LOOK, FONT_FACES, lookKept, lookUnder, readLook, readMemory, readableFormat, readableFormats, readingFileName, readingKey } from "./reading";
+import { DEFAULT_LOOK, FONTS, FONT_FACES, fontsFor, lookKept, lookUnder, readLook, readMemory, readableFormat, readableFormats, readingFileName, readingKey } from "./reading";
 import { fontFaces, pageStyles } from "./readingPage";
+import zhHans from "./locales/zh-Hans.json";
 
 const book = (formats: string[], uuid: string | null = "u-1"): Book => ({
   id: 7,
@@ -217,7 +218,8 @@ describe("the page", () => {
 describe("typefaces for reading", () => {
   it("ships every typeface offered, in regular, italic and bold", () => {
     const css = fontFaces("http://tauri.localhost/");
-    for (const { stack } of Object.values(FONT_FACES)) {
+    const { song: _song, wenkai: _wenkai, ...western } = FONT_FACES;
+    for (const { stack } of Object.values(western)) {
       const family = /^"([^"]+)"/.exec(stack)?.[1];
       expect(css).toContain(`font-family: "${family}"; font-style: normal; font-weight: 400;`);
       expect(css).toContain(`font-family: "${family}"; font-style: italic; font-weight: 400;`);
@@ -225,5 +227,52 @@ describe("typefaces for reading", () => {
     }
     // addresses that hold inside a book's page, whose own address is a blob
     expect(css).not.toMatch(/url\("\//);
+  });
+
+  /** The characters a family's files draw, as its rules say. */
+  const drawn = (css: string, family: string) => {
+    const ranges = [...css.matchAll(new RegExp(`font-family: "${family}";[^}]*unicode-range: ([^;]+);`, "g"))].flatMap(([, list]) => list.split(","));
+    const bounds = ranges.map((range) => {
+      const [from, to = from] = range.replace("U+", "").split("-");
+      return [parseInt(from.replace(/\?/g, "0"), 16), parseInt(to.replace(/\?/g, "F"), 16)];
+    });
+    return (character: string) => bounds.some(([from, to]) => character.codePointAt(0)! >= from && character.codePointAt(0)! <= to);
+  };
+
+  it("draws Chinese with either of the two offered for it: every character of the window's own words", () => {
+    const css = fontFaces("http://tauri.localhost/");
+    const words = [...new Set([...JSON.stringify(zhHans)].filter((character) => /\p{Script=Han}|[，。、；：？！“”（）《》—…]/u.test(character)))];
+    expect(words.length).toBeGreaterThan(800);
+    for (const family of ["Noto Serif SC", "LXGW WenKai"]) {
+      const draws = drawn(css, family);
+      expect(
+        words.filter((character) => !draws(character)),
+        family,
+      ).toEqual([]);
+    }
+  });
+
+  it("gives a page the hundred files of a Chinese typeface when it is chosen, and no other time", () => {
+    const [none, song, wenkai] = (["garamond", "song", "wenkai"] as const).map((font) => pageStyles({ ...DEFAULT_LOOK, font }));
+    expect(none).not.toMatch(/Noto Serif SC|LXGW WenKai/);
+    // (its apostrophe is as wide as a Chinese character: outside of what a book says is Chinese, Literata's)
+    expect(song).toMatch(/body \*:lang\(zh\):not\([^)]*\) \{ font-family: "Noto Serif SC"[^}]*!important/);
+    expect(song).toMatch(/body \*:not\([^)]*\) \{ font-family: "Literata", "Noto Serif SC"[^}]*!important/);
+    expect(song).toContain(`@font-face { font-family: "Noto Serif SC"`);
+    expect(song).not.toContain("LXGW WenKai");
+    expect(wenkai).toMatch(/body \*:not\([^)]*\) \{ font-family: "LXGW WenKai"[^}]*!important/);
+    expect(wenkai).toContain(`@font-face { font-family: "LXGW WenKai"`);
+    expect(wenkai).not.toContain(`"Noto Serif SC"; font-style`);
+  });
+
+  it("offers them to a book in Chinese, in a window in Simplified Chinese, and where one is in use", () => {
+    const [chinese, french] = [["zho"], ["fra"]].map((languages) => ({ languages }) as Book);
+    const without = FONTS.filter((font) => font !== "song" && font !== "wenkai");
+    expect(fontsFor(DEFAULT_LOOK, french, "fr")).toEqual(without);
+    expect(fontsFor(DEFAULT_LOOK, french, "ja")).toEqual(without);
+    expect(fontsFor(DEFAULT_LOOK, chinese, "fr")).toEqual(FONTS);
+    expect(fontsFor(DEFAULT_LOOK, french, "zh-Hans")).toEqual(FONTS);
+    expect(fontsFor({ ...DEFAULT_LOOK, font: "wenkai" }, french, "fr")).toEqual(FONTS);
+    expect(readLook({ font: "wenkai" }).font).toBe("wenkai");
   });
 });
