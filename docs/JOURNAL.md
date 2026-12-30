@@ -6352,3 +6352,11 @@ Asked by the maintainer, once the website was in Simplified Chinese: the seven t
 **Looked at**, in the development page, on a made-up book: both typefaces on the e-ink and the night papers, in a window in French and in Chinese, at 1,280 by 820 and 400 by 600; the first in a book that says it is in English.
 
 **Not tried**: the built application and its window; an installer, so its new size is worked out and not weighed; a Mac and Linux; a book in Traditional characters; a text set from top to bottom. No Chinese reader has seen it.
+
+### The website's pages in Italian (2026-12-30)
+
+The website has Italian since 2026-12-30 (`armarius-site`, pull request 19). The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in it when the window is in that language: `armarius.app/it/guide/` and `armarius.app/it/privacy/`.
+
+**Before merging**: both addresses answered 404 when this was written. This is merged once the maintainer has uploaded the website and both answer 200, as was done for Brazilian Portuguese.
+
+**Not tried**: the built application and its window.

@@ -5,7 +5,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
 
 /** The languages the website has beside English, each under its own folder, in lower case. */
-const TRANSLATED = ["fr", "de", "es", "pt-BR", "zh-Hans"];
+const TRANSLATED = ["fr", "de", "es", "pt-BR", "zh-Hans", "it"];
 
 const guideAt = (language: string) => `https://armarius.app/${TRANSLATED.includes(language) ? `${language.toLowerCase()}/` : ""}guide/`;
 

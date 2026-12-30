@@ -171,7 +171,7 @@ describe("Settings, one part at a time", () => {
       ["zh-Hans", "armarius.app/zh-hans/guide"],
       // (the site has no pages in Traditional characters)
       ["zh-Hant", "armarius.app/guide"],
-      ["it", "armarius.app/guide"],
+      ["it", "armarius.app/it/guide"],
     ]) {
       await act(() => i18n.changeLanguage(language));
       await user.click(screen.getByRole("button", { name: `${i18n.t("settings.guide")} ${address}` }));
@@ -210,7 +210,7 @@ describe("Settings, one part at a time", () => {
       "https://armarius.app/pt-br/privacidade/",
       "https://armarius.app/zh-hans/privacy/",
       "https://armarius.app/privacy/",
-      "https://armarius.app/privacy/",
+      "https://armarius.app/it/privacy/",
     ]);
   });
 
