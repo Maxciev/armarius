@@ -5451,9 +5451,13 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **A publisher that did not come back.** A book with two PDFs or more, one replaced, the publisher edited, then the title: Ctrl+Z took the title back, and the next said "changed since". The title taken back named the PDFs in the card's order, where the new one had the second's name: the card was no longer the one the publisher's edit had left. The files are now given back the names they had, as the folder is (`tidy_back`), when they are the same files one for one. The reader of #344 had seen it when the card does not give the files' content; it is so when it does too.
 
-**Tests**: three new, each failing without its change. `folder/names.rs`: a cover held open for 100 ms, every folder renamed, then a title edited; held all the while, the folder keeps its name, in under 5 s. `folder/edit.rs`: a book removed while its cover is held for 100 ms goes to the library's bin and comes back byte for byte; held all the while, it is refused and stays whole. `folder/merge.rs`: one to three PDFs, content known or not, two rounds of Ctrl+Z and Ctrl+Shift+Z, each file's name compared; 40 turns wrong of 72 before, none now. TOTAL tests pass in the Rust.
+**Tests**: three new, each failing without its change. `folder/names.rs`: a cover held open for 100 ms, every folder renamed, then a title edited; held all the while, the folder keeps its name, in under 5 s. `folder/edit.rs`: a book removed while its cover is held for 100 ms goes to the library's bin and comes back byte for byte; held all the while, it is refused and stays whole. `folder/merge.rs`: one to three PDFs, content known or not, two rounds of Ctrl+Z and Ctrl+Shift+Z, each file's name compared; 40 turns wrong of 72 before, none now. 1,170 tests pass in the Rust.
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`): `PASS`. 200 random runs of titles, publishers and PDFs replaced, then both keys: all as they were (10 were not before #344 and this); 35 killed at a random step and 28 with a file read during each key, the same. 30 more with 103 kills, removals among them: no difference from the same not killed.
+
+- **Left, the same on `main` by reading**: a file of the book held by a program that lets nobody rename it, then Ctrl+Z on a title: that file keeps the later title's name, and the next Ctrl+Z says "changed since". The book is whole. A file's own name is asked for once, not again as the folder's is.
+- **Left**: an edit of the author of a thousand books, or their removal, on a disk that refused every folder would wait five minutes more; only "Rename every folder" stops waiting.
+- **To try by hand, on a made-up book**: whether the system's recycle bin can take a part of a folder when a file in it is held.
 
 **Not tried**: the application's window; a real antivirus; a synced folder; the system's recycle bin with a file held open.
 
