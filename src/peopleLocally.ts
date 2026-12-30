@@ -72,8 +72,8 @@ export class PeopleStandIn {
 
   /** The answer to a command about people; undefined when it is none. (`set_person` answers with the settings: the caller's.) */
   answer(cmd: string, args: Record<string, unknown> = {}): unknown {
-    if (cmd === "people_begin_again") this.isAway = false;
-    if (this.isAway && /^people$|^people_left_out$|^person_|^set_person$|^reader_set_person$/.test(cmd)) throw refused("peopleUnreadable", "people.json");
+    if (cmd === "people_begin_again" && args.lost) this.isAway = false;
+    if (this.isAway && /^people$|^people_left_out$|^people_begin_again$|^person_|^set_person$|^reader_set_person$/.test(cmd)) throw refused("peopleUnreadable", "people.json");
     switch (cmd) {
       case "people":
         break;

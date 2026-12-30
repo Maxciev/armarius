@@ -29,12 +29,13 @@ pub async fn people_left_out(app: AppHandle) -> AppResult<usize> {
 }
 
 /// Begins the list of people again, the one there was being lost for good: the user says so. Their
-/// marks are shown again. A list that is there is given those it does not name, and nothing else.
+/// marks are shown again. A list that is there is given those it does not name, and nothing else;
+/// without `lost`, one that is not there is an error, and none is begun.
 #[tauri::command]
-pub async fn people_begin_again(app: AppHandle) -> AppResult<Vec<Person>> {
-    let people = in_turn(data_dir(&app), |data| {
+pub async fn people_begin_again(app: AppHandle, lost: bool) -> AppResult<Vec<Person>> {
+    let people = in_turn(data_dir(&app), move |data| {
         let library = library_folder(data)?;
-        let people = people::begin_again(&library, now_secs())?;
+        let people = people::begin_again(&library, lost, now_secs())?;
         if let Err(error) = people::follow(&library, data) {
             faults::note_error("people", &error);
         }

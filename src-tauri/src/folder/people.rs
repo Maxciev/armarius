@@ -252,10 +252,11 @@ pub fn list(library: &Path) -> AppResult<Vec<Person>> {
 /// Begins the list again when it is lost for good, which only the user can say: with whoever
 /// something else here names (`traces`), under the name their e-readers have. Who has none there is
 /// without a name until they are given one, and who had been removed is there again. What could not be
-/// read is kept beside. A list that can be read stays as it is.
-pub fn begin_again(library: &Path, now: i64) -> AppResult<Vec<Person>> {
+/// read is kept beside. A list that can be read keeps what it says, and is given whoever it does not
+/// name; that is all that is done unless the user said that it is `lost`.
+pub fn begin_again(library: &Path, lost: bool, now: i64) -> AppResult<Vec<Person>> {
     let held = lock::hold([lock::people(library)]);
-    if read(library).is_ok() {
+    if !lost || read(library).is_ok() {
         drop(held);
         // (whoever it does not name is put back in it: their folder came after it was begun again)
         return rewrite(library, |file| {
@@ -1737,7 +1738,7 @@ mod tests {
     fn a_list_lost_for_good_is_begun_again() {
         let place = place("list-lost", &["Mort"]);
         let (library, data) = (&place.library, &place.data);
-        assert_eq!(begin_again(library, NOW).unwrap().len(), 1);
+        assert_eq!(begin_again(library, true, NOW).unwrap().len(), 1);
         assert!(!path(library).exists(), "nothing was lost: nothing is written");
         change(library, FIRST, &Change { name: Some("Max".into()), ..Default::default() }, NOW).unwrap();
         let (zoe, lea) = (place.person("Zoé"), place.person("Léa"));
@@ -1748,7 +1749,7 @@ mod tests {
         for (key, person, owner) in [("kobo-1", zoe.as_str(), "Zoé"), ("kobo-2", FIRST, "Max"), ("kobo-3", "0123456789abcdef", "Léo")] {
             fs::write(readers.join(format!("{key}.json")), format!(r#"{{"key":"{key}","person":"{person}","owner":"{owner}"}}"#)).unwrap();
         }
-        assert_eq!(begin_again(library, NOW).unwrap(), list(library).unwrap(), "a list that is there stays as it is");
+        assert_eq!(begin_again(library, true, NOW).unwrap(), list(library).unwrap(), "a list that is there stays as it is");
         for lost in [None, Some("{")] {
             match lost {
                 None => fs::remove_file(path(library)).unwrap(),
@@ -1756,7 +1757,7 @@ mod tests {
             }
             opened_again(library);
             assert_eq!(list(library).unwrap_err().code, "peopleUnreadable");
-            let mut people: Vec<(String, String)> = begin_again(library, NOW).unwrap().into_iter().map(|person| (person.id, person.name)).collect();
+            let mut people: Vec<(String, String)> = begin_again(library, true, NOW).unwrap().into_iter().map(|person| (person.id, person.name)).collect();
             assert_eq!(people.remove(0), (FIRST.to_string(), "Max".to_string()));
             // (nothing says Léa's name: she is given it again)
             let mut expected = [("0123456789abcdef", "Léo"), (&zoe, "Zoé"), (&lea, "")].map(|(id, name)| (id.to_string(), name.to_string()));
@@ -1774,14 +1775,24 @@ mod tests {
         fs::rename(folder(&lea), library.join("aside")).unwrap();
         fs::remove_file(path(library)).unwrap();
         opened_again(library);
-        assert!(begin_again(library, NOW).unwrap().iter().all(|person| person.id != lea));
+        assert!(begin_again(library, true, NOW).unwrap().iter().all(|person| person.id != lea));
         assert_eq!(how_many_left_out(library).unwrap(), 0);
         fs::rename(library.join("aside"), folder(&lea)).unwrap();
         assert_eq!(how_many_left_out(library).unwrap(), 1);
         remove(library, "0123456789abcdef", NOW).unwrap();
         let ids = |people: Vec<Person>| people.into_iter().map(|person| person.id).collect::<BTreeSet<_>>();
-        assert_eq!(ids(begin_again(library, NOW).unwrap()), BTreeSet::from([FIRST.to_string(), zoe.clone(), lea.clone()]));
+        assert_eq!(ids(begin_again(library, true, NOW).unwrap()), BTreeSet::from([FIRST.to_string(), zoe.clone(), lea.clone()]));
         assert_eq!(how_many_left_out(library).unwrap(), 0);
+        // (that gesture alone begins no list again: the user was not told that it is lost)
+        let there = fs::read(path(library)).unwrap();
+        fs::remove_file(path(library)).unwrap();
+        opened_again(library);
+        assert_eq!(begin_again(library, false, NOW).unwrap_err().code, "peopleUnreadable");
+        assert!(!path(library).exists());
+        fs::write(path(library), there).unwrap();
+        fs::rename(folder(&lea), library.join("aside")).unwrap();
+        fs::write(path(library), r#"{"version":1,"people":[{"id":"first","name":"Max"}]}"#).unwrap();
+        assert!(begin_again(library, false, NOW).unwrap().iter().any(|person| person.id == zoe));
         // what could not be read is kept beside
         let kept = fs::read_dir(library.join(DIR)).unwrap().flatten().find(|entry| entry.file_name().to_string_lossy().starts_with("people-damaged-")).unwrap();
         assert_eq!(fs::read(kept.path()).unwrap(), b"{");

@@ -759,7 +759,7 @@ fn a_list_begun_again_without_her_marks_takes_no_book_off_her_kobo() {
     fs::rename(&marks, &aside).unwrap();
     people::opened_again(&house.library);
     kobo.is_told_nothing(&house, "both away");
-    people::begin_again(&house.library, crate::now_secs()).unwrap();
+    people::begin_again(&house.library, true, crate::now_secs()).unwrap();
     people::opened_again(&house.library);
     kobo.is_told_nothing(&house, "the list is there again, her marks are not");
     assert_eq!(people::marks_of(&house.library, &zoe).unwrap_err().code, "peopleUnreadable");

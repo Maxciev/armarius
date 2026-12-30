@@ -216,6 +216,20 @@ describe("an e-reader's person", () => {
     await waitFor(() => expect(backend.readers[2]).toMatchObject({ person: "person-2", owner: "Léa" }));
   });
 
+  it("chosen for someone removed before the other is added: asked again, the page still there", async () => {
+    const { user, settings } = await open(["Zoé"], (backend) => {
+      backend.readers = [{ ...reader("a"), sync: { on: true, shelf: "to-read", asked: null } }];
+    });
+    await settings("People");
+    await user.type(await screen.findByRole("textbox", { name: "First name of who joins" }), "Léa");
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Reader a" }), "Zoé");
+    await user.click(screen.getByRole("button", { name: "Remove Zoé" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove Zoé" })).toBeNull());
+    expect(screen.getByRole("textbox", { name: "First name of who joins" })).toHaveProperty("value", "Léa");
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Reader a" }).selectedOptions[0].text).not.toBe("Zoé");
+  });
+
   it("changed on a Kobo that syncs a shelf: asked first, with what leaves it", async () => {
     const { backend, user, settings } = await open(["Zoé"], (backend) => {
       backend.readers = [{ ...reader("a", "Ada", FIRST), sync: { on: true, shelf: "to-read", asked: null } }];
@@ -250,6 +264,20 @@ describe("an e-reader's person", () => {
 });
 
 describe("the list of people away", () => {
+  it("is not begun again by putting back someone it does not name, when it goes away meanwhile", async () => {
+    const { backend, user, settings } = await open(["Zoé"], (backend) => {
+      backend.people.leftOut = [{ id: "person-9", name: "", colour: null }];
+    });
+    await settings("People");
+    await screen.findByRole("button", { name: "Put them in the list" });
+    backend.people.isAway = true;
+    await user.click(screen.getByRole("button", { name: "Put them in the list" }));
+    // (it is refused, and the list is said to be away)
+    expect(await screen.findByRole("button", { name: "Look again" })).toBeTruthy();
+    expect(backend.people.isAway).toBe(true);
+    expect(backend.people.people).toHaveLength(2);
+  });
+
   it("someone it does not name, whose marks are there, is put back in it", async () => {
     const { backend, user, settings } = await open(["Zoé"], (backend) => {
       backend.people.leftOut = [{ id: "person-9", name: "", colour: null }];

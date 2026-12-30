@@ -134,7 +134,7 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 - `people() -> Person[]`, `person_add(name) -> Person[]`, `person_change(id, { name?, colour? }) -> Person[]`, `person_remove(id) -> Person[]` (their marks are kept in their folder).
 - `set_person(id: string | null) -> PublicSettings`: every question is then answered for them, and `library-changed` is sent whole.
-- `people_begin_again() -> Person[]`: the list lost for good made again from what else names people (EV3). A list that can be read keeps what it says, and is given whoever it does not name.
+- `people_begin_again(lost: boolean) -> Person[]`: the list lost for good made again from what else names people (EV3). A list that can be read keeps what it says, and is given whoever it does not name; without `lost`, one that is away is an error.
 - `people_left_out() -> number`: how many people have something in the library's folder and are not in its list, not even as removed.
 - `reader_set_person(key, person: string | null)`, answering as `reader_set_owner` does; null: nobody's.
 - `KnownReader` gains `person: string` when it has one, and `nobodys: true` when it is nobody's in a library that has, or had, several people. The window has to say it, even once one person is left: nothing that reader says is written until then.

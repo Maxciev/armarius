@@ -80,7 +80,7 @@ export const removePerson = (id: string) => changed("person_remove", { id });
 /** How many people have something in the library's folder and are not in the list; none when it cannot be known now. */
 export const askLeftOut = () => invoke<number>("people_left_out").catch(() => 0);
 /** Begins the list again, the one there was being lost for good; one that is there is given those it does not name. */
-export const beginAgain = () => changed("people_begin_again", {});
+export const beginAgain = (lost: boolean) => changed("people_begin_again", { lost });
 /** Says whose an e-reader is. */
 export const giveReader = (key: string, person: string) => invoke("reader_set_person", { key, person });
 /** Says who is at the window; the Rust side then sends `library-changed`, whole. */

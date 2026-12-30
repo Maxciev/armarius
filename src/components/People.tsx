@@ -171,7 +171,9 @@ function AddPerson({ people, readers, onReadersChanged }: { people: readonly Per
   // (one that has this first name already is theirs, unless it is said otherwise; one that has yet
   // another name is left as it is, for whoever is added with that name)
   const whose = (reader: KnownReader): string => {
-    if (chosen[reader.key]) return chosen[reader.key];
+    // (who was chosen may have been removed since)
+    const said = chosen[reader.key];
+    if (said === NEW || people.some((person) => person.id === said)) return said;
     if (reader.owner && !reader.person && !sameName(reader.owner, calledFirst)) return sameName(reader.owner, who) ? NEW : "";
     return ownerOf(people, reader) ?? "";
   };
@@ -300,10 +302,11 @@ export function PeoplePart({ library, settings, onSettings, readers, onReadersCh
   const again = async () => {
     if (away && !(await confirmFirst(t("people.againConfirm"), { yes: t("people.again"), no: t("book.cancel") }))) return;
     try {
-      await beginAgain();
+      await beginAgain(away);
       onReadersChanged();
     } catch (e) {
       sayFailed(errorMessage(e));
+      void askPeople();
     }
   };
   if (away)

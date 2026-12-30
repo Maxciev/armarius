@@ -6,7 +6,7 @@ import { takeFoundWanted } from "../folderFound";
 import { fmtBytes } from "../library";
 import { say, sayFailed } from "../messages";
 import { fieldOfCard, fieldText, isOwnLine, type FieldValue } from "../ownFields";
-import { personName, usePeople, type Person } from "../people";
+import { askPeople, personName, usePeople, type Person } from "../people";
 import { languageName } from "../sorting";
 import { AcrossBox } from "./AcrossBox";
 import { LIBRARY_BIN, type AddedLeft, type CardField, type Conflict, type Found, type Gone, type Keep, type LibraryChanged, type Seen, type Settled, type Side, type Unfinished } from "../types";
@@ -376,6 +376,8 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
     run(c.copy.path, async () => {
       const done = await invoke<Settled>("library_settle_conflict", { copy: c.copy.path, keep, picks });
       onChanged(done.changed);
+      // (a copy of the list of people: who there is may be others)
+      if (c.copy.path.startsWith(".armarius/people")) void askPeople();
       if (done.gone === "libraryBin") onBinned();
       const name = nameOf(keep === "copy" ? c.copy.path : (c.original?.path ?? c.copy.path));
       const said = keep === "both" ? t("found.keptBoth", { title: titleOf(c.book) }) : c.original ? t("found.kept", { name }) : t("found.takenAway", { name: nameOf(c.copy.path) });
