@@ -140,7 +140,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 ### The design audit of 2026-12-30
 
-[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. To start on the maintainer's word: B (what is a button, the 13 px; with it C8, the wall's covers shown whole, all that is left of lot C), F (the working pages), G (the first look, the palette, the help), H (the movement).
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. To start on the maintainer's word: B (what is a button, the 13 px; with it C8, the wall's covers shown whole, all that is left of lot C), F (the working pages), H (the movement).
 
 ### Before it is called 1.0
 
