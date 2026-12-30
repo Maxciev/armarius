@@ -100,6 +100,11 @@
   /* what is laid over the page's foot, while something is (`footRoom.ts` sets it on the page's frame) */
   --foot-room: 0px;
 
+  /* the longest line of running text, some 75 characters of it (a "0" is wider than most letters):
+     a page is as wide as the window, and the eye loses its line in one of 140 (`04-controls.css`) */
+  --measure: 64ch;
+  --past-measure: max(0px, 100% - var(--measure)); /* what is left of a line after it */
+
   /* a scroll bar's width (`02-base.css`), which the menu's column keeps free (`03-sidebar.css`) */
   --scroll-bar: 12px;
 

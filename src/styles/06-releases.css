@@ -5,18 +5,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-6) var(--space-10);
+  gap: var(--space-3) var(--space-10);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-l);
-  padding: var(--space-7) var(--space-10);
+  padding: var(--space-5) var(--space-10);
 }
 
 .watch-state {
   flex: 1 1 320px;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 0 var(--space-7);
   min-width: 0;
 }
 
@@ -32,10 +32,9 @@
 
 .watch-note {
   flex-basis: 100%;
+  max-width: none; /* (it takes the line under the button; its words stop where a text does) */
   margin: 0;
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-l);
-  background: var(--warn-bg);
+  padding-inline-end: var(--past-measure);
   color: var(--warn-ink);
 }
 
@@ -60,8 +59,35 @@
   flex-direction: column;
 }
 
+/* what the edge of a list's numbers means, at the end of its title's line */
+.number-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.number-key-sign {
+  width: 14px;
+  height: 14px;
+  border: 2px dashed var(--warn-ink);
+  border-radius: var(--radius-s);
+}
+.number-key.upcoming .number-key-sign {
+  border-color: var(--accent);
+}
+
+/* the series with something missing, side by side where the page is wide */
+.missing-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+  align-items: start;
+  gap: 0 var(--space-16);
+}
+
 .volume {
-  padding: var(--space-5) 0;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -69,7 +95,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-5) var(--space-7);
+  gap: var(--space-3) var(--space-6);
 }
 
 .volume-actions {
@@ -85,11 +111,9 @@
 }
 
 .buy-panel {
-  margin: var(--space-6) 0 var(--space-2);
-  margin-inline-start: var(--space-28);
-  padding: var(--space-7) var(--space-8);
-  border-radius: var(--radius-l);
-  background: var(--surface-2);
+  margin: var(--space-4) 0;
+  /* (under the volume's name, past its number) */
+  margin-inline-start: calc(34px + var(--space-6));
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -110,7 +134,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
 .store {
@@ -119,9 +142,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4) var(--space-6);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-l);
-  background: var(--surface);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--line);
 }
 
 .store-main {
@@ -213,8 +235,8 @@
 
 .volume-number {
   flex: none;
-  min-width: 40px;
-  height: 40px;
+  min-width: 34px;
+  height: 34px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-m);
   border: 2px dashed var(--warn-ink);
@@ -259,7 +281,7 @@
 }
 
 .missing-group {
-  padding: var(--space-7) 0 var(--space-2);
+  padding: var(--space-4) 0 var(--space-1);
   border-top: 1px solid var(--line);
 }
 
@@ -268,12 +290,17 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: 0 var(--space-4);
+}
+
+.missing-group-head .muted {
+  margin: 0;
+  font-size: var(--text-s);
 }
 
 .series-link {
   font-family: var(--font-title);
-  font-size: var(--text-xl);
+  font-size: var(--text);
   font-weight: 600;
 }
 
@@ -334,5 +361,8 @@
 @media (max-width: 699.98px) {
   .volume-main {
     flex-basis: 200px;
+  }
+  .number-key {
+    margin-inline-start: 0;
   }
 }

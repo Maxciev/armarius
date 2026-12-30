@@ -6567,6 +6567,42 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for ag
 
 **Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
 
+### The working pages, lot F of the design audit (2026-12-30)
+
+The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was measured again on `main` (`ad7560ea`) before the documents were written; "before" and "after" are the preview on the same 1,704 books and the same made-up e-reader, in light and in English, at the same moment of the page (its books to refresh come some two seconds after the rest, and push the table down).
+
+| | Before | After |
+| --- | --- | --- |
+| Missing books: volumes whole in sight, 1,280 by 900 | 3 | 6 |
+| The same, 1,920 by 1,080 | 6 | 16 |
+| E-reader: where the table begins, 1,280 by 900 | 959 px | 668 px |
+| The same, 1,920 by 1,080 | 939 px | 668 px |
+| E-reader: rows of the table whole in sight, 900 and 1,080 px high | 0, 3 | 6, 10 |
+| To organize: where the first pair begins, 1,280 by 900 | 654 px | 574 px |
+| To organize: books of a pair whole in sight, 1,280 by 900 and 1,920 by 1,080 | 0, 2 | 2, 4 |
+| Longest line of a paragraph at 1,280 px: Missing books, E-reader, To organize | 136, 145, 140 characters | 80, 85, 77 |
+| The same at 1,920 px | 162, 206, 243 | 80, 85, 77 |
+| Panels one in the other: the three pages, and where to buy open | 2, 2, 2, 3 | 1, 1, 1, 1 |
+
+- **One level of panel (F1).** The panels of these pages (`.panel.working`) are closer, and nothing in them has a ground or an edge of its own: the note on Hardcover, where to buy, the two books of a pair, the books found in others, a batch's summary, the comparison with the library. The book kept of a pair is told by its round and by a ring on its cover. Missing series stand in two columns where the page is wide.
+- **The panels' titles are at 16 px, not 14.** The audit asked for the text's size. At 14 px, "Duplicates" could not be told from "Same file" under it (tried in the preview).
+- **A length for running text (F2).** One named value, `--measure`, for every paragraph of a page: 64 times the width of a "0", 77 to 85 letters in the pages measured, a little over the 75 asked for. A message's ground still goes across the page. The lines that say an item's facts (authors, series, size) are not paragraphs and are not held to it.
+- **What asks first (F3)** is a component, `Asks.tsx`: a reader that does not answer, a brand or an owner to say, books to refresh, a firmware to install, a phone taken for a reader. Marked alike, a line each, with its button at the end; nothing at all when nothing is asked. The path, the room, the counts and an up-to-date firmware are one list under it. "Books to refresh" was a panel of its own, between the reader and its table.
+- **A book's page (F4).** "Edit" is with the other actions. From 1,400 px the page has two columns: the book as a title page reads, then its files and the other volumes of its series at the right, where nothing was.
+- **Signs (F5).** "Out, not in your library" and "Not out yet" beside the lists' titles, each with a sample of the edge. Series, Authors and Tags have the sign the menu gives them.
+
+**A name that was taken.** The panels were first called `.work`, which the column's lines of work in progress already were: their spacing was lent to the pages. The test of contrasts found it.
+
+**What no longer stood**: nothing; the table's place had grown worse than the 694 px of the report.
+
+**Tests**: `workingPages.test.tsx`, 12 tests; 11 fail on `main`, the twelfth holds that tables and lists keep the page's width.
+
+**Looked at** in the preview: light in English at 1,280 by 900 and 1,920 by 1,080, light oak in German at 1,280 by 820, 900 by 600 and 400 by 600, dark in German at 1,280 by 820 and 400 by 600. Nothing wider than the window.
+
+**Left**: in Settings, the text to copy for a theme is still a box in a panel. In a window of 400 px the e-reader's table begins at 1,091 px (1,354 before).
+
+**Not tried**: the application's window; a real e-reader; a Mac; Linux; a screen reader; Grimoire, which was not looked at.
+
 ### What moves under the hand, and the small window (2026-12-30)
 
 Lot D of [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was measured on `main` at `2d407fef` before anything was changed, and again after, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars shown, in French, light. At 130 % the page has the window's size divided by 1.3, as the web view's own zoom does: 900 by 600 is 692 by 462.

@@ -65,6 +65,21 @@
   gap: var(--space-12);
 }
 
+/* running text stops at a length that is read; what is looked at (the wall, a table, a list) has the
+   page's whole width */
+:where(.content, .book-layer) p {
+  max-width: var(--measure);
+}
+/* (names, not a text) */
+:where(.content, .book-layer) :is(.book-authors, .book-series, .head-notes > p) {
+  max-width: none;
+}
+/* (a message's ground goes from edge to edge, its words do not) */
+:where(.content, .book-layer) p.banner {
+  max-width: none;
+  padding-inline-end: max(var(--space-7), var(--past-measure));
+}
+
 h1,
 h2 {
   margin: 0;
@@ -103,6 +118,18 @@ h2 {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-8);
+}
+
+/* a page of cards says which it is by its sign in the menu, beside its title and on each card */
+.signed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.signed .nav-icon {
+  width: 0.85em;
+  height: 0.85em;
+  color: var(--accent);
 }
 
 /* The Library's head (`headLine.ts`): its title, its controls and "Add books…" on one row, or the
@@ -438,6 +465,59 @@ h2 {
   gap: var(--space-6);
 }
 
+/* a panel of the pages one works in (To organize, E-reader, Missing books): closer, its title of the
+   text's size, and nothing in it has a ground or an edge of its own. One level of panel, no more. */
+.panel.working {
+  --panel-pad: var(--space-10);
+  padding: var(--panel-pad);
+  gap: var(--space-5);
+}
+.working > h2,
+.working > :is(.panel-head, .section-head) h2 {
+  font-size: var(--text-l);
+}
+.working > .section-head {
+  margin-bottom: 0;
+}
+.working :is(.panel-head, .section-head) > .secondary {
+  margin-top: 0;
+}
+
+/* what asks for a gesture, first on a page (`Asks.tsx`): a line each, marked, and what does it at its end */
+.asks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-5);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+.ask:last-child {
+  border-block-end: 1px solid var(--line);
+}
+.ask-mark {
+  flex: none;
+  margin-block-start: 1px;
+  color: var(--warn-ink);
+}
+.ask-said {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.ask-said p {
+  margin: 0;
+}
+.ask .reader-family {
+  grid-template-columns: auto minmax(0, 14rem);
+  align-items: center;
+  gap: var(--space-4);
+}
+
 .empty {
   max-width: 640px;
   align-items: flex-start;
@@ -536,7 +616,8 @@ details[open] > summary::before {
     padding-block-end: max(var(--space-20), var(--foot-room));
   }
   .empty,
-  .panel {
+  .panel,
+  .panel.working {
     --panel-pad: var(--space-8);
     padding: var(--panel-pad);
   }

@@ -5,6 +5,7 @@ import type { LibraryView } from "../types";
 import { thumbUrl, yearRange } from "../library";
 import type { Point } from "../bookList";
 import { GroupGrid } from "./GroupGrid";
+import { NavIcon, type NavIconName } from "./NavIcon";
 import { keepSettings, useWindowSetting } from "../windowSettings";
 import { useGroupPages, type GroupPages } from "../groupPages";
 import { useLines, type LineSource } from "../lines";
@@ -71,6 +72,18 @@ export function CardStack({ lib, lines, ids }: { lib: LibraryView; lines: LineSo
   );
 }
 
+/** A card's name, after the sign of its page (the menu's): what the card is of, wherever the page is scrolled. */
+export function CardName({ sign, name }: { sign: NavIconName; name: string }) {
+  return (
+    <span className="card-name">
+      <NavIcon name={sign} />
+      <span className="series-name" dir="auto" title={name}>
+        {name}
+      </span>
+    </span>
+  );
+}
+
 const yearText = (year: number | null) => (year === null ? "" : String(year));
 
 export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRef, empty }: Props) {
@@ -85,7 +98,10 @@ export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRe
     <>
       <header className="page-head">
         <div>
-          <h1>{t("series.title")}</h1>
+          <h1 className="signed">
+            <NavIcon name="series" />
+            {t("series.title")}
+          </h1>
           <p className="muted">{pages.total === null ? " " : query ? t("series.results", { count: total, query }) : t("count.series", { count: total })}</p>
         </div>
         <div className="chips" role="radiogroup" aria-label={t("series.sortAria")}>
@@ -112,9 +128,7 @@ export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRe
           return (
             <>
               <CardStack lib={lib} lines={lines} ids={s.firsts} />
-              <span className="series-name" dir="auto" title={s.name}>
-                {s.name}
-              </span>
+              <CardName sign="series" name={s.name} />
               <span className="muted" dir="auto">
                 {s.authors.slice(0, 2).join(", ") + (s.authors.length > 2 ? "…" : "")}
               </span>
