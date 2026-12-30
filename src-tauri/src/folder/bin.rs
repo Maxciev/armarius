@@ -28,6 +28,7 @@
 use super::card::{BookFile, Card, one_file, own_file};
 use super::create::hash_file;
 use super::{card, index};
+use crate::durable;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -259,7 +260,8 @@ fn now() -> i64 {
 }
 
 /// Moves `path` into a new entry of the library's bin, with its note: the note is written first,
-/// then the thing is renamed into the entry. The entry's name.
+/// then the thing is renamed into the entry, a file open in it being given a moment to be let go of
+/// (`durable::rename_folder`). The entry's name.
 fn into_library_bin(library: &Path, path: &Path, from: Option<&str>, kind: Kind, name: &str, why: &str, now: i64) -> Result<String, String> {
     let here = path.strip_prefix(library).map_err(|_| format!("{} is not in the library", path.display()))?;
     let from = match from {
@@ -272,7 +274,7 @@ fn into_library_bin(library: &Path, path: &Path, from: Option<&str>, kind: Kind,
     let at = dir(library).join(&entry);
     fs::create_dir_all(&at).map_err(|e| e.to_string())?;
     let note = Note { kind, from, name: name.to_string(), binned: card::iso(now), why: why.to_string(), extra: Default::default() };
-    let moved = card::write_json(&at.join(NOTE_FILE), &note).map_err(|e| e.detail).and_then(|()| fs::rename(path, at.join(item)).map_err(|e| e.to_string()));
+    let moved = card::write_json(&at.join(NOTE_FILE), &note).map_err(|e| e.detail).and_then(|()| durable::rename_folder(path, &at.join(item), true).map_err(|e| e.to_string()));
     if let Err(e) = moved {
         // nothing half done: the entry goes, the thing stays where it was
         let _ = fs::remove_file(at.join(NOTE_FILE));
