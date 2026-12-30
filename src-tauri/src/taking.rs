@@ -168,10 +168,10 @@ struct Record {
     /// the bin, from the covers in reserve), are this device's own.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     placing: BTreeMap<String, String>,
-    /// The card about to be followed, with the files as they will have been given, written before the
-    /// one here is and gone once all is in place (`found::base_of_a_cut`, `pairing`).
+    /// What takes the place of this record once the card here is written: every file is in its place
+    /// when it is kept (`pairing::after_a_cut`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    next: Option<Card>,
+    next: Option<Box<Record>>,
 }
 
 /// A name made of an identity, which may be no name of a file.
@@ -798,12 +798,9 @@ impl Taking<'_> {
     fn change(&mut self, dir: &Path, given: &CardGiven, theirs: Card, record: Option<Record>, at: (usize, usize)) -> AppResult<bool> {
         let mut mine = Card::read(dir)?;
         // (without what it was given as, everything that differs is taken as changed here)
-        let mut record = record.unwrap_or_else(|| Record { id: theirs.id.clone(), library: self.source.to_string(), card: Card { id: theirs.id.clone(), ..Default::default() }, ..Default::default() });
-        // (what the disk keeps of it until all is in place. What a cut left is found out from it each
-        // time, and never written in it: a second cut would take that for what was given and named here.)
-        let mut kept = record.clone();
+        let mut kept = record.unwrap_or_else(|| Record { id: theirs.id.clone(), library: self.source.to_string(), card: Card { id: theirs.id.clone(), ..Default::default() }, ..Default::default() });
         // The files to bring: read before anything is held, since they may be long to come.
-        pairing::name_what_a_cut_left(dir, &mut mine, &mut record)?;
+        let record = pairing::after_a_cut(dir, &mut mine, &kept)?;
         let looked = pairing::plan(dir, &mine, given, &record)?;
         let wanted: Vec<usize> = (0..given.files.len()).filter(|n| matches!(looked.does[*n].0, Does::Comes { .. })).collect();
         let coming = self.bring(given, &theirs, &wanted, at)?;
@@ -813,10 +810,9 @@ impl Taking<'_> {
             return Err(AppError::new("cardChanged", ""));
         }
         let mut mine = open.card.clone();
-        pairing::name_what_a_cut_left(dir, &mut mine, &mut record)?;
-        if let Some(next) = record.next.take() {
-            record.card = folder::found::base_of_a_cut(&mine, &record.card, &next)?;
-        }
+        // (what a cut left is found out from what the disk keeps, and not written in it: a second cut
+        // would take that for what was given, and named here)
+        let mut record = pairing::after_a_cut(dir, &mut mine, &kept)?;
         let mut changed = false;
         // (looked at again, the book held: it may have been renamed or changed while the files came.
         // The cover before anything is written: one that cannot be read now is not one that is not there.)
@@ -825,7 +821,10 @@ impl Taking<'_> {
         // (first what is about to come: stopped in the middle, it is still known as the computer's)
         if !coming.files.is_empty() || coming.cover.is_some() {
             record.placing.extend(coming.prints());
-            kept.placing.clone_from(&record.placing);
+            kept.placing.extend(coming.prints());
+            if let Some(next) = &mut kept.next {
+                next.placing.extend(coming.prints());
+            }
             self.keep(&kept)?;
         }
         cut()?;
@@ -847,7 +846,9 @@ impl Taking<'_> {
                 Does::Removed => print = if record.given.contains(file) { last.clone() } else { print },
                 Does::IsHere { name, print } => files.push(card::BookFile { name: name.clone(), size: file.size, sha256: Some(print.clone()), ..said.clone() }),
                 Does::Comes { name, mine: at } => {
-                    let Some((_, came)) = coming.files.iter().find(|(of, _)| *of == n) else {
+                    // (or whose name was free, and is not any more)
+                    let taken = at.is_none() && fs::symlink_metadata(dir.join(name)).is_ok();
+                    let Some((_, came)) = coming.files.iter().find(|(of, _)| *of == n && !taken) else {
                         late.insert(&file.name);
                         files.extend(at.map(|at| mine.files[at].clone()));
                         continue;
@@ -925,26 +926,25 @@ impl Taking<'_> {
         let as_given: Vec<card::BookFile> = as_given.into_iter().chain(still.iter().cloned()).collect();
         // (looked at once before the writing, which cannot fail in the middle)
         let next = written(&mine)?;
+        let mut now = self.as_given(given, theirs.clone(), cover_given);
+        now.given.retain(|file| !late.contains(&*file.name));
+        now.given.extend(record.given.iter().filter(|file| still.iter().any(|still| still.name == file.name)).cloned());
+        now.card.files = as_given;
+        if !late.is_empty() {
+            now.stamp.clear();
+        }
+        if now.cover.is_none() && (given.cover || theirs.cover.is_some()) {
+            now.cover.clone_from(&record.cover);
+        }
         if next != open.card {
             kept.card = Card { files: kept.card.files, ..record.card.clone() };
-            kept.next = Some(Card { files: as_given.clone(), ..theirs.clone() });
+            kept.next = Some(Box::new(now.clone()));
             self.keep(&kept)?;
             open.keep(self.now, false)?;
             open.write(|card| *card = written(card).unwrap_or_else(|_| next.clone()))?;
             changed = true;
         }
         cut()?;
-        let (no_cover, last_cover) = (!given.cover && theirs.cover.is_none(), record.cover);
-        let mut now = self.as_given(given, theirs, cover_given);
-        now.given.retain(|file| !late.contains(&*file.name));
-        now.given.extend(record.given.into_iter().filter(|file| still.iter().any(|still| still.name == file.name)));
-        now.card.files = as_given;
-        if !late.is_empty() {
-            now.stamp.clear();
-        }
-        if !no_cover && now.cover.is_none() {
-            now.cover = last_cover;
-        }
         self.keep(&now)?;
         drop(open);
         if let Ok(folder) = dir.strip_prefix(self.library) {

@@ -27,7 +27,7 @@
 
 use super::card::{BookFile, Card, one_file, own_file};
 use super::create::hash_file;
-use super::{card, index};
+use super::{card, index, lock};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -381,12 +381,15 @@ fn checked_from(note: &Note) -> AppResult<Vec<String>> {
 
 /// Puts a thing of the library's bin back where it was, and the index with it. A book whose
 /// folder is taken meanwhile comes back as "Title (2)" beside it; a shelf whose file is taken
-/// stays in the bin.
+/// stays in the bin. A file of a book waits for who writes in that book: a name seen free there is
+/// free for one writer at a time.
 pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
     let at = entry_dir(library, entry)?;
     let note = read_note(&at).ok_or_else(|| AppError::new("binMissing", entry))?;
     let item = item(&at).ok_or_else(|| AppError::new("binMissing", entry))?;
     let parts = checked_from(&note)?;
+    let of_a_book = note.kind == Kind::File && parts.len() >= 3 && !parts[0].starts_with('.');
+    let _held = of_a_book.then(|| Card::read(&library.join(&parts[0]).join(&parts[1])).ok()).flatten().map(|card| lock::hold([lock::book(&card.id)]));
     let place = match note.kind {
         Kind::Book => {
             let author = library.join(&parts[0]);
@@ -411,7 +414,7 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
     let changed = match note.kind {
         Kind::Book => index::read_places(library, data, std::slice::from_ref(&place), &[])?,
         // a file of a book's folder: that book read again
-        Kind::File if parts.len() >= 3 && !parts[0].starts_with('.') => index::read_places(library, data, &[format!("{}/{}", parts[0], parts[1])], &[])?,
+        Kind::File if of_a_book => index::read_places(library, data, &[format!("{}/{}", parts[0], parts[1])], &[])?,
         Kind::Shelf | Kind::File => index::Changed::default(),
     };
     Ok(Back { kind: note.kind, place, changed })

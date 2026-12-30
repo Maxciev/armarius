@@ -1316,3 +1316,69 @@ fn a_file_left_by_a_cut_and_removed_there_is_named_no_more() {
     two.take();
     assert!(held(&two.here(1)) == [("Other.pdf".to_string(), bytes(41, 700))]);
 }
+
+#[test]
+fn a_file_put_back_waits_for_who_writes_in_its_book() {
+    const NAME: &str = "Own.epub";
+    let two = two("put-back-waits");
+    two.take();
+    let (library, here) = (two.phone.join(LIBRARY_DIR), two.here(1));
+    let own = file(&here, NAME, "EPUB", &bytes(9, 900));
+    let entry = bin::file_away(&library, &here, &Card::read(&here).unwrap(), &own, "Book 1").unwrap();
+    let held = Open::at(&here).unwrap();
+    std::thread::scope(|scope| {
+        let back = scope.spawn(|| bin::put_back(&library, &two.phone, &entry));
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(!back.is_finished() && !here.join(NAME).exists(), "the book is being written");
+        // (the name was free when it was asked; another file has it since)
+        fs::write(here.join(NAME), bytes(5, 2_000)).unwrap();
+        drop(held);
+        assert_eq!(back.join().unwrap().unwrap_err().code, "binPlaceTaken");
+    });
+    assert!(fs::read(here.join(NAME)).unwrap() == bytes(5, 2_000) && bin::holds(&library, &entry));
+}
+
+#[test]
+fn a_file_given_the_name_of_one_removed_there_is_followed_after_a_cut() {
+    // (1: what is to come; 2: the one removed there is in the bin; 3: the cover; 4: the card is written)
+    for step in 0..=4 {
+        let two = two(&format!("cut-names-{step}"));
+        without_the_first(&two);
+        let there = two.at(&two.computer, 1);
+        let (x, y) = (bytes(11, 1_000), bytes(12, 2_000));
+        let are_there = |files: &[(&str, &[u8])]| {
+            for name in names_in(&there).iter().filter(|name| name.ends_with(".epub")) {
+                fs::remove_file(there.join(name)).unwrap();
+            }
+            let files: Vec<BookFile> = files.iter().map(|(name, what)| file(&there, name, "EPUB", what)).collect();
+            two.change(&two.computer, 1, |card| card.files = files.clone());
+        };
+        are_there(&[("A.epub", &x), ("B.epub", &y)]);
+        two.take();
+        are_there(&[("A.epub", &y)]);
+        if step > 0 {
+            cut_at(&two, step)
+        } else {
+            drop(two.take())
+        }
+        are_there(&[("A.epub", &x)]);
+        two.take();
+        let files: Vec<Vec<u8>> = held(&two.here(1)).into_iter().map(|(_, bytes)| bytes).collect();
+        assert!(files == [x], "step {step}: {:?}", names_in(&two.here(1)));
+    }
+}
+
+#[test]
+fn a_file_removed_here_once_the_card_was_written_does_not_come_again() {
+    const NEW: &str = "New.azw3";
+    let two = two("cut-removed-here");
+    without_the_first(&two);
+    two.take();
+    let new = file(&two.at(&two.computer, 1), NEW, "AZW3", &bytes(21, 900));
+    two.change(&two.computer, 1, |card| card.files.push(new.clone()));
+    // (1: what is to come; 2: it is in its place; 3: the cover; 4: the card is written)
+    cut_at(&two, 4);
+    remove_file_of(&two, &two.phone, 1, NEW);
+    two.take();
+    assert!(!two.here(1).join(NEW).exists() && Card::read(&two.here(1)).unwrap().files.len() == 1);
+}

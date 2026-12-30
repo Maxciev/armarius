@@ -8,7 +8,7 @@ use super::{CardGiven, FileGiven, Record};
 use crate::bookfile;
 use crate::error::AppResult;
 use crate::folder::card::{BookFile, COVER_FILE, Card, one_file, own_file, plain_name};
-use crate::folder::{create, names};
+use crate::folder::{create, found, names};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -55,20 +55,40 @@ fn on_disk(dir: &Path, name: &str) -> AppResult<Option<String>> {
     Ok(own_file(dir, name).map(|path| create::hash_file(&path)).transpose()?.map(|(print, _)| print))
 }
 
-/// Puts in `mine`, the card of the book here, what a program ended in the middle had put in the folder
-/// and not on the card: a file no card names yet, or the bytes of one that was replaced. Each is then,
-/// in `record`, what the computer gave last under its name; and what the computer had removed, and that
-/// went, is no more in it: given again, it is a file that comes, not one removed here. Nothing is
-/// written, and nothing looked at unless there was such a cut. (`record` as it is on the disk stays
-/// without all this, to be found out again as long as cuts follow each other: `Taking::change`.)
-pub(super) fn name_what_a_cut_left(dir: &Path, mine: &mut Card, record: &mut Record) -> AppResult<()> {
-    if let Some(next) = &record.next {
-        let same = |one: &BookFile, other: &BookFile| same_name(&one.name, &other.name) || (one.sha256.is_some() && one.sha256 == other.sha256);
-        let went = |file: &BookFile| !next.files.iter().any(|other| same(file, other)) && mine.files.iter().all(|here| here.sha256 != file.sha256);
-        let (went, stay): (Vec<_>, Vec<_>) = std::mem::take(&mut record.card.files).into_iter().partition(went);
-        record.card.files = stay;
-        record.given.retain(|file| went.iter().all(|gone| !same_name(&gone.name, &file.name)));
+/// What the book here was last given as, from what the disk keeps of it. The two are the same unless a
+/// program ended in the middle; `mine`, the card of the book here, is then brought to what the folder
+/// has. Nothing is written: `kept` stays as it is until all is in place, and all this is found out
+/// again as long as cuts follow each other.
+pub(super) fn after_a_cut(dir: &Path, mine: &mut Card, kept: &Record) -> AppResult<Record> {
+    let mut record = Record { next: None, ..kept.clone() };
+    // It ended once every file was in its place, or gone: what is kept for the end is so already, and
+    // only the card may not say it yet.
+    if let Some(next) = &kept.next {
+        let is_next = |print: &String| next.card.files.iter().any(|file| file.sha256.as_ref() == Some(print));
+        let was = |print: &String| kept.placing.contains_key(print) || kept.card.files.iter().any(|file| file.sha256.as_ref() == Some(print));
+        let mut files = Vec::new();
+        for file in std::mem::take(&mut mine.files) {
+            let went = file.sha256.as_ref().is_some_and(|print| was(print) && !is_next(print));
+            if !went || on_disk(dir, &file.name)?.is_some() {
+                files.push(file);
+            }
+        }
+        mine.files = files;
+        let base = found::base_of_a_cut(mine, &kept.card, &next.card)?;
+        record.card = Card { files: next.card.files.clone(), cover: next.card.cover.clone(), ..base };
+        (record.given, record.cover) = (next.given.clone(), next.cover.clone());
+        // (what came before that and is not of it any more was put back here since, by the user)
+        record.placing.retain(|print, _| is_next(print) || next.cover.as_ref() == Some(print));
+        record.placing.extend(next.placing.clone());
     }
+    name_what_a_cut_left(dir, mine, &mut record)?;
+    Ok(record)
+}
+
+/// Puts in `mine` what a program ended in the middle had put in the folder and not on the card: a file
+/// no card names yet, or the bytes of one that was replaced. Each is then, in `record`, what the
+/// computer gave last under its name. Nothing is looked at unless there was such a cut.
+fn name_what_a_cut_left(dir: &Path, mine: &mut Card, record: &mut Record) -> AppResult<()> {
     let placed = |print: &str| record.placing.get(print).is_some_and(|name| name != COVER_FILE);
     if !record.placing.values().any(|name| name != COVER_FILE) {
         return Ok(());
