@@ -33,10 +33,13 @@ export function seriesPlace(index: number | null | undefined, published: string 
   return 1e12 + (day.length >= 4 ? Number(day.padEnd(8, "0")) : 99_999_999);
 }
 
-/** A series number in the current language (3, 2.5 → "2,5" in French); nothing for a book that has none. */
+/**
+ * A series number in the current language (3, 2.5 → "2,5" in French); nothing for a book that has
+ * none. It names a volume and counts nothing: 3199 is written without the separator of thousands.
+ */
 export function fmtIndex(index: number | null | undefined): string {
   if (index === null || index === undefined) return "";
-  return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(index);
+  return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2, useGrouping: false }).format(index);
 }
 
 /** The images a cover can be chosen from on this computer. */

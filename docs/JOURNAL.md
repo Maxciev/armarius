@@ -6337,3 +6337,67 @@ The times are one run each, on a computer where other sessions were compiling: t
 **Checked**: the whole Rust suite with the new setting (1,164 tests, none failing, 6 ignored).
 
 **Not tried**: Linux and the Mac (their jobs run it); `tauri dev` and the application's window; a debugger; a release build, whose settings are not touched; how long a session takes to build in a worktree another left full, against one emptied by `cargo clean -p armarius`. A shared cache of what is compiled (`sccache`) would save time and no room: not installed, not tried.
+
+### The design of the window, audited (2026-12-28 to 30)
+
+Asked by the maintainer: an audit of the design of the application, step by step, each step read by them before the next. Nothing of the application was changed. The page is [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 48 findings in eight lots, each with its correction and what was seen, measured or only thought.
+
+- **Seen** in the preview (`pnpm dev`, the stand-in of `src/devMock.ts`), in headless Chrome driven by Playwright, on `main` at `89f8ad4`: 13 runs of about 38 screens (themes, sizes, languages), the first launch and the empty library.
+- **Measured**: the contrast of every run of text from the pixels (23 of 1,827 under WCAG AA in light, 21 in dark, 25 in oak), the sizes of text and of targets, a walk by Tab, axe-core 4.14.1 on 30 screens.
+- **Scored**: 26 of 40 on Nielsen's ten heuristics. The lowest: what one may do without the mouse and how one gets out (the edit form and the reader), and what a fault says.
+- **Solidity**: a made-up library of 1,877 books, 173 of them hard (a title of 370 characters, 34 authors, 64 tags, a series of 151 volumes, Arabic, Japanese, Thai, no cover, a cover that fails), given to the preview by the test browser. No page overflows across on any of 122 screens; what breaks is in lot C. One book, no book and 20,000 books too (20,000: the first wall in 8.0 s in the stand-in, about 500 nodes on a page).
+- **Movement**: every animation and transition recorded over 30 gestures in four settings. The book's page still plays its 150 ms under `prefers-reduced-motion` (the rule of `02-base.css` is undone by a later one of `13-messages.css`): lot E.
+- **Tried again on `main` at `32f941d`** (29 December): 25 facts behind the findings. All stand but one: Alt+Left now leaves the reader.
+- **Decided by the maintainer** on 29 and 30 December, the second time on pictures of each choice (today, and changed by a style injected in the preview): the wall shows its covers whole; a long title and every author are shown whole on the book's page, with no limit of length; the series' strip keeps all its volumes; the reading tabs scroll with arrows; the secondary buttons take the chips' ground and the theme's edge; Escape does not leave the reader, Ctrl+W does; The Grid's flicker stays; the cover travels to its place on the book's page if the timing allows it; the smallest text is 13 px.
+- **Started on 30 December**, one session a lot: A (the edit form and the way out of the reader), C (long titles and large numbers), E (the accessibility debts). B, D, F, G and H wait for the maintainer's word (CHECKLIST-1.0, N).
+
+**Not tried**: the real window (its feel, frames lost, a book dragged onto a shelf, the system's dialogs); a Mac and Linux; a screen reader; Windows' contrast themes; 100,000 books (the preview's page fell: its stand-in reads the 56 MB again at each request, which says nothing of the engine); Grimoire; the pages that came after `32f941d`. `main` was 282 commits past `32f941d` when this was merged: each session looks at its findings again first. The pictures and the scripts are in the session's scratch folder, not in the repository.
+
+### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
+
+Asked by the maintainer, once the website was in Simplified Chinese: the seven typefaces the reader ships draw no Chinese.
+
+- **思源宋体 (Noto Serif SC, Source Han Serif), the "Song" of printed books, and 霞鹜文楷 (LXGW WenKai), after the brush's "Kai".** Both under the OFL. They are in the panel "Display" for a book in Chinese, in a window in Simplified Chinese, and where one is in use; nobody else sees them.
+- **What they weigh** `[measured]`. 3.13 and 4.63 MB, in 99 and 97 files, of which a page reads those that hold its characters. All systems' downloads grow by that, some 7.8 MB (the Windows installer of 0.9.3 is 21.5 MB): these files are compressed already. One weight each: the window draws the bold and the italic from it.
+- **What they draw** `[measured]`, 6,730 of the 6,763 characters of GB 2312, each. The 33 others are rare, and drawn by the system's own typeface; Noto Serif SC has them in a last file of 3.4 MB, left out. A test holds that both draw every character of the window's Chinese words. Traditional characters are drawn in part (5,093 of the 5,401 usual ones of Big5).
+- **Not `@fontsource/lxgw-wenkai`**: it has all of the Chinese in one file of 7.5 MB. `lxgw-wenkai-webfont` cuts it. That package says "MIT", which is its style sheets' licence; `licences.mjs` names the typeface's own, with its authors' notice.
+- **An apostrophe as wide as a Chinese character** `[seen]`: Noto Serif SC drew "Don’ t". Right for the quotes of a Chinese text, wrong elsewhere: outside of what a book says is Chinese, Latin letters and quotes are Literata's. WenKai has no ‘ ’ at all: Literata's too.
+- **The guide and the privacy page open in Simplified Chinese** (`Guide.tsx`, `Privacy.tsx`; `armarius-site`, pull request 18). In Traditional Chinese they stay in English, which the website does not have. `armarius.app/zh-hans/guide/` and `/zh-hans/privacy/` answered 200 before the merge.
+
+**Looked at**, in the development page, on a made-up book: both typefaces on the e-ink and the night papers, in a window in French and in Chinese, at 1,280 by 820 and 400 by 600; the first in a book that says it is in English.
+
+**Not tried**: the built application and its window; an installer, so its new size is worked out and not weighed; a Mac and Linux; a book in Traditional characters; a text set from top to bottom. No Chinese reader has seen it.
+
+### Long titles and large numbers (2026-12-30)
+
+Lot C of [DESIGN-AUDIT.md](DESIGN-AUDIT.md), all but C8. Each finding was measured again on `main` at `23052a93` before anything was changed: all of them still stood.
+
+Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a made-up library of 205 books kept outside the repository: a title of 370 characters, a word of 63 letters, 34 authors, 64 tags, a series of 151 volumes, volumes 3199 and 1000.25, an Arabic series, eight books open.
+
+| `[measured]` | Before | After |
+|---|--:|--:|
+| Tabs, eight books open, window of 900 px: widths of the books' tabs | 60 to 250 px | 156 px each |
+| Tabs whose percent and cross overlap, at 900 and 1,280 px | 7 and 4 | 0 and 0 |
+| Buttons in the list of tabs that are not tabs | 8 | 0 |
+| Drawn cover, title of 240 characters: where its first line is | 88 px above the cover | 38 px under its top |
+| Drawn cover, word of 63 letters | cut by 170 px on each side | 4 lines, 8 px from each side |
+| Table: "Title", of 940 px | 200 px | 233 px |
+| Table: column handles that say no value | 7 | 0 |
+| Table: a head from its cells | 3.6 to 6 px | 0 px |
+| Book's page: lines of authors that begin with a comma | 1 | 0 |
+| Book's page: height of 64 tags | 333 px | 25 px |
+| Series' strip, 151 volumes: stops of Tab, rows seen | 150, 19 | 1, 3 |
+| "Continue reading (99 %)" on two lines, in how many of 17 languages, at 1,280 px | 6 | 0 |
+
+- **The tabs** (`ReadingTabs.tsx`). The strip scrolls once its tabs do not fit, with an arrow at each end; under 190 px a tab, the percent goes and is said under the pointer. The tab shown stays in sight, also when the window is made narrower (the first pictures showed it left behind). The list of tabs is one stop of Tab, the arrows go from one to the next, Enter opens, Delete closes; the crosses stand beside the list, laid over the end of their tab. The first tab has the name of the page under the books, and its own width. The menu lights nothing while a book is shown.
+- **The tables**. A cell cut by its edge says the whole under the pointer. No column leaves the table that was there before: at 940 px all eight, at 748 px the same six. Narrowing the two columns of numbers to widen the title was tried and given up: "Nr. in der Reihe" went to three lines.
+- **The book's page**. The strip of volumes is a box of 400 px at the most, which scrolls and opens on the volume shown; the arrows go through it as on the wall. The volume shown is now a button marked as the page one is on: it leads nowhere, and is where the keyboard enters the strip.
+- **The button**. "Reprendre la lecture (0 %)" needed 196 px of 180, and has 160 in a window of 900. Its words are shorter in French, Italian, Russian, Turkish, Ukrainian, English and Portuguese ("Reprendre (41 %)", "Continue (41%)"), and its sides 6 px thinner. One line in the 17 languages at 1,280, 900 and 400 px.
+- **A series' name from right to left** in a language from left to right: an invisible mark before the name keeps "n° 1" after it.
+- **Tests**: `src/longData.test.tsx`, 19 tests; of the 18 written first, 17 failed on `main`. The button's words have theirs in `locales.test.ts`, once a language. Seven older tests looked for a first tab named "Library" over another page.
+
+**Looked at**: light and dark in English and in German, light oak in English, each at 1,280 by 820, 900 by 600 and 400 by 600: tabs, wall, series, table, authors, tags unfolded, volumes. In Arabic: the book's page at 1,280 px, the tabs at 900.
+
+**Left**: C8, with lot B. The column handles' mark is still weak (1.75 to 2.65:1).
+
+**Not tried**: the application's window (its touchpad on the strip of tabs, its WebView); a Mac and Linux, whose WebKit draws the strip and the cut lines its own way; a screen reader; oak in German; the other themes.

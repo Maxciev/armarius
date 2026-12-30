@@ -1289,6 +1289,7 @@
     "sources": "这些信息的来源",
     "summaryMore": "继续阅读",
     "summaryLess": "收起",
+    "moreTags_other": "另外 {{n}} 个",
     "stars_other": "{{n}} 星",
     "edit": "编辑",
     "changeCover": "更换封面…",
