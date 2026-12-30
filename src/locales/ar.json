@@ -11,6 +11,7 @@
   "nav": {
     "menu": "القائمة",
     "main": "التنقل الرئيسي",
+    "toPage": "الانتقال إلى الصفحة",
     "home": "الرئيسية",
     "library": "المكتبة",
     "series": "السلاسل",
@@ -788,6 +789,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF (أقدم طبعة)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}} (أقدم طبعة)",
       "bnfOriginalTitle": "مترجم عن «{{title}}».",
       "fromTitle": "مأخوذ من العنوان",
       "wookSummary": "Wookieepedia (نص الناشر)",

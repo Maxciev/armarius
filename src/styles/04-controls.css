@@ -77,7 +77,7 @@ h1 {
 }
 
 /* (the letters of Arabic join: set apart or drawn closer, the line that joins them breaks) */
-:root:lang(ar) :is(h1, h3, th) {
+:root:lang(ar) :is(h1, h2, h3, th) {
   letter-spacing: normal;
 }
 
@@ -153,7 +153,8 @@ h2 {
 
 /* a thing turned on: its edge in the ink, its words bolder */
 .chip[aria-pressed="true"],
-.chip[aria-checked="true"] {
+.chip[aria-checked="true"],
+.chip:has(> [aria-current="true"]) {
   border-color: var(--chip-on-edge, var(--ink));
   box-shadow: var(--chip-on-glow, none);
   font-weight: 600;
@@ -363,6 +364,8 @@ h2 {
 summary {
   list-style: none;
   cursor: pointer;
+  min-height: 24px;
+  align-content: center;
 }
 summary::-webkit-details-marker {
   display: none;

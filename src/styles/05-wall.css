@@ -163,6 +163,13 @@
   transform: translateY(-3px);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .book-card:hover .cover,
+  .book-card:focus-visible .cover {
+    transform: none;
+  }
+}
+
 /* while the wall scrolls, the covers passing under a still pointer neither lift nor show their
    round mark (`CoverGrid`): each would be drawn apart from its row for a moment, and the frames
    would wait on the GPU for it. They still take the pointer: a click on a cover while the wall

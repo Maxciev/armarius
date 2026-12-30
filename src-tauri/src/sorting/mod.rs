@@ -9,6 +9,7 @@
 
 pub mod arbitrate;
 pub mod bnf;
+pub mod catalogue;
 pub mod collect;
 pub mod evidence;
 pub mod isfdb;
@@ -17,6 +18,7 @@ pub mod order;
 mod pages;
 pub mod proposal;
 pub mod review;
+pub mod sbn;
 pub mod summaries;
 pub mod tags;
 pub(crate) mod text;

@@ -368,7 +368,8 @@ pub(crate) fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> 
         };
         out.push(super::Message::new(code).with("source", "ISFDB"));
     }
-    for (key, name) in [("gbooks", "Google Books"), ("hardcover", "Hardcover"), ("ol", "Open Library"), ("wiki", "Wikipedia"), ("bnf", "BnF")] {
+    let national = super::catalogue::of_answer(found["catalogue"]["catalogue"].as_str().unwrap_or_default()).name;
+    for (key, name) in [("gbooks", "Google Books"), ("hardcover", "Hardcover"), ("ol", "Open Library"), ("wiki", "Wikipedia"), ("catalogue", national)] {
         let Some(error) = found[key]["error"].as_str() else { continue };
         let code = if ["HTTP 400", "HTTP 401", "HTTP 403"].iter().any(|refused| error.starts_with(refused)) && (key == "gbooks" || key == "hardcover") {
             "sourceKeyRefused"

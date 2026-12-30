@@ -16,9 +16,6 @@
   margin: 0;
   font-size: var(--text-xl);
 }
-.edit-books input::placeholder {
-  color: var(--muted);
-}
 .edit-books-row {
   display: flex;
   align-items: center;

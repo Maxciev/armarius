@@ -65,7 +65,7 @@
   background: var(--surface);
   border: 1px solid transparent;
   border-radius: var(--radius-m);
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-6);
   color: var(--muted);
 }
 /* (on wood, metal or paper the box keeps its edge) */
@@ -76,6 +76,11 @@
 .search:focus-within {
   border-color: var(--accent);
 }
+/* where the keyboard is: the ring every other stop has, round the box that holds the field */
+.search:has(> input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
 
 .search input {
   border: 0;
@@ -84,6 +89,8 @@
   font: inherit;
   color: var(--ink);
   width: 100%;
+  /* (the box is as high as an entry of the menu; what is pressed to type is 24 pixels at least) */
+  min-height: calc(var(--space-12) + var(--space-1));
   text-overflow: ellipsis;
 }
 /* (what can be searched, said in full in every language: "Название, автор, серия…") */
@@ -231,6 +238,7 @@
   margin-bottom: var(--space-4);
 }
 
+/* (in the entry it comes before, being none itself: the list holds the entries alone) */
 .nav-separator {
   height: 1px;
   margin: var(--space-4) var(--space-6);
@@ -379,6 +387,7 @@
   position: absolute;
   width: 1px;
   height: 1px;
+  min-height: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
 }

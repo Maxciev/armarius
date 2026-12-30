@@ -1001,7 +1001,7 @@ export function BookPage({
                   ))}
                 </p>
               ) : null}
-              <div className="book-rating" role="radiogroup" aria-label={t("book.rating")}>
+              <div className="book-rating" role="radiogroup" aria-label={t("book.rating")} aria-describedby={stars ? undefined : "book-unrated"}>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
@@ -1018,6 +1018,11 @@ export function BookPage({
                     <span aria-hidden="true">{n <= Math.round(stars) ? "★" : "☆"}</span>
                   </button>
                 ))}
+                {stars ? null : (
+                  <span id="book-unrated" className="book-unrated">
+                    {t("book.formRatingNone")}
+                  </span>
+                )}
               </div>
               {b.read === "aside" ? <p className="muted book-aside">{t("readingLife.aside")}</p> : null}
               {b.read === "read" || details.finished?.length ? (

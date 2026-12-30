@@ -11,6 +11,7 @@
   "nav": {
     "menu": "Меню",
     "main": "Головна навігація",
+    "toPage": "Перейти до сторінки",
     "home": "Головна",
     "library": "Бібліотека",
     "series": "Серії",
@@ -754,6 +755,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF (найдавніше видання)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}} (найдавніше видання)",
       "bnfOriginalTitle": "Переклад книги «{{title}}».",
       "fromTitle": "Взято з назви",
       "wookSummary": "Wookieepedia (текст видавця)",

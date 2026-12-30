@@ -6,7 +6,8 @@
 //! was cut is said (`leftOut`), and so are the sources that did not answer (`failed`).
 
 use super::tools::{length, tidy};
-use crate::sorting::evidence::{BnfEdition, Evidence};
+use crate::sorting::catalogue;
+use crate::sorting::evidence::{Edition, Evidence};
 use crate::sorting::review::source_warnings;
 use crate::sorting::summaries::{self, At};
 use serde_json::{Map, Value, json};
@@ -168,14 +169,14 @@ fn said(e: &Evidence, pages: &Value, file: bool) -> Vec<Entry> {
             Entry::of("ISFDB, its titles").with("first", line(&first.and_then(|first| first.title.clone()))).with("date", line(&first.and_then(|first| first.date.clone()))).with("others", others),
         );
     }
-    if let Some(found) = &e.bnf {
+    if let Some(found) = &e.catalogue {
         // the user's own edition before the others
-        let mut editions: Vec<(usize, &BnfEdition)> = found.editions.iter().enumerate().collect();
+        let mut editions: Vec<(usize, &Edition)> = found.editions.iter().enumerate().collect();
         editions.sort_by_key(|(_, edition)| !edition.mine);
         for (n, edition) in editions.into_iter().take(4) {
             let series: Vec<Value> = edition.series.iter().take(3).map(|series| json!({ "name": tidy(&series.name, NAME), "number": line(&series.number) })).collect();
             out.push(
-                Entry::of("BnF")
+                Entry::of(catalogue::of_answer(&found.catalogue).name)
                     .with("title", tidy(&edition.title, NAME))
                     .with("authors", some(&edition.authors, 5))
                     .with("year", line(&edition.year))
@@ -185,7 +186,7 @@ fn said(e: &Evidence, pages: &Value, file: bool) -> Vec<Entry> {
                     .with("publisher", line(&edition.publisher))
                     .with("language", line(&edition.language))
                     .with("sameEdition", edition.mine)
-                    .summary(&edition.summary, key(At::Bnf(n))),
+                    .summary(&edition.summary, key(At::Catalogue(n))),
             );
         }
     }

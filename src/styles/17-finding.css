@@ -113,10 +113,11 @@
   display: grid;
   gap: var(--space-3);
 }
-.filter-panel h3,
+.filter-panel h2,
 .shelf-menu h3 {
   margin: 0;
   color: var(--muted);
+  font-family: inherit;
   font-size: var(--text-s);
   font-weight: 600;
   letter-spacing: 0.04em;

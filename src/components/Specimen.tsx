@@ -63,8 +63,8 @@ function Window({ bar, title, children }: { bar: ReturnType<typeof barOf>; title
                 <NavEntry rail={false} icon={icon} name={t(name)} count={count ? number.format(count) : ""} active={icon === "library"} />
               </li>
             ))}
-            <li className="nav-separator" role="separator" />
             <li>
+              <div className="nav-separator" aria-hidden="true" />
               <NavEntry rail={false} icon="organize" name={t("nav.toSort")} active={false} />
             </li>
             <li>

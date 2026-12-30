@@ -15,7 +15,7 @@ use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::folder::find::{self, language_key};
 use crate::series_search::{Finder, Work, natural_order, numbered_apart};
-use crate::sorting::bnf;
+use crate::sorting::catalogue;
 use crate::sorting::collect::{Net, Service, apple_lookup, encode, gbooks_lookup, last_name, ol_language, person, query, same_part, search_authors, search_titles};
 use crate::sorting::isfdb::IsfdbIndex;
 use crate::titles::{norm, same_work, strip_bracket_number};
@@ -34,7 +34,7 @@ const REFUSALS: usize = 40;
 const TITLES: usize = 60;
 /// A source that did not answer so many times in a row is asked nothing more in this run.
 const GIVEN_UP: u32 = 2;
-/// The BnF takes up to a minute a book on some days: once it took longer than this, the others are
+/// A national catalogue takes up to a minute a book on some days (the BnF): once it took longer than this, the others are
 /// asked before it.
 const SLOW: Duration = Duration::from_secs(12);
 
@@ -258,7 +258,6 @@ pub enum Checked {
     Stopped,
 }
 
-const BNF: &str = "BnF";
 const OPEN_LIBRARY: &str = "Open Library";
 const APPLE: &str = "Apple Books";
 const GOOGLE: &str = "Google Books";
@@ -268,7 +267,7 @@ pub struct Sources {
     net: Net,
     /// How many times in a row each did not answer.
     failed: HashMap<&'static str, u32>,
-    bnf_is_slow: bool,
+    catalogue_is_slow: bool,
 }
 
 /// What is asked about: the titles to search, and who wrote it.
@@ -351,7 +350,7 @@ fn text_of(value: &Value) -> Option<String> {
 
 impl Sources {
     pub fn new(net: Net) -> Sources {
-        Sources { net, failed: HashMap::new(), bnf_is_slow: false }
+        Sources { net, failed: HashMap::new(), catalogue_is_slow: false }
     }
 
     /// Asks the sources about a book, one after the other, until one knows it.
@@ -360,23 +359,21 @@ impl Sources {
         let language = book.language.as_deref().and_then(language_code).unwrap_or_else(|| "eng".into());
         let asked = Asked { titles: search_titles(&book.title), last: last_name(&authors), authors, language };
         type Source = fn(&Net, &Asked) -> Result<Option<Known>, String>;
-        let mut sources: [(&'static str, Source); 4] = [(BNF, bnf_knows), (OPEN_LIBRARY, open_library_knows), (APPLE, apple_knows), (GOOGLE, google_knows)];
-        if self.bnf_is_slow {
-            // (Google Books stays the last)
-            sources[..3].rotate_left(1);
+        let national = catalogue::of_language(&asked.language).map(|national| national.name);
+        let mut sources: Vec<(&'static str, Source)> = vec![(OPEN_LIBRARY, open_library_knows), (APPLE, apple_knows), (GOOGLE, google_knows)];
+        if let Some(name) = national {
+            // (when it is slow, only Google Books is asked after it)
+            sources.insert(if self.catalogue_is_slow { 2 } else { 0 }, (name, catalogue_knows));
         }
         let (mut answered, mut silent) = (Vec::new(), Vec::new());
         for (name, ask) in sources {
-            if name == BNF && asked.language != "fra" {
-                continue;
-            }
             if self.failed.get(name).is_some_and(|times| *times >= GIVEN_UP) {
                 silent.push(name);
                 continue;
             }
             let from = Instant::now();
             let answer = ask(&self.net, &asked);
-            self.bnf_is_slow |= name == BNF && from.elapsed() > SLOW;
+            self.catalogue_is_slow |= Some(name) == national && from.elapsed() > SLOW;
             if self.net.cancelled() {
                 return Checked::Stopped;
             }
@@ -396,9 +393,11 @@ impl Sources {
     }
 }
 
-/// The BnF, for a book in French: the editions with their ISBN, and a translation's original title.
-fn bnf_knows(net: &Net, asked: &Asked) -> Result<Option<Known>, String> {
-    let answer = bnf::lookup(net, &asked.titles, &asked.authors, &[]);
+/// The national catalogue of the book's language: the editions with their ISBN, and a translation's
+/// original title.
+fn catalogue_knows(net: &Net, asked: &Asked) -> Result<Option<Known>, String> {
+    let Some(national) = catalogue::of_language(&asked.language) else { return Ok(None) };
+    let answer = national.ask(net, &asked.titles, &asked.authors, &[]);
     let editions: Vec<&Value> = answer["editions"].as_array().into_iter().flatten().filter(|edition| asked.is_named(edition)).collect();
     if editions.is_empty() {
         // (what `lookup` says when it was answered, and found nothing)

@@ -11,6 +11,7 @@
   "nav": {
     "menu": "Menu",
     "main": "Hoofdnavigatie",
+    "toPage": "Naar de pagina",
     "home": "Start",
     "library": "Bibliotheek",
     "series": "Reeksen",
@@ -720,6 +721,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF (oudste uitgave)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}} (oudste uitgave)",
       "bnfOriginalTitle": "Vertaald uit ‘{{title}}’.",
       "fromTitle": "Uit de titel gelezen",
       "wookSummary": "Wookieepedia (tekst van de uitgever)",

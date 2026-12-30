@@ -103,6 +103,11 @@
   transform-origin: var(--from-x, 50%) var(--from-y, 30%);
   animation: book-open var(--move);
 }
+@media (prefers-reduced-motion: reduce) {
+  .book-layer {
+    animation: none;
+  }
+}
 /* what was just done, or could not be: said for a while at the bottom of the page, where no
    title and no button of the page's head is, closed by its cross or by itself */
 .toast {
@@ -205,7 +210,6 @@
 }
 .said-detail {
   font-size: var(--text-s);
-  opacity: 0.85;
   overflow-wrap: anywhere;
 }
 .said-next {
@@ -402,7 +406,6 @@
 .said-time {
   flex: none;
   font-variant-numeric: tabular-nums;
-  opacity: 0.8;
 }
 .said-actions {
   display: flex;

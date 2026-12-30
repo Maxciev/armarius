@@ -1,9 +1,9 @@
 //! Collecting what the sources say about a book: ISFDB (its file, `super::isfdb`), Apple Books, Open Library, Google Books,
-//! Wikipedia, Hardcover, the BnF (books in French) and the book's own file.
+//! Wikipedia, Hardcover, the national catalogue of the book's language and the book's own file.
 //!
 //! The book's language is read first (its text, else its file, else its card) and decides where
 //! to look: Apple's store of that language, Google Books and Open Library editions in it, the
-//! national catalogue (the BnF for French). Sources in English (ISFDB, Wikipedia, Hardcover) are
+//! national catalogue (`super::catalogue`: the BnF for French, OPAC SBN for Italian). Sources in English (ISFDB, Wikipedia, Hardcover) are
 //! asked about a translated book under its original title. For a book in English nothing changes.
 //!
 //! Port of the reference script `calibre-librarian/collect.py`, with its matching rules kept as
@@ -19,12 +19,13 @@ use super::isfdb::{Authors, IsfdbIndex};
 use super::text::{head, norm as base_norm};
 use crate::bookfile;
 use crate::net::{Client, Failure, Reply, Retry, USER_AGENT};
+use crate::z3950::{self, Door, Patience, Query, Session};
 use fancy_regex::Regex as FancyRegex;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 use unicode_normalization::UnicodeNormalization;
 
@@ -40,6 +41,7 @@ pub enum Service {
     AppleImages,
     GoogleImages,
     Bnf,
+    Sbn,
 }
 
 impl Service {
@@ -52,6 +54,7 @@ impl Service {
             Service::Wikipedia => 1500, // beyond that Wikipedia answers "too many requests"
             Service::Hardcover => 1200, // announced limit: 60 requests a minute
             Service::Bnf => 1000,       // no limit published: one request a second at most
+            Service::Sbn => 1000,       // the same
             // images come from the stores' file servers, not from their search services
             Service::AppleImages | Service::GoogleImages => 150,
         })
@@ -76,11 +79,26 @@ pub struct Net {
     /// Without a personal key Google Books shares one daily allowance between everybody, and
     /// mostly answers "too many requests".
     google_books_key: Option<String>,
+    /// The line kept open to a catalogue asked by Z39.50, from one book to the next.
+    line: Mutex<Line>,
 }
+
+#[derive(Default)]
+struct Line {
+    session: Option<Session>,
+    /// It did not answer the last time, after every try: the next question waits less.
+    silent: bool,
+}
+
+/// How long a catalogue asked by Z39.50 is given to send something, and how many tries it has.
+/// OPAC SBN answers in a tenth of a second or not at all: the first search after a rest is often
+/// lost, and the same one on a new line answered (measured on 2026-12-30).
+const LINE_SILENCE: Duration = Duration::from_secs(5);
+const LINE_TRIES: usize = 4;
 
 impl Net {
     pub fn new(cancel: Arc<AtomicBool>, hardcover_token: Option<String>, google_books_key: Option<String>) -> Self {
-        Net { client: Client::new(Duration::from_secs(30), Some(cancel)), retry: RETRY, hardcover_token, google_books_key: google_books_key.filter(|k| !k.trim().is_empty()) }
+        Net { client: Client::new(Duration::from_secs(30), Some(cancel)), retry: RETRY, hardcover_token, google_books_key: google_books_key.filter(|k| !k.trim().is_empty()), line: Mutex::default() }
     }
 
     pub fn cancelled(&self) -> bool {
@@ -129,6 +147,30 @@ impl Net {
 
     pub fn get_json(&self, service: Service, url: &str) -> Result<Value, String> {
         serde_json::from_slice(&self.get(service, url)?).map_err(|e| e.to_string())
+    }
+
+    /// The records a catalogue asked by Z39.50 finds, `most` at most: on the line kept, else on a new
+    /// one, by another of its ports at each try. And how many there are.
+    pub(super) fn records(&self, service: Service, door: &Door, query: &Query, most: u32) -> Result<(u32, Vec<Vec<u8>>), String> {
+        let mut line = self.line.lock().unwrap_or_else(PoisonError::into_inner);
+        let patience = Patience { silence: LINE_SILENCE, cancelled: &|| self.cancelled() };
+        let mut why = String::new();
+        for n in 0..if line.silent { 1 } else { LINE_TRIES } {
+            if !self.client.turn(service, service.pause()) {
+                return Err(z3950::CANCELLED.into());
+            }
+            let session = line.session.take().map_or_else(|| Session::open(door, n, &patience), Ok);
+            match session.and_then(|mut session| session.records(query, most, 20, &patience).map(|records| (session, records))) {
+                Ok((session, records)) => {
+                    *line = Line { session: Some(session), silent: false };
+                    return Ok(records);
+                }
+                Err(e) if e == z3950::CANCELLED => return Err(e),
+                Err(e) => why = e,
+            }
+        }
+        line.silent = true;
+        Err(why)
     }
 
     /// Width and height of an image on the web, reading as little of it as possible.
@@ -1046,8 +1088,8 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
             list.push(title.trim().to_string());
         }
     };
-    if lang == "fra" && !net.cancelled() {
-        asking("BnF");
+    if let Some(national) = super::catalogue::of_language(&lang).filter(|_| !net.cancelled()) {
+        asking(national.name);
         let mut isbns: Vec<String> = read["isbns"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
         if let Some(isbn) = current["identifiers"]["isbn"].as_str() {
             let isbn: String = isbn.chars().filter(|c| c.is_ascii_digit() || *c == 'X').collect();
@@ -1055,14 +1097,16 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
                 isbns.insert(0, isbn);
             }
         }
-        let found = super::bnf::lookup(net, &own, &authors, &isbns);
+        let found = national.ask(net, &own, &authors, &isbns);
+        // (the original title most of its editions agree on, first)
+        add(&mut originals, found["original_title"].as_str().unwrap_or(""));
         for edition in found["editions"].as_array().into_iter().flatten() {
             add(&mut own, edition["title"].as_str().unwrap_or(""));
             for original in edition["original_titles"].as_array().into_iter().flatten().filter_map(Value::as_str) {
                 add(&mut originals, original);
             }
         }
-        out.insert("bnf".into(), found);
+        out.insert("catalogue".into(), found);
     }
     out.insert("file".into(), read);
     if foreign {

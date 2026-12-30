@@ -11,6 +11,7 @@
   "nav": {
     "menu": "Menu",
     "main": "Nawigacja główna",
+    "toPage": "Przejdź do strony",
     "home": "Start",
     "library": "Biblioteka",
     "series": "Serie",
@@ -754,6 +755,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF (najstarsze wydanie)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}} (najstarsze wydanie)",
       "bnfOriginalTitle": "Przekład z „{{title}}”.",
       "fromTitle": "Odczytane z tytułu",
       "wookSummary": "Wookieepedia (tekst wydawcy)",

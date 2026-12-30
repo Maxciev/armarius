@@ -16,11 +16,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* (white or black, the one that reads on the reader's colour: `dotStyle`) */
   color: #ffffff;
   font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1;
-  text-shadow: 0 0 2px rgba(0, 0, 0, 0.55);
   vertical-align: middle;
 }
 .reader-dot-big {

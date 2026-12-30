@@ -65,14 +65,14 @@ fn main() {
         let d = arbitrate(&evidence, &Override::default(), &config);
         let p = &d.proposed;
         let src = |key: &str| d.sources.get(key).map(|s| s.iter().map(|m| m.code.clone()).collect::<Vec<_>>().join("+")).unwrap_or_default();
-        let editions = found["bnf"]["editions"].as_array().map_or(0, Vec::len);
+        let editions = found["catalogue"]["editions"].as_array().map_or(0, Vec::len);
         println!(
-            "#{id} {} — {} [{}] {:.0} s, BnF: {}",
+            "#{id} {} — {} [{}] {:.0} s, catalogue: {}",
             card.title,
             card.authors.join(", "),
             found["language"].as_str().unwrap_or("?"),
             seconds,
-            if editions > 0 { format!("{editions} editions") } else { found["bnf"]["error"].as_str().unwrap_or("not asked").to_string() }
+            if editions > 0 { format!("{editions} editions") } else { found["catalogue"]["error"].as_str().unwrap_or("not asked").to_string() }
         );
         println!("   title     {} {}", p.title, src("title"));
         println!(

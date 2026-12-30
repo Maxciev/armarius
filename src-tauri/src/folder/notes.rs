@@ -342,14 +342,15 @@ fn replace(path: &Path, seen: &[u8], bytes: &[u8]) -> AppResult<bool> {
 
 /// Puts back the notes the entry `kept` of `history/` holds, in the book in `dir`, whose lock the
 /// caller holds: only if the file is still as it was then (`is`). The entry that holds what they
-/// were until now.
-pub(super) fn put_back(dir: &Path, kept: &str, is: impl Fn(&[u8]) -> bool, now: i64) -> AppResult<String> {
+/// were until now, told to `about_to` with the notes just before these are written.
+pub(super) fn put_back(dir: &Path, kept: &str, is: impl Fn(&[u8]) -> bool, about_to: impl FnOnce(&str, &[u8]), now: i64) -> AppResult<String> {
     let path = dir.join(NOTES_FILE);
     let changed = || AppError::new("changedSince", path.display());
     let seen = on_disk(&path)?.filter(|seen| is(seen)).ok_or_else(changed)?;
     let before = on_disk(&dir.join(card::HISTORY_DIR).join(format!("{kept}-{NOTES_FILE}")))?.ok_or_else(|| AppError::new("historyGone", path.display()))?;
     Notes::parse(&before, &path)?.known(&path)?;
     let [again, _] = card::keep_versions(dir, NOTES_FILE, &seen, &before, now)?;
+    about_to(&again, &before);
     if replace(&path, &seen, &before)? { Ok(again) } else { Err(changed()) }
 }
 

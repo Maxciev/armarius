@@ -11,6 +11,7 @@
   "nav": {
     "menu": "菜单",
     "main": "主导航",
+    "toPage": "跳到页面",
     "home": "主页",
     "library": "书库",
     "series": "系列",
@@ -703,6 +704,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF（最早的版本）",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}}（最早的版本）",
       "bnfOriginalTitle": "译自《{{title}}》。",
       "fromTitle": "从书名中读取",
       "wookSummary": "Wookieepedia（出版社文案）",
