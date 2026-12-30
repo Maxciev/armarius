@@ -21,6 +21,7 @@ import "../reader/Search";
 import "../reader/AskVoices";
 import "../reader/Aloud";
 import "../components/EditDialog";
+import "../components/ShortcutsDialog";
 import "../components/MyReading";
 import "../components/ToReadList";
 import "../components/FinishedDays";

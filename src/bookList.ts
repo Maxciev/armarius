@@ -104,6 +104,18 @@ export interface ListPlace {
   chosen: boolean;
 }
 
+/**
+ * On a list whose `data-book` are numbers of its own (the files of an e-reader, the lines of a
+ * batch): they name no book of the library, or another one.
+ */
+export const OWN_NUMBERS = { "data-own-numbers": "" };
+
+/** The library's number of the book an element is in (0: none, or a list with numbers of its own). */
+export function libraryBookAt(target: EventTarget | null): number {
+  const item = (target as HTMLElement | null)?.closest?.<HTMLElement>("[data-book]");
+  return item && !item.closest("[data-own-numbers]") ? Number(item.dataset.book) || 0 : 0;
+}
+
 /** What an item's button takes, from its place and the list's handlers. */
 export function itemProps<R extends Numbered>(book: R, place: ListPlace, on: ListHandlers<R>) {
   const menu = on.menu;

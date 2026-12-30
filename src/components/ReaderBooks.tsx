@@ -17,6 +17,7 @@ import type { ColumnSet, TableSort } from "../table";
 import { READER_COLUMNS } from "../windowSettings";
 import { confirmFirst } from "../dialogs";
 import { readerRows, removeQuestion, sortedRows, type ReaderBook, type ReaderColumn, type ReaderRow } from "../readers";
+import { OWN_NUMBERS } from "../bookList";
 import { BookTable, type TableLook } from "./BookTable";
 
 const READER_TABLE: ColumnSet<ReaderColumn> = {
@@ -192,7 +193,7 @@ export function ReaderBooks({ root, readerName, books, writable, busy, onAdded, 
       {shown.length === 0 ? (
         <p className="muted">{onlyStrangers ? t("readerBooks.noStranger") : t("readerBooks.empty")}</p>
       ) : (
-        <div className="reader-books-scroll" ref={scroller}>
+        <div className="reader-books-scroll" ref={scroller} {...OWN_NUMBERS}>
           <BookTable<ReaderRow, ReaderColumn>
             ids={ids}
             lines={lines}

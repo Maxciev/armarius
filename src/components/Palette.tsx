@@ -1,4 +1,5 @@
-// The palette (Ctrl+K) and what it offers: every page and every action by its name, and the books,
+// The palette (Ctrl+K) and what it offers: what is done to the book open or to those chosen (lot G of
+// docs/DESIGN-AUDIT.md), every page and every action by its name, the themes, and the books,
 // series and authors that answer the words typed in it. A file of its own, loaded when the palette
 // is first opened or read ahead before (see `Pages.tsx`).
 
@@ -7,6 +8,13 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book } from "../types";
+import type { Theme } from "../theme";
+import { useCustomThemes, type CustomTheme } from "../customThemes";
+import { CONVERTIBLE } from "../bookActions";
+import { useOpenBook, type OpenBook } from "../openBook";
+import { usePlugged } from "../plugged";
+import type { KnownReader } from "../readers";
+import { sendTargets, type SendTarget } from "../sending";
 import { SORT_KEYS } from "../library";
 import type { Shelf } from "../finding";
 import { askIndex } from "../asking";
@@ -16,9 +24,14 @@ import { onPhone } from "../phone";
 import { settingsParts, type View } from "../view";
 import type { LibraryPageState } from "../useLibraryPage";
 import { CommandPalette, type Command } from "./CommandPalette";
+import type { MenuItem } from "./ContextMenu";
+import { ALL_THEMES, isLook, lookName } from "./Looks";
 
 /** How many books the palette offers for what is typed. */
 const PALETTE_BOOKS = 12;
+
+/** What is not done to a book while it is read: what its page does, and what would take it away. */
+const NOT_WHILE_READ = ["open", "read", "edit", "undo", "remove"];
 
 interface Doers {
   /** The Library page: its order, the wall or the table, the books chosen. */
@@ -36,10 +49,39 @@ interface Doers {
   openBatchFolder: () => void;
   /** "In the text", its box ready to be typed in. */
   openText: () => void;
+  /** The list of the shortcuts, over the page. */
+  showShortcuts: () => void;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
+}
+
+/** What is done to the book open, to those chosen or to the one the keyboard was on, each by the way of its button. */
+function bookCommands({ title, items }: OpenBook, reading: boolean): Command[] {
+  return items
+    .filter((item) => (!item.disabled || item.note) && !(reading && NOT_WHILE_READ.includes(item.key)))
+    .map(({ key, label, keys, note, disabled, onSelect }) => ({ key: `book-${key}`, label, hint: title, keys, note, disabled, run: onSelect }));
+}
+
+/** The same actions with no book to do them to: named for whoever types them, with what to do first. */
+function noBookCommands(t: TFunction): Command[] {
+  const labels = [t("reading.read"), t("editMany.open"), t("book.markRead"), ...CONVERTIBLE.map((format) => t("book.convertTo", { format })), t("menu.sendTo", { name: "…" })];
+  return labels.map((label) => ({ key: `no-book-${label}`, label, note: t("palette.chooseFirst"), disabled: true, typedOnly: true, run: () => {} }));
+}
+
+/** The themes, as Settings › Look has them; the word "theme" finds them all. */
+function themeCommands(t: TFunction, custom: readonly CustomTheme[], theme: Theme, onTheme: (theme: Theme) => void): Command[] {
+  const one = (look: Theme, name: string): Command => ({
+    key: `theme-${look}`,
+    label: `${t("settings.parts.look")} › ${name}`,
+    words: t("welcome.whichLook"),
+    checked: isLook(theme, look) || undefined,
+    run: () => onTheme(look),
+  });
+  return [...ALL_THEMES.map((look) => one(look, lookName(t, look))), one("system", lookName(t, "system")), ...custom.map(({ id, file }) => one(`custom:${id}`, file.name))];
 }
 
 /** The palette: every page and every action, by its name. */
-function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, searchRef, travel, rescan, startWatch, openBatchFolder, openText }: Doers): Command[] {
+function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, searchRef, travel, rescan, startWatch, openBatchFolder, openText, showShortcuts }: Doers): Command[] {
   const { editable, listed, listAwaited, chooseAll, showAs, setSort, setByRelevance } = library;
   const go = (kind: "home" | "library" | "series" | "authors" | "tags" | "shelves" | "missing" | "sort" | "reader" | "settings", label: string): Command => ({
     key: kind,
@@ -81,15 +123,7 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
     { key: "rescan", label: t("foot.rescan"), run: rescan },
     { key: "watch", label: `${t("watch.title")} › ${t("watch.checkNow")}`, run: () => startWatch(true) },
     ...(onPhone() ? [] : [{ key: "batch-folder", label: `${t("nav.toSort")} › ${t("sort.openBatch")}`, run: openBatchFolder }]),
-    {
-      key: "shortcuts",
-      label: t("shortcuts.title"),
-      run: () => {
-        setView({ kind: "settings", part: "about" });
-        // (once the page is drawn)
-        window.setTimeout(() => document.getElementById("shortcuts")?.scrollIntoView({ block: "start" }), 80);
-      },
-    },
+    { key: "shortcuts", label: t("shortcuts.title"), keys: "?", run: showShortcuts },
   ];
 }
 
@@ -108,6 +142,15 @@ async function findGroups(words: string, language: string): Promise<{ series: st
 }
 
 interface Props extends Doers {
+  /** The books chosen, the one the keyboard was on or the one being read (none: an empty list; null until they are known). */
+  books: Book[] | null;
+  /** A book's page is open: what it offers itself is what is done to its book (`openBook.ts`). */
+  onPage: boolean;
+  /** A book is being read. */
+  reading: boolean;
+  /** What is done to these books: the entries of their menu. */
+  bookItems: (books: Book[], targets: readonly SendTarget[]) => MenuItem[];
+  readers: readonly KnownReader[];
   shelves: Shelf[];
   onBook: (book: Book) => void;
   onAuthor: (name: string) => void;
@@ -115,11 +158,30 @@ interface Props extends Doers {
 }
 
 /** The palette, open. */
-export function Palette({ shelves, onBook, onAuthor, onClose, ...doers }: Props) {
+export function Palette({ shelves, onBook, onAuthor, onClose, books, onPage, reading, bookItems, readers, ...doers }: Props) {
   const { t, i18n } = useTranslation();
+  // (a reader plugged in is looked for while the palette is open, as on a book's page)
+  const plugged = usePlugged(true);
+  const page = useOpenBook();
+  const custom = useCustomThemes();
+  const about = onPage
+    ? page
+    : books?.length
+      ? { title: books.length === 1 ? books[0].title : t("count.books", { count: books.length }), items: bookItems(books, sendTargets(plugged, readers)) }
+      : null;
+  const ofBook = about ? bookCommands(about, reading) : [];
+  // (what takes a book away is the last of all: never under an Enter meant for something else)
+  const last = ofBook.filter((c) => c.key === "book-remove");
+  const commands = [
+    ...ofBook.filter((c) => c.key !== "book-remove"),
+    ...paletteCommands(t, doers),
+    ...themeCommands(t, custom, doers.theme, doers.onTheme),
+    ...(!onPage && books && !books.length ? noBookCommands(t) : []),
+    ...last,
+  ];
   return (
     <CommandPalette
-      commands={paletteCommands(t, doers)}
+      commands={commands}
       findBooks={(words) => findBooks(words, i18n.language)}
       findGroups={(words) => findGroups(words, i18n.language)}
       shelves={shelves}

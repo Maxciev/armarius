@@ -392,6 +392,41 @@ describe("composing one's bookcase", () => {
   });
 });
 
+describe("the bookcase's composer, folded by part (lot G of docs/DESIGN-AUDIT.md)", () => {
+  const composer = async (theme?: string) => {
+    if (theme) localStorage.setItem("armarius.theme", theme);
+    const { user } = await open();
+    await user.click(nav("Settings"));
+    await screen.findByRole("navigation", { name: "Settings" });
+    const box = document.querySelector<HTMLElement>(".composer")!;
+    const part = (name: string) => [...box.querySelectorAll("details")].find((d) => d.querySelector("summary")!.textContent === name)!;
+    const unfolded = () => [...box.querySelectorAll("details")].filter((d) => d.open).map((d) => d.querySelector("summary")!.textContent);
+    return { user, box, part, unfolded };
+  };
+
+  it("shows the part in use, the others folded", async () => {
+    const { unfolded } = await composer();
+    expect(unfolded()).toEqual(["Wood"]);
+  });
+
+  it("the back in use is unfolded with its column", async () => {
+    const { unfolded } = await composer("compose:walnut:paint-olive");
+    expect(unfolded()).toEqual(["Wood", "or a paint"]);
+  });
+
+  it("a part unfolded stays so when another material is chosen: nothing moves under the pointer", async () => {
+    const { user, part, unfolded } = await composer();
+    await user.click(part("Metal").querySelector("summary")!);
+    expect(unfolded()).toEqual(["Wood", "Metal"]);
+    await user.click(within(part("Metal")).getByRole("radio", { name: "Steel" }));
+    expect(localStorage.getItem("armarius.theme")).toBe("compose:steel:same");
+    expect(unfolded()).toEqual(["Wood", "Metal"]);
+    // folded by hand, it stays folded
+    await user.click(part("Wood").querySelector("summary")!);
+    expect(unfolded()).toEqual(["Metal"]);
+  });
+});
+
 describe("this computer's name, in My library", () => {
   const field = async (backend?: Backend) => {
     const opened = await open(backend);
@@ -441,13 +476,14 @@ describe("a link from another page opens the right part of Settings", () => {
     expect(shownPart()).toBe("E-readers");
   });
 
-  it("the palette: each part by its name, the shortcuts in About", async () => {
+  it("the palette: each part by its name, the shortcuts in About too", async () => {
     const { user } = await open();
     await user.keyboard("{Control>}k{/Control}");
     await user.click(await screen.findByRole("option", { name: /Settings › Sources/ }));
     expect(await screen.findByRole("radiogroup", { name: "Preferred store" })).toBeTruthy();
     await user.keyboard("{Control>}k{/Control}");
-    await user.click(await screen.findByRole("option", { name: /Keyboard shortcuts/ }));
+    await user.click(await screen.findByRole("option", { name: /Settings › About/ }));
+    // (the same list as "?" shows)
     expect(await screen.findByRole("heading", { name: "Keyboard shortcuts" })).toBeTruthy();
     expect(shownPart()).toBe("About");
   });

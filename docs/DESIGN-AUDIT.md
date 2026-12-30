@@ -198,6 +198,16 @@ Small, and mostly in the sheets.
 | G4 | P2 | The shortcuts are listed at the foot of Settings › About only. | A key that shows them ("?"), and the palette. |
 | G5 | P3 | Settings › Look: the furniture's composer shows about 25 chips at once under four labels of 12 px. | Folded by part. |
 
+**Done on 2026-12-30** (the [journal](JOURNAL.md), "The first look, the palette, the help"):
+
+- G1: the library is said ready once; its box closed, the theme is asked. "Shelves" and "To organize" wait for the folder as the rest did. The welcome is two short sentences; the word on online copies is said where a library is begun in an empty folder.
+- G2: a sentence and "Add books…" on Home; no sort, group, filter nor legend for 0 books.
+- G3: the actions of the book open, of those chosen, or of the one the keyboard is on, by the way of their buttons (removing asks, and comes last); with no book, named and off. The themes.
+- G4: "?" shows the list over the page, also over a book being read; it says its own key. The palette opens it too.
+- G5: folded by part, the one in use open; a folded part shows its colours.
+- All five still stood; before a folder, only "Shelves" and "To organize" were live, with Settings, which stays.
+- Not tried: a first start in the real window, a Mac, Linux, a screen reader, Grimoire.
+
 ### Lot H. Movement
 
 Each addition is to be timed in the window built for release: a page fading in was tried and cost a frame there (the journal, 2026-12-20).

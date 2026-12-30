@@ -6,6 +6,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useLatest } from "../latest";
 import type { Book, DuplicateGroup, LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
+import { OWN_NUMBERS } from "../bookList";
 import { Duplicates } from "./Duplicates";
 import { Overlaps } from "./Overlaps";
 import { confirmFirst } from "../dialogs";
@@ -620,6 +621,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
           ) : null}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrows of its buttons, caught once for the list */}
           <ul
+            {...OWN_NUMBERS}
             onKeyDown={(e) => {
               // the keyboard goes from one book to the next (the doubtful ones, once the certain are accepted)
               const keys: Record<string, (at: number) => number> = { ArrowDown: (at) => at + 1, ArrowUp: (at) => at - 1, Home: () => 0, End: () => shown.length - 1 };

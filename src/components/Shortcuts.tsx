@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { keyName, shortcutsHere } from "../keys";
 import { notesKnown } from "../notes";
 
-/** Settings: the keyboard shortcuts, and what the mouse does that is not written anywhere. */
-export function Shortcuts() {
+/** The keyboard shortcuts, and what the mouse does that is not written anywhere. */
+export function ShortcutList() {
   const { t } = useTranslation();
   // the keys of a book's notes, when the program keeps them
   const [notes, setNotes] = useState(false);
@@ -16,8 +16,7 @@ export function Shortcuts() {
     };
   }, []);
   return (
-    <section className="panel settings" aria-labelledby="t-shortcuts" id="shortcuts">
-      <h2 id="t-shortcuts">{t("shortcuts.title")}</h2>
+    <>
       {shortcutsHere().map(({ group, list }) => (
         <div key={group}>
           <h3 className="small">{t(group)}</h3>
@@ -46,6 +45,17 @@ export function Shortcuts() {
         </div>
       ))}
       <p className="muted">{t("shortcuts.mouse")}</p>
+    </>
+  );
+}
+
+/** Settings › About: the same list as "?" shows (`ShortcutsDialog.tsx`). */
+export function Shortcuts() {
+  const { t } = useTranslation();
+  return (
+    <section className="panel settings" aria-labelledby="t-shortcuts" id="shortcuts">
+      <h2 id="t-shortcuts">{t("shortcuts.title")}</h2>
+      <ShortcutList />
     </section>
   );
 }

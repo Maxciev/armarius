@@ -56,6 +56,8 @@ const Taking = lazy(() => loadTaking().then((m) => ({ default: m.Taking })));
 export const AlsoInText = lazy(() => import("./AlsoInText").then((m) => ({ default: m.AlsoInText })));
 const loadMyReading = () => import("./MyReading");
 export const MyReading = lazy(() => loadMyReading().then((m) => ({ default: m.MyReading })));
+const loadShortcuts = () => import("./ShortcutsDialog");
+export const ShortcutsDialog = lazy(() => loadShortcuts().then((m) => ({ default: m.ShortcutsDialog })));
 const PaletteLoaded = lazy(() => loadPalette().then((m) => ({ default: m.Palette })));
 
 /** Reads the pages loaded when asked, once the window is idle; returns what stops it. */
@@ -74,6 +76,7 @@ export function readAhead(): () => void {
       loadFinishedDays,
       loadHomePage,
       loadPalette,
+      loadShortcuts,
       loadEditDialog,
       loadGroupedWall,
       loadFieldInputs,
@@ -141,11 +144,11 @@ export function Welcome({ adoption, onAdopt, phone, onLibrary }: WelcomeProps) {
         </>
       ) : (
         <>
-          <h1>{t("welcome.title")}</h1>
-          <p className="lead">{t("welcome.intro")}</p>
+          {/* (the folder being read: what is happening, and nothing left to choose) */}
+          <h1>{t(adoption.running ? "welcome.stepRead" : "welcome.title")}</h1>
+          {adoption.running ? null : <p className="lead">{t("welcome.intro")}</p>}
           <LibraryChooser adoption={adoption} onAdopt={onAdopt} first />
-          <p className="welcome-tip">{t("welcome.backup")}</p>
-          <p className="muted">{t("welcome.none")}</p>
+          {adoption.running ? null : <p className="muted">{t("welcome.none")}</p>}
         </>
       )}
     </section>

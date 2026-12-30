@@ -94,6 +94,7 @@ export function BookLayer({
           lib={lib}
           id={view.id}
           onDrawn={drawn}
+          covered={covered}
           onBack={() => leaveTo(view.back)}
           onOpenSeries={(name, cycle) => setView({ kind: "serie", name, cycle })}
           onOpenShelf={(by, name) => {

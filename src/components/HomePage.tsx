@@ -34,6 +34,8 @@ interface Props {
   /** Opens a book's page. */
   openBook: (book: Book) => void;
   onMenu: (book: Book, at: Point) => void;
+  /** What the page says of a library with no book, in place of its rows. */
+  empty?: ReactNode;
 }
 
 /** Which ends of a row of covers have more beyond them: a row scrolls sideways without a bar. */
@@ -105,7 +107,7 @@ function Row({ id, title, more, children }: { id: (typeof ROWS)[number]; title: 
   );
 }
 
-export function HomePage({ lib, lines, events, reading, readingBooks, releases, setView, readBook, openBook, onMenu }: Props) {
+export function HomePage({ lib, lines, events, reading, readingBooks, releases, setView, readBook, openBook, onMenu, empty }: Props) {
   const { t, i18n } = useTranslation();
   const { design } = useContext(DesignContext);
   const home = useHomePage({ lib, lines, events, language: i18n.language, reading, readingBooks, releases });
@@ -143,6 +145,7 @@ export function HomePage({ lib, lines, events, reading, readingBooks, releases, 
         </div>
       </header>
       {goals ? <GoalLines goals={goals.goals} now={goals.now} /> : null}
+      {empty}
       <div className={design.shelves ? "cover-grid shelves home-shelves" : "cover-grid home-shelves"} style={style}>
         {home.beingRead.length ? (
           <Row id="reading" title={t("home.reading")}>

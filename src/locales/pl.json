@@ -1701,7 +1701,7 @@
   },
   "welcome": {
     "title": "W którym folderze jest Twoja biblioteka?",
-    "intro": "Wybierz folder, w którym przechowywana jest Twoja biblioteka, niezależnie od programu, którego używasz do tej pory. Armarius znajdzie w nim wszystkie książki i będzie tam trzymać swoje małe pliki. Nic nie jest kopiowane, nic nie jest usuwane: możesz wypróbować Armarius na bibliotece, którą już masz.",
+    "intro": "Armarius znajdzie w nim wszystkie książki i będzie tam trzymać swoje małe pliki. Nic nie jest kopiowane, nic nie jest usuwane.",
     "backup": "Rada: wybierz folder, którego kopia jest przechowywana w internecie (Google Drive, Dropbox, OneDrive, iCloud Drive…). Wtedy Twoje książki i wszystko, co Armarius o nich wie, będą bezpieczne, gdyby ten komputer uległ awarii.",
     "none": "Nie masz jeszcze książek? Wybierz pusty folder: Twoja biblioteka zacznie się właśnie tam.",
     "choose": "Wybierz folder…",
@@ -1771,6 +1771,7 @@
   },
   "empty": {
     "library": "Tu staną Twoje książki: dodaj je albo upuść pliki lub foldery na to okno.",
+    "home": "Tu pojawią się książki, które czytasz, i te ostatnio dodane: zacznij od dodania kilku.",
     "series": "Tu pojawią się Twoje serie: porządkowanie książek znajduje serię każdej z nich.",
     "authors": "Tu pojawią się autorzy Twoich książek, każdy ze swoimi książkami.",
     "tags": "Tu pojawią się Twoje etykiety: porządkowanie książek proponuje kilka, a Ty możesz dodać własne.",
@@ -2130,7 +2131,8 @@
   "palette": {
     "label": "Strony i działania",
     "placeholder": "Strona, działanie, książka, seria, autor…",
-    "none": "Nic nie pasuje."
+    "none": "Nic nie pasuje.",
+    "chooseFirst": "Najpierw otwórz lub wybierz książkę"
   },
   "macMenu": {
     "about": "O programie Armarius",
@@ -2165,6 +2167,7 @@
     "closeBook": "Zamknij książkę",
     "leaveBook": "Wróć do strony, z której otwarto książkę, i zostaw ją otwartą",
     "palette": "Wszystkie strony i wszystkie działania, po nazwie",
+    "show": "Pokaż tę listę",
     "search": "Szukaj",
     "back": "Wstecz",
     "forward": "Dalej",
