@@ -267,7 +267,7 @@ fn note_files_in(open: &mut Open, id: i64, files: Vec<BookFile>, now: i64, noted
         }
         card.changed.insert("files".into(), stamp.clone());
     })?;
-    noted.push(Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files, on: true, entries: vec![], back_changed });
+    noted.push(Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files, on: true, entries: vec![], at: vec![], back_changed });
     Ok(())
 }
 
@@ -411,6 +411,7 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
     }
     let mut new = added.remove(0);
     let first_way = noted.len();
+    // (read before the card names the new file: what Ctrl+Z puts back)
     let had = (open.card.files.clone(), open.card.changed.get("files").cloned());
     super::cut_point();
     note_files_in(&mut open, id, vec![new.clone()], now, noted)?;
@@ -418,7 +419,9 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
 
     if let Some(earlier) = &earlier {
         // off the card, then to the library's bin, from which Ctrl+Z brings it back
-        let back_changed = open.card.changed.get("files").cloned();
+        let at = had.0.iter().position(|f| f.name == earlier.name).into_iter().collect();
+        let (book, title) = (open.card.id.clone(), open.card.title.clone());
+        let out = |entry: String| Way::Files { id, book, title, files: vec![earlier.clone()], on: false, entries: vec![entry], at, back_changed: had.1.clone() };
         open.write(|card| card.files.retain(|f| f.name != earlier.name))?;
         super::cut_point();
         let entry = match bin::file_away(library, &dir, &open.card, earlier, &open.card.title) {
@@ -437,17 +440,14 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
                     let _ = index::refresh(library, data, id, &location.folder);
                 } else {
                     // (off the card and still in the folder: Ctrl+Z puts it back on the card)
-                    noted.insert(
-                        first_way,
-                        Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files: vec![earlier.clone()], on: false, entries: vec![String::new()], back_changed },
-                    );
+                    noted.insert(first_way, out(String::new()));
                 }
                 return Err(error);
             }
         };
         // (noted before the file brought in: Ctrl+Z takes the new one away before the earlier comes
         // back to its name, and Ctrl+Shift+Z the other way round)
-        noted.insert(first_way, Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files: vec![earlier.clone()], on: false, entries: vec![entry], back_changed });
+        noted.insert(first_way, out(entry));
         // the new file takes the name the earlier had, when it is the book's own (when it is not,
         // the new one has the book's own name already, and keeps it): the card names both while it
         // changes name (`Card::renaming`), so that a cut leaves it found
@@ -1278,7 +1278,7 @@ mod tests {
             assert_eq!(pdfs(&dir), (vec!["Mort - Terry Pratchett.pdf".into(), new.clone()], vec![new.clone()]));
             assert_eq!(fs::read(dir.join(&new)).unwrap(), b"the new PDF");
             assert!(turn(&place, true).left.is_empty());
-            assert_eq!(pdfs(&dir), (vec!["Mort - Terry Pratchett.pdf".into(), "scan0001.pdf".into()], vec!["scan0001.pdf".into()]));
+            assert_eq!(pdfs(&dir), (vec!["scan0001.pdf".into(), "Mort - Terry Pratchett.pdf".into()], vec!["scan0001.pdf".into()]));
             assert!(turn(&place, false).left.is_empty());
         }
     }
@@ -1365,6 +1365,63 @@ mod tests {
                 }
             }
         });
+    }
+
+    /// Changes the publisher of the book `id`, as a gesture of its own.
+    fn edited(place: &Place, id: i64, publisher: &str) {
+        let now = edit::details(&place.library, &place.data, id).unwrap();
+        let form = edit::Edit {
+            title: now.book.title.clone(),
+            authors: now.book.authors.clone(),
+            tags: now.book.tags.clone(),
+            languages: now.book.languages.clone(),
+            published: now.book.pubdate.clone(),
+            publisher: Some(publisher.into()),
+            ..Default::default()
+        };
+        let mut ways = Vec::new();
+        edit::update_noted(&place.library, &place.data, id, &form, 1_795_500_000, &mut ways).unwrap();
+        undo::record(&place.data, &place.library, What { kind: Kind::Edit, count: 1, name: "Mort".into() }, ways, 1_795_500_000).unwrap();
+    }
+
+    /// Found by the reader of #332: once the replacement of a file was taken back, an edit made before
+    /// it could not be. Each turn leaves the card as it was then, to the letter: the edits before and
+    /// after the replacement are turned too, wherever the file replaced was on the card.
+    #[test]
+    fn edits_before_and_after_a_replacement_are_taken_back_and_done_again() {
+        let mut wrong = Vec::new();
+        for (place_on_card, changed) in [(0, None), (0, Some("2026-10-01T00:00:00Z")), (1, None), (2, None), (2, Some("2026-10-01T00:00:00Z"))] {
+            let (place, _, id) = two_morts("edits-around");
+            let dir = with_a_pdf_named(&place, id, "scan0001.pdf");
+            let mut card = Card::read(&dir).unwrap();
+            assert_eq!(card.files.len(), 3);
+            let pdf = card.files.pop().unwrap();
+            card.files.insert(place_on_card, pdf);
+            card.changed.extend(changed.map(|when| ("files".to_string(), when.to_string())));
+            card.write(&dir).unwrap();
+            index::refresh(&place.library, &place.data, id, &index::by_id(&place.data, id).unwrap().unwrap().folder).unwrap();
+            let read = || serde_json::to_value(Card::read(&dir).unwrap()).unwrap();
+            // (an edit first, for the names it gives the files stay)
+            edited(&place, id, "None");
+            let mut was = vec![read()];
+            edited(&place, id, "One");
+            was.push(read());
+            attached(&place, id, b"the new PDF");
+            was.push(read());
+            edited(&place, id, "Two");
+            was.push(read());
+            for round in 0..2 {
+                for (back, then) in [(true, 2), (true, 1), (true, 0), (false, 1), (false, 2), (false, 3)] {
+                    let left: Vec<_> = turn(&place, back).left.iter().map(|l| l.error.code).collect();
+                    let (now, then_was) = (read(), &was[then]);
+                    let differ: Vec<&str> = ["files", "changed", "publisher"].into_iter().filter(|key| now[key] != then_was[key]).collect();
+                    if !left.is_empty() || now != *then_was {
+                        wrong.push(format!("the PDF at {place_on_card}, files changed {changed:?}, round {round}, back: {back}, to {then}: {left:?} {differ:?}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
     /// The same for a book with two PDFs, each there or missing: once turned again, and at each turn
