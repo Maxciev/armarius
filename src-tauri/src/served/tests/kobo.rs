@@ -626,10 +626,13 @@ fn a_day_before_the_book_came_is_not_believed() {
     let mut kobo = kobo(&house, None);
     kobo.sync(&house);
     let put = |n: usize, status: &str, when: &str| kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(n)), &says(n, status, json!(40), when));
-    let today = crate::folder::days::day_of(crate::now_secs());
+    let before = crate::now_secs();
     put(1, "Finished", "2001-01-01T00:00:00Z");
     let card = card_of(&house, 1);
-    assert_eq!((card.finished, card.reading.unwrap().date.unwrap()[..10].to_string()), (vec![today.clone()], today.clone()));
+    // (the moment is kept in universal time, the day is the one here: they part around midnight)
+    let told = crate::folder::card::secs_of(&card.reading.unwrap().date.unwrap()).unwrap();
+    assert!((before..=crate::now_secs()).contains(&told), "{told}, not from {before}");
+    assert_eq!(card.finished, [crate::folder::days::day_of(told)]);
     // (the book came on 2026-01-01; the day before it is a clock some hours off)
     put(2, "Finished", "2025-12-31T12:00:00Z");
     assert_eq!(card_of(&house, 2).finished, ["2025-12-31"]);
