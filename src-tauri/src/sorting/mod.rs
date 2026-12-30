@@ -11,6 +11,7 @@ pub mod arbitrate;
 pub mod bnf;
 pub mod catalogue;
 pub mod collect;
+pub mod dnb;
 pub mod evidence;
 pub mod isfdb;
 pub mod legacy;
