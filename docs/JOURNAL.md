@@ -5439,6 +5439,25 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Not tried**: the application's window; a real library.
 
+### A mark of reading taken back by a program killed halfway (2026-12-30)
+
+What the readings of #341 and #344 had left. A book marked as read, its days, its stars, or a value of one's own field brought from calibre: the program killed while Ctrl+Z took it back (or Ctrl+Shift+Z did it again), and the next key said "changed since". The mark stayed as the killed turn had left it, for good. Of a gesture on many books, all those turned before the kill.
+
+These marks are kept nowhere once the card is written, and the journal of gestures is written at the end of the gesture, which may be of a thousand books. So the turn now writes one line a book, **before** its card, in a file beside the journal (`N.doing`, `Doing` in `folder/undo.rs`): how that book is turned the other way, and the card it is about to write.
+
+- After a kill, the book whose card is the one announced is known to be turned; what was left to do (the shelf "To read", the entry of `history/` no longer needed) is done. The others are turned as usual.
+- With the other key, the books the killed turn had not come to are left where they are.
+- The file goes at the end of the gesture. One left by a gesture that is no longer in the journal goes at the next gesture.
+- It is not forced onto the disk, as the journal is not: it is there after a kill, perhaps not after a cut of the power. The mark is then left as before this change.
+
+**Test** (`a_mark_killed_is_made_good_by_either_key`, `folder/merge.rs`): two books read on a day and taken off the shelf "To read", two whose marks and days are taken off, two given stars, two given a value from calibre; killed at each step in both directions, then either key, compared with the same not killed. 128 turns wrong before, none now. 1,171 tests pass in the Rust.
+
+**Left**: killed just after the card was kept in `history/` and before the line is written, that entry stays there, one more than needed; the mark is right. A cover of the reserve deleted, and two versions put together, still do not know a step that a killed turn had done.
+
+**Read by someone else** (`risk-reviewer`): READING
+
+**Not tried**: the application's window; a real library; a cut of the power.
+
 ### A folder that kept its old name, a book not removed, a publisher that did not come back (2026-12-30)
 
 **A folder kept its old name.** A title edited, or taken back by Ctrl+Z, gives the book's folder another name. Windows refuses while any file in the folder is open, were it only read: a cover read for its thumbnail, a file an antivirus looks at. The folder then kept its old name, and nothing said so. "Rename every folder" said the book was in use.
@@ -5482,7 +5501,7 @@ Both were found by the readers of #339 and #341, and were on `main` before them.
 
 **Seen once in the whole suite, and tried**: a merge turned after a kill left a folder its old name. A cover was being read for its thumbnail, and Windows gives no folder another name while a file in it is open (tried with a cover held open: the title comes back, the folder keeps its name, nothing is said). The tests now wait for the thumbnails; the application is put right in the entry above.
 
-**Left**: a mark of reading, a value of one's own field, calibre's values taken in, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
+**Left** (the marks and the values put right above): a mark of reading, a value of one's own field, calibre's values taken in, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
 
 **Read by someone else** (`risk-reviewer`): `PASS`. 100 random runs killed 369 times, 105 of them ended by the other key: no file lost, none missing or unnamed; 21 of 50 runs differ on `main` from the same not killed, 6 of 100 here, taken for the trial's own count by their sequence and not looked at one by one.
 
