@@ -5916,12 +5916,21 @@ Four tests, one for each finding of the fifth reading, failed before and pass no
 
 **Not tried**: a real Kobo refused in the middle of its sync (that it says again what was refused is **[thought]**), a real sync tool, two real computers, the window.
 
-**The sixth reading: `STOP`**, of `bbb9d785`. Four findings; none is put right, which waits for the maintainer's word.
+**The sixth reading: `STOP`**, of `bbb9d785`. Four findings; the maintainer asked for them to be put right, and for one more reading.
 
 1. **The first person is still the answer in one case** `[seen]`, by a run of the reader's and in the code. `shelf::owner_now` asks the list and the marker whether the library ever had two people, and answers "the first's" before it opens the reader's record. When both files are another computer's, one that had not heard of Zoé yet (there, the first person was given a name, and the number of earlier cards kept was changed), her Kobo is told that its books are gone, though its record names her. With one of the two files only, the sync is refused, as meant. The likely cure, not tried: a record that names someone is enough to say that there are several people, and so is a folder in `.armarius/people/`.
 2. Her `marks.json` replaced by another computer's version: with a smart shelf by what is read, her Kobo loses the books that version does not put there `[seen]`, by a run of the reader's. The shelf does what the file says. The cure is to put two versions of that file together, as EV1 does the others.
 3. The undoing of a merge, killed after her mark was put back and before the journal said so, then the merge done again: her days are no longer joined, and nothing says it `[seen]`, by a run of the reader's. No book is lost.
 4. A title and stars changed together for another person than the first: if her marks cannot be written once the card is, the change of the card has no Ctrl+Z `[thought]`.
+
+**What was done of them (2026-12-30).** Three are put right, each with a test that failed before:
+
+1. Anything that names another person than the first is enough to say that there are several: the list, the marker, a folder in `.armarius/people/`, a shelf "To read" of theirs, an e-reader's record. One function says it (`people::were_any`), and the marker is written again when the library is opened. A reader's record that cannot be opened now is an error, in a library of one person too. The test takes away, beside the list and the marker, her folder, then the list itself: her Kobo is told of nothing, what it says finished is refused, no card changes.
+2. Left as it is, and written among what is known (EVERYWHERE.md): the cure is a piece of work of its own.
+3. The step of a merge that holds another person's mark now says what it left, so that a turn killed after it wrote the mark is known for one. The test that kills a merge at each of its steps, turned either way, of two books and of three, now has another person's marks: 32 of its turns were wrong before, none is now.
+4. What a gesture wrote before it failed is noted, and has its Ctrl+Z `[seen]`: shown with marks of a later version, which are read and cannot be written.
+
+A library put back whole from a copy older than the second person is that of one person again: nothing in it says otherwise.
 
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 

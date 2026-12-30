@@ -708,6 +708,24 @@ mod tests {
         (place, first, second)
     }
 
+    /// These books read by another person than the library's first, each on a day of its own.
+    fn read_by_zoe(place: &Place, books: &[i64]) {
+        // (a library made again where another was)
+        people::opened_again(&place.library);
+        let zoe = people::add(&place.library, "Zoé", 0).unwrap()[1].id.clone();
+        for (n, id) in books.iter().enumerate() {
+            let book = Card::read(&place.library.join(index::by_id(&place.data, *id).unwrap().unwrap().folder)).unwrap().id;
+            let mark = |card: &mut Card| {
+                (card.finished, card.rating) = (vec![format!("202{n}-03-14")], Some(n as f64 + 1.0));
+                card.reading = Some(card::Reading { status: "read".into(), ..Default::default() });
+                for field in ["reading", "finished", "rating"] {
+                    card.changed.insert(field.into(), format!("202{n}-03-14T12:00:00Z"));
+                }
+            };
+            assert!(people::OpenMark::open(&place.library, &zoe, &book).unwrap().write(0, &mark).unwrap());
+        }
+    }
+
     fn texts(place: &Place, id: i64) -> Vec<String> {
         notes::get(&place.library, &place.data, id).unwrap().into_iter().map(|n| n.text).collect()
     }
@@ -1582,7 +1600,8 @@ mod tests {
 
     /// What a turn left: what was left alone; each book's folder, card and notes (but the ids, which
     /// differ from one library to the next), the names of its files (but one whose writing was cut,
-    /// which the next opening takes away), the size of its cover; the bin.
+    /// which the next opening takes away), the size of its cover; the bin; what the others than the
+    /// library's first person say of the books.
     fn all_of(place: &Place, turned: &undo::Turned) -> Value {
         let without_ids = |mut value: Value| {
             fn strip(value: &mut Value) {
@@ -1622,7 +1641,11 @@ mod tests {
         books.sort_by_key(|book| book["at"].to_string());
         let mut binned: Vec<String> = bin::list(&place.library).unwrap().into_iter().map(|b| format!("{:?} {}", b.kind, b.from)).collect();
         binned.sort();
-        serde_json::json!({ "left": turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>(), "books": books, "bin": binned })
+        let people = fs::read_dir(place.library.join(people::PEOPLE_DIR)).into_iter().flatten().flatten();
+        let marks = people.map(|person| serde_json::from_slice::<Value>(&fs::read(person.path().join("marks.json")).unwrap()).unwrap());
+        let mut theirs: Vec<Value> = marks.flat_map(|marks| marks["marks"].as_object().unwrap().values().cloned().collect::<Vec<_>>()).map(without_ids).collect();
+        theirs.sort_by_key(Value::to_string);
+        serde_json::json!({ "left": turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>(), "books": books, "bin": binned, "theirs": theirs })
     }
 
     /// A merge taken back, or done again, by a program killed at each step of it, then turned once
@@ -1641,6 +1664,7 @@ mod tests {
                 if !back {
                     edited(&place, first, "Gollancz");
                 }
+                read_by_zoe(&place, &[first, second]);
                 let picks = Picks { fields: [("title".to_string(), Pick::Other)].into(), cover: Some(Pick::Other) };
                 let mut ways = Vec::new();
                 merge_noted(&place.library, &place.data, first, second, &picks, 1_795_500_000, &|_| Err("no bin here".into()), &mut ways).unwrap();
@@ -1671,10 +1695,10 @@ mod tests {
                 let (first, whole) = if other_way { (!back, &whole[1..]) } else { (back, &whole[..2]) };
                 for (n, (cut, whole)) in turns(&place, first).iter().zip(whole).enumerate() {
                     if cut != whole {
-                        let differ: Vec<&str> = ["left", "books", "bin"].into_iter().filter(|key| cut[key] != whole[key]).collect();
+                        let differ: Vec<&str> = ["left", "books", "bin", "theirs"].into_iter().filter(|key| cut[key] != whole[key]).collect();
                         wrong.push(format!(
-                            "of three: {three}, other way: {other_way}, back: {back}, cut at {at}, turn {n}: {differ:?}, left {}\n  {}\n  {}",
-                            cut["left"], cut["books"], whole["books"]
+                            "of three: {three}, other way: {other_way}, back: {back}, cut at {at}, turn {n}: {differ:?}, left {}\n  {}\n  {}\n  {}\n  {}",
+                            cut["left"], cut["books"], whole["books"], cut["theirs"], whole["theirs"]
                         ));
                     }
                 }
@@ -1892,6 +1916,7 @@ mod tests {
         fs::create_dir_all(&inbox).unwrap();
         write_epub(&inbox.join("Mort.epub"), &MORT_OPF.replace("<dc:title>Mort</dc:title>", "<dc:title>Mort (kept)</dc:title>"), Some(("images/the cover.png", &png(40, 60))));
         let keep = add::add(&place.library, &place.data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().added[0];
+        read_by_zoe(&place, &[keep, first, second]);
         let others = [first, second].map(|id| crate::folder::duplicates::Other { id, picks: Picks::default() });
         let mut ways = Vec::new();
         crate::folder::duplicates::merge_noted(&place.library, &place.data, keep, &others, 1_795_500_000, &|_| Err("no bin here".into()), &mut ways).unwrap();

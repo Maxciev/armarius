@@ -108,6 +108,12 @@ fn to_read_owner(id: &str) -> Option<Option<&str>> {
     }
 }
 
+/// The people who have a shelf "To read" of their own, by the names of the files.
+pub(super) fn with_to_read(library: &Path) -> Vec<String> {
+    let names = fs::read_dir(library.join(SHELVES_DIR)).into_iter().flatten().flatten().map(|entry| entry.file_name().to_string_lossy().into_owned());
+    names.filter_map(|name| Some(to_read_owner(name.strip_suffix(".json")?)??.to_string())).collect()
+}
+
 fn path(library: &Path, id: &str) -> AppResult<PathBuf> {
     // (an id comes back from the window: it never names a file outside the shelves' folder)
     if id.is_empty() || id.len() > 64 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {

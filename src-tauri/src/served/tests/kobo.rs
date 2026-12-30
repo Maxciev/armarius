@@ -748,6 +748,49 @@ fn a_list_that_does_not_name_her_takes_no_book_off_her_kobo() {
     }
 }
 
+/// The list and the library's marker are both another computer's, which had not heard of her when it
+/// wrote them: whatever else is there that names her, her Kobo is not the first person's for that.
+#[test]
+fn what_another_computer_wrote_before_it_knew_her_takes_no_book_off_her_kobo() {
+    use crate::device::shelf;
+    use crate::folder::people;
+    // what else is away: nothing; her folder; her folder and the list, not come yet
+    for (n, (folder_away, list_away)) in [(false, false), (true, false), (true, true)].into_iter().enumerate() {
+        for shelf_too in [true, false] {
+            let when = format!("folder away: {folder_away}, list away: {list_away}, a shelf: {shelf_too}");
+            let (house, zoe, smart) = read_by_zoe(&format!("kobo-not-heard-{n}-{shelf_too}"));
+            let (mut kobo, _) = hers(&house, &zoe, shelf_too.then_some(smart.as_str()), false);
+            let cards = (0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>();
+            let [list, marker, folder] = [".armarius/people.json", "armarius.json", people::PEOPLE_DIR].map(|at| house.library.join(at));
+            let was = [&list, &marker].map(|at| fs::read(at).unwrap());
+            fs::write(&list, r#"{"version":1,"people":[{"id":"first","name":"Max","changed":"","gone":false}]}"#).unwrap();
+            let mut said: Value = serde_json::from_slice(&was[1]).unwrap();
+            said.as_object_mut().unwrap().remove("people").unwrap();
+            fs::write(&marker, said.to_string()).unwrap();
+            if folder_away {
+                fs::rename(&folder, house.root.join("aside")).unwrap();
+            }
+            if list_away {
+                fs::remove_file(&list).unwrap();
+            }
+            people::opened_again(&house.library);
+            assert!(!matches!(shelf::owner_now(&house.library, &kobo.device.key), Ok(Some(people::Whose::First))), "{when}");
+            kobo.is_told_nothing(&house, &when);
+            assert_ne!(kobo.finishes(&house, 2), 200, "{when}");
+            assert_eq!((0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>(), cards, "{when}");
+            // all of it comes: she has her books, and what is said is hers
+            if folder_away {
+                fs::rename(house.root.join("aside"), &folder).unwrap();
+            }
+            fs::write(&list, &was[0]).unwrap();
+            kobo.is_told_nothing(&house, &when);
+            assert_eq!((kobo.finishes(&house, 2), card_of(&house, 2).reading), (200, None), "{when}");
+            // (a book it was not given says nothing)
+            assert_eq!(people::marks_of(&house.library, &zoe).unwrap().card(&id(2)).reading.is_some(), !shelf_too, "{when}");
+        }
+    }
+}
+
 /// Everything that says there are people, away when Armarius is opened: the library itself says it.
 #[test]
 fn people_all_away_when_armarius_opens_are_not_a_library_of_one() {

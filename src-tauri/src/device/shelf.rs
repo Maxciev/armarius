@@ -1018,6 +1018,11 @@ pub fn of_person(library: &Path, person: &str) -> Vec<String> {
     records(library).filter(|known| known.person.as_deref() == Some(person)).map(|known| known.key).collect()
 }
 
+/// The people the readers' records name, the library's first or another.
+pub(crate) fn with_readers(library: &Path) -> impl Iterator<Item = String> {
+    records(library).filter_map(|known| known.person)
+}
+
 /// Gives a person just added the readers that have their first name already and are nobody's
 /// (EVERYWHERE.md, decision 9): it is written there, once. One that is someone's stays theirs.
 pub fn give_named(library: &Path, person: &str, name: &str) -> AppResult<()> {
@@ -1028,13 +1033,20 @@ pub fn give_named(library: &Path, person: &str, name: &str) -> AppResult<()> {
 
 /// Whose the reader of this key is, for who can ask again: an error when it cannot be known now, its
 /// record or the list of people being away. None when nothing says it: a record that names nobody (an
-/// earlier Armarius writes it so), or someone the list does not know. A library that never had but one
-/// person is not asked.
+/// earlier Armarius writes it so), or someone the list does not know. In a library that never had but
+/// one person a record says nothing: it may be damaged, or not be there.
 pub fn owner_now(library: &Path, key: &str) -> AppResult<Option<Whose>> {
-    if !people::were_any(library)? {
-        return Ok(Some(Whose::First));
+    let several = people::were_any(library)?;
+    let person = match fs::read(remembered_path(library, key)) {
+        Ok(bytes) => serde_json::from_slice::<Remembered>(&bytes).map(|known| known.person).map_err(AppError::io),
+        // (one that cannot be opened now may name someone: `were_any` did not see it either)
+        Err(error) if several || error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+        Err(_) => Ok(None),
+    };
+    match person {
+        Ok(None) | Err(_) if !several => Ok(Some(Whose::First)),
+        person => people::of_reader(library, person?.as_deref()),
     }
-    people::of_reader(library, remembered(library, key)?.person.as_deref())
 }
 
 /// The same for a reader plugged in, which says it all again the next time: nobody's when it is not
