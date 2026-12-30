@@ -2,6 +2,7 @@
 // opening to the next, and how a page is dressed (paper, ink, size of the text, margins, the space
 // between lines).
 
+import { bookLanguageKeys } from "./library";
 import type { Book } from "./types";
 
 /** Where the reader is in one book (see `reading.rs`). */
@@ -34,8 +35,8 @@ export type Paper = "eink" | "cream" | "night";
 export type Margins = "narrow" | "usual" | "wide";
 /** The space between the lines of a paragraph. */
 export type Spacing = "tight" | "usual" | "loose";
-/** The book's own typeface, one of seven chosen among those of printed books, or one the computer has (`ReadingLook.ownFont`). */
-export type ReadingFont = "book" | "garamond" | "baskerville" | "caslon" | "crimson" | "sourceSerif" | "literata" | "atkinson" | "own";
+/** The book's own typeface, one of seven chosen among those of printed books, one of two for Chinese, or one the computer has (`ReadingLook.ownFont`). */
+export type ReadingFont = "book" | "garamond" | "baskerville" | "caslon" | "crimson" | "sourceSerif" | "literata" | "atkinson" | "song" | "wenkai" | "own";
 /** A page after the other, or a chapter scrolled from its beginning to its end. */
 export type Flow = "pages" | "scrolled";
 
@@ -93,7 +94,7 @@ export interface ReadingMemory {
 export const PAPERS: Paper[] = ["eink", "cream", "night"];
 export const MARGINS: Margins[] = ["narrow", "usual", "wide"];
 export const SPACINGS: Spacing[] = ["tight", "usual", "loose"];
-export const FONTS: ReadingFont[] = ["book", "garamond", "baskerville", "caslon", "crimson", "sourceSerif", "literata", "atkinson", "own"];
+export const FONTS: ReadingFont[] = ["book", "garamond", "baskerville", "caslon", "crimson", "sourceSerif", "literata", "atkinson", "song", "wenkai", "own"];
 
 /**
  * Each typeface offered, as it is named and the family it sets (shipped with Armarius, see
@@ -101,6 +102,11 @@ export const FONTS: ReadingFont[] = ["book", "garamond", "baskerville", "caslon"
  * printed books: Garamond, Baskerville and Caslon, the classics; Crimson (after Minion and
  * Garamond) and Source Serif (after Fournier), from the same families; Literata, made for long
  * reading on screens; Atkinson Hyperlegible, a plain face drawn for readers who see poorly.
+ *
+ * Two for Chinese, which none of these draws: Source Han Serif (as Google names it, Noto Serif SC),
+ * the "Song" of printed books, and LXGW WenKai, after the brush's "Kai". Both are drawn for Simplified
+ * characters; one they lack is drawn by the system's nearest. (WenKai has no ‘ ’: Literata's, or the
+ * system would draw an English apostrophe as wide as a Chinese character.)
  */
 export const FONT_FACES: Record<Exclude<ReadingFont, "book" | "own">, { name: string; stack: string }> = {
   garamond: { name: "Garamond", stack: `"EB Garamond", Garamond, "Adobe Garamond Pro", serif` },
@@ -110,7 +116,17 @@ export const FONT_FACES: Record<Exclude<ReadingFont, "book" | "own">, { name: st
   sourceSerif: { name: "Source Serif", stack: `"Source Serif 4", "Source Serif Pro", serif` },
   literata: { name: "Literata", stack: `"Literata", "Bookerly", "Sitka Text", Georgia, serif` },
   atkinson: { name: "Atkinson Hyperlegible", stack: `"Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif` },
+  song: { name: "思源宋体", stack: `"Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif` },
+  wenkai: { name: "霞鹜文楷", stack: `"LXGW WenKai", "Literata", "Kaiti SC", KaiTi, serif` },
 };
+
+const CHINESE_FONTS: ReadingFont[] = ["song", "wenkai"];
+
+/** The typefaces offered: those for Chinese to a book in Chinese, in a window in Simplified Chinese, and where one is in use. */
+export function fontsFor(look: ReadingLook, book: Book, language: string): ReadingFont[] {
+  const chinese = language === "zh-Hans" || CHINESE_FONTS.includes(look.font) || bookLanguageKeys(book).includes("zh");
+  return chinese ? FONTS : FONTS.filter((font) => !CHINESE_FONTS.includes(font));
+}
 
 /** A choice remembered from before the seven typefaces: the classic one is Literata, the plain one Atkinson. */
 const OLD_FONTS: Record<string, ReadingFont> = { serif: "literata", sans: "atkinson" };

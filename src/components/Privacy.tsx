@@ -11,6 +11,7 @@ const TRANSLATED = new Map([
   ["de", "de/datenschutz"],
   ["es", "es/privacidad"],
   ["pt-BR", "pt-br/privacidade"],
+  ["zh-Hans", "zh-hans/privacy"],
 ]);
 
 export const privacyAt = (language: string) => `https://armarius.app/${TRANSLATED.get(language) ?? "privacy"}/`;
