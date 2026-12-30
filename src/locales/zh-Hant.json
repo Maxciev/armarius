@@ -703,6 +703,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF（最早的版本）",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}}（最早的版本）",
       "bnfOriginalTitle": "譯自《{{title}}》。",
       "fromTitle": "從書名中讀取",
       "wookSummary": "Wookieepedia（出版社文案）",

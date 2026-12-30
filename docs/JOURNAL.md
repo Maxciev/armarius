@@ -6410,6 +6410,14 @@ Asked by the maintainer, once the website was in Simplified Chinese: the seven t
 
 **Not tried**: the built application and its window; an installer, so its new size is worked out and not weighed; a Mac and Linux; a book in Traditional characters; a text set from top to bottom. No Chinese reader has seen it.
 
+### The website's pages in Italian (2026-12-30)
+
+The website has Italian since 2026-12-30 (`armarius-site`, pull request 19). The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in it when the window is in that language: `armarius.app/it/guide/` and `armarius.app/it/privacy/`.
+
+**Before merging**: both addresses answered 404 when this was written. This is merged once the maintainer has uploaded the website and both answer 200, as was done for Brazilian Portuguese.
+
+**Not tried**: the built application and its window.
+
 ### Long titles and large numbers (2026-12-30)
 
 Lot C of [DESIGN-AUDIT.md](DESIGN-AUDIT.md), all but C8. Each finding was measured again on `main` at `23052a93` before anything was changed: all of them still stood.
@@ -6443,3 +6451,37 @@ Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a m
 **Left**: C8, with lot B. The column handles' mark is still weak (1.75 to 2.65:1).
 
 **Not tried**: the application's window (its touchpad on the strip of tabs, its WebView); a Mac and Linux, whose WebKit draws the strip and the cut lines its own way; a screen reader; oak in German; the other themes.
+
+### Books in Italian, asked of OPAC SBN; and which catalogue for the sixteen other languages (2026-12-30)
+
+Books in French had the BnF; every other language had Apple Books, Google Books and Open Library alone. Italian now has a catalogue of its own, and the others were surveyed.
+
+- **The door** `[measured]`. OPAC SBN, the catalogue of Italy's libraries (ICCU), offers programs Z39.50 (`opac.sbn.it`, ports 3950 and 2100, database `nopac`, UNIMARC), without an account: its own page says so. Its newer REST API answers 401 without an account made for each program: not used. **Z39.50 is not encrypted**, and there is no other way in: the title, the author's family name and the ISBN of a book in Italian travel in clear. The README says it.
+- **What was written.** `z3950.rs`, the little of the protocol that is needed (a search, the records), no library more; `sorting/sbn.rs`, which reads a record; `sorting/catalogue.rs`, **the table**: a language, its catalogue, how it is asked. The BnF is its first line, and its requests are what they were. A catalogue more is a module and a line.
+- **What an answer is worth.** Dozens of libraries wrote the records of one book, and do not agree. The series is the one the user's own edition gives, else the one at least two editions give; the number of a publisher's collection is never a volume's; a year is taken only when it is printed on the book as well ("19.." is coded 1900). A classic has hundreds of editions in no order: when there are more than the forty read, the older ones are asked for by their year. A summary of SBN fills an empty place and takes nobody's.
+- **It goes silent at times** `[measured]`: now and then a search has no answer (two of seven in one trial), and the same one on a new line has it in 0.2 s. Five seconds without a word, then another line, by the other port; four tries. After a book it did not answer, one try a book until it answers again.
+
+**Tried on 25 real books in Italian** (classics, recent novels, translations, volumes of series, two comics, two essays; twelve with an ISBN; four of them files that say "en"), the program of `main` and this one, against the real sources. `examples/catalogue_check.rs`; the list and the answers are in `D:/Armarius/work/italian-trial`.
+
+| | `main` | With OPAC SBN |
+|---|--:|--:|
+| A series and its number, of the 11 volumes of a series | 0 | 7 |
+| The first title, of the 8 translations | 0 | 6 (a seventh has the same title in both languages) |
+| No summary | 3 | 0 |
+| Date of first publication put right | | 5 |
+| Books the catalogue knows | | 25 |
+| Time a book, on average | 5.6 s | 6.9 s, of which OPAC SBN 1.5 (4.3 at most) |
+
+- The seven: *Uomini che odiano le donne*, *Storia del nuovo cognome*, *Eragon*, *La compagnia dell'anello*, *I leoni di Sicilia*, *Nihal della terra del vento*, *Una ballata del mare salato*. The four it does not give: *La forma dell'acqua*, *L'ombra del vento*, *Il trono di spade*, the first Harry Potter (one edition of fifteen names the series: not enough).
+- The dates: *La coscienza di Zeno* 1923, for 1987; *Una ballata del mare salato* 1971, for 2012; *Gomorra* 2006, for 2007; *Nihal* 2004 and *Sette brevi lezioni di fisica* 2014, where there was none.
+- The time is one run's, and moves with the sources and with what else the computer does: 8.4 s in the run before, while the program was being compiled.
+- **No value it gave was seen wrong**, once the faults the first runs showed were put right (a date of 1900 on two classics; a classic dated by the oldest of forty editions, 1974; a series one edition alone gave). Two can be argued: "Millennium trilogy" is what Italian libraries write, and is not Italian; *Cent'anni di solitudine* has no first title there.
+- **When it does not answer** `[measured]`, an address that never answers in its place: 20 s for the first book, 5 s for each after it, and the book keeps what the other sources say.
+
+**Nothing changed for the others** `[measured]`: ten books in French and five in English, the two programs: the same series, numbers, titles, dates and sources, and summaries of the same length. No request goes to SBN for them (a test holds it).
+
+**The survey** is [CATALOGUES.md](CATALOGUES.md): some fifty sources, one line each, with real requests. Next: the DNB (German), the BNE (Spanish), the Biblioteka Narodowa (Polish), which one reader of MARC 21 serves. Portuguese, Turkish and Arabic have nothing good. `sources.ts` says of each what it is.
+
+**How the language of a book is known** was looked at and not changed: ten of the seventeen languages are not told from the text, and an article in Dutch was taken for Spanish. CATALOGUES.md says what would change it.
+
+**Not tried**: Armarius's own window; a network that closes the ports 3950 and 2100 (it is the silence above, at best); a whole library of books in Italian, and what SBN thinks of hundreds of questions in a row (it slowed and went silent when records were taken sixty at a time, which this does not do); the terms of its records, whose page did not answer from here. The words of the window in the 15 languages other than English and French ("OPAC SBN", "OPAC SBN, oldest edition") were read by no native speaker.
