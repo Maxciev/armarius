@@ -325,7 +325,7 @@ export async function lifeSteps(kit) {
       await page.eval(`${W}.invoke("book_set_read", { id: ${his}, read: true }).then(() => 0)`);
       await says(his, `l.read === "read"`);
       // (the run's e-reader seen once, for the form to ask whose it is)
-      await nav("nav.device");
+      await nav("nav.reader");
       await until(`${W}.invoke("readers_known").then((all) => all.length > 0)`, 15_000);
       if (await page.eval(`!!document.querySelector(".who-reads")`)) throw new Error("with one person, the menu asks who is reading");
       await settingsPart("people");
