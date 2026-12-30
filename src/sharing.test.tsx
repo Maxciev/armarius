@@ -161,6 +161,7 @@ describe("what is typed on the other device", () => {
       "http://192.168.1.20:8380/opds",
       "http://192.168.1.20:8380/",
       "http://192.168.1.20:8380/kosync",
+      "http://192.168.1.20:8380",
     ]);
     expect(region.getByText(/any user name and your password/)).toBeTruthy();
     // (the others the computer has, bare)
@@ -174,6 +175,7 @@ describe("what is typed on the other device", () => {
     await waitFor(() => expect(region.queryByText("http://192.168.1.20:8380/")).toBeNull());
     await user.click(thing(/^The catalogue/));
     await user.click(thing(/^Your reading position/));
+    await user.click(thing(/^Your books, for Armarius/));
     expect(await region.findByText(/^Nothing is shared/)).toBeTruthy();
   });
 });

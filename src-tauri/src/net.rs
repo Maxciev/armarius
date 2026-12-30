@@ -23,7 +23,7 @@ use crate::error::{AppError, AppResult};
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::io::{Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{IpAddr, TcpStream, ToSocketAddrs};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -31,6 +31,16 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 pub const USER_AGENT: &str = concat!("Armarius/", env!("CARGO_PKG_VERSION"), " (https://armarius.app)");
+
+/// Whether this address is this computer's own, or of the kind a house's network gives (RFC 1918),
+/// two computers without a box (169.254), or a private network laid over the Web's (100.64, what
+/// Tailscale gives). One of the Web itself is never answered, even through a box told to let it in.
+pub fn of_the_house(address: IpAddr) -> bool {
+    match address {
+        IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local() || (v4.octets()[0] == 100 && v4.octets()[1] & 0xC0 == 64),
+        IpAddr::V6(v6) => v6.is_loopback() || v6.to_ipv4_mapped().is_some_and(|v4| of_the_house(IpAddr::V4(v4))),
+    }
+}
 
 /// A wait looks at the cancel flag this often.
 const SLICE: Duration = Duration::from_millis(50);
@@ -531,6 +541,28 @@ mod tests {
     use super::*;
 
     const QUICK: Retry = Retry { after_error: 3, after_status: 3, error_wait: |_| Duration::from_millis(10), status_wait: |_, _| Duration::from_millis(10) };
+
+    #[test]
+    fn only_the_house_is_answered() {
+        for (address, answered) in [
+            ("127.0.0.1", true),
+            ("192.168.1.20", true),
+            ("10.1.2.3", true),
+            ("172.16.0.1", true),
+            ("172.32.0.1", false),
+            ("169.254.7.7", true),
+            ("100.64.0.1", true),
+            ("100.128.0.1", false),
+            ("8.8.8.8", false),
+            ("0.0.0.0", false),
+            ("::1", true),
+            ("::ffff:192.168.1.20", true),
+            ("::ffff:8.8.8.8", false),
+            ("2001:db8::1", false),
+        ] {
+            assert_eq!(of_the_house(address.parse().unwrap()), answered, "{address}");
+        }
+    }
 
     fn get(client: &Client<&'static str>, service: &'static str, pause: Duration, retry: &Retry, url: &str) -> Result<u16, Failure<String>> {
         client.ask(service, pause, retry, |agent| agent.get(url).call().map(Reply::of).map_err(|e| e.to_string())).map(|reply| reply.status)

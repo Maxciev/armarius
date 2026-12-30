@@ -4,7 +4,7 @@
 use super::*;
 use crate::folder::card::{BookFile, CARD_FORMAT, COVER_FILE, Card, SeriesRef};
 use crate::folder::shelves::{self, Search};
-use crate::folder::{find, index};
+use crate::folder::{find, index, people};
 use base64::Engine;
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -654,6 +654,9 @@ fn a_card_does_not_lead_out_of_its_book() {
     let given: Vec<&str> = lines[0].links.iter().filter(|(rel, ..)| rel.ends_with("acquisition")).map(|(_, href, _)| href.as_str()).collect();
     assert_eq!(given, [format!("/file/{}/epub", id(5))], "only the file that is its own");
     assert_eq!(house.get(given[0]).text(), "its own");
+    for name in names.iter().map(|name| crate::oauth::percent_encode(name)) {
+        assert_eq!(house.get(&format!("/sync/file/{}/{name}", id(5))).status, 404, "{name}");
+    }
     for n in 2..12 {
         assert_eq!(house.get(&format!("/file/{}/epub-{n}", id(5))).status, 404);
     }
@@ -671,7 +674,7 @@ fn nobody_is_answered_without_the_password() {
     let house = house("password", 1);
     let ask = |address: &str, more: &str| house.say(&format!("GET {address} HTTP/1.1\r\nHost: {}\r\n{more}\r\n", house.at()));
     // without one, whatever is asked for, there or not: asked for the password, as often as it takes
-    for address in ["/opds", "/opds/new", "/nothing", "/", &format!("/file/{}/epub", id(0)), &format!("/cover/{}", id(0))] {
+    for address in ["/opds", "/opds/new", "/nothing", "/", "/sync", "/sync/books", &format!("/sync/card/{}", id(0)), &format!("/file/{}/epub", id(0)), &format!("/cover/{}", id(0))] {
         for _ in 0..3 {
             let refused = ask(address, "");
             assert_eq!((refused.status, refused.header("WWW-Authenticate")), (401, "Basic realm=\"Armarius\", charset=\"UTF-8\""), "{address}");
@@ -795,11 +798,14 @@ fn no_call_writes_anything() {
     assert!(before.0.len() > 100 && before.1.len() > 1);
 
     let mut addresses: Vec<String> =
-        ["/", "/?by=title", "/search?q=book", "/web/read.js", "/opds", "/opds/opensearch.xml", "/opds/search?q=book", "/opds/search?q=", "/nothing"].map(String::from).to_vec();
+        ["/", "/?by=title", "/search?q=book", "/web/read.js", "/opds", "/opds/opensearch.xml", "/opds/search?q=book", "/opds/search?q=", "/nothing", "/sync", "/sync/books", "/sync/books/none"]
+            .map(String::from)
+            .to_vec();
     for start in ["/opds/new", "/opds/authors", "/opds/series", "/opds/tags", "/opds/shelves"] {
         addresses.extend(to_the_end(&house, start).into_iter().take(3).flat_map(|line| line.links).map(|(_, href, _)| href));
     }
     addresses.extend([format!("/book/{}", id(0)), format!("/read/{}", id(0)), format!("/thumb/{}", id(1)), format!("/cover/{}", id(0))]);
+    addresses.extend([format!("/sync/card/{}", id(0)), format!("/sync/cover/{}", id(0)), format!("/sync/file/{}/book.epub", id(0))]);
     for address in &addresses {
         for method in ["GET", "HEAD", "PUT", "POST", "DELETE", "MKCOL", "MOVE"] {
             house.ask(method, address, "Content-Length: 2\r\n\r\n{}");
@@ -865,6 +871,59 @@ fn what_is_turned_off_is_not_there() {
     assert_eq!(statuses(), [200, 200, 200, 404, 404, 404]);
     house.server.follow(&Served { catalogue: false, pages: false, ..on() }, Some(PASSWORD));
     assert_eq!(statuses(), [404; 6]);
+    // what another Armarius takes has its own switch
+    let sync = || ["/sync".to_string(), "/sync/books".into(), format!("/sync/file/{}/book.epub", id(0))].map(|address| house.get(&address).status);
+    assert_eq!(sync(), [200; 3]);
+    house.server.follow(&Served { armarius: false, ..on() }, Some(PASSWORD));
+    assert_eq!((sync(), statuses()), ([404; 3], [200; 6]));
+}
+
+/// What another Armarius is given, as it is said (the taking itself is tried in `taking`).
+#[test]
+fn another_armarius_is_given_the_books_and_what_tells_that_one_changed() {
+    let house = house("sync", 3);
+    let ids = index::ids_by_uuid(&house.data).unwrap();
+    let shelf = shelves::create(&house.library, &house.data, "Sea & sun", None, &[ids[&id(2)], ids[&id(0)]], 0).unwrap().id;
+    shelves::create(&house.library, &house.data, "Empty", None, &[], 0).unwrap();
+    let json = |address: &str| -> serde_json::Value {
+        let answered = house.get(address);
+        assert_eq!((answered.status, answered.header("Content-Type"), answered.header("Cache-Control")), (200, "application/json; charset=utf-8", "no-store"), "{address}");
+        serde_json::from_slice(&answered.body).unwrap()
+    };
+    let said = json("/sync");
+    assert_eq!((said["format"].as_u64(), said["books"].as_u64(), said["library"].as_str()), (Some(1), Some(3), Some(crate::folder::read_marker(&house.library).unwrap().id.as_str())));
+    assert_eq!(said["shelves"], serde_json::json!([{ "id": shelf, "name": "Sea & sun", "books": 2 }]));
+    let of = |list: &serde_json::Value| list.as_array().unwrap().iter().map(|book| (book["id"].as_str().unwrap().to_string(), book["stamp"].as_str().unwrap().to_string())).collect::<BTreeMap<_, _>>();
+    let all = of(&json("/sync/books"));
+    let on = of(&json(&format!("/sync/books/{shelf}")));
+    assert_eq!((all.len(), on.keys().cloned().collect::<Vec<_>>()), (3, vec![id(0), id(2)]));
+    for none in ["/sync/books/none", "/sync/books/..%2F..%2Farmarius", "/sync/other", "/sync/card/none", "/sync/card", "/sync/cover/none", "/sync/file/none/book.epub"] {
+        assert_eq!(house.get(none).status, 404, "{none}");
+    }
+
+    let given = json(&format!("/sync/card/{}", id(0)));
+    assert_eq!((given["stamp"].as_str(), given["cover"].as_bool()), (Some(all[&id(0)].as_str()), Some(true)));
+    assert_eq!(given["card"]["title"], "Tom & \"Jerry\" <b>\u{1}'s");
+    let names: Vec<&str> = given["files"].as_array().unwrap().iter().map(|file| file["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["book.epub", "book.kepub.epub", "Été 2.epub"], "those that are there");
+    // a file by the name its card gives it, whole or from where one had come
+    let second = format!("/sync/file/{}/{}", id(0), crate::oauth::percent_encode("Été 2.epub"));
+    let whole = house.get(&second);
+    assert!(whole.status == 200 && whole.body == bytes(2_000));
+    let rest = house.ask("GET", &second, &format!("Range: bytes=4000-\r\nIf-Range: {}\r\n", whole.header("ETag")));
+    assert!(rest.status == 206 && rest.body == bytes(2_000)[4_000..]);
+    // and no other of the folder
+    for name in ["gone.pdf", "book.json", "cover.jpg", "..%2F..%2Farmarius.json", "Book.epub.part"] {
+        assert_eq!(house.get(&format!("/sync/file/{}/{name}", id(0))).status, 404, "{name}");
+    }
+
+    // a card written, or a cover, is another stamp
+    std::thread::sleep(Duration::from_millis(5));
+    fs::write(house.library.join("Author 001/Book").join(COVER_FILE), picture()).unwrap();
+    index::scan(&house.library, &house.data, |_, _| {}).unwrap();
+    let after = of(&json("/sync/books"));
+    assert_eq!(after.iter().filter(|(id, stamp)| all[*id] != **stamp).map(|(id, _)| id.clone()).collect::<Vec<_>>(), [id(1)]);
+    assert!(house.server.state().today.iter().any(|caller| caller.what == What::Armarius));
 }
 
 #[test]
@@ -1285,4 +1344,29 @@ fn koreader_s_progress_turned_off_is_not_there_and_remembers_nothing() {
     house.server.follow(&on(), Some(PASSWORD));
     kosync(&house, "GET", "/users/auth", "ann", KEY, "");
     assert_eq!((house.server.state().today[0].what, &house.server.state().today[0].name), (What::Koreader, &None));
+}
+
+/// Among several people, another Armarius is given the shelves the catalogue gives to the same name.
+#[test]
+fn another_armarius_is_given_no_shelf_of_someone_else() {
+    let house = house("sync-people", 3);
+    let ids = index::ids_by_uuid(&house.data).unwrap();
+    let everyones = shelves::create(&house.library, &house.data, "Sea", None, &[ids[&id(2)]], 0).unwrap().id;
+    shelves::put(&house.library, &house.data, shelves::TO_READ, &[ids[&id(0)]], true, 0).unwrap();
+    let given = || -> Vec<String> {
+        let said: serde_json::Value = serde_json::from_slice(&house.get("/sync").body).unwrap();
+        said["shelves"].as_array().unwrap().iter().map(|shelf| shelf["id"].as_str().unwrap().to_string()).collect()
+    };
+    let to_read = format!("/sync/books/{}", shelves::TO_READ);
+    let mut both = vec![shelves::TO_READ.to_string(), everyones.clone()];
+    let mut alone = given();
+    both.sort();
+    alone.sort();
+    assert_eq!((alone, house.get(&to_read).status), (both, 200), "alone, every name is the first's");
+
+    people::add(&house.library, "Zoé", 0).unwrap();
+    assert_eq!((given(), house.get(&to_read).status), (vec![everyones.clone()], 404));
+    let on: serde_json::Value = serde_json::from_slice(&house.get(&format!("/sync/books/{everyones}")).body).unwrap();
+    let every: serde_json::Value = serde_json::from_slice(&house.get("/sync/books").body).unwrap();
+    assert_eq!((on.as_array().unwrap().len(), every.as_array().unwrap().len()), (1, 3));
 }

@@ -291,7 +291,21 @@
     "noteNotFound": "Questa nota non è più nella biblioteca.",
     "noteTooLong": "È troppo lungo per una nota: un passo può avere 2.000 caratteri e ciò che scrivi 20.000.",
     "badNotes": "Il file delle note di questo libro (notes.json, nella sua cartella) non è leggibile. Armarius lo ha lasciato com’è.",
-    "notesChanged": "Un altro programma sta modificando le note di questo libro. Riprova tra un momento."
+    "notesChanged": "Un altro programma sta modificando le note di questo libro. Riprova tra un momento.",
+    "takingBadAddress": "Armarius non può usare questo indirizzo: {{detail}}. Somiglia a 192.168.1.20:8380.",
+    "takingNotFound": "Nessun computer risponde a questo indirizzo. Controlla che Armarius sia aperto sul computer, che la condivisione sia attiva e che i due dispositivi siano sulla stessa rete di casa.",
+    "takingNotHouse": "Questo indirizzo non è sulla rete di casa: {{detail}}. La tua password non è stata inviata.",
+    "takingLost": "Il computer non risponde più.",
+    "takingPassword": "La password non è quella scelta sul computer, in Impostazioni › Condivisione.",
+    "takingWait": "Troppe password sbagliate: aspetta un minuto, poi riprova.",
+    "takingNotGiven": "Questo computer non condivide i suoi libri con Armarius su altri dispositivi. Aggiorna Armarius lì, poi guarda in Impostazioni › Condivisione.",
+    "takingNoLibrary": "Sul computer non è aperta alcuna biblioteca, oppure è ancora in lettura.",
+    "takingRefused": "Il computer ha dato qualcosa che non si può usare ({{detail}}).",
+    "takingNotArmarius": "Ciò che risponde a questo indirizzo non è Armarius.",
+    "takingNewer": "Il computer ha una versione più recente di Armarius. Aggiorna Armarius su questo dispositivo.",
+    "takingFull": "Non c’è più abbastanza spazio su questo dispositivo.",
+    "takingOther": "Qui è aperta un’altra biblioteca. I libri si prendono solo in una biblioteca tutta loro.",
+    "takingChanged": "Un file è cambiato sul computer mentre veniva preso. Il prossimo aggiornamento lo riprenderà."
   },
   "missing": {
     "title": "Libri mancanti",
@@ -1296,19 +1310,22 @@
     "things": {
       "catalogue": "Il catalogo, per le applicazioni di lettura",
       "pages": "La biblioteca in un browser",
-      "koreader": "Il punto raggiunto, tra dispositivi KOReader"
+      "koreader": "Il punto raggiunto, tra dispositivi KOReader",
+      "armarius": "I tuoi libri, per Armarius su un telefono"
     },
     "thingHints": {
       "catalogue": "Molte applicazioni di lettura sanno aprire un catalogo di questo tipo (OPDS) e prenderne dei libri.",
       "pages": "Le copertine, la ricerca e la pagina di ogni libro con i suoi file.",
-      "koreader": "Ogni dispositivo ritrova il punto raggiunto sugli altri, e ciò che è stato letto viene annotato sulla scheda del libro. Per questo, usa lo stesso nome utente su ogni dispositivo e scarica i tuoi libri da Armarius. Un nome utente non protegge nulla: chi ha la password può vedere i punti salvati sotto qualsiasi nome."
+      "koreader": "Ogni dispositivo ritrova il punto raggiunto sugli altri, e ciò che è stato letto viene annotato sulla scheda del libro. Per questo, usa lo stesso nome utente su ogni dispositivo e scarica i tuoi libri da Armarius. Un nome utente non protegge nulla: chi ha la password può vedere i punti salvati sotto qualsiasi nome.",
+      "armarius": "Armarius su un telefono copia i libri che scegli lì, con la copertina e la scheda, per leggerli fuori casa."
     },
     "addresses": "Indirizzi da scrivere",
     "signIn": "Sull’altro dispositivo scrivi l’indirizzo, poi un nome utente qualsiasi e la tua password.",
     "typeIn": {
       "catalogue": "In un’applicazione di lettura (OPDS)",
       "pages": "In un browser",
-      "koreader": "In KOReader, come server di sincronizzazione"
+      "koreader": "In KOReader, come server di sincronizzazione",
+      "armarius": "In Armarius su un telefono"
     },
     "others": "Gli altri indirizzi di questo computer, se quello non risponde:",
     "mayChange": "L’indirizzo può cambiare un giorno: se un dispositivo non trova più la tua biblioteca, torna a guardare qui.",
@@ -2110,7 +2127,8 @@
     "renaming": "Rinomina delle cartelle",
     "readings": "Richiesta dei titoli originali alla BnF",
     "hardcoverShelves": "Lettura dei suoi scaffali Hardcover",
-    "hardcoverSend": "Invio a Hardcover"
+    "hardcoverSend": "Invio a Hardcover",
+    "taking": "Libri in arrivo dal computer"
   },
   "said": {
     "title": "Messaggi",
@@ -2160,7 +2178,8 @@
     "coverNotRead": "Non è stato possibile leggere la copertina di questo libro.",
     "notCopied": "Non è stato possibile copiare.",
     "settingNotSaved": "Questa impostazione non è stata salvata.",
-    "signInFailed": "L’accesso a Hardcover non è riuscito."
+    "signInFailed": "L’accesso a Hardcover non è riuscito.",
+    "takingNotStopped": "Non è stato possibile fermare l’arrivo dei libri."
   },
   "gesture": {
     "columns": "Colonne di calibre riportate: {{books}}",
@@ -2495,5 +2514,32 @@
     "sortFinished": "Giorno di fine lettura",
     "notRead": "Non è stato possibile contare le tue letture.",
     "notKept": "Il tuo tempo di lettura non è stato conservato."
+  },
+  "taking": {
+    "title": "Prendi i libri dal tuo computer",
+    "intro": "La tua biblioteca è su un computer con Armarius. Scegli che cosa prendere: questo dispositivo copia quei libri attraverso la rete di casa, e poi puoi leggerli ovunque. Sul computer non cambia nulla.",
+    "where": "Dove trovare questi dati: sul computer, apri Armarius, poi Impostazioni › Condivisione. Scegli lì una password, attiva la condivisione e condividi con i dispositivi della rete di casa. L’indirizzo è sulla stessa pagina.",
+    "address": "Indirizzo del computer",
+    "look": "Connetti",
+    "looking": "Connessione…",
+    "books": "Libri: {{n}}",
+    "which": "Che cosa prendere",
+    "whole": "Tutta la biblioteca",
+    "some": "Solo questi scaffali",
+    "start": "Prendi questi libri",
+    "here": "Ciò che cambi qui resta su questo dispositivo: nulla viene rimandato al computer.",
+    "from": "I libri vengono da:",
+    "last": "Ultimo aggiornamento: {{date}}",
+    "again": "Aggiorna ora",
+    "others": "Scegli altri libri…",
+    "forget": "Dimentica questo computer",
+    "forgotten": "Il computer è stato dimenticato. I libri che ne vengono sono ancora qui.",
+    "notBegun": "Nessun libro è stato preso.",
+    "done": "Libri nuovi: {{taken}}. Libri aggiornati: {{changed}}.",
+    "upToDate": "È tutto aggiornato.",
+    "left": "Libri che non prendi più, rimasti su questo dispositivo: {{n}}.",
+    "stopped": "Fermato. I libri già presi sono qui; ricomincia per prendere gli altri.",
+    "cut": "I libri non arrivano più. Quelli già presi sono qui; ricomincia per prendere gli altri.",
+    "notAll": "Libri che non è stato possibile prendere: {{n}}."
   }
 }
