@@ -6299,3 +6299,18 @@ The times are one run each, on a computer where other sessions were compiling: t
 **Checked**: the whole Rust suite with the new setting (1,164 tests, none failing, 6 ignored).
 
 **Not tried**: Linux and the Mac (their jobs run it); `tauri dev` and the application's window; a debugger; a release build, whose settings are not touched; how long a session takes to build in a worktree another left full, against one emptied by `cargo clean -p armarius`. A shared cache of what is compiled (`sccache`) would save time and no room: not installed, not tried.
+
+### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
+
+Asked by the maintainer, once the website was in Simplified Chinese: the seven typefaces the reader ships draw no Chinese.
+
+- **思源宋体 (Noto Serif SC, Source Han Serif), the "Song" of printed books, and 霞鹜文楷 (LXGW WenKai), after the brush's "Kai".** Both under the OFL. They are in the panel "Display" for a book in Chinese, in a window in Simplified Chinese, and where one is in use; nobody else sees them.
+- **What they weigh** `[measured]`. 3.13 and 4.63 MB, in 99 and 97 files, of which a page reads those that hold its characters. All systems' downloads grow by that, some 7.8 MB (the Windows installer of 0.9.3 is 21.5 MB): these files are compressed already. One weight each: the window draws the bold and the italic from it.
+- **What they draw** `[measured]`, 6,730 of the 6,763 characters of GB 2312, each. The 33 others are rare, and drawn by the system's own typeface; Noto Serif SC has them in a last file of 3.4 MB, left out. A test holds that both draw every character of the window's Chinese words. Traditional characters are drawn in part (5,093 of the 5,401 usual ones of Big5).
+- **Not `@fontsource/lxgw-wenkai`**: it has all of the Chinese in one file of 7.5 MB. `lxgw-wenkai-webfont` cuts it. That package says "MIT", which is its style sheets' licence; `licences.mjs` names the typeface's own, with its authors' notice.
+- **An apostrophe as wide as a Chinese character** `[seen]`: Noto Serif SC drew "Don’ t". Right for the quotes of a Chinese text, wrong elsewhere: outside of what a book says is Chinese, Latin letters and quotes are Literata's. WenKai has no ‘ ’ at all: Literata's too.
+- **The guide and the privacy page open in Simplified Chinese** (`Guide.tsx`, `Privacy.tsx`; `armarius-site`, pull request 18). In Traditional Chinese they stay in English, which the website does not have. `armarius.app/zh-hans/guide/` and `/zh-hans/privacy/` answered 200 before the merge.
+
+**Looked at**, in the development page, on a made-up book: both typefaces on the e-ink and the night papers, in a window in French and in Chinese, at 1,280 by 820 and 400 by 600; the first in a book that says it is in English.
+
+**Not tried**: the built application and its window; an installer, so its new size is worked out and not weighed; a Mac and Linux; a book in Traditional characters; a text set from top to bottom. No Chinese reader has seen it.

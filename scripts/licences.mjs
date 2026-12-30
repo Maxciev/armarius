@@ -89,8 +89,10 @@ export const APART = {
       "@fontsource/libre-caslon-text",
       "@fontsource/literata",
       "@fontsource/michroma",
+      "@fontsource/noto-serif-sc",
       "@fontsource/oxanium",
       "@fontsource/source-serif-4",
+      "lxgw-wenkai-webfont",
       "pdf.js, Liberation Sans",
     ],
     why: "typefaces, shipped as files of their own beside the program and not mixed with its code; the FSF counts the OFL as free and not compatible with the GPL for code, and recommends it for fonts",
@@ -244,6 +246,19 @@ const usual = (id) => {
 
 // ---------------------------------------------------------------- what ships
 
+/**
+ * A package whose own licence (MIT) is that of its style sheets, which are not used: what ships is the typeface it
+ * carries, under the licence it names in a file of its own, without the authors' notice, which is in the font's files.
+ */
+const CARRIED = {
+  "lxgw-wenkai-webfont": {
+    licence: "OFL-1.1",
+    address: "https://github.com/lxgw/LxgwWenKai",
+    file: "OFL.txt",
+    notice: "Copyright 2021-2023 LXGW (https://github.com/lxgw/LxgwWenKai)\nCopyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)",
+  },
+};
+
 /** The packages of node_modules whose code or files are in the window's build. */
 async function windowPackages() {
   const { build } = await import("vite");
@@ -280,6 +295,11 @@ async function windowPackages() {
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
     const author = typeof pkg.author === "string" ? pkg.author : pkg.author?.name;
     const repo = typeof pkg.repository === "string" ? pkg.repository : pkg.repository?.url;
+    const carried = CARRIED[name];
+    if (carried) {
+      const { licence, address, file, notice } = carried;
+      return { name, version: pkg.version, licence, address, authors: [], files: [{ name: file, text: `${notice}\n\n${clean(readFileSync(join(dir, file), "utf8"))}` }] };
+    }
     return {
       name,
       version: pkg.version,
