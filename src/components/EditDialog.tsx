@@ -6,6 +6,7 @@ import { manyChanges, useFields, type Drafts } from "../ownFields";
 import { LANGUAGE_CODES, languageName } from "../sorting";
 import { Dialog } from "./Dialog";
 import FieldInputs from "./FieldInputs";
+import { NameBox } from "./NameBox";
 import { StarsChoice } from "./StarsChoice";
 import { NO_CHANGE, closeEditBooks, fieldsOf, shared, tagCounts, unchanged, type Change } from "../editBooks";
 
@@ -71,10 +72,10 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
   const fields = [...fieldsOf(change).map((f) => t(f)), ...own.filter((f) => f.id in ownChanges).map((f) => f.name)];
   const changing = fields.length ? books.filter((b, at) => !unchanged(b, change, at)).length : 0;
 
-  const addTag = () => {
-    if (!pending) return;
-    if (!added.includes(pending)) setAdded([...added, pending]);
-    setRemoved(removed.filter((tag) => tag !== pending));
+  const addTag = (name = pending) => {
+    if (!name) return;
+    if (!added.includes(name)) setAdded([...added, name]);
+    setRemoved(removed.filter((tag) => tag !== name));
     setNewTag("");
   };
   const apply = () => {
@@ -131,15 +132,14 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
             </button>
           ))}
         </div>
-        <input
-          className="edit-tag-new"
-          dir="auto"
+        <NameBox
+          kind="tags"
+          label={t("editMany.addTag")}
           value={newTag}
-          placeholder={t("editMany.addTag")}
-          aria-label={t("editMany.addTag")}
-          onChange={(e) => {
+          onTaken={addTag}
+          onText={(text) => {
             // a comma ends a tag: a list pasted gives its tags, the last one still being typed
-            const parts = e.currentTarget.value.split(",");
+            const parts = text.split(",");
             const ended = parts
               .slice(0, -1)
               .map((tag) => tag.trim())
@@ -150,25 +150,40 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
             }
             setNewTag(ended.length ? parts[parts.length - 1].trimStart() : parts[parts.length - 1]);
           }}
-          onKeyDown={(e) => {
-            if ((e.key === "Enter" || e.key === ",") && pending) {
-              e.preventDefault();
-              addTag();
-            }
-          }}
-        />
+        >
+          {(box, onText) => (
+            <input
+              className="edit-tag-new"
+              dir="auto"
+              placeholder={t("editMany.addTag")}
+              aria-label={t("editMany.addTag")}
+              {...box}
+              onChange={(e) => onText(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if ((e.key === "Enter" || e.key === ",") && pending) {
+                  e.preventDefault();
+                  addTag();
+                }
+              }}
+            />
+          )}
+        </NameBox>
       </div>
       <div className="book-field book-field-wide">
         <span id="edit-books-series">{t("book.formSeries")}</span>
         <div className="edit-books-row">
-          <input
-            dir="auto"
-            aria-labelledby="edit-books-series"
-            value={series}
-            disabled={noSeries}
-            placeholder={noSeries ? "" : (same.series ?? (books.some((b) => b.series) ? several : ""))}
-            onChange={(e) => setSeries(e.currentTarget.value)}
-          />
+          <NameBox kind="series" label={t("book.formSeries")} value={series} onText={setSeries}>
+            {(box, onText) => (
+              <input
+                dir="auto"
+                aria-labelledby="edit-books-series"
+                {...box}
+                disabled={noSeries}
+                placeholder={noSeries ? "" : (same.series ?? (books.some((b) => b.series) ? several : ""))}
+                onChange={(e) => onText(e.currentTarget.value)}
+              />
+            )}
+          </NameBox>
           <label className="edit-books-number">
             <span className="muted">{t("book.formNumber")}</span>
             <input inputMode="decimal" value={start} disabled={noSeries || !series.trim()} onChange={(e) => setStart(e.currentTarget.value)} />
@@ -180,7 +195,9 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
       </div>
       <label className="book-field">
         <span>{t("book.formAuthors")}</span>
-        <input dir="auto" value={authors} placeholder={same.authors?.join(" & ") ?? several} onChange={(e) => setAuthors(e.currentTarget.value)} />
+        <NameBox kind="authors" label={t("book.formAuthors")} separator={/&/} value={authors} onText={setAuthors}>
+          {(box, onText) => <input dir="auto" placeholder={same.authors?.join(" & ") ?? several} {...box} onChange={(e) => onText(e.currentTarget.value)} />}
+        </NameBox>
       </label>
       <label className="book-field">
         <span>{t("book.formLanguage")}</span>
@@ -197,7 +214,9 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
       <div className="book-field">
         <span id="edit-books-publisher">{t("book.publisher")}</span>
         <div className="edit-books-row">
-          <input dir="auto" aria-labelledby="edit-books-publisher" value={publisher} disabled={noPublisher} onChange={(e) => setPublisher(e.currentTarget.value)} />
+          <NameBox kind="publishers" label={t("book.publisher")} value={publisher} onText={setPublisher}>
+            {(box, onText) => <input dir="auto" aria-labelledby="edit-books-publisher" {...box} disabled={noPublisher} onChange={(e) => onText(e.currentTarget.value)} />}
+          </NameBox>
           <button type="button" className="chip" aria-pressed={noPublisher} onClick={() => setNoPublisher(!noPublisher)}>
             {t("editMany.none")}
           </button>

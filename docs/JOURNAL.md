@@ -5429,9 +5429,13 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 - **The place of the file on the card**: the file replaced came back last. A book with an EPUB and a PDF whose EPUB is replaced had this fault too. The journal keeps the place of each file (`at`), and the file takes it again.
 - A gesture noted by a version before this one has neither: its Ctrl+Z does as before.
 
-**Tests**: one new in `folder/merge.rs`: an edit, a replacement, an edit, taken back and done again twice, the card compared to the letter at each turn, with the file replaced first, second or last on the card. With the date alone read too late 40 turns of 60 are wrong, with the place alone not kept 24, with both put right none. 1,157 pass in the Rust; one of them (`waiting_for_the_sources_holds_nobody`, which waits five seconds for made-up sources) failed while another session compiled, and passed six times of six run alone.
+**Tests**: one new in `folder/merge.rs`: an edit, a replacement, an edit, taken back and done again twice, the card compared to the letter at each turn, with the file replaced first, second or last on the card. With the date alone read too late 40 turns of 60 are wrong, with the place alone not kept 24, with both put right none. 1,157 pass in the Rust (one, `waiting_for_the_sources_holds_nobody`, failed that evening here and in the CI: it fetched ISFDB's real file, just put online; put right in #338).
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`): `PASS`. 250 random walks of edits and attachments taken back and done again, each point compared with what it was: 246 differ on `main`, 28 here, no file lost, unnamed or under another's name in either. Three things left, the first and the last the same on `main`:
+
+- **A book with two PDFs, one replaced, then its title edited**: Ctrl+Z twice, and the PDF replaced does not come back ("not in the bin"). It is in the library's bin, and only the bin's window brings it back: the other PDF took its name when the title was edited, and keeps it.
+- After a kill made good, an edit made after the replacement cannot be done again (said above already); this now holds too for a kill once all is written and before the journal says it.
+- Two PDFs with no SHA-256 on the card, the one replaced already missing from the disk, the title edited after: Ctrl+Z does not bring its line back on the card, and does not say so.
 
 **Not tried**: the application's window; a real library.
 
@@ -5998,3 +6002,23 @@ The second reading ended on `PASS`, with three remarks. One is put right: a book
 **Published the same evening** by the maintainer, who read "Creative Commons Attribution 4.0 International License" at the foot of isfdb.org. The two files on armarius.app are, to the byte, those the tool made. The Rust that looks for the file, started on an empty data folder, fetched it from there, unpacked it and answered on a first book in 2.0 s (a build that is not optimized; one time). A task planned on the maintainer's computer makes the file again on the 1st of each month; sending it stays theirs. No published version reads it yet. Still not tried: the application's own window.
 
 **The publication broke two tests**, the same evening: they asked the real armarius.app, without a word, and had been living on its "404". A batch asks its sources on threads of its own, where the server a test puts in place of the internet does not stand. Once the file was there, each such test fetched 25 MB, and on GitHub's machines two of them ran out of time. In a test, a client that has no such server now refuses any address but this computer's (`net.rs`): over the whole suite only armarius.app had been asked, nine times. A third test that leaned on it keeps an empty file of its own.
+
+### The boxes typed by hand complete themselves (2026-12-29)
+
+Asked by the maintainer, after calibre: a name typed by hand is filled in from those the library knows.
+
+**What was done.** In a book's form, in the dialog of several books and in "My choice" of "To organize", the boxes of the authors, the series, the cycle, the tags and the publisher (in the first two), and of the library's own fields that hold a text or a list, write the rest of the name ahead, chosen, and list up to eight names with their number of books. The names come from the index (`library_names`), read when the box is entered.
+
+- **What is written ahead is not typed yet.** Enter, Tab, End or the arrow that goes on take it, and it is then written as the library writes it; a click in the list too. Escape, Backspace, a click elsewhere leave what was typed. A key that types goes over it: "war" shows "Warhammer", and "War and Peace" can still be typed.
+- **Which name comes first**: the one the most books carry, but a shorter known name at its beginning comes before it. "War" gives "Warhammer"; taken, and a space after it, "Warhammer 40,000".
+- A name is found by its words further on as well ("black com" lists "The Black Company"), and then only listed.
+- Nothing is written ahead of a name known already, whatever its capitals: a name being put right by hand is not put back.
+- In a box that holds several (tags, authors), the one being typed is completed, and those already there are not offered.
+
+**Two faults found on the way**, both of which lost a letter. The last letter of a name typed over the same letter written ahead was lost (a test of the own fields saw it). And in a true browser nothing could be typed at all, while every test passed: React drew the old text over the new one between the two phases of the event, which jsdom does not show. The box now listens in the other phase.
+
+**[measured]**, the matching alone, on 60,000 made-up names, on a busy computer: 404 ms once, when the names come; then 7 to 24 ms a key.
+
+**Seen** in a browser, on the interface's stand-in and a made-up library: light and the light oak bookcase at 1,280 by 820 in English, dark at 900 by 600 and light at 400 by 600 in German, and the dialog of several books. The list is wider than its box where the box is narrow.
+
+**Not tried**: Armarius's own window; WebKit (Mac, Linux); a real library; "My choice" of "To organize" drawn in a browser; a method that composes letters (Japanese, Chinese), but for a test that plays its events; a language read from right to left; a screen reader; how long the index takes to give the names at 100,000 books.

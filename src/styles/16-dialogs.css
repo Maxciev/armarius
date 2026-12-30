@@ -24,7 +24,8 @@
   align-items: center;
   gap: var(--space-4);
 }
-.edit-books-row > input {
+.edit-books-row > input,
+.edit-books-row > .name-box > input {
   flex: 1;
   min-width: 0;
 }
@@ -288,7 +289,8 @@
   .edit-books-row {
     flex-wrap: wrap;
   }
-  .edit-books-row > input {
+  .edit-books-row > input,
+  .edit-books-row > .name-box > input {
     flex-basis: 12rem;
   }
 }
