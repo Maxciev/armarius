@@ -197,7 +197,7 @@ What is left once the six fields are in `main`, in eight lines, as the maintaine
 - [ ] **The table**: columns to reorder, the publisher as a column. ("Acting on several books, the rest")
 - [ ] **Missing books**: a notification when a new volume appears, more sources, affiliate programmes, a list of DRM-free publishers per country. ("Missing books, buying, organizing")
 - [ ] **Converting**: MOBI 6, a converted copy made again when its source changes. ("Converting and sources, the rest"; "Missing books, buying, organizing")
-- [ ] **Sources**: the national catalogues after the BnF and OPAC SBN: German, Spanish, and the others in the order of "Sources by language".
+- [ ] **Sources**: the national catalogues after the BnF, OPAC SBN, the DNB, the BNE and the Biblioteka Narodowa: the others, in the order of "Sources by language".
 - [ ] **E-readers to try**: a Kindle, a Boox, a Nook, a Supernote, a tolino, a PocketBook or Vivlio, a Bookeen, a Sony reader. ("E-readers still to try")
 - [ ] **Out to notes**: Obsidian, Logseq, then Readwise, Joplin, Notion. ("From readers, and out to notes")
 - [ ] **Later**: audiobooks and Audiobookshelf, public libraries (Libby, PNB), a gallery of themes, translations on Weblate ("Later: opening up"); the assistant inside Armarius with the user's own key ("A connector for an assistant", "To do, later").
@@ -240,7 +240,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 ### Converting and sources, the rest
 
 - MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07; the pages that are not a picture alone are drawn since 2026-12-23, see the journal. CBR to CBZ, the same pictures in a zip: done 2026-12-23.)
-- Other national catalogues after the BnF, OPAC SBN, the DNB and the Biblioteka Narodowa (see "Sources by language").
+- Other national catalogues after the BnF, OPAC SBN, the DNB, the BNE and the Biblioteka Narodowa (see "Sources by language").
 - Comics and manga: the details a comic keeps in its own file (`ComicInfo.xml`) read when it is added, and sources of their own, each one's terms checked first (2026-12-28). "To organize" is made for novels today.
 - Non-fiction: a DOI as an identifier, Crossref asked by it, and the books shown exported as BibTeX (2026-12-28).
 - A damaged EPUB said to be so, and mended in a copy, the file as it was kept (2026-12-28). To decide: an editor of a book's text, as calibre and Sigil have; proposed as not built.
@@ -301,7 +301,7 @@ Themes, the bookcase, wallpapers, the accent, the size of covers and of the inte
 ## Sources by language
 
 - Everywhere: Wikidata, Wikipedia, Google Books, Open Library, Apple Books (the store of the book's language), ISFDB for science fiction, fantasy and horror.
-- National and community sources first when the language is known. Done: BnF (French), OPAC SBN (Italian), Deutsche Nationalbibliothek (German), Biblioteka Narodowa (Polish). The other languages were surveyed on 2026-12-30, door by door: [CATALOGUES.md](CATALOGUES.md). Next, in this order: Biblioteca Nacional de España (Spanish), in MARC 21 as the German and the Polish ones; then KB (Dutch), the National Library of Korea, FantLab (Russian). To ask first: the National Library of Israel, Bangumi (Chinese). Nothing good for Portuguese, Turkish and Arabic: Wikidata asked when organizing. noosfere for French science fiction, once its terms are checked.
+- National and community sources first when the language is known. Done: BnF (French), OPAC SBN (Italian), Deutsche Nationalbibliothek (German), Biblioteca Nacional de España (Spanish), Biblioteka Narodowa (Polish). The other languages were surveyed on 2026-12-30, door by door: [CATALOGUES.md](CATALOGUES.md). Next, in this order: KB (Dutch), the National Library of Korea, FantLab (Russian). To ask first: the National Library of Israel, Bangumi (Chinese). Nothing good for Portuguese, Turkish and Arabic: Wikidata asked when organizing. noosfere for French science fiction, once its terms are checked.
 - Sources marked `verify` in `src/metadata/sources.ts` have their access terms checked before they are wired in.
 
 ## What Armarius will not do

@@ -3,7 +3,7 @@
 //! Its door for programs, `data.bn.org.pl`, asks for no account and gives its records under CC0
 //! (<https://data.bn.org.pl/docs/bibs>, read on 2026-12-30: "Warunki wykorzystywania danych
 //! (licencja): CC0 1.0"). No limit of speed is written there: one question a second at most, one a
-//! book when that is enough, and a book does not wait long for an answer (`collect::Service`).
+//! book when that is enough, and a book does not wait long for an answer (`collect::Net::get_soon`).
 //!
 //! Everything published in Poland is in it by legal deposit. Records come in MARC 21:
 //!
@@ -19,8 +19,9 @@
 //! There is no summary.
 
 use super::catalogue::{Editions, both_lengths, each_title, isbns, most_said, sub, subs};
-use super::collect::{Net, Service, before, norm, person, query};
-use super::marc21::{Record, figure, name, same_author, tidy};
+use super::collect::{Net, Service, before, norm, part_number, person, query};
+use super::dnb::same_author;
+use super::marc21::{Record, name, tidy};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
@@ -84,6 +85,17 @@ fn bare(name: &str) -> String {
         kept = &kept[..kept.len() - 1];
     }
     kept.iter().map(|word| stem(word)).collect::<Vec<_>>().join(" ")
+}
+
+/// "t. 1", "[Tom] 1", "ks. II" → the number. "T. 1-2" is two volumes: none.
+fn figure(text: &str) -> Option<String> {
+    static FIGURE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b\d{1,3}(?:[.,]\d{1,2})?\b").expect("regex"));
+    static SEVERAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d\s*[-–/+&]\s*\d").expect("regex"));
+    static ROMAN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:(?i:tom|t\.|część|cz\.|księga|ks\.)\s*)?([IVX]+)\.?$").expect("regex"));
+    if SEVERAL.is_match(text) {
+        return None;
+    }
+    FIGURE.find(text).map(|m| m.as_str().replace(',', ".")).or_else(|| part_number(&format!("vol {}", &ROMAN.captures(text.trim())?[1])).map(|n| n.to_string()))
 }
 
 /// A title that ends with its volume: "Pan Lodowego Ogrodu. Tom 2" → "Pan Lodowego Ogrodu", "2".
@@ -343,7 +355,7 @@ pub fn lookup(net: &Net, titles: &[String], authors: &[String], isbns: &[String]
     let mut editions = Editions { titles: &titles, authors, isbns: &known, same_author, found: Vec::new() };
     let mut asked = 0;
     let ask = |asked: &[(&str, &str)], most: usize| {
-        net.get(Service::BnPl, &address(asked, most)).and_then(|bytes| parse(&String::from_utf8_lossy(&bytes))).map(|(count, records)| (count, of_volume(records, &volumes)))
+        net.get_soon(Service::BnPl, &address(asked, most)).and_then(|bytes| parse(&String::from_utf8_lossy(&bytes))).map(|(count, records)| (count, of_volume(records, &volumes)))
     };
     let last = authors.first().and_then(|a| a.split_whitespace().last()).map(plain).unwrap_or_default();
     let mut searched: Vec<String> = Vec::new();

@@ -185,8 +185,8 @@ export const SOURCES: Source[] = [
     languages: ["es"],
     provides: ["identity", "series", "date", "isbn"],
     access: "open",
-    status: "planned",
-    note: "SRU of the catalogue (MARC 21), no account. Gives the series, the number and the original title, not on every edition. datos.bne.es refuses programs.",
+    status: "active",
+    note: "SRU of the catalogue (MARC 21), no account, one question every ten seconds. Gives the series, the number and the original title, not on every edition. Its pages refuse programs.",
   },
   // ---- Italian ----
   {

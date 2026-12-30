@@ -3,7 +3,7 @@
 //!
 //! The book's language is read first (its text, else its file, else its card) and decides where
 //! to look: Apple's store of that language, Google Books and Open Library editions in it, the
-//! national catalogue (`super::catalogue`: the BnF for French, OPAC SBN for Italian, the DNB for German, the Biblioteka Narodowa for Polish). Sources in English (ISFDB, Wikipedia, Hardcover) are
+//! national catalogue (`super::catalogue`: the BnF for French, OPAC SBN for Italian, the DNB for German, the BNE for Spanish, the Biblioteka Narodowa for Polish). Sources in English (ISFDB, Wikipedia, Hardcover) are
 //! asked about a translated book under its original title. For a book in English nothing changes.
 //!
 //! Port of the reference script `calibre-librarian/collect.py`, with its matching rules kept as
@@ -24,7 +24,7 @@ use fancy_regex::Regex as FancyRegex;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::path::Path;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 use unicode_normalization::UnicodeNormalization;
@@ -43,6 +43,7 @@ pub enum Service {
     Bnf,
     Sbn,
     Dnb,
+    Bne,
     BnPl,
 }
 
@@ -58,21 +59,13 @@ impl Service {
             Service::Bnf => 1000,       // no limit published: one request a second at most
             Service::Sbn => 1000,       // the same
             Service::Dnb => 2000,       // none published, but it says "too many requests" now and then
+            Service::Bne => 10_000,     // what its robots.txt asks: hence one question a book
             Service::BnPl => 1000,      // none published
             // images come from the stores' file servers, not from their search services
             Service::AppleImages | Service::GoogleImages => 150,
         })
     }
-
-    /// Whether it is given `SILENCE` alone to begin its answer, and one more try when it is busy.
-    fn hurried(self) -> bool {
-        self == Service::BnPl
-    }
 }
-
-/// How long the Biblioteka Narodowa is given to begin its answer, which comes in 0.2 to 3 seconds
-/// (measured on 2026-12-30): a day it is silent, a book does not wait a minute and a half for it.
-const SILENCE: Duration = Duration::from_secs(6);
 
 /// Two more tries after a failure, as the script does, 2 then 5 seconds later. A refusal that
 /// another try cannot change (a "not found") is not asked again.
@@ -88,13 +81,14 @@ const RETRY: Retry = Retry {
 pub struct Net {
     client: Client<Service>,
     retry: Retry,
-    silence: Duration,
     hardcover_token: Option<String>,
     /// Without a personal key Google Books shares one daily allowance between everybody, and
     /// mostly answers "too many requests".
     google_books_key: Option<String>,
     /// The line kept open to a catalogue asked by Z39.50, from one book to the next.
     line: Mutex<Line>,
+    /// A service asked by `get_soon` did not answer the last time: the next question waits less.
+    silent: AtomicBool,
 }
 
 #[derive(Default)]
@@ -110,15 +104,22 @@ struct Line {
 const LINE_SILENCE: Duration = Duration::from_secs(5);
 const LINE_TRIES: usize = 4;
 
+/// How long a catalogue asked by `get_soon` is given to answer, and once it was silent. The BNE takes
+/// 0.2 to 4 seconds, the Biblioteka Narodowa 0.2 to 3 (measured on 2026-12-30).
+const SOON: Duration = Duration::from_secs(8);
+const SOONER: Duration = Duration::from_secs(5);
+/// One more try, when it says "later" alone: a silence is not waited for twice.
+const RETRY_SOON: Retry = Retry { after_error: 1, after_status: 2, error_wait: |_| Duration::ZERO, status_wait: |_, asked| Duration::from_secs(asked.unwrap_or(5).clamp(2, 20)) };
+
 impl Net {
     pub fn new(cancel: Arc<AtomicBool>, hardcover_token: Option<String>, google_books_key: Option<String>) -> Self {
         Net {
             client: Client::new(Duration::from_secs(30), Some(cancel)),
             retry: RETRY,
-            silence: SILENCE,
             hardcover_token,
             google_books_key: google_books_key.filter(|k| !k.trim().is_empty()),
             line: Mutex::default(),
+            silent: AtomicBool::new(false),
         }
     }
 
@@ -134,10 +135,18 @@ impl Net {
     /// Sends one GET with `retry`'s patience: the status, the body and the seconds the service
     /// asked us to wait.
     fn ask(&self, service: Service, url: &str, max_bytes: Option<u64>, retry: &Retry) -> Result<(u16, Vec<u8>, Option<u64>), String> {
+        self.ask_within(service, url, max_bytes, retry, None)
+    }
+
+    /// The same, each try given `within` in place of the client's own patience.
+    fn ask_within(&self, service: Service, url: &str, max_bytes: Option<u64>, retry: &Retry, within: Option<Duration>) -> Result<(u16, Vec<u8>, Option<u64>), String> {
         let asked = self.client.ask(service, service.pause(), retry, |agent| {
-            let request = agent.get(url).header("User-Agent", USER_AGENT).header("Accept", "*/*");
-            let request = if service.hurried() { request.config().timeout_connect(Some(self.silence)).timeout_recv_response(Some(self.silence)).build() } else { request };
-            let mut response = request.call().map_err(|e| e.to_string())?;
+            let request = agent.get(url);
+            let request = match within {
+                Some(_) => request.config().timeout_global(within).build(),
+                None => request,
+            };
+            let mut response = request.header("User-Agent", USER_AGENT).header("Accept", "*/*").call().map_err(|e| e.to_string())?;
             let (status, retry_after) = (response.status().as_u16(), crate::net::retry_after(&response));
             let bytes = response.body_mut().with_config().limit(max_bytes.unwrap_or(64 << 20)).read_to_vec();
             // a size limit reached is what was asked for, not a failure
@@ -162,8 +171,21 @@ impl Net {
 
     /// GET with two more tries after a failure, as the script does.
     pub fn get(&self, service: Service, url: &str) -> Result<Vec<u8>, String> {
-        let retry = if service.hurried() { Retry { after_error: 1, after_status: 2, ..self.retry } } else { self.retry };
-        match self.ask(service, url, None, &retry)? {
+        match self.ask(service, url, None, &self.retry)? {
+            (200..=299, bytes, _) => Ok(bytes),
+            (status, _, _) => Err(format!("HTTP {status}")),
+        }
+    }
+
+    /// GET from a service a book does not wait long for: when it does not answer, the book goes on
+    /// with the other sources.
+    pub(super) fn get_soon(&self, service: Service, url: &str) -> Result<Vec<u8>, String> {
+        let within = if self.silent.load(Ordering::Relaxed) { SOONER } else { SOON };
+        let asked = self.ask_within(service, url, None, &RETRY_SOON, Some(within));
+        if !self.cancelled() {
+            self.silent.store(asked.is_err(), Ordering::Relaxed);
+        }
+        match asked? {
             (200..=299, bytes, _) => Ok(bytes),
             (status, _, _) => Err(format!("HTTP {status}")),
         }
@@ -1605,19 +1627,25 @@ mod tests {
     }
 
     #[test]
-    fn poland_s_library_does_not_make_a_book_wait() {
-        // busy: one more try
-        let server = crate::net::testing::serve(|n| if n < 2 { (429, "{}") } else { (200, "[1]") });
-        assert_eq!(quick_net(Arc::default()).get_json(Service::BnPl, &server.url), Ok(json!([1])));
-        let always = crate::net::testing::serve(|_| (429, "{}"));
-        assert_eq!(quick_net(Arc::default()).get(Service::BnPl, &always.url), Err("HTTP 429".to_string()));
-        assert_eq!((server.count(), always.count()), (2, 2));
-        // silent: a line that is taken, and never answered
-        let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let net = Net { silence: Duration::from_millis(200), ..quick_net(Arc::default()) };
+    fn a_service_a_book_does_not_wait_long_for() {
+        // "later" is asked once more, after the time it says
+        let server = crate::net::testing::serve(|n| if n < 2 { (503, "{}") } else { (200, "[1]") });
+        let net = Net::new(Arc::default(), None, None);
         let began = std::time::Instant::now();
-        assert!(net.get(Service::BnPl, &format!("http://{}", silent.local_addr().unwrap())).is_err());
-        assert!(began.elapsed() < Duration::from_secs(5), "{:?}", began.elapsed());
+        assert_eq!(net.get_soon(Service::Bnf, &server.url), Ok(b"[1]".to_vec()));
+        assert!(server.count() == 2 && began.elapsed() < Duration::from_secs(8), "{:?}", began.elapsed());
+        assert!(!net.silent.load(Ordering::Relaxed));
+        // one that takes the question and says nothing is left after some seconds, less the next time
+        let quiet = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", quiet.local_addr().unwrap());
+        for (least, most) in [(SOON, SOON + Duration::from_secs(3)), (SOONER, SOONER + Duration::from_secs(3))] {
+            let began = std::time::Instant::now();
+            assert!(net.get_soon(Service::Bnf, &url).is_err());
+            assert!((least..most).contains(&began.elapsed()), "{:?}", began.elapsed());
+        }
+        // and one that answers again gets its time back
+        let back = crate::net::testing::serve(|_| (200, "[2]"));
+        assert!(net.get_soon(Service::Bnf, &back.url).is_ok() && !net.silent.load(Ordering::Relaxed));
     }
 
     #[test]
