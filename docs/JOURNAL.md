@@ -6319,6 +6319,31 @@ The maintainer asked for the fault left open on EV6 above, then for the merge if
 
 **Not tried**: the same as above, and a phone whose bin fills its disk.
 
+### A book does not come to the phone twice (2026-12-30)
+
+The maintainer asked for the fault the entry above leaves open, and for the merge once the reading passed. It did.
+
+**The cause** `[seen]`. A title changed renames the book's folder. A reading of the library that listed the old name finds no card there, and the book leaves the index until the edit writes it again; the taking asked the index, and took the book for a new one. A book that has a record is now looked for on the disk, its lock held. A folder renamed between the look and the writing is looked for once more.
+
+**The bin did the same, every time.** A book removed on the phone comes again, as it always did. Its own version, put back from the bin or by Ctrl+Z, went into "Title (2)" with the same card, and the library hid one of the two. It is now refused and stays in the bin. This holds on a computer too, where a book of the same card came again by another way.
+
+**And "Rename every folder"**, which tells the index of the new names once many folders have theirs: when the index names a folder that went, the cards are read.
+
+**Read by someone else, twice.** `STOP`: the bin, above, and a slowness this correction had brought (every card read twice for each book looked for). `PASS` on what followed, with two ways left to have a book twice, both made by hand and written in EVERYWHERE.md. They were left: the code merged is the code that was read.
+
+| `[measured]`, all the books removed on the phone and taken again, a build that is not optimized, two runs each in turn on a busy computer | Cards read for each book | Read once |
+|---|--:|--:|
+| 100 books | 31 s and 42 s | 11 s and 32 s |
+| 300 books | 70 s and 241 s | 37 s and 27 s |
+
+The figures move a lot with what else runs; the order between the two does not.
+
+**With people** (EV2, merged the same day): a phone gives no one's name, so among several people it is shown everyone's shelves, as the catalogue shows them to such a name.
+
+**Tried**: seven new tests, four of them seen to fail before (the three others are of what the correction itself brought, and of the shelves of people); titles changed beside takings, 37 of them, 0 books twice (12 of 122 before); every gesture at once, 0 in 235 takings (before, by the reader's count, 19 to 23 books of 24 in each run); 140 walks more, 1,395 takings, 128 cuts; `scripts/taking-run.mjs` to its end with both programs built again, 13 steps, 132 files the same.
+
+**Not tried**: a phone, two real computers, the house's Wi-Fi, a real recycle bin of Windows in this.
+
 ### 2026-12-30 — A test that failed between midnight and one in the morning
 
 `served::tests::kobo::a_day_before_the_book_came_is_not_believed` failed on the maintainer's computer in the first hour of the day. It read the day off a moment kept in universal time and held it against the day here. GitHub's machines are at universal time and never saw it. The application is right (a card keeps the moment in universal time and the day as it is here); the test now asks that the moment be that of the call, and the day finished the day here of that moment.
