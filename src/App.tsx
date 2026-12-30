@@ -30,6 +30,7 @@ import { useLibrary } from "./useLibrary";
 import { useAdding } from "./useAdding";
 import { useReadingTabs } from "./useReadingTabs";
 import { useWatch } from "./useWatch";
+import { libraryBookAt } from "./bookList";
 import { useBookMenus, useWindowKeys } from "./gestures";
 import { turnGesture, useTakingBack } from "./undo";
 import { say, sayAgain, sayFailed } from "./messages";
@@ -331,7 +332,7 @@ function App() {
   /** The books a key acts on: those chosen, or the one the keyboard is on. */
   const keyedBooks = (target: EventTarget | null): Promise<Book[]> => {
     if (!editable || !listed || view.kind === "book") return Promise.resolve([]);
-    const id = Number((target as HTMLElement | null)?.closest?.<HTMLElement>("[data-book]")?.dataset.book);
+    const id = libraryBookAt(target);
     const one = id && listed.includes(id) ? lines.get(id) : undefined;
     return chosenCount ? chosenBooks() : Promise.resolve(one ? [one] : []);
   };
@@ -340,8 +341,8 @@ function App() {
     if (readingBook) return (await booksOf([readingBook.id])).concat(readingBook).slice(0, 1);
     if (view.kind === "book") return [];
     if (chosenCount) return chosenBooks();
-    // (a book of "To organize" is a line of its batch, not of the library)
-    const id = page.kind === "sort" ? 0 : Number((target as HTMLElement | null)?.closest?.<HTMLElement>("[data-book]")?.dataset.book);
+    // (not a file of the e-reader, nor a line of a batch: their numbers are others)
+    const id = libraryBookAt(target);
     return id ? booksOf([id]) : [];
   };
   const openPalette = (target: EventTarget | null) => {

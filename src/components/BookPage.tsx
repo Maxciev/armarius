@@ -107,6 +107,8 @@ interface Props {
   /** Where the lines of the other volumes of the series come from, and what tells when they change. */
   lines?: LineSource;
   events?: LibraryEvents;
+  /** The book, or another, is being read over the page. */
+  covered?: boolean;
 }
 
 interface Form {
@@ -238,6 +240,7 @@ export function BookPage({
   onSend,
   lines,
   events,
+  covered = false,
 }: Props) {
   const { t, i18n } = useTranslation();
   const fields = useFields();
@@ -437,6 +440,12 @@ export function BookPage({
   const targets = sendTargets(usePlugged(true), readers);
   const convert = useConvert(id, details?.book.title ?? "", details?.files ?? NO_FILES, () => void reload());
 
+  /** What failed: on the page; among the messages while a book is read over it (asked from the palette), its banner not being seen. */
+  const failed = (e: unknown) => {
+    if (covered) sayFailed(errorMessage(e), undefined, { about: details?.book.title });
+    else setError(e);
+  };
+
   /** Runs a change, then shows the book as it is now. */
   const change = async (action: () => Promise<unknown>, done: string | null, gesture = true) => {
     setBusy(true);
@@ -451,7 +460,7 @@ export function BookPage({
       else if (done) say(done, { about: details?.book.title });
       return true;
     } catch (e) {
-      setError(e);
+      failed(e);
       return false;
     } finally {
       setBusy(false);
@@ -647,7 +656,7 @@ export function BookPage({
       });
       items.push({ key: "newShelf", label: t("shelves.new"), separated: manual.length === 0, onSelect: () => setNaming(true) });
     }
-    if (!onPhone()) items.push({ key: "folder", label: t("book.openFolder"), separated: true, onSelect: () => void revealItemInDir(details.folder).catch(setError) });
+    if (!onPhone()) items.push({ key: "folder", label: t("book.openFolder"), separated: true, onSelect: () => void revealItemInDir(details.folder).catch(failed) });
     if (details.history > 0) items.push({ key: "undo", label: t("book.undo"), disabled: busy, onSelect: () => void change(() => invoke("book_undo", { id }), t("book.undone"), false) });
     items.push({ key: "remove", label: t("book.remove"), danger: true, separated: true, disabled: busy, onSelect: () => void remove() });
     return items;

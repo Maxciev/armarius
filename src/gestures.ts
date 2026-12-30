@@ -186,7 +186,15 @@ export function useBookMenus({
     const items = bookMenu(
       t,
       { books, editable: !!editable, choosable: false, chosen: false },
-      { ...menuActions, smartShelf: undefined, convert: editable ? () => {} : undefined, converting, send: sendingTo(targets) },
+      {
+        ...menuActions,
+        // (the book read is not always on the shelf whose page is under it)
+        takeOff: books.some((b) => handShelf?.books.includes(b.id)) ? menuActions.takeOff : undefined,
+        smartShelf: undefined,
+        convert: editable ? () => {} : undefined,
+        converting,
+        send: sendingTo(targets),
+      },
     );
     return items.flatMap((item) =>
       item.key !== "convert"

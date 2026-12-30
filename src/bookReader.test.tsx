@@ -59,7 +59,7 @@ afterEach(() => {
  * Armarius opened on a book being read (Book 003, at 40 %), with the other books given open too;
  * `formats`: those that are not EPUBs, by their card's id.
  */
-async function reading(tabs = ["uuid-3"], look: Record<string, unknown> = {}, formats: Record<string, string> = {}) {
+async function reading(tabs = ["uuid-3"], look: Record<string, unknown> = {}, formats: Record<string, string> = {}, before: (backend: Backend) => void = () => {}) {
   const books = madeUpBooks().map((book) => (book.uuid && formats[book.uuid] ? { ...book, formats: [formats[book.uuid]] } : book));
   const backend = new Backend(books).answer("reading_memory", () => ({
     tabs,
@@ -68,6 +68,7 @@ async function reading(tabs = ["uuid-3"], look: Record<string, unknown> = {}, fo
     look,
   }));
   backend.answer("book_file", () => new ArrayBuffer(8));
+  before(backend);
   backend.install();
   const user = userEvent.setup();
   const { container } = render(<App />);
@@ -200,6 +201,50 @@ describe("the way out of a book, by the keyboard (lot A of the design audit)", (
       .getAllByRole("option")
       .map((o) => o.querySelector("span")!.textContent);
     for (const name of ["Read", "Edit", "Edit…", "Remove from the library…"]) expect(names).not.toContain(name);
+  });
+
+  it("the palette takes the book read off no shelf it is not on, though that shelf's page is under it", async () => {
+    const { user, container, tablist } = await reading(["uuid-3"], {}, {}, (backend) => {
+      backend.shelves.push({ id: "shelf-1", name: "Summer", search: null, pinned: true, books: [5], created: "2026-12-01T00:00:00Z" });
+    });
+    await user.click(within(tablist).getAllByRole("tab")[0]);
+    await user.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: /^Summer/ }));
+    await screen.findByRole("heading", { level: 1, name: "Summer" });
+    // (from a book of that shelf, it is offered)
+    const five = await waitFor(() => {
+      const found = container.querySelector<HTMLElement>('main.content [data-book="5"]');
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    await act(async () => five.focus());
+    await user.keyboard("{Control>}k{/Control}");
+    let palette = await screen.findByRole("dialog", { name: "Pages and actions" });
+    expect(await within(palette).findByRole("option", { name: /Summer.*Book 005/ })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
+    await user.keyboard("{Control>}k{/Control}");
+    palette = await screen.findByRole("dialog", { name: "Pages and actions" });
+    await within(palette).findByRole("option", { name: /^Mark as (un)?read/ });
+    expect(within(palette).queryByRole("option", { name: /Summer.*Book 003/ })).toBeNull();
+  });
+
+  it("what the palette could not do to the book read over its own page is said over the book", async () => {
+    const { user, container, tablist } = await reading(["uuid-5"], {}, {}, (backend) => {
+      backend.answer("book_set_read", () => {
+        throw { code: "io", detail: "The file is held by another program." };
+      });
+    });
+    await user.click(within(tablist).getAllByRole("tab")[0]);
+    await user.click(await screen.findByRole("button", { name: /^Library/ }));
+    await user.click(await screen.findByRole("button", { name: /^(Read)?Book 005/ }));
+    const under = await waitFor(() => container.querySelector<HTMLElement>(".book-layer")!);
+    await within(under).findByRole("heading", { level: 1 });
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 005/ }));
+    expect(under.hasAttribute("inert")).toBe(true);
+    await user.keyboard("{Control>}k{/Control}");
+    const palette = await screen.findByRole("dialog", { name: "Pages and actions" });
+    await user.click(await within(palette).findByRole("option", { name: /^Mark as (un)?read/ }));
+    await waitFor(() => expect(document.querySelector(".said-place")?.textContent ?? "").toContain("The file is held by another program."));
   });
 
   it("Ctrl+W and Alt+Left are heard from the book's own page too; Escape leaves nothing", async () => {

@@ -153,6 +153,43 @@ describe("the palette: what is done to a book", () => {
   });
 });
 
+describe("the palette: never another book than the one pointed at", () => {
+  it("from a book of the e-reader, whose number is its place there: nothing is offered for the library's", async () => {
+    const backend = new Backend(madeUpBooks(12));
+    backend.plugged = [
+      { ...KOBO, transport: "disk", recognised: "auto", formats: ["EPUB"], booksFolder: "", firmware: null, freeBytes: 1e10, totalBytes: 3e10, onDevice: [] } as unknown as ReaderDevice,
+    ];
+    const file = (n: number) => ({
+      path: `Zoe Quill/Stranger ${n}.epub`,
+      title: `Stranger ${n}`,
+      authors: ["Zoe Quill"],
+      book: null,
+      source: "other",
+      read: null,
+      outdated: [],
+      series: null,
+      seriesIndex: null,
+      format: "EPUB",
+      size: 1e6,
+    });
+    backend.answer("device_shelf", () => ({ books: [file(1), file(2), file(3)], markedRead: [], latestFirmware: null, marked: [], writable: true }));
+    const { user } = await open(backend);
+    await user.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: "E-reader" }));
+    const row = await waitFor(() => {
+      const found = [...document.querySelectorAll<HTMLElement>(".reader-books [data-book]")].find((r) => r.textContent!.includes("Stranger 2"));
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    await act(async () => row.focus());
+    const box = await palette(user, "mark as read");
+    // (named, off, as with no book at all)
+    expect((await option(box, "Mark as read")).getAttribute("aria-disabled")).toBe("true");
+    expect(box.textContent).not.toContain("Book 0");
+    await user.keyboard("{Enter}");
+    expect(backend.asked("books_to_each")).toHaveLength(0);
+  });
+});
+
 describe("the palette: the themes", () => {
   it("each by its name, the one worn ticked, worn at once", async () => {
     const { user } = await open();
