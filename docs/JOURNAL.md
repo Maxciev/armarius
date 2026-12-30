@@ -5447,10 +5447,11 @@ These marks are kept nowhere once the card is written, and the journal of gestur
 
 - After a kill, the book whose card is the one announced is known to be turned; what was left to do (the shelf "To read", the entry of `history/` no longer needed) is done. The others are turned as usual.
 - With the other key, the books the killed turn had not come to are left where they are.
+- The field calibre's values came with is known by whether the library has it now: nothing is written for it.
 - The file goes at the end of the gesture. One left by a gesture that is no longer in the journal goes at the next gesture.
 - It is not forced onto the disk, as the journal is not: it is there after a kill, perhaps not after a cut of the power. The mark is then left as before this change.
 
-**Test** (`a_mark_killed_is_made_good_by_either_key`, `folder/merge.rs`): two books read on a day and taken off the shelf "To read", two whose marks and days are taken off, two given stars, two given a value from calibre; killed at each step in both directions, then either key, compared with the same not killed. 128 turns wrong before, none now. 1,171 tests pass in the Rust.
+**Test** (`a_mark_killed_is_made_good_by_either_key`, `folder/merge.rs`): two books read on a day and taken off the shelf "To read", two whose marks and days are taken off, two given stars, two given a value from calibre; killed at each step in both directions, then either key, compared with the same not killed. 128 turns wrong before, none now. The same for the marks and the stars of another person than the library's first (#323, merged meanwhile): none wrong; not run without the change. And for the field calibre's column became, the gesture's first step: "changed since" said by most turns before, none now. 1,206 tests pass in the Rust.
 
 **Left**: killed just after the card was kept in `history/` and before the line is written, that entry stays there, one more than needed; the mark is right. A cover of the reserve deleted, and two versions put together, still do not know a step that a killed turn had done.
 
