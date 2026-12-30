@@ -27,7 +27,7 @@
 
 use super::card::{BookFile, Card, one_file, own_file};
 use super::create::hash_file;
-use super::{card, index};
+use super::{card, index, lock};
 use crate::durable;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -255,6 +255,27 @@ pub(crate) fn file_away(library: &Path, dir: &Path, card: &Card, file: &BookFile
     Ok(entry.unwrap_or_default())
 }
 
+/// Puts a copy of a file of the book in `dir` in the library's own bin, the file staying where it is
+/// until another one takes its name: at no moment is the book without it. `sha256` is what it holds;
+/// nothing is done when the bin has it already. The copy is made whole in `beside`, a folder of the
+/// same disk, then goes to the bin like anything else.
+pub(crate) fn copy_away(library: &Path, dir: &Path, file: &BookFile, title: &str, beside: &Path) -> std::io::Result<()> {
+    let Some(path) = own_file(dir, &file.name) else { return Ok(()) };
+    if holding(library, dir, file).is_some() {
+        return Ok(());
+    }
+    let from = path.strip_prefix(library).map_err(std::io::Error::other)?;
+    let from = from.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+    fs::create_dir_all(beside)?;
+    let copy = beside.join(&file.name);
+    let mut to = fs::File::create(&copy)?;
+    std::io::copy(&mut fs::File::open(&path)?, &mut to)?;
+    crate::durable::sync(&to)?;
+    drop(to);
+    into_library_bin(library, &copy, Some(&from), Kind::File, title, "kept in the library, to be put back", now()).map_err(std::io::Error::other)?;
+    Ok(())
+}
+
 fn now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
@@ -263,10 +284,12 @@ fn now() -> i64 {
 /// then the thing is renamed into the entry, a file open in it being given a moment to be let go of
 /// (`durable::rename_folder`). The entry's name.
 fn into_library_bin(library: &Path, path: &Path, from: Option<&str>, kind: Kind, name: &str, why: &str, now: i64) -> Result<String, String> {
-    let here = path.strip_prefix(library).map_err(|_| format!("{} is not in the library", path.display()))?;
     let from = match from {
         Some(from) => from.to_string(),
-        None => here.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"),
+        None => {
+            let here = path.strip_prefix(library).map_err(|_| format!("{} is not in the library", path.display()))?;
+            here.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+        }
     };
     let item = path.file_name().ok_or_else(|| format!("{} has no name", path.display()))?;
     let id = uuid::Uuid::new_v4().simple().to_string();
@@ -358,14 +381,33 @@ fn checked_from(note: &Note) -> AppResult<Vec<String>> {
     Ok(parts)
 }
 
+/// Refuses to put back a book (its card's id) the library has again: brought by a taking since it
+/// was removed. Two folders of one card would hide one of the two, maybe the user's own. To be asked
+/// with the book's lock held.
+pub(crate) fn not_there_again(library: &Path, data: &Path, book: &str) -> AppResult<()> {
+    index::still_there(library, data, book)?.map_or(Ok(()), |folder| Err(AppError::new("binPlaceTaken", folder)))
+}
+
 /// Puts a thing of the library's bin back where it was, and the index with it. A book whose
-/// folder is taken meanwhile comes back as "Title (2)" beside it; a shelf whose file is taken
-/// stays in the bin.
+/// folder another book took meanwhile comes back as "Title (2)" beside it; a book the library has
+/// again, and a shelf whose file is taken, stay in the bin. A book, or a file of one, waits for who
+/// writes in that book: a name seen free there is free for one writer at a time.
 pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
     let at = entry_dir(library, entry)?;
     let note = read_note(&at).ok_or_else(|| AppError::new("binMissing", entry))?;
     let item = item(&at).ok_or_else(|| AppError::new("binMissing", entry))?;
     let parts = checked_from(&note)?;
+    let of_a_book = note.kind == Kind::File && parts.len() >= 3 && !parts[0].starts_with('.');
+    let book = match note.kind {
+        Kind::Book => Some(item.clone()),
+        _ => of_a_book.then(|| library.join(&parts[0]).join(&parts[1])),
+    };
+    let book = book.and_then(|dir| Card::read(&dir).ok()).map(|card| card.id);
+    // (until the index has it: a taking that brings the same book asks there)
+    let _held = book.as_ref().map(|book| lock::hold([lock::book(book)]));
+    if let (Kind::Book, Some(book)) = (note.kind, &book) {
+        not_there_again(library, data, book)?;
+    }
     let place = match note.kind {
         Kind::Book => {
             let author = library.join(&parts[0]);
@@ -390,7 +432,7 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
     let changed = match note.kind {
         Kind::Book => index::read_places(library, data, std::slice::from_ref(&place), &[])?,
         // a file of a book's folder: that book read again
-        Kind::File if parts.len() >= 3 && !parts[0].starts_with('.') => index::read_places(library, data, &[format!("{}/{}", parts[0], parts[1])], &[])?,
+        Kind::File if of_a_book => index::read_places(library, data, &[format!("{}/{}", parts[0], parts[1])], &[])?,
         Kind::Shelf | Kind::File => index::Changed::default(),
     };
     Ok(Back { kind: note.kind, place, changed })

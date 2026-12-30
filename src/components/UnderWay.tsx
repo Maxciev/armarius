@@ -69,6 +69,12 @@ function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | 
       return { what: t("work.adding"), step: work.total ? of(work.done, work.total) : undefined, part: part(work.done, work.total) };
     case "adopting":
       return { what: t("work.adopting"), step: adoptionLabel(t, language, work.progress), part: work.progress ? part(work.progress.done, work.progress.total) : undefined };
+    case "taking": {
+      const p = work.progress;
+      if (!p) return { what: t("work.taking") };
+      const at = p.done + (p.size > 0 ? p.came / p.size : 0);
+      return { what: t("work.taking"), about: p.title || undefined, step: p.total ? of(p.done, p.total) : undefined, part: part(at, p.total) };
+    }
     case "releases":
       return { what: t("work.releases"), about: work.current || undefined, step: work.total ? of(work.done, work.total) : undefined, part: part(work.done, work.total) };
     case "sending":

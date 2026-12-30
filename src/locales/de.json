@@ -281,7 +281,21 @@
     "noteNotFound": "Diese Notiz ist nicht mehr in der Bibliothek.",
     "noteTooLong": "Das ist zu lang für eine Notiz: Eine Stelle kann 2.000 Zeichen haben, Ihr eigener Text 20.000.",
     "badNotes": "Die Datei mit den Notizen dieses Buches (notes.json, in seinem Ordner) ist nicht lesbar. Armarius hat sie unverändert gelassen.",
-    "notesChanged": "Ein anderes Programm ändert gerade die Notizen dieses Buches. Versuchen Sie es gleich noch einmal."
+    "notesChanged": "Ein anderes Programm ändert gerade die Notizen dieses Buches. Versuchen Sie es gleich noch einmal.",
+    "takingBadAddress": "Diese Adresse kann Armarius nicht verwenden: {{detail}}. Sie sieht aus wie 192.168.1.20:8380.",
+    "takingNotFound": "Unter dieser Adresse antwortet kein Computer. Prüfen Sie, ob Armarius auf dem Computer geöffnet ist, ob die Freigabe eingeschaltet ist und ob beide Geräte im selben Heimnetzwerk sind.",
+    "takingNotHouse": "Diese Adresse gehört nicht zu Ihrem Heimnetzwerk: {{detail}}. Ihr Passwort wurde nicht gesendet.",
+    "takingLost": "Der Computer antwortet nicht mehr.",
+    "takingPassword": "Das Passwort ist nicht das, das auf dem Computer unter Einstellungen › Freigabe gewählt wurde.",
+    "takingWait": "Zu viele falsche Passwörter: Warten Sie eine Minute und versuchen Sie es dann erneut.",
+    "takingNotGiven": "Dieser Computer gibt seine Bücher nicht für Armarius auf anderen Geräten frei. Aktualisieren Sie Armarius dort und sehen Sie dann unter Einstellungen › Freigabe nach.",
+    "takingNoLibrary": "Auf dem Computer ist keine Bibliothek geöffnet, oder sie wird noch eingelesen.",
+    "takingRefused": "Der Computer hat etwas Unbrauchbares geliefert ({{detail}}).",
+    "takingNotArmarius": "Was unter dieser Adresse antwortet, ist nicht Armarius.",
+    "takingNewer": "Auf dem Computer läuft eine neuere Version von Armarius. Aktualisieren Sie Armarius auf diesem Gerät.",
+    "takingFull": "Auf diesem Gerät ist nicht mehr genug Platz.",
+    "takingOther": "Hier ist eine andere Bibliothek geöffnet. Bücher werden nur in eine eigene Bibliothek geholt.",
+    "takingChanged": "Eine Datei hat sich auf dem Computer geändert, während sie geholt wurde. Die nächste Aktualisierung holt sie erneut."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -1277,19 +1291,22 @@
     "things": {
       "catalogue": "Der Katalog, für Lese-Apps",
       "pages": "Die Bibliothek im Browser",
-      "koreader": "Die erreichte Stelle, zwischen KOReader-Geräten"
+      "koreader": "Die erreichte Stelle, zwischen KOReader-Geräten",
+      "armarius": "Ihre Bücher, für Armarius auf einem Telefon"
     },
     "thingHints": {
       "catalogue": "Viele Lese-Apps können einen solchen Katalog (OPDS) öffnen und Bücher daraus holen.",
       "pages": "Die Cover, die Suche und die Seite jedes Buches mit seinen Dateien.",
-      "koreader": "Jedes Gerät findet die Stelle, die auf den anderen erreicht wurde, und was gelesen wurde, wird auf der Karte des Buches vermerkt. Verwenden Sie dafür auf jedem Gerät denselben Benutzernamen und laden Sie Ihre Bücher aus Armarius. Ein Benutzername schützt nichts: Wer das Passwort hat, kann die unter jedem Namen gespeicherten Stellen sehen."
+      "koreader": "Jedes Gerät findet die Stelle, die auf den anderen erreicht wurde, und was gelesen wurde, wird auf der Karte des Buches vermerkt. Verwenden Sie dafür auf jedem Gerät denselben Benutzernamen und laden Sie Ihre Bücher aus Armarius. Ein Benutzername schützt nichts: Wer das Passwort hat, kann die unter jedem Namen gespeicherten Stellen sehen.",
+      "armarius": "Armarius auf einem Telefon kopiert die Bücher, die Sie dort auswählen, mit Umschlag und Angaben, damit Sie sie unterwegs lesen können."
     },
     "addresses": "Adressen zum Eingeben",
     "signIn": "Geben Sie auf dem anderen Gerät die Adresse ein, dann einen beliebigen Benutzernamen und Ihr Passwort.",
     "typeIn": {
       "catalogue": "In einer Lese-App (OPDS)",
       "pages": "Im Browser",
-      "koreader": "In KOReader, als Synchronisierungsserver"
+      "koreader": "In KOReader, als Synchronisierungsserver",
+      "armarius": "In Armarius auf einem Telefon"
     },
     "others": "Die anderen Adressen dieses Computers, falls diese nicht antwortet:",
     "mayChange": "Die Adresse kann sich eines Tages ändern: Wenn ein Gerät Ihre Bibliothek nicht mehr findet, sehen Sie hier nach.",
@@ -2053,7 +2070,8 @@
     "renaming": "Ordner werden umbenannt",
     "readings": "Originaltitel werden bei der BnF erfragt",
     "hardcoverShelves": "Ihre Hardcover-Regale werden gelesen",
-    "hardcoverSend": "Wird an Hardcover gesendet"
+    "hardcoverSend": "Wird an Hardcover gesendet",
+    "taking": "Bücher werden vom Computer geholt"
   },
   "said": {
     "title": "Meldungen",
@@ -2103,7 +2121,8 @@
     "coverNotRead": "Das Cover dieses Buchs konnte nicht gelesen werden.",
     "notCopied": "Das Kopieren hat nicht funktioniert.",
     "settingNotSaved": "Diese Einstellung wurde nicht gespeichert.",
-    "signInFailed": "Die Anmeldung bei Hardcover hat nicht funktioniert."
+    "signInFailed": "Die Anmeldung bei Hardcover hat nicht funktioniert.",
+    "takingNotStopped": "Das Holen der Bücher konnte nicht angehalten werden."
   },
   "gesture": {
     "columns": "Spalten von calibre übernommen: {{books}}",
@@ -2432,5 +2451,32 @@
     "sortFinished": "Tag des Beendens",
     "notRead": "Ihre Lektüre konnte nicht gezählt werden.",
     "notKept": "Ihre Lesezeit wurde nicht gespeichert."
+  },
+  "taking": {
+    "title": "Bücher von Ihrem Computer holen",
+    "intro": "Ihre Bibliothek liegt auf einem Computer, auf dem Armarius läuft. Wählen Sie, was Sie davon holen möchten: Dieses Gerät kopiert die Bücher über Ihr Heimnetzwerk, und Sie können sie danach überall lesen. Auf dem Computer ändert sich nichts.",
+    "where": "Wo Sie diese Angaben finden: Öffnen Sie auf dem Computer Armarius, dann Einstellungen › Freigabe. Wählen Sie dort ein Passwort, schalten Sie die Freigabe ein und geben Sie die Bibliothek für die Geräte in Ihrem Heimnetzwerk frei. Die Adresse steht auf derselben Seite.",
+    "address": "Adresse des Computers",
+    "look": "Verbinden",
+    "looking": "Verbindung wird hergestellt…",
+    "books": "Bücher: {{n}}",
+    "which": "Was geholt wird",
+    "whole": "Die ganze Bibliothek",
+    "some": "Nur diese Regale",
+    "start": "Diese Bücher holen",
+    "here": "Was Sie hier ändern, bleibt auf diesem Gerät: Nichts wird an den Computer zurückgesendet.",
+    "from": "Die Bücher kommen von:",
+    "last": "Zuletzt aktualisiert: {{date}}",
+    "again": "Jetzt aktualisieren",
+    "others": "Andere Bücher wählen…",
+    "forget": "Diesen Computer vergessen",
+    "forgotten": "Der Computer ist vergessen. Die Bücher von dort sind weiterhin hier.",
+    "notBegun": "Es wurde kein Buch geholt.",
+    "done": "Neue Bücher: {{taken}}. Aktualisierte Bücher: {{changed}}.",
+    "upToDate": "Alles ist auf dem neuesten Stand.",
+    "left": "Bücher, die Sie nicht mehr holen und die auf diesem Gerät bleiben: {{n}}.",
+    "stopped": "Angehalten. Die bereits geholten Bücher sind hier; starten Sie erneut, um die übrigen zu holen.",
+    "cut": "Es kommen keine Bücher mehr an. Die bereits geholten sind hier; starten Sie erneut, um die übrigen zu holen.",
+    "notAll": "Bücher, die nicht geholt werden konnten: {{n}}."
   }
 }

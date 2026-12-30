@@ -20,16 +20,6 @@ const FORGOTTEN: Duration = Duration::from_secs(3600);
 const SAID: usize = 10;
 const SAID_FOR: i64 = 24 * 3600;
 
-/// Whether this address is this computer's own, or of the kind a house's network gives (RFC 1918),
-/// two computers without a box (169.254), or a private network laid over the Web's (100.64, what
-/// Tailscale gives). One of the Web itself is never answered, even through a box told to let it in.
-pub fn of_the_house(address: IpAddr) -> bool {
-    match address {
-        IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local() || (v4.octets()[0] == 100 && v4.octets()[1] & 0xC0 == 64),
-        IpAddr::V6(v6) => v6.is_loopback() || v6.to_ipv4_mapped().is_some_and(|v4| of_the_house(IpAddr::V4(v4))),
-    }
-}
-
 /// What a box of the house may add to the name of a computer. None of them is anybody's on the Web.
 const ENDS: [&str; 5] = ["", ".local", ".lan", ".home", ".home.arpa"];
 
@@ -214,28 +204,6 @@ mod tests {
 
     fn basic(user: &str, password: &[u8]) -> String {
         format!("Basic {}", base64::engine::general_purpose::STANDARD.encode([user.as_bytes(), b":", password].concat()))
-    }
-
-    #[test]
-    fn only_the_house_is_answered() {
-        for (address, answered) in [
-            ("127.0.0.1", true),
-            ("192.168.1.20", true),
-            ("10.1.2.3", true),
-            ("172.16.0.1", true),
-            ("172.32.0.1", false),
-            ("169.254.7.7", true),
-            ("100.64.0.1", true),
-            ("100.128.0.1", false),
-            ("8.8.8.8", false),
-            ("0.0.0.0", false),
-            ("::1", true),
-            ("::ffff:192.168.1.20", true),
-            ("::ffff:8.8.8.8", false),
-            ("2001:db8::1", false),
-        ] {
-            assert_eq!(of_the_house(address.parse().unwrap()), answered, "{address}");
-        }
     }
 
     #[test]

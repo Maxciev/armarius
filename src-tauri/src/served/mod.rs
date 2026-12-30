@@ -1,7 +1,8 @@
 //! The library given to the house (docs/NETWORK.md): a server of Armarius's own, that lives while
 //! Armarius is open, off until the user turns it on. A catalogue for reading applications (`opds`),
 //! the library in a browser (`pages`), the books' files and covers (`files`), the place reached
-//! kept between KOReader's devices (`kosync`), and what a Kobo asks its maker's shop (`kobo`).
+//! kept between KOReader's devices (`kosync`), what a Kobo asks its maker's shop (`kobo`), and what
+//! another Armarius takes, a phone's (`sync`).
 //!
 //! Who is answered is `guard`'s to say, and is asked first, whatever is asked for. No call writes in
 //! the library, but for the part read that a KOReader or a Kobo says, on its book's card, by the road
@@ -20,6 +21,7 @@ mod kobo;
 mod kosync;
 mod opds;
 mod pages;
+mod sync;
 #[cfg(test)]
 mod tests;
 
@@ -62,6 +64,7 @@ pub enum What {
     Pages,
     Koreader,
     Kobo,
+    Armarius,
 }
 
 /// What a caller came for, and its name.
@@ -226,6 +229,7 @@ impl Shared {
             Some(&"opds") => (What::Catalogue, settings.catalogue),
             None | Some(&("search" | "book" | "read" | "web")) => (What::Pages, settings.pages),
             Some(&("file" | "cover" | "thumb")) => (taken, either),
+            Some(&"sync") => (What::Armarius, settings.armarius),
             _ => return (not_there(), None),
         };
         if !on {
@@ -239,6 +243,7 @@ impl Shared {
             ["file", card, format] => files::file(self, request, card, format),
             ["cover", card] => files::cover(self, request, card),
             ["thumb", card] => files::thumb(self, request, card),
+            ["sync", ..] => sync::answer(self, request),
             _ if what == What::Pages => Ok(pages::answer(self, request)),
             _ => Ok(not_there()),
         };
@@ -447,7 +452,7 @@ fn listen(shared: &Arc<Shared>, at: SocketAddr) -> std::io::Result<Listening> {
 
 /// A place for this connection; None for a caller that is not of the house, or when there is none.
 fn let_in(held: &Arc<Mutex<Connections>>, stream: &TcpStream, from: IpAddr, number: u64) -> Option<Place> {
-    if !guard::of_the_house(from) {
+    if !crate::net::of_the_house(from) {
         return None;
     }
     let mut connections = lock(held);

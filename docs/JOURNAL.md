@@ -6327,6 +6327,83 @@ The second series (run 52622853285) counted the same 29 unnamed at the last moun
 
 **Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.
 
+### A phone that takes its books keeps what is done to them there (2026-12-30)
+
+EV6 stood as a draft after two readings by someone else, `STOP` twice; the maintainer asked for its three open faults to be put right.
+
+**A title changed on the phone lost the book's files.** An edit gives a book's files the names it then calls for. At the computer's next change, the phone saw files of names it was never given, whose bytes it knew as the computer's: it moved them to its bin, and took the old names for files removed there. The book kept its card and had no file. The tests wrote cards directly and never went through an edit; the first one written does, and showed it.
+
+**What was done.** Which file here is which of the computer's is asked of their bytes first, those given the last time and those given now; of the name only for a file that was changed here, or that the disk has not (`taking/pairing.rs`). So a file renamed on the phone is still the one it was, a new one of the computer's replaces it under the name it has there, and one its user removed on the computer still goes to the phone's bin. Three faults of the same kind, found while writing the tests, went with it:
+
+- a title changed **on the computer** brought every file of the book again, and put the ones there in the phone's bin; it brings none now, nor one that was removed on the phone;
+- a file renamed on the computer, then lost from its disk before the phone asked, sent the phone's copy to the bin: the computer now says the print of what is missing, not its name alone;
+- a file that had taken the name of another, removed on the phone, was taken for that other one: written over, or put in the bin.
+
+**A cover deleted on the phone** came back at the book's next update. It stays deleted until the computer has another one.
+
+**A cover that could not be read for a moment** was taken for none, and the computer's was written over the one chosen on the phone. The book now waits for the next time, said among those that failed; so does one with a file that cannot be read.
+
+**The price**: a book whose files were renamed on one side has them read whole, twice, each time its card changes on the computer. The others are not read at all when their card alone changed.
+
+**Read by someone else, four times.** `STOP`, `PASS`, `STOP`, `STOP`.
+
+- The first found a file put back from the bin and a cover taken from the reserve written over, a book taken twice when its card could not be read, a record that could not be read taken for none. Put right, a test each.
+- The second passed. It left what a program ended in the middle leaves behind; that was put right too, and is what the two readings after it are about.
+- The third found the last copy of a file written over, when the computer names it still and another came under its name. Put right, with what a cut leaves being followed again.
+- The fourth found the same loss by another way, and it needs no cut: a file is lost from the computer's disk, its user replaces it there by another, the computer's card names the lost one no more, and the phone writes the new one over the last copy. Not put right in that session, nor two smaller ones after two cuts in a row on one book: by the rule of this repository it stopped at the second `STOP` in a row. They are the next entry's.
+
+**Gestures at random.** The reader wrote walks: gestures of both sides on one book in any order, takings between them, one in three ended at one of its steps. They are kept as a test (16 walks; `MANY` and `FROM` for more). 400 of them on the first version found six faults: one of the program, five of the walks' own counting. On the version kept, 320 pass (3,170 takings to the end, 397 cuts). They do not make the loss of the fourth reading: no gesture of theirs replaces a file once it is lost.
+
+**The run of two Armarius had never gone to its end.** The documents said that it had. What it waited for was a promise, looked at without being waited for, and so always there; it stopped at the shelf. Six more things in the script were put right (the library not read yet at the first question, books too short for the line to be cut, a folder renamed with its title, two takings in one second, an error of the page read badly, the two passwords left in Windows's store). It then went to its end twice in a row, 13 steps: a shelf over 35 cuts, 13 files the same; the program ended at 25 books of 60 and at 28; started again, 132 files the same and no book twice; nothing more to take, two questions. A title changed on the phone renames its files there, and two changes of the computer after it take none away.
+
+**Checked**: 1,198 tests of the Rust and 1,549 of the window on this branch with `main` in it. The two programs were built without the whole-program optimisation of the one that is published, which takes half an hour each.
+
+**Not tried**: a phone; two real computers, the house's Wi-Fi; a real power cut or a full disk; the program ended while a book comes for the first time was tried once a run, wherever it fell.
+
+### What a file replaces on the phone goes to its bin (2026-12-30)
+
+The maintainer asked for the fault left open on EV6 above, then for the merge if the reading passed. It did not: EV6 stays a draft.
+
+**The loss.** A file lost from the computer's disk and replaced there was written over on the phone, and that copy was the last. What a coming file replaces now goes to the library's bin each time: a copy, unless the bin has those bytes, so that the book keeps the one until the other takes its name. It costs the room of each file replaced, until the user empties the bin.
+
+**After a cut**, the record on the disk is no longer given what a cut left: it is found out again each time. The record to come is written whole before the card. A file removed there and given again comes, after one cut (found while writing the tests) as after two; the card no longer names a file that went; a file removed on the phone once the card was written stays removed.
+
+**Read by someone else, twice more.** `STOP`, `STOP`.
+
+- The first saw a file put back from the bin while its book was brought up to date written over, and nowhere after: 1 of 10 timings with two threads and no hook. The copy to the bin had made that moment longer. `bin::put_back` now waits for the book, and a name is looked at again before a file takes it: 0 of 10. It also tried every way between small states of a book with one cut at each step: 232 of 2,925 left something wrong, no bytes lost. **0 of 2,925** now.
+- The second lost no bytes in any of its takings. It saw a book come **twice** when its title is changed on the phone while a taking begins: 12 takings of 122 begun beside a batch of eight titles. It is there since the first version of EV6, and four readings had not seen it. **Not put right**: by the rule of this repository the session stops at the second `STOP`. EVERYWHERE.md, "Tried, and not tried", says it, with three rarer ones.
+
+**The walks** gained a gesture (a file replaced once it is lost) and a rule (every file here before a taking is somewhere after, bin included). With the correction taken out, 5 walks of 16 fail. With it, on the code kept, 300 pass (2,983 takings, 271 cuts).
+
+**Checked**: 1,214 tests of the Rust, 1,549 of the window, clippy, the examples; `scripts/taking-run.mjs` to its end, 13 steps, 132 files the same, the program that takes built again (the one that gives is that of the entry above: nothing changed on its side). `scripts/risk.mjs` names `taking/` too.
+
+**Not tried**: the same as above, and a phone whose bin fills its disk.
+
+### A book does not come to the phone twice (2026-12-30)
+
+The maintainer asked for the fault the entry above leaves open, and for the merge once the reading passed. It did.
+
+**The cause** `[seen]`. A title changed renames the book's folder. A reading of the library that listed the old name finds no card there, and the book leaves the index until the edit writes it again; the taking asked the index, and took the book for a new one. A book that has a record is now looked for on the disk, its lock held. A folder renamed between the look and the writing is looked for once more.
+
+**The bin did the same, every time.** A book removed on the phone comes again, as it always did. Its own version, put back from the bin or by Ctrl+Z, went into "Title (2)" with the same card, and the library hid one of the two. It is now refused and stays in the bin. This holds on a computer too, where a book of the same card came again by another way.
+
+**And "Rename every folder"**, which tells the index of the new names once many folders have theirs: when the index names a folder that went, the cards are read.
+
+**Read by someone else, twice.** `STOP`: the bin, above, and a slowness this correction had brought (every card read twice for each book looked for). `PASS` on what followed, with two ways left to have a book twice, both made by hand and written in EVERYWHERE.md. They were left: the code merged is the code that was read.
+
+| `[measured]`, all the books removed on the phone and taken again, a build that is not optimized, two runs each in turn on a busy computer | Cards read for each book | Read once |
+|---|--:|--:|
+| 100 books | 31 s and 42 s | 11 s and 32 s |
+| 300 books | 70 s and 241 s | 37 s and 27 s |
+
+The figures move a lot with what else runs; the order between the two does not.
+
+**With people** (EV2, merged the same day): a phone gives no one's name, so among several people it is shown everyone's shelves, as the catalogue shows them to such a name.
+
+**Tried**: seven new tests, four of them seen to fail before (the three others are of what the correction itself brought, and of the shelves of people); titles changed beside takings, 37 of them, 0 books twice (12 of 122 before); every gesture at once, 0 in 235 takings (before, by the reader's count, 19 to 23 books of 24 in each run); 140 walks more, 1,395 takings, 128 cuts; `scripts/taking-run.mjs` to its end with both programs built again, 13 steps, 132 files the same.
+
+**Not tried**: a phone, two real computers, the house's Wi-Fi, a real recycle bin of Windows in this.
+
 ### 2026-12-30 — A test that failed between midnight and one in the morning
 
 `served::tests::kobo::a_day_before_the_book_came_is_not_believed` failed on the maintainer's computer in the first hour of the day. It read the day off a moment kept in universal time and held it against the day here. GitHub's machines are at universal time and never saw it. The application is right (a card keeps the moment in universal time and the day as it is here); the test now asks that the moment be that of the call, and the day finished the day here of that moment.

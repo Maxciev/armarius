@@ -14,6 +14,7 @@ import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./find
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
 import { SERVED_OFF, type Served, type ServedState } from "./served";
+import type { TakenFrom, TakingOffer, TakingReport, TakingState } from "./taking";
 import { splitAuthors } from "./library";
 import {
   askedBytes,
@@ -145,6 +146,9 @@ export function installDevMock() {
   // Armarius's own library, the test library standing in for it (made again in memory when one is
   // chosen from the first opening)
   let libraryFolder: string | null = noLibrary ? null : "D:/Books/Armarius";
+  // ?phone in the address: a phone, whose books are taken from a computer (with ?welcome: before the first ones)
+  const phone = new URLSearchParams(location.search).has("phone");
+  let takingFrom: TakenFrom | null = phone && !noLibrary ? { address: "http://192.168.1.20:8380", name: "Library PC", shelves: null, last: "2026-12-28T19:30:00Z" } : null;
   let readerBooks: number[] = [];
   let readerFamily = "generic";
   const readerProfiles = [
@@ -544,7 +548,7 @@ export function installDevMock() {
         // ?update in the address: a new version is waiting; ?version=0.9.0, the version running
         // (with the library and no version seen, "What is new" shows that version's lines once)
         case "app_info":
-          return { version: new URLSearchParams(location.search).get("version") ?? "0.1.0", updates: new URLSearchParams(location.search).has("update") };
+          return { version: new URLSearchParams(location.search).get("version") ?? "0.1.0", updates: new URLSearchParams(location.search).has("update"), phone };
         // the file the program reads beside itself (scripts/licences.mjs writes it)
         case "licences_text":
           return (await import("../src-tauri/LICENCES.txt?raw")).default;
@@ -604,6 +608,32 @@ export function installDevMock() {
             view,
           };
         }
+        case "taking_state":
+          return { possible: true, from: takingFrom, hasPassword: !!takingFrom, keysInVault: false } satisfies TakingState;
+        case "taking_look": {
+          await new Promise((done) => setTimeout(done, 700));
+          const books = ((await readJson("/dev/library.json")) as unknown[] | null)?.length ?? 0;
+          const shelves = [
+            { id: "to-read", name: "To read", kind: "toRead", books: 4 },
+            { id: "sea", name: "The sea", books: 12 },
+          ];
+          return { address: "http://192.168.1.20:8380", name: "Library PC", books, shelves } satisfies TakingOffer;
+        }
+        case "taking_start": {
+          libraryFolder = "/data/library";
+          noLibrary = false;
+          emit("taking-view", sentView(await libraryView()));
+          for (let done = 0; done < 5; done++) {
+            emit("taking-progress", { done, total: 5, title: `Book ${done + 1}`, came: 600_000, size: 1_200_000 });
+            await new Promise((then) => setTimeout(then, 900));
+          }
+          takingFrom = { address: String(args?.address), name: "Library PC", shelves: (args?.shelves as string[] | null) ?? null, last: new Date().toISOString() };
+          return { taken: 5, changed: 0, total: 5, left: 0, failed: [], stopped: null } satisfies TakingReport;
+        }
+        case "taking_forget":
+          takingFrom = null;
+          return { possible: true, from: null, hasPassword: false, keysInVault: false } satisfies TakingState;
+        case "taking_cancel":
         case "cancel_library_adopt":
           return null;
         case "book_details": {

@@ -85,6 +85,10 @@ Left out: the internet (a name, a certificate, a relay); an announcement on the 
 /kobo/<token>/v1/…           a Kobo's own calls
 /kobo/<token>/file/<card>    a book as KEPUB; /kobo/<token>/cover/… its cover
 /api/v3/content/…  /api/UserStorage/…   where a Kobo asks for its highlights
+/sync                        another Armarius: whose library, its shelves
+/sync/books[/<shelf>]        its books, or a shelf's: an identity and a stamp each
+/sync/card/<card>            a book's card, its files, whether it has a cover
+/sync/cover/<card>  /sync/file/<card>/<name>   the cover, a file by its own name
 ```
 
 Everything but `/kobo/<token>/` and the highlights' two asks the password. A Kobo cannot give one: its token (`armarius-` and 32 hexadecimal characters, made for that reader) is in the address, and is that reader's alone. A call for highlights carries no token either: it is answered "not changed", and only while the sync of a Kobo is on. (Put right by NWR on 2026-12-29: these addresses do say two things to a caller without a password: that a Kobo syncs here, and, by the answer to highlights sent, 204 or 503, whether a book of a given identity is in the library. See "By NWR" below. The second is closed since: it is said only where a Kobo called from in the last day.)
@@ -178,6 +182,32 @@ By NW5, on 2026-12-29. The contract's types, command and errors are as written a
 - **Forgetting a reader** puts its settings back when it is plugged in. One forgotten while away keeps calling Armarius, which refuses it, until its sync is turned on and off again: the address left there is known by its token's first letters, whatever the computer's address is by then, and the shop's is put back.
 - **In the window**: Settings › E-readers, under a Kobo's line. What it costs is said before "Turn on" can be pressed.
 
+By EV6, on 2026-12-29: **another Armarius** (`served/sync.rs`; the asking side is `taking.rs`).
+
+```
+Served and SERVED_THINGS gain   armarius: boolean          true until turned off
+ServedCaller.what gains         "armarius"
+
+GET /sync                 { format: 1, library, name, books, shelves: [{ id, name, kind?, books }] }
+GET /sync/books[/<shelf>] [{ id, stamp }]
+GET /sync/card/<card>     { stamp, card, files: [{ name, size, sha256? }], missing?: [{ name, size, sha256? }], cover }
+
+taking_state() -> { possible, from: { address, name, library, shelves: string[] | null, last } | null, hasPassword, keysInVault }
+taking_look(address, password | null) -> { address, name, books, shelves }
+taking_start(address, password | null, shelves | null) -> { taken, changed, total, left, failed: [{ title, code, detail }], stopped: { code, detail } | null }
+taking_cancel()   taking_forget() -> as taking_state
+events: "taking-view" (the library, open and still empty), "library-changed" (its books, as they come), "taking-progress"
+AppInfo gains   phone: boolean
+```
+
+- **It is read, and nothing else**: no call under `/sync` writes. What a phone changes is not sent back yet (EVERYWHERE.md, "Changed while built").
+- **A stamp** changes when the card or the cover does. The list is made from the index alone; a card is read from the disk, once asked for.
+- **A card goes without where it came from** (`origin` can hold a folder's path), and without the files that are not there, which are named apart (`missing`), as the card remembers them: a file renamed, then lost, is still known on the other side by its print. A file is given by the name its card gives it, and by no other.
+- **The rest of the card goes with it**: the rating, what was read and when, the fields of one's own. Not the notes. (The review of the server, below, did not read `/sync`, which was being written.)
+- **A layout this version does not know is refused** (`takingNewer`) rather than half read.
+- **A shelf with no book is not offered.**
+- **The address typed** is an IPv4 address of the house or a name that leads to one; the port is 8380 unless it is said; `https` is refused. The password is sent to an address of the house and to no other, by no proxy, and is not taken along when an answer sends elsewhere.
+
 By NWR, on 2026-12-29: the review of the server (the [audit](AUDIT.md), "Review of 2026-12-29, on the home server"). No code changed. Where the code differs from what this page says, or says more; the numbers are the review's findings.
 
 - **Decision 3, "the house's network"**: the port is open on every network card (`0.0.0.0`), and a caller is "of the house" when its address is private: RFC 1918, 169.254, 100.64/10. A portable computer goes on answering on whatever network it joins: a café's, a hotel's, an office's gives such addresses too. Nothing in the code knows the network changed (2).
@@ -229,6 +259,8 @@ The Rust is right where it answers otherwise. **Joined by NW6 on 2026-12-29**: r
 - **NW6, 2026-12-29**: the application built for release, its window and its server together, on `127.0.0.1` and a made-up library of 1,000 books: `node scripts/window-run.mjs pages`, the steps `served-*`. The password chosen in Settings (with accents), sharing turned on, then the players of `scripts/served-run.mjs`: a reading application that follows the catalogue's links, a browser, two KOReaders, and a Kobo made from a folder, its settings file changed by one line and put back byte for byte. **Not tried**: any of the real ones; any network; `scripts/served-run.mjs` on a Mac or on Linux.
 - **NWR, 2026-12-29** (the review): the code read whole; then `serve_library` on `127.0.0.1`, a made-up library of 300 books, and a script of the review's own: no password, a wrong name, addresses that lead out, sizes, 80 connections that say nothing, wrong passwords with and without a Kobo's address, KOReader's calls well and badly made, a Kobo's "finished", searches by what was read and of 2,000 words. The program was not built by the review: it was the one another session built that morning, from files that were `main`'s when compared. **Not tried**: any real caller; a second address, so nothing of what is counted for each address was seen from two; a network, the firewall, a call from a public address; the window; the reading page with a book written to do harm (NW3 did); a file written to do harm given to the engine that makes a KEPUB; what a real Kobo sends besides what Armarius reads; the Mac and Linux. No test was run.
 
+- **EV6, 2026-12-30**: two Armarius, each the application in release, in its own window, on `127.0.0.1`: `node scripts/taking-run.mjs`. What it found and where it stops is in EVERYWHERE.md, "Tried, and not tried".
+
 ### What only hands can do
 
 - The catalogue from a phone's reading application and from KOReader on a real reader, on the house's network: found, browsed, a book taken, its cover.
@@ -236,4 +268,5 @@ The Rust is right where it answers otherwise. **Joined by NW6 on 2026-12-29**: r
 - KOReader's sync between two real devices; the part read coming back on the card.
 - A real Kobo: the sync turned on, a shelf received, a book read on it and the part read back in the library, a highlight made before still there after a sync, the sync turned off and the shop there again. Until then the window says "a trial".
 - The library in a phone's browser; a book read there.
+- Two computers, or a computer and a phone: the books of a shelf taken over the house's Wi-Fi, the network cut in the middle.
 - From the review (NWR): what a real Kobo sends to the address it is given, heard once on the network, to know whether its account's own token is in it; and a portable computer with sharing on, joined to another network than the house's, to see what the system's firewall lets through there.
