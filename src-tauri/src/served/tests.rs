@@ -1197,13 +1197,17 @@ fn a_person_is_known_by_the_name_they_give() {
     let hers = || people::marks_of(&house.library, &zoe).unwrap().card(&id(1)).reading.and_then(|reading| reading.percent);
     put("Zoe", 0.4);
     put("ann", 0.3);
-    assert_eq!((first(), hers()), (Some(30), Some(40)));
+    assert_eq!((first(), hers()), (Some(20), Some(40)), "nobody there is called Ann");
 
     let listed = |user: &str| {
         let said = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{PASSWORD}"));
         house.say(&format!("GET /opds/shelves HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Basic {said}\r\n\r\n")).text().contains("To read")
     };
-    assert_eq!((listed("ann"), listed("zoé")), (true, false));
+    assert_eq!((listed("ann"), listed("zoé")), (false, false));
+    let ann = people::Change { name: Some("Ann".into()), ..Default::default() };
+    people::change(&house.library, people::FIRST, &ann, 0).unwrap();
+    put("ann", 0.3);
+    assert_eq!((first(), hers(), listed("ann"), listed("zoé")), (Some(30), Some(40), true, false));
 
     // the list of people not there for a moment: what she reads then is not the first's
     let (list, aside) = (house.library.join(".armarius/people.json"), house.root.join("people.json"));

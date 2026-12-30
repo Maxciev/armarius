@@ -323,9 +323,9 @@ fn take(shared: &Shared, user: &str, request: &Request) -> AppResult<Response> {
     lock(&shared.kosync).keep_place(&shared.data, user, document, place)?;
     let mut answer = gives(200, &json!({ "document": document, "timestamp": now }));
     // (the place is kept whatever becomes of the card: the devices agree all the same)
-    // (a person of the library is known by the name they gave KOReader; a name nobody there has is its
-    // first person's, as every name was)
-    let taken = shared.library().and_then(|library| read_by(shared, &people::named(&library, user), document, percentage, &device, now));
+    // (a person of the library is known by the name they gave KOReader; among several, a name nobody
+    // there has says nothing of anyone)
+    let taken = shared.library().and_then(|library| read_by(shared, &people::named(&library, user)?, document, percentage, &device, now));
     match taken {
         Ok(wrote) => answer.wrote = wrote,
         Err(error) => faults::note_error("served", &error),

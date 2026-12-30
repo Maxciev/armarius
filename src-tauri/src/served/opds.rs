@@ -261,11 +261,11 @@ fn tags(shared: &Shared, page: usize) -> AppResult<Response> {
     Ok(feed.end(NAVIGATION))
 }
 
-/// The shelves of the person whose name the caller gives with the password; of the library's first,
-/// when it is nobody's there.
+/// The shelves of the person whose name the caller gives with the password; everyone's alone, when
+/// among several people it is nobody's there, or that cannot be known now.
 fn the_shelves(shared: &Shared, request: &Request) -> AppResult<Vec<shelves::Shelf>> {
     let library = shared.library()?;
-    let whose = people::named(&library, &guard::user(request));
+    let whose = people::named(&library, &guard::user(request)).unwrap_or(people::Whose::Nobody);
     shared.of_the_index(|| shelves::list_of(&library, &shared.data, &whose, crate::now_secs()))
 }
 

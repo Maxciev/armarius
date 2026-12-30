@@ -3,6 +3,7 @@
 
 use crate::device::shelf;
 use crate::error::AppResult;
+use crate::faults;
 use crate::folder::index::Changed;
 use crate::folder::people::{self, Change, FIRST, Person};
 use crate::settings::{self, PublicSettings};
@@ -21,10 +22,23 @@ pub async fn people(app: AppHandle) -> AppResult<Vec<Person>> {
     in_turn(data_dir(&app), |data| people::list(&library_folder(data)?)).await
 }
 
-/// Adds a person; one removed who had this name comes back.
+/// Adds a person; one removed who had this name comes back. The e-readers that have this first name
+/// already are theirs.
 #[tauri::command]
 pub async fn person_add(app: AppHandle, name: String) -> AppResult<Vec<Person>> {
-    in_turn(data_dir(&app), move |data| people::add(&library_folder(data)?, &name, now_secs())).await
+    in_turn(data_dir(&app), move |data| added(&library_folder(data)?, &name, now_secs())).await
+}
+
+fn added(library: &Path, name: &str, now: i64) -> AppResult<Vec<Person>> {
+    let people = people::add(library, name, now)?;
+    let name = people::clean(name)?;
+    if let Some(new) = people.iter().find(|person| people::is_name_of(&person.name, &name))
+        && let Err(error) = shelf::give_named(library, &new.id, &name)
+    {
+        // (they are added: a reader left nobody's is shown so, and the user says whose it is)
+        faults::note_error("people", &error);
+    }
+    Ok(people)
 }
 
 /// Gives a person another name, or a colour. Their e-readers stay theirs, and have the new name.
@@ -34,12 +48,15 @@ pub async fn person_change(app: AppHandle, id: String, change: Change) -> AppRes
 }
 
 fn changed(library: &Path, id: &str, change: &Change, now: i64) -> AppResult<Vec<Person>> {
-    let readers = if change.name.is_some() { shelf::of_person(library, id)? } else { Vec::new() };
-    let theirs = || readers.iter().try_for_each(|key| shelf::set_person(library, key, Some(id)));
-    // (before: one that was theirs by the name alone would be the first person's after)
-    theirs()?;
     let people = people::change(library, id, change, now)?;
-    theirs()?;
+    if change.name.is_some() {
+        for key in shelf::of_person(library, id) {
+            // (the name is for the eye: they are theirs whatever it says)
+            if let Err(error) = shelf::set_person(library, &key, Some(id)) {
+                faults::note_error("people", &error);
+            }
+        }
+    }
     Ok(people)
 }
 
@@ -89,8 +106,7 @@ fn choose(library: &Path, data: &Path, id: Option<&str>) -> AppResult<PublicSett
     Ok(settings::public(&current))
 }
 
-/// Says whose an e-reader is, among the people of the library; null leaves it to the first name it
-/// was given (`reader_set_owner`).
+/// Says whose an e-reader is, among the people of the library; null: nobody's.
 #[tauri::command]
 pub async fn reader_set_person(app: AppHandle, key: String, person: Option<String>) -> AppResult<()> {
     in_turn(data_dir(&app), move |data| shelf::set_person(&library_folder(data)?, &key, person.as_deref())).await
@@ -109,26 +125,34 @@ mod tests {
         let (library, data) = (tmp.join("library"), tmp.join("data"));
         ensure_marker(&library, 0).unwrap();
         index::scan(&library, &data, |_, _| {}).unwrap();
-        let zoe = people::add(&library, "Zoé", 0).unwrap()[1].id.clone();
-        let lea = people::add(&library, "Léa", 0).unwrap()[2].id.clone();
-        let there = || people::at_window(&library, &data).unwrap();
-        assert_eq!(choose(&library, &data, Some(&zoe)).unwrap().person.as_deref(), Some(zoe.as_str()));
-        assert_eq!(there().as_deref(), Some(zoe.as_str()));
-        assert_eq!(choose(&library, &data, Some("nobody")).unwrap_err().code, "personMissing");
-        // an e-reader hers by the first name alone stays hers, and has her new name
+        // (the e-readers that have a first name are of whoever is added with it, then of nobody else)
         let readers = library.join(".armarius/readers");
         fs::create_dir_all(&readers).unwrap();
         for (key, owner) in [("kobo-1", "zoe"), ("kobo-2", "Léa"), ("kobo-3", "")] {
             fs::write(readers.join(format!("{key}.json")), format!(r#"{{"key":"{key}","name":"Kobo","owner":"{owner}"}}"#)).unwrap();
         }
         let whose = || ["kobo-1", "kobo-2", "kobo-3"].map(|key| shelf::owner(&library, key));
-        let (hers, leas) = (people::Whose::Other(zoe.clone()), people::Whose::Other(lea.clone()));
+        assert_eq!(whose(), [people::Whose::First, people::Whose::First, people::Whose::First]);
+        let zoe = added(&library, " Zoé ", 0).unwrap()[1].id.clone();
+        let hers = people::Whose::Other(zoe.clone());
+        assert_eq!(whose(), [hers.clone(), people::Whose::Nobody, people::Whose::Nobody]);
+        let lea = added(&library, "Léa", 0).unwrap()[2].id.clone();
+        let there = || people::at_window(&library, &data).unwrap();
+        assert_eq!(choose(&library, &data, Some(&zoe)).unwrap().person.as_deref(), Some(zoe.as_str()));
+        assert_eq!(there().as_deref(), Some(zoe.as_str()));
+        assert_eq!(choose(&library, &data, Some("nobody")).unwrap_err().code, "personMissing");
+        // an e-reader of hers stays hers, and has her new name
+        let leas = people::Whose::Other(lea.clone());
+        shelf::set_person(&library, "kobo-3", Some(FIRST)).unwrap();
         assert_eq!(whose(), [hers.clone(), leas.clone(), people::Whose::First]);
         changed(&library, &zoe, &Change { name: Some("Zélie".into()), ..Default::default() }, 0).unwrap();
         assert_eq!(whose(), [hers.clone(), leas, people::Whose::First]);
         assert_eq!(shelf::remembered(&library, "kobo-1").unwrap().owner.as_deref(), Some("Zélie"));
-        // (an earlier Armarius, which does not know `person`, writes the record again)
+        // (an earlier Armarius, which does not know `person`, writes the record again: nobody's, until
+        // the user says it again)
         fs::write(readers.join("kobo-1.json"), r#"{"key":"kobo-1","name":"Kobo","owner":"Zélie"}"#).unwrap();
+        assert_eq!(shelf::owner(&library, "kobo-1"), people::Whose::Nobody);
+        shelf::set_owner(&library, "kobo-1", "Zélie").unwrap();
         assert_eq!(shelf::owner(&library, "kobo-1"), hers);
         // marks that cannot be read: who was there stays
         let marks = library.join(".armarius/people").join(&lea);

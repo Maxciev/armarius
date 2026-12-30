@@ -317,17 +317,21 @@ fn every(library: &Path, files: &Files, is_wanted: impl Fn(&Kept) -> bool, show:
 }
 
 /// The books on a shelf now (index ids), as this person has it: their own "To read", and a search by
-/// what they read. None when there is no such shelf, or its file cannot be read.
+/// what they read; for nobody, only a shelf that is everyone's and no search. None when there is no such shelf, or its file cannot be read.
 /// A search that cannot be answered now is an error here, where `list` shows an empty shelf: who asks
 /// takes books away by the answer.
 pub fn books_on(library: &Path, data: &Path, whose: &Whose, id: &str, now: i64) -> AppResult<Option<Vec<i64>>> {
     let person = match whose {
         Whose::First => None,
         Whose::Other(person) => Some(person.as_str()),
-        Whose::Nobody => return Err(AppError::new("personMissing", id)),
+        Whose::Nobody if id == TO_READ => return Err(AppError::new("personMissing", id)),
+        Whose::Nobody => None,
     };
     let id = if id == TO_READ { to_read_of(person) } else { id.to_string() };
     let Ok(kept) = read(library, &id) else { return Ok(None) };
+    if *whose == Whose::Nobody && kept.search.is_some() {
+        return Err(AppError::new("personMissing", id));
+    }
     Ok(Some(match &kept.search {
         Some(search) => find::find_for(data, library, person, &search.query, &search.filters, now)?.ids,
         None => {

@@ -94,7 +94,9 @@ struct Held {
     folder: String,
     /// A print of the details it was given.
     mark: String,
-    /// What its owner said of the book then, when that is not on the card (`people::Marks::print`).
+    /// What its owner said of the book then, when that is not on the card (`people::Marks::print`);
+    /// "first" for the first of several people, whose word is on the card: what it was told of another
+    /// is not theirs.
     #[serde(skip_serializing_if = "String::is_empty")]
     said: String,
     /// It knows the book is read.
@@ -364,11 +366,15 @@ fn may_be_there(library: &Path, folder: &str, card: &str) -> bool {
     }
 }
 
+/// Whose this Kobo is; an error when that cannot be known now: it asks again.
+fn whose(library: &Path, caller: &Caller) -> AppResult<Whose> {
+    Ok(shelf::owner_now(library, caller.key)?.unwrap_or(Whose::Nobody))
+}
+
 /// The books this Kobo is to have, those it took off among them; and the cards of all the library's.
-fn wanted(shared: &Shared, library: &Path, caller: &Caller, given: &Given, now: i64) -> AppResult<(Vec<Seen>, HashSet<String>)> {
+fn wanted(shared: &Shared, library: &Path, caller: &Caller, whose: &Whose, given: &Given, now: i64) -> AppResult<(Vec<Seen>, HashSet<String>)> {
     let (all, on_shelf) = of_its_index(shared, caller, || {
-        let whose = shelf::owner(library, caller.key);
-        let on_shelf = caller.synced.shelf.as_deref().map(|shelf| shelves::books_on(library, &shared.data, &whose, shelf, now)).transpose()?;
+        let on_shelf = caller.synced.shelf.as_deref().map(|shelf| shelves::books_on(library, &shared.data, whose, shelf, now)).transpose()?;
         Ok((index::seen(&shared.data, None)?, on_shelf))
     })?;
     let on_shelf: Option<Option<HashSet<i64>>> = on_shelf.map(|books| books.map(|books| books.into_iter().collect()));
@@ -423,21 +429,21 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
     let mut kept = lock(&shared.kobo);
     let given = kept.of(&shared.data, caller.key, &caller.synced.token)?;
     given.heard(request.header("x-kobo-synctoken"));
-    let (wanted, listed) = wanted(shared, &library, caller, given, now)?;
+    let whose = whose(&library, caller)?;
+    let (wanted, listed) = wanted(shared, &library, caller, &whose, given, now)?;
     let names: HashSet<&str> = wanted.iter().map(|book| book.card.as_str()).collect();
     // (off the shelf, a book may be put on it again: it is given again)
     given.refused.retain(|card| names.contains(card.as_str()) || !listed.contains(card));
 
     // (one whose marks are in a file of theirs: a book they read has a card that did not change)
-    let whose = shelf::owner(&library, caller.key);
     let theirs = if let Whose::Other(person) = &whose { Some(people::marks_of(&library, person)?) } else { None };
-    // (nobody's, for a moment or for good: nothing is known of what was read, and what it was told
-    // stays told. Else it would be told all of it again, over what it says itself since)
+    // (nobody's: nothing is known of what was read, and what it was told stays told. Else it would be told all of it again, over what it says itself since)
     let nobodys = whose == Whose::Nobody;
+    let first = if whose == Whose::First && people::were_any(&library)? { people::FIRST } else { "" };
     let print = |card: &str, held: Option<&Held>| match (&theirs, held) {
         (Some(marks), _) => marks.print(card),
         (None, Some(held)) if nobodys => held.said.clone(),
-        (None, _) => String::new(),
+        (None, _) => first.to_string(),
     };
     let (mut entries, mut said, mut more) = (Vec::new(), Vec::new(), false);
     let until = Instant::now() + LOOKS;
@@ -510,14 +516,14 @@ fn found(shared: &Shared, caller: &Caller, card: &str) -> AppResult<Option<(Path
     let seen = if given.has(card) {
         of_its_index(shared, caller, || index::seen(&shared.data, Some(card)))?.pop()
     } else {
-        wanted(shared, &library, caller, given, crate::now_secs())?.0.into_iter().find(|book| book.card == card)
+        wanted(shared, &library, caller, &whose(&library, caller)?, given, crate::now_secs())?.0.into_iter().find(|book| book.card == card)
     };
     Ok(seen.map(|seen| (library, seen, place)))
 }
 
 fn of_a_book(shared: &Shared, caller: &Caller, card: &str, say: impl Fn(&Book, Option<&Value>) -> Response) -> AppResult<Response> {
     let Some((library, seen, place)) = found(shared, caller, card)? else { return Ok(nothing()) };
-    Ok(read_book(&library, &shelf::owner(&library, caller.key), &seen)?.map_or_else(nothing, |book| say(&book, place.as_ref())))
+    Ok(read_book(&library, &whose(&library, caller)?, &seen)?.map_or_else(nothing, |book| say(&book, place.as_ref())))
 }
 
 /// `DELETE v1/library/<book>`: it is not given again, until it leaves the shelf and comes back. The
@@ -667,7 +673,8 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
     let now = crate::now_secs();
     let place = said["CurrentBookmark"].as_object().map(|said| place_of(said, now));
     let percent = place.as_ref().and_then(|place| place["ProgressPercent"].as_f64()).map(|percent| percent.round() as u8);
-    let whose = shelf::owner(&library, caller.key);
+    let said_of = shelf::owner_now(&library, caller.key)?;
+    let whose = said_of.clone().unwrap_or(Whose::Nobody);
     let known = Card::read(&library.join(&seen.folder)).and_then(|card| people::said_by(&library, &whose, card)).ok();
     let reading = known.as_ref().and_then(|card| card.reading.as_ref());
     // (none said, the one known stays)
@@ -695,6 +702,11 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
     // of such a day does not take up again a book set aside: nothing says it came after)
     .filter(|read| when >= first || read.status == "read" || known.as_ref().is_none_or(|card| card.aside.is_none()))
     .map(|read| if when < first { ReadState { date: Some(iso(now)), ..read } } else { read });
+    if said_of.is_none() && read.as_ref().is_some_and(|read| read.status == "read") {
+        // (it says so once: refused, it says it again, by when the user may have said whose it is. For
+        // someone who was removed it is taken, and written nowhere)
+        return Err(AppError::new("personMissing", caller.key));
+    }
     if let Some(read) = &read {
         match shelf::take_reading_from_afar(&library, &shared.data, &whose, &caller.synced.name, seen.id, read, now)? {
             Taken::Nothing => {}

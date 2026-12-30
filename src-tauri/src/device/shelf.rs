@@ -732,7 +732,8 @@ pub struct Remembered {
     /// Whose it is: a first name, shown with the reader's name ("Léa's Kobo").
     pub owner: Option<String>,
     /// Whose it is, among the people of the library (`folder/people.rs`; "first" for its first):
-    /// what it says was read is theirs. None: the first name says it (`owner`).
+    /// what it says was read is theirs. None: in a library of several people, nobody's until the user
+    /// says it. The first name (`owner`) is for the eye, and says it no more than that.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub person: Option<String>,
     /// Its mail address ("…@kindle.com"), when books are sent to it by mail.
@@ -766,9 +767,7 @@ pub(crate) fn file_of(bytes: &[u8]) -> Option<String> {
 
 /// Two versions of what is remembered of a reader put together (EVERYWHERE.md, decision 2): as
 /// the one that saw it last says, with what that one leaves empty (its colour, its owner, its
-/// address) and every book sent by mail from both. Whose it is, when only one knows, is what that one
-/// says; a record written again while the other was away does not know. The same whichever is given
-/// first.
+/// address, whose it is) and every book sent by mail from both. The same whichever is given first.
 fn remembered_in(mine: &Map<String, Value>, theirs: &Map<String, Value>) -> Map<String, Value> {
     let order = |kept: &Map<String, Value>| (kept.get("seenAt").and_then(Value::as_str).unwrap_or_default().to_string(), Value::Object(kept.clone()).to_string());
     let (last, first) = if order(theirs) > order(mine) { (theirs, mine) } else { (mine, theirs) };
@@ -777,17 +776,6 @@ fn remembered_in(mine: &Map<String, Value>, theirs: &Map<String, Value>) -> Map<
         if out.get(key).is_none_or(Value::is_null) {
             out.insert(key.clone(), value.clone());
         }
-    }
-    let said = |what: &str| [mine, theirs].into_iter().find_map(|kept| given(kept, what));
-    if said("person").is_none() {
-        match said("owner") {
-            // (by its first name alone)
-            Some(_) => drop(out.remove("person")),
-            None if [mine, theirs].iter().any(|kept| kept.get("person").and_then(Value::as_str) == Some(NOT_KNOWN)) => drop(out.insert("person".into(), NOT_KNOWN.into())),
-            None => {}
-        }
-    } else if given(&out, "person").is_none() {
-        out.insert("person".into(), said("person").expect("one says it").into());
     }
     let mut mailed: Vec<&str> = [mine, theirs].into_iter().filter_map(|kept| kept.get("mailed")?.as_array()).flatten().filter_map(Value::as_str).collect();
     mailed.sort_unstable();
@@ -800,7 +788,7 @@ fn remembered_in(mine: &Map<String, Value>, theirs: &Map<String, Value>) -> Map<
 
 /// What a record says by this key, if anything.
 fn given<'a>(kept: &'a Map<String, Value>, what: &str) -> Option<&'a str> {
-    kept.get(what).and_then(Value::as_str).filter(|said| !said.trim().is_empty() && *said != NOT_KNOWN)
+    kept.get(what).and_then(Value::as_str).filter(|said| !said.trim().is_empty())
 }
 
 /// Puts another version of what is remembered of a reader (`theirs`) with the file `name`, once
@@ -830,20 +818,14 @@ pub(crate) fn put_version(library: &Path, name: &str, theirs: &[u8], keep: impl 
     Err(AppError::io(format!("{}: changed meanwhile", path.display())))
 }
 
-/// Whose a reader is once its record was found damaged, or not there: no person has this identity, so
-/// that nothing it says is written until the user says whose it is, or its record is back.
-const NOT_KNOWN: &str = "?";
-
-/// What the library remembered of a reader, before its record is written again. In a library with
-/// several people, one that is damaged or not there does not make the reader the first person's: one
-/// never seen and one whose record is away look the same.
+/// What the library remembered of a reader, before its record is written again: nothing when that is
+/// damaged or not there, nor whose it is. One that cannot be read now is not written over where it may
+/// say that.
 fn earlier(library: &Path, path: &Path) -> AppResult<Remembered> {
-    let several = || people::were_any(library).unwrap_or(true);
-    let not_known = || Remembered { person: several().then(|| NOT_KNOWN.to_string()), ..Default::default() };
     match fs::read(path) {
-        Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_else(|_| not_known())),
-        Err(error) if error.kind() != std::io::ErrorKind::NotFound && several() => Err(error.into()),
-        Err(_) => Ok(not_known()),
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound && people::were_any(library).unwrap_or(true) => Err(error.into()),
+        Err(_) => Ok(Remembered::default()),
     }
 }
 
@@ -922,6 +904,10 @@ pub struct KnownReader {
     /// Whose it is, as `Remembered` has it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub person: Option<String>,
+    /// Whether it is nobody's, in a library that has, or had, several people: nothing of what it says
+    /// was read is written until the user says whose it is.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub nobodys: bool,
     pub address: Option<String>,
     /// What it takes by mail, best first; nothing while it has no address.
     pub mail_formats: Vec<&'static str>,
@@ -946,6 +932,7 @@ impl Remembered {
             color: self.color.filter(|c| is_color(c)),
             owner: self.owner.filter(|o| !o.trim().is_empty()),
             person: self.person,
+            nobodys: false,
             address,
             mail_formats,
             sync: None,
@@ -958,6 +945,8 @@ pub fn known(library: &Path, data: &Path) -> Vec<KnownReader> {
     let syncs = kobo_sync::all(data).unwrap_or_default();
     let of = crate::folder::read_marker(library).map(|marker| marker.id).unwrap_or_default();
     let ids = index::ids_by_uuid(data).unwrap_or_default();
+    let several = people::were_any(library).unwrap_or(false);
+    let nobodys = |person: Option<&str>| several && matches!(people::of_reader(library, person), Ok(None | Some(Whose::Nobody)));
     let mut out: Vec<KnownReader> = fs::read_dir(library.join(READERS_DIR))
         .into_iter()
         .flatten()
@@ -965,6 +954,7 @@ pub fn known(library: &Path, data: &Path) -> Vec<KnownReader> {
         .filter_map(|entry| serde_json::from_slice::<Remembered>(&fs::read(entry.path()).ok()?).ok())
         .filter(|r| !r.key.is_empty())
         .map(|r| r.known(&ids))
+        .map(|reader| KnownReader { nobodys: nobodys(reader.person.as_deref()), ..reader })
         .map(|reader| KnownReader { sync: (reader.profile == "kobo" && !reader.key.starts_with(BY_MAIL)).then(|| kobo_sync::state_of(&syncs, &reader.key, &of)), ..reader })
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name).then(a.key.cmp(&b.key)));
@@ -981,26 +971,32 @@ pub fn set_color(library: &Path, key: &str, color: Option<&str>) -> AppResult<()
     change(library, key, |known| known.color = color.filter(|c| is_color(c)).map(str::to_lowercase))
 }
 
-/// Says whose reader it is (a first name; empty: nobody's in particular). Another name than the one it
-/// had says who, in the place of the person it was given to; none at all, the library's first.
+/// Gives a reader a first name, shown with its own (empty: none). Among several people, it is by that
+/// of whoever has the name, and nobody's when none has; the name it had already changes nothing.
 pub fn set_owner(library: &Path, key: &str, owner: &str) -> AppResult<()> {
     let owner = Some(tidy(owner)).filter(|owner| !owner.is_empty());
+    let whose = match &owner {
+        Some(name) if people::were_any(library)? => match people::named(library, name)? {
+            Whose::First => Some(people::FIRST.to_string()),
+            Whose::Other(person) => Some(person),
+            Whose::Nobody => None,
+        },
+        _ => None,
+    };
     change(library, key, |known| {
         let is_same = match (&known.owner, &owner) {
             (Some(had), Some(owner)) => people::is_name_of(had, owner),
             (had, owner) => had.is_none() && owner.is_none(),
         };
-        if !is_same {
-            // (none at all is said by name, for the version of another computer that has one)
-            known.person = known.person.take().filter(|_| owner.is_none()).map(|_| people::FIRST.to_string());
+        if !is_same || known.person.is_none() {
+            known.person = whose;
         }
         known.owner = owner;
     })
 }
 
-/// Says whose it is among the people of the library ("first" for its first); None leaves it to the
-/// first name. Their name is written as the reader's too: an earlier Armarius that sees this reader
-/// lets go of what it does not know (`person`), and the name then says whose it is.
+/// Says whose it is among the people of the library ("first" for its first; None: nobody's). Their
+/// name is written as the reader's too, for the eye.
 pub fn set_person(library: &Path, key: &str, person: Option<&str>) -> AppResult<()> {
     let name = person.map(|person| people::name_of(library, Some(person))).transpose()?;
     change(library, key, |known| {
@@ -1011,33 +1007,40 @@ pub fn set_person(library: &Path, key: &str, person: Option<&str>) -> AppResult<
     })
 }
 
-/// The keys of the readers that are this person's, by what their record says or by the first name.
-pub fn of_person(library: &Path, person: &str) -> AppResult<Vec<String>> {
-    let name = people::name_of(library, Some(person))?;
-    let records = fs::read_dir(library.join(READERS_DIR)).into_iter().flatten().flatten();
-    let known = records.filter_map(|entry| serde_json::from_slice::<Remembered>(&fs::read(entry.path()).ok()?).ok()).filter(|known| !known.key.is_empty());
-    Ok(known
-        .filter(|known| match &known.person {
-            Some(whose) => whose == person,
-            None => known.owner.as_deref().is_some_and(|owner| people::is_name_of(owner, &name)),
-        })
-        .map(|known| known.key)
-        .collect())
+/// The readers the library remembers, those whose record can be read.
+fn records(library: &Path) -> impl Iterator<Item = Remembered> {
+    let files = fs::read_dir(library.join(READERS_DIR)).into_iter().flatten().flatten();
+    files.filter_map(|entry| serde_json::from_slice::<Remembered>(&fs::read(entry.path()).ok()?).ok()).filter(|known| !known.key.is_empty())
 }
 
-/// Whose the reader of this key is. A library that never had but one person is not asked; with
-/// others, a reader whose record cannot be read, or is not there, is nobody's until it is: one never
-/// seen before waits, too, for the user to say whose it is.
+/// The keys of the readers that are this person's.
+pub fn of_person(library: &Path, person: &str) -> Vec<String> {
+    records(library).filter(|known| known.person.as_deref() == Some(person)).map(|known| known.key).collect()
+}
+
+/// Gives a person just added the readers that have their first name already and are nobody's
+/// (EVERYWHERE.md, decision 9): it is written there, once. One that is someone's stays theirs.
+pub fn give_named(library: &Path, person: &str, name: &str) -> AppResult<()> {
+    let _held = lock::hold([lock::readers(library)]);
+    let theirs = records(library).filter(|known| known.person.is_none() && known.owner.as_deref().is_some_and(|owner| people::is_name_of(owner, name)));
+    theirs.collect::<Vec<_>>().iter().try_for_each(|known| change(library, &known.key, |known| known.person = Some(person.to_string())))
+}
+
+/// Whose the reader of this key is, for who can ask again: an error when it cannot be known now, its
+/// record or the list of people being away. None when nothing says it: a record that names nobody (an
+/// earlier Armarius writes it so), or someone the list does not know. A library that never had but one
+/// person is not asked.
+pub fn owner_now(library: &Path, key: &str) -> AppResult<Option<Whose>> {
+    if !people::were_any(library)? {
+        return Ok(Some(Whose::First));
+    }
+    people::of_reader(library, remembered(library, key)?.person.as_deref())
+}
+
+/// The same for a reader plugged in, which says it all again the next time: nobody's when it is not
+/// known. One never seen before waits so for the user to say whose it is.
 pub fn owner(library: &Path, key: &str) -> Whose {
-    match people::were_any(library) {
-        Ok(false) => return Whose::First,
-        Ok(true) => {}
-        Err(_) => return Whose::Nobody,
-    }
-    match fs::read(remembered_path(library, key)) {
-        Ok(bytes) => serde_json::from_slice::<Remembered>(&bytes).map_or(Whose::Nobody, |known| people::of_reader(library, known.person.as_deref(), known.owner.as_deref())),
-        Err(_) => Whose::Nobody,
-    }
+    owner_now(library, key).ok().flatten().unwrap_or(Whose::Nobody)
 }
 
 /// A name typed by hand: its spaces tidied, forty characters at most.
@@ -1229,6 +1232,7 @@ mod tests {
         let tmp = std::env::temp_dir().join(format!("armarius-reader-colour-{}", std::process::id()));
         let (library, data) = (tmp.join("library"), tmp.join("data"));
         fs::create_dir_all(library.join(READERS_DIR)).unwrap();
+        crate::folder::ensure_marker(&library, 0).unwrap();
         fs::create_dir_all(&data).unwrap();
         let path = remembered_path(&library, "kobo-1");
         write_json(&path, &Remembered { key: "kobo-1".into(), name: "Kobo Clara".into(), ..Default::default() }).unwrap();
@@ -1254,6 +1258,7 @@ mod tests {
         let library = std::env::temp_dir().join(format!("armarius-reader-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&library);
         fs::create_dir_all(library.join(READERS_DIR)).unwrap();
+        crate::folder::ensure_marker(&library, 0).unwrap();
         let path = remembered_path(&library, "kobo-1");
         write_json(&path, record).unwrap();
         let ids = names.iter().map(|name| people::add(&library, name, 0).unwrap().pop().unwrap().id).collect();
@@ -1266,66 +1271,111 @@ mod tests {
         record
     }
 
-    /// Its record, or the list of people, not there for a moment: a reader is not the first person's
-    /// for that, neither then nor once it was plugged in meanwhile.
+    /// Among several people a reader is of whom its record names, and of nobody else: neither its first
+    /// name, nor nothing at all, makes it the first person's.
     #[test]
-    fn a_reader_whose_record_or_list_is_away_is_nobodys() {
-        let (library, path, ids) = of_people("away", &record(serde_json::json!({ "owner": "Zoé" })), &["Zoé"]);
-        let hers = Whose::Other(ids[0].clone());
-        assert_eq!(owner(&library, "kobo-1"), hers);
-        let list = library.join(".armarius/people.json");
-        for away in [&list, &path] {
-            let was = fs::read(away).unwrap();
-            fs::remove_file(away).unwrap();
-            assert_eq!(owner(&library, "kobo-1"), Whose::Nobody, "{}", away.display());
-            fs::write(away, was).unwrap();
-            assert_eq!(owner(&library, "kobo-1"), hers);
+    fn a_reader_is_of_whom_its_record_names() {
+        let (library, path, ids) = of_people("named", &record(serde_json::json!({ "owner": "Zoé" })), &["Zoé", "Léa"]);
+        let data = library.join("data");
+        fs::create_dir_all(&data).unwrap();
+        people::remove(&library, &ids[1], 0).unwrap();
+        let (zoe, lea) = (ids[0].as_str(), ids[1].as_str());
+        let none: Option<&str> = None;
+        for (person, name, whose) in [
+            (Some(zoe), Some("Léa"), Some(Whose::Other(zoe.into()))),
+            (Some(FIRST), Some("Zoé"), Some(Whose::First)),
+            (Some(lea), Some("Zoé"), Some(Whose::Nobody)),
+            (Some("0123456789abcdef"), Some("Zoé"), None),
+            (none, Some("Zoé"), None),
+            (none, none, None),
+        ] {
+            write_json(&path, &record(serde_json::json!({ "person": person, "owner": name }))).unwrap();
+            assert_eq!(owner_now(&library, "kobo-1").unwrap(), whose, "{person:?} {name:?}");
+            assert_eq!(owner(&library, "kobo-1"), whose.clone().unwrap_or(Whose::Nobody));
+            assert_eq!(known(&library, &data)[0].nobodys, matches!(whose, None | Some(Whose::Nobody)), "{person:?} {name:?}");
         }
-        // written again while it, or the list, was away; what comes back says whose it is
-        let was = fs::read(&path).unwrap();
-        fs::remove_file(&path).unwrap();
-        let again = earlier(&library, &path).unwrap();
-        write_json(&path, &Remembered { key: "kobo-1".into(), seen_at: "2026-12-29T00:00:00Z".into(), ..again }).unwrap();
-        assert_eq!(owner(&library, "kobo-1"), Whose::Nobody);
-        assert!(put_version(&library, "kobo-1.json", &was, |_| Ok(())).unwrap());
-        assert_eq!(owner(&library, "kobo-1"), hers);
-        fs::remove_file(&path).unwrap();
-        let people = fs::read(&list).unwrap();
-        fs::remove_file(&list).unwrap();
-        assert_eq!(earlier(&library, &path).unwrap().person.as_deref(), Some(NOT_KNOWN));
-        assert!(of_person(&library, &ids[0]).is_err());
-        fs::write(&list, people).unwrap();
         fs::remove_dir_all(&library).ok();
-        // alone, one never seen is the first's, as it always was
-        let (library, path, _) = of_people("alone", &record(serde_json::json!({})), &[]);
+        // alone, whatever it says, it is the first's, as it always was; so is one never seen
+        let (library, path, _) = of_people("alone", &record(serde_json::json!({ "owner": "Zoé" })), &[]);
+        assert_eq!((owner(&library, "kobo-1"), known(&library, &library)[0].nobodys), (Whose::First, false));
         fs::remove_file(&path).unwrap();
         assert_eq!((owner(&library, "kobo-1"), earlier(&library, &path).unwrap()), (Whose::First, Remembered::default()));
         fs::remove_dir_all(&library).ok();
     }
 
-    /// The first name is all the window had to say whose a reader is: typed again, it says so still.
+    /// Its record, or the list of people, not there for a moment: whose a reader is cannot be known
+    /// then, and it is nobody's once it was plugged in meanwhile.
     #[test]
-    fn a_first_name_typed_says_whose_a_reader_is() {
-        let (library, path, ids) = of_people("typed", &record(serde_json::json!({})), &["Zoé", "Léa"]);
+    fn a_reader_whose_record_or_list_is_away_is_nobodys() {
+        let (library, path, ids) = of_people("away", &record(serde_json::json!({})), &["Zoé"]);
+        set_person(&library, "kobo-1", Some(&ids[0])).unwrap();
+        let hers = Whose::Other(ids[0].clone());
+        assert_eq!(owner(&library, "kobo-1"), hers);
+        let list = library.join(".armarius/people.json");
+        for away in [&list, &path] {
+            let was = fs::read(away).unwrap();
+            for damaged in [false, true] {
+                if damaged {
+                    fs::write(away, "{").unwrap()
+                } else {
+                    fs::remove_file(away).unwrap()
+                }
+                people::opened_again(&library);
+                assert!(owner_now(&library, "kobo-1").is_err(), "{}", away.display());
+                assert_eq!(owner(&library, "kobo-1"), Whose::Nobody);
+            }
+            fs::write(away, was).unwrap();
+            assert_eq!(owner(&library, "kobo-1"), hers);
+        }
+        // written again while it was away; what comes back says whose it is
+        let was = fs::read(&path).unwrap();
+        fs::remove_file(&path).unwrap();
+        let again = earlier(&library, &path).unwrap();
+        write_json(&path, &Remembered { key: "kobo-1".into(), seen_at: "2026-12-29T00:00:00Z".into(), ..again }).unwrap();
+        assert_eq!(owner_now(&library, "kobo-1").unwrap(), None);
+        assert!(put_version(&library, "kobo-1.json", &was, |_| Ok(())).unwrap());
+        assert_eq!(owner(&library, "kobo-1"), hers);
+        fs::remove_dir_all(&library).ok();
+    }
+
+    /// A first name is taken for a person's when it is given, by the user, and written then: when a
+    /// person of this name is added, and when it is typed.
+    #[test]
+    fn a_first_name_given_says_whose_a_reader_is() {
+        let (library, path, ids) = of_people("typed", &record(serde_json::json!({ "owner": "zoe" })), &["Zoé", "Léa"]);
         let [zoe, lea] = [&ids[0], &ids[1]].map(|id| Whose::Other(id.clone()));
+        assert_eq!(owner_now(&library, "kobo-1").unwrap(), None);
+        give_named(&library, &ids[1], "Léa").unwrap();
+        assert_eq!(owner_now(&library, "kobo-1").unwrap(), None);
+        give_named(&library, &ids[0], "Zoé").unwrap();
+        assert_eq!(owner(&library, "kobo-1"), zoe);
+        // (one that is someone's stays theirs)
+        set_person(&library, "kobo-1", Some(FIRST)).unwrap();
+        change(&library, "kobo-1", |known| known.owner = Some("Zoé".into())).unwrap();
+        give_named(&library, &ids[0], "Zoé").unwrap();
+        assert_eq!(owner(&library, "kobo-1"), Whose::First);
+
         let whose = |name: &str| {
             set_owner(&library, "kobo-1", name).unwrap();
             owner(&library, "kobo-1")
         };
-        assert_eq!(whose("Zoé"), zoe);
+        assert_eq!((whose("Léa"), whose("Somebody")), (lea.clone(), Whose::Nobody));
         set_person(&library, "kobo-1", Some(&ids[0])).unwrap();
-        assert_eq!((whose("Léa"), whose("Somebody")), (lea.clone(), Whose::First));
-        set_person(&library, "kobo-1", Some(&ids[0])).unwrap();
-        assert_eq!(whose(""), Whose::First);
-        assert_eq!(whose("lea"), lea);
+        assert_eq!((whose(""), whose("lea")), (Whose::Nobody, lea));
         // the name it has, typed again, changes nothing: Zoé is called otherwise since
         set_person(&library, "kobo-1", Some(&ids[0])).unwrap();
         people::change(&library, &ids[0], &people::Change { name: Some("Zélie".into()), ..Default::default() }, 0).unwrap();
         people::change(&library, &ids[1], &people::Change { name: Some("Zoé".into()), ..Default::default() }, 0).unwrap();
         assert_eq!(whose(" zoé "), zoe);
-        // nobody's since its record was lost, it is whose the name says
-        write_json(&path, &record(serde_json::json!({ "person": NOT_KNOWN }))).unwrap();
+        // nobody's with a name already, typed again it says who
+        write_json(&path, &record(serde_json::json!({ "owner": "Zélie" }))).unwrap();
         assert_eq!((owner(&library, "kobo-1"), whose("Zélie")), (Whose::Nobody, zoe));
+        // and it is not said while the people are away
+        let list = library.join(".armarius/people.json");
+        let was = fs::read(&list).unwrap();
+        fs::remove_file(&list).unwrap();
+        assert_eq!(set_owner(&library, "kobo-1", "Léa").unwrap_err().code, "peopleUnreadable");
+        fs::write(&list, was).unwrap();
         fs::remove_dir_all(&library).ok();
     }
 
@@ -1336,7 +1386,7 @@ mod tests {
         let (library, path, _) = of_people("versions", &record(serde_json::json!({})), &[]);
         let of = |person: Option<&str>, owner: Option<&str>| serde_json::json!({ "person": person, "owner": owner });
         let (none, zoe, lea) = (of(None, None), of(Some("zoe"), Some("Zoé")), of(Some("lea"), Some("Léa")));
-        let (first, lost, named) = (of(Some(FIRST), None), of(Some(NOT_KNOWN), None), of(None, Some("Zoé")));
+        let (first, named) = (of(Some(FIRST), None), of(None, Some("Zoé")));
         // the two, and what they make: nothing when they are left
         let cases = [
             (&zoe, &lea, None),
@@ -1347,10 +1397,8 @@ mod tests {
             (&zoe, &none, Some(&zoe)),
             (&zoe, &named, Some(&zoe)),
             (&first, &none, Some(&first)),
-            (&zoe, &lost, Some(&zoe)),
-            (&named, &lost, Some(&named)),
-            (&lost, &none, Some(&lost)),
-            (&lost, &lost, Some(&lost)),
+            (&named, &none, Some(&named)),
+            (&none, &none, Some(&none)),
         ];
         for (one, other, made) in cases {
             for (mine, theirs) in [(one, other), (other, one)] {
@@ -1376,7 +1424,7 @@ mod tests {
         let tmp = std::env::temp_dir().join(format!("armarius-reader-by-mail-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data) = (tmp.join("library"), tmp.join("data"));
-        fs::create_dir_all(&library).unwrap();
+        crate::folder::ensure_marker(&library, 0).unwrap();
         fs::create_dir_all(&data).unwrap();
         let added = add_by_mail(&library, "  Ada's   Kindle ", "kindle", " ada_1@kindle.com ").unwrap();
         assert!(added.key.starts_with(BY_MAIL), "{}", added.key);

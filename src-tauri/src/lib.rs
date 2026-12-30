@@ -1685,7 +1685,7 @@ async fn reader_set_color(app: AppHandle, key: String, color: Option<String>) ->
     in_turn(data_dir(&app), move |data| device::shelf::set_color(&library_folder(data)?, &key, color.as_deref())).await
 }
 
-/// Says whose reader it is (a first name; empty: nobody's in particular).
+/// Gives a reader a first name (empty: none); among several people, it is that person's.
 #[tauri::command]
 async fn reader_set_owner(app: AppHandle, key: String, owner: String) -> AppResult<()> {
     in_turn(data_dir(&app), move |data| device::shelf::set_owner(&library_folder(data)?, &key, &owner)).await

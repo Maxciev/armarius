@@ -5899,6 +5899,23 @@ Six tests, five of them new, one of them longer; each failed before the correcti
 
 **What five readings say.** The first person is the answer whenever nothing says otherwise, and that is worked out anew at each question from files that can each be missing, or late. Closing the ways in one by one found new ones each time. **[thought]** What would close them together is that it be written, not worked out: the library's own marker (`library.json`, without which no library is opened) says that it has several people; from then on every e-reader's record names its person, the first included, and one that names nobody is nobody's. Neither `people.json` nor a folder would then decide whose a reader is. It is another way of keeping it, to be weighed before it is built, not a sixth series of corrections.
 
+**Written, not worked out (2026-12-30).** The maintainer chose to have it done now rather than after 1.0. What changed:
+
+- **The library's marker says that it has several people** (`people` in `armarius.json`: the paragraph above calls that file `library.json`, wrongly). It is written after the list, once and for good, and again when the library is opened if another computer's marker does not say it. `[seen]` Every version from 0.1.0 to 0.9.3 keeps in that file what it does not know.
+- **An e-reader is of whom its record names, and of nobody else.** The first name no longer says it when the question is asked. It is written in the record when the user makes a gesture: chooses a person, types a name someone has, adds a person whose name a reader of nobody's has already.
+- **Nothing is written by default either**, which is not what was first proposed (each reader given to the first when a second person is added). Two computers that each add someone would each write it, and the one the sync tool keeps could say "first" over the "Zoé" the user had just chosen on the other.
+- **A name nobody has**, given by KOReader or to the catalogue, is nobody's among several people. It was the first's by the same default.
+- **Not known now is an error, and is not "nobody"**: a Kobo that syncs is refused, and asks again.
+- "Update" on a Kobo leaves out the book whose marks cannot be read, says it, and goes on.
+- A Kobo given to the first person after it was another's, or nobody's, is told of what they read: it was not, as long as their cards did not change. The changed test found it.
+- What stood for "not known" in a record (`?`) is gone, and so is what put it together with another version.
+
+Four tests, one for each finding of the fifth reading, failed before and pass now. The tests that said "else the first's" say "else nobody's". 1,194 Rust tests pass on this computer.
+
+**What it costs.** When a second person is added, the first person's own e-readers are nobody's too, until the user says whose they are: what is read on them is written nowhere meanwhile, and their Kobo's sync by the network stops at a book it says finished. EV3's window has to ask it as the person is added, and `readers_known` says which are nobody's. A computer still on 0.9.3 that sees a reader makes it nobody's again, for that version does not keep `person`. The first person has to give themselves the name their KOReader signs in with.
+
+**Not tried**: a real Kobo refused in the middle of its sync (that it says again what was refused is **[thought]**), a real sync tool, two real computers, the window.
+
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 
 ### The window in a hand (session EV5, 2026-12-29)
