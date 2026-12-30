@@ -1894,15 +1894,59 @@ mod tests {
             for round in 0..3 {
                 for (back, then) in [(true, 2), (true, 1), (true, 0), (false, 1), (false, 2), (false, 3)] {
                     let left: Vec<_> = turn(&place, back).left.iter().map(|l| l.error.code).collect();
-                    let (now, mut then_was) = (state(), was[then].clone());
-                    // (the title taken back names the files in the card's order: the new one, first named, is last)
-                    if then == 2 {
-                        let mut names: Vec<String> = then_was.1.iter().map(|(name, _)| name.clone()).filter(|name| name.ends_with(".pdf")).collect();
-                        names.sort_by_key(|name| (name.len(), name.clone()));
-                        then_was.1.iter_mut().filter(|(name, _)| name.ends_with(".pdf")).zip(names).for_each(|(file, name)| file.0 = name);
-                    }
+                    let (now, then_was) = (state(), was[then].clone());
                     if !left.is_empty() || now != then_was {
                         wrong.push(format!("content known: {known}, {pdfs} PDFs, round {round}, back: {back}, to {then}: {left:?}\n  {now:?}\n  {then_was:?}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    /// Found by the reader of #344: of a book with several PDFs, one replaced, the publisher edited,
+    /// then the title. The title taken back gives each file the name it had: the card is the one the
+    /// publisher's edit left, and that one is taken back too.
+    #[test]
+    fn an_edit_between_a_pdf_replaced_and_a_title_is_taken_back() {
+        let mut wrong = Vec::new();
+        for (known, pdfs) in [(true, 1), (false, 1), (true, 2), (false, 2), (true, 3), (false, 3)] {
+            let (place, _, id) = two_morts("between");
+            let dir = || place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+            let mut card = Card::read(&dir()).unwrap();
+            for n in 1..=pdfs {
+                let (name, bytes) = (format!("scan{n}.pdf"), format!("the PDF {}", "x".repeat(n)));
+                fs::write(dir().join(&name), &bytes).unwrap();
+                let sha256 = known.then(|| hash_file(&dir().join(&name)).unwrap().0);
+                card.files.push(BookFile { name, format: "PDF".into(), size: bytes.len() as u64, sha256, converted: None });
+            }
+            card.write(&dir()).unwrap();
+            index::refresh(&place.library, &place.data, id, &index::by_id(&place.data, id).unwrap().unwrap().folder).unwrap();
+            let edited = |title: &str, publisher: &str| {
+                let mut ways = Vec::new();
+                titled(&place, id, title, publisher, &mut ways);
+                noted(&place, Kind::Edit, ways);
+            };
+            // each file of the card with its name and its bytes, in order
+            let state = || {
+                let card = Card::read(&dir()).unwrap();
+                let files: Vec<_> = card.files.iter().map(|f| (f.name.clone(), fs::read(dir().join(&f.name)).map_or(0, |bytes| bytes.len()))).collect();
+                (card.title, card.publisher, files)
+            };
+            edited("First", "Corgi");
+            let mut was = vec![state()];
+            attached(&place, id, b"the new PDF, longer than the others");
+            was.push(state());
+            edited("First", "Gollancz");
+            was.push(state());
+            edited("Second", "Gollancz");
+            was.push(state());
+            for round in 0..2 {
+                for (back, then) in [(true, 2), (true, 1), (true, 0), (false, 1), (false, 2), (false, 3)] {
+                    let left: Vec<_> = turn(&place, back).left.iter().map(|l| l.error.code).collect();
+                    let now = state();
+                    if !left.is_empty() || now != was[then] {
+                        wrong.push(format!("content known: {known}, {pdfs} PDFs, round {round}, back: {back}, to {then}: {left:?}\n  {now:?}\n  {:?}", was[then]));
                     }
                 }
             }
