@@ -1196,7 +1196,7 @@ fn a_file_put_back_from_the_bin_after_a_cut_is_not_lost() {
 #[test]
 fn what_a_file_that_comes_replaces_is_in_the_bin() {
     const NAME: &str = "Été 100% #1.epub";
-    let two = two("replaced");
+    let two = two("replaced-binned");
     without_the_first(&two);
     two.take();
     let there = two.at(&two.computer, 1);
