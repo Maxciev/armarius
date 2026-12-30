@@ -1558,7 +1558,7 @@
   },
   "welcome": {
     "title": "Which folder is your library in?",
-    "intro": "Choose the folder where your library is kept, whatever program you used for it until now. Armarius finds every book in it and keeps its own small files there. Nothing is copied, nothing is deleted: you can try Armarius on the library you already have.",
+    "intro": "Armarius finds every book in it and keeps its own small files there. Nothing is copied, nothing is deleted.",
     "backup": "Tip: choose a folder that is backed up online (Google Drive, Dropbox, OneDrive, iCloud Drive…). Your books, and everything Armarius knows about them, are then safe if this computer fails.",
     "none": "No books yet? Choose an empty folder: your library starts there.",
     "choose": "Choose the folder…",
@@ -1608,6 +1608,7 @@
   },
   "empty": {
     "library": "Your books will appear here: add them, or drop files or folders onto this window.",
+    "home": "The books you are reading and the latest added will appear here: start by adding some.",
     "series": "Your series will appear here: organizing your books finds the series each one belongs to.",
     "authors": "The authors of your books will appear here, each with their books.",
     "tags": "Your tags will appear here: organizing your books proposes some, and you can add your own.",
@@ -1943,7 +1944,8 @@
   "palette": {
     "label": "Pages and actions",
     "placeholder": "A page, an action, a book, a series, an author…",
-    "none": "Nothing matches."
+    "none": "Nothing matches.",
+    "chooseFirst": "Open or select a book first"
   },
   "macMenu": {
     "about": "About Armarius",
@@ -1978,6 +1980,7 @@
     "closeBook": "Close the book",
     "leaveBook": "Leave the book open and go back to the page it was opened from",
     "palette": "Every page and every action, by name",
+    "show": "Show this list",
     "search": "Search",
     "back": "Back",
     "forward": "Forward",

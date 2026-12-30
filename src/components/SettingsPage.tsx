@@ -382,6 +382,33 @@ function AdvancedLooks({ theme, onTheme }: { theme: Theme; onTheme: (theme: Them
 }
 
 /**
+ * One part of the composer, folded unless it holds what is worn (lot G of docs/DESIGN-AUDIT.md: some
+ * twenty-eight chips were shown at once). Folded, a few of its samples stand beside its name. What
+ * is chosen unfolds its part and folds no other: nothing moves under the pointer.
+ */
+function ComposerPart({ name, current, samples, children }: { name: string; current: boolean; samples: string[]; children: ReactNode }) {
+  const [open, setOpen] = useState(current);
+  const [was, setWas] = useState(current);
+  if (was !== current) {
+    setWas(current);
+    if (current) setOpen(true);
+  }
+  return (
+    <details className="composer-part" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        {name}
+        <span className="composer-dots" aria-hidden="true">
+          {samples.map((sample, i) => (
+            <i key={i} style={{ background: sample }} />
+          ))}
+        </span>
+      </summary>
+      <div className="composer-family">{children}</div>
+    </details>
+  );
+}
+
+/**
  * Compose one's bookcase: the column's material, then the back. Metal and paper keep their own;
  * a wooden bookcase can be lined with the same wood, a leather, a wall paint (or one's own colour)
  * or a wallpaper (or one's own images, each hung through WallpaperImport and kept on this device).
@@ -442,29 +469,29 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
         <span className="foot-label" id="t-column">
           {t("settings.column")}
         </span>
-        <div className="chips" role="radiogroup" aria-labelledby="t-column">
-          {families.map((family) => (
-            <span key={family} className="composer-family">
-              <span className="muted small">{t(`settings.families.${family}`)}</span>
-              {COLUMN_ORDER.filter((id) => COLUMNS[id].family === family).map((id) => pick(id, t(`settings.materials.${id}`), !!chosen && column === id, () => choose(id, back)))}
-            </span>
-          ))}
+        <div className="composer-parts" role="radiogroup" aria-labelledby="t-column">
+          {families.map((family) => {
+            const ids = COLUMN_ORDER.filter((id) => COLUMNS[id].family === family);
+            return (
+              <ComposerPart key={family} name={t(`settings.families.${family}`)} current={COLUMNS[column].family === family} samples={ids.map((id) => samples[id])}>
+                {ids.map((id) => pick(id, t(`settings.materials.${id}`), !!chosen && column === id, () => choose(id, back)))}
+              </ComposerPart>
+            );
+          })}
         </div>
       </div>
       <div className="composer-row">
         <span className="foot-label" id="t-back">
           {t("settings.back")}
         </span>
-        <div className="chips" role="radiogroup" aria-labelledby="t-back">
+        <div className="composer-parts" role="radiogroup" aria-labelledby="t-back">
           <span className="composer-family">{pick(column, t(`settings.sameMaterial.${COLUMNS[column].family}`), !!chosen && back === "same", () => choose(column, "same"))}</span>
           {wood ? (
             <>
-              <span className="composer-family">
-                <span className="muted small">{t("settings.orLeather")}</span>
+              <ComposerPart name={t("settings.orLeather")} current={(LEATHER_ORDER as string[]).includes(back)} samples={LEATHER_ORDER.map((id) => samples[id])}>
                 {LEATHER_ORDER.map((id) => pick(id, t(`settings.leathers.${id}`), !!chosen && back === id, () => choose(column, id)))}
-              </span>
-              <span className="composer-family">
-                <span className="muted small">{t("settings.orPaint")}</span>
+              </ComposerPart>
+              <ComposerPart name={t("settings.orPaint")} current={back.startsWith("paint-")} samples={PAINT_ORDER.map((id) => samples[`paint-${id}`])}>
                 {PAINT_ORDER.map((id) => pick(`paint-${id}`, t(`settings.paints.${id}`), !!chosen && back === `paint-${id}`, () => choose(column, `paint-${id}`)))}
                 {/* (a field and its name; the paint in use is said by the field, as the others say theirs) */}
                 <label className="chip material">
@@ -478,9 +505,8 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
                     onChange={(e) => choose(column, `paint-${e.currentTarget.value.toLowerCase()}`)}
                   />
                 </label>
-              </span>
-              <span className="composer-family">
-                <span className="muted small">{t("settings.orWallpaper")}</span>
+              </ComposerPart>
+              <ComposerPart name={t("settings.orWallpaper")} current={back.startsWith("wall-")} samples={WALLPAPER_ORDER.map((id) => samples[`wall-${id}`])}>
                 {WALLPAPER_ORDER.map((id) => pick(`wall-${id}`, t(`settings.wallpapers.${id}`), !!chosen && back === `wall-${id}`, () => choose(column, `wall-${id}`)))}
                 {kept.map((w) => {
                   const url = wallpaperUrl(w.id);
@@ -507,7 +533,7 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
                     e.currentTarget.value = "";
                   }}
                 />
-              </span>
+              </ComposerPart>
             </>
           ) : null}
         </div>

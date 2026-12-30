@@ -50,6 +50,7 @@ describe("the shortcuts, as they are shown", () => {
       system(agent);
       expect(listed()).toEqual([
         "Ctrl + K: Every page and every action, by name",
+        "?: Show this list",
         "Ctrl + F / /: Search",
         "Ctrl + Shift + F: Search in the text of the books",
         "Alt + ←: Back",

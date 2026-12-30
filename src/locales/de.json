@@ -1558,7 +1558,7 @@
   },
   "welcome": {
     "title": "In welchem Ordner liegt Ihre Bibliothek?",
-    "intro": "Wählen Sie den Ordner aus, in dem Ihre Bibliothek liegt, gleich mit welchem Programm Sie sie bisher verwaltet haben. Armarius findet darin jedes Buch und legt dort seine eigenen kleinen Dateien ab. Nichts wird kopiert, nichts wird gelöscht: Sie können Armarius mit der Bibliothek ausprobieren, die Sie schon haben.",
+    "intro": "Armarius findet darin jedes Buch und legt dort seine eigenen kleinen Dateien ab. Nichts wird kopiert, nichts wird gelöscht.",
     "backup": "Tipp: Wählen Sie einen Ordner, der online gesichert wird (Google Drive, Dropbox, OneDrive, iCloud Drive…). Ihre Bücher und alles, was Armarius über sie weiß, sind dann sicher, falls dieser Computer ausfällt.",
     "none": "Noch keine Bücher? Wählen Sie einen leeren Ordner: Ihre Bibliothek beginnt dort.",
     "choose": "Ordner auswählen…",
@@ -1608,6 +1608,7 @@
   },
   "empty": {
     "library": "Hier stehen bald Ihre Bücher: Fügen Sie sie hinzu, oder ziehen Sie Dateien oder Ordner auf dieses Fenster.",
+    "home": "Hier erscheinen die Bücher, die Sie gerade lesen, und die zuletzt hinzugefügten: Fügen Sie zuerst welche hinzu.",
     "series": "Hier erscheinen Ihre Reihen: Beim Ordnen Ihrer Bücher wird die Reihe jedes Buches gefunden.",
     "authors": "Hier erscheinen die Autoren Ihrer Bücher, jeder mit seinen Büchern.",
     "tags": "Hier erscheinen Ihre Schlagwörter: Beim Ordnen Ihrer Bücher werden welche vorgeschlagen, und Sie können eigene hinzufügen.",
@@ -1943,7 +1944,8 @@
   "palette": {
     "label": "Seiten und Aktionen",
     "placeholder": "Eine Seite, eine Aktion, ein Buch, eine Reihe, ein Autor…",
-    "none": "Nichts gefunden."
+    "none": "Nichts gefunden.",
+    "chooseFirst": "Zuerst ein Buch öffnen oder auswählen"
   },
   "macMenu": {
     "about": "Über Armarius",
@@ -1978,6 +1980,7 @@
     "closeBook": "Das Buch schließen",
     "leaveBook": "Zurück zu der Seite, von der aus das Buch geöffnet wurde; es bleibt geöffnet",
     "palette": "Alle Seiten und alle Aktionen, nach Namen",
+    "show": "Diese Liste anzeigen",
     "search": "Suchen",
     "back": "Zurück",
     "forward": "Vorwärts",

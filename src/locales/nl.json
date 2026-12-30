@@ -1558,7 +1558,7 @@
   },
   "welcome": {
     "title": "In welke map staat je bibliotheek?",
-    "intro": "Kies de map waarin je bibliotheek staat, met welk programma je die tot nu toe ook beheerde. Armarius vindt elk boek dat erin staat en bewaart er zijn eigen kleine bestanden. Er wordt niets gekopieerd en niets verwijderd: je kunt Armarius uitproberen op de bibliotheek die je al hebt.",
+    "intro": "Armarius vindt elk boek dat erin staat en bewaart er zijn eigen kleine bestanden. Er wordt niets gekopieerd en niets verwijderd.",
     "backup": "Advies: kies een map waarvan online een back-up wordt gemaakt (Google Drive, Dropbox, OneDrive, iCloud Drive…). Je boeken, en alles wat Armarius erover weet, zijn dan veilig als deze computer het begeeft.",
     "none": "Nog geen boeken? Kies een lege map: daar begint je bibliotheek.",
     "choose": "Map kiezen…",
@@ -1608,6 +1608,7 @@
   },
   "empty": {
     "library": "Hier komen je boeken te staan: voeg ze toe, of sleep bestanden of mappen naar dit venster.",
+    "home": "Hier komen de boeken die je aan het lezen bent en de laatst toegevoegde: begin met er een paar toe te voegen.",
     "series": "Hier komen je reeksen: bij het ordenen van je boeken wordt de reeks van elk boek gevonden.",
     "authors": "Hier komen de auteurs van je boeken, elk met hun boeken.",
     "tags": "Hier komen je labels: bij het ordenen van je boeken worden er enkele voorgesteld, en je kunt je eigen labels toevoegen.",
@@ -1943,7 +1944,8 @@
   "palette": {
     "label": "Pagina’s en acties",
     "placeholder": "Een pagina, een actie, een boek, een serie, een auteur…",
-    "none": "Niets gevonden."
+    "none": "Niets gevonden.",
+    "chooseFirst": "Open of selecteer eerst een boek"
   },
   "macMenu": {
     "about": "Over Armarius",
@@ -1978,6 +1980,7 @@
     "closeBook": "Het boek sluiten",
     "leaveBook": "Terug naar de pagina waarvandaan het is geopend; het boek blijft open",
     "palette": "Alle pagina’s en alle acties, op naam",
+    "show": "Deze lijst tonen",
     "search": "Zoeken",
     "back": "Terug",
     "forward": "Vooruit",

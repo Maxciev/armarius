@@ -182,6 +182,26 @@ describe("the way out of a book, by the keyboard (lot A of the design audit)", (
     expect(fireEvent.keyDown(window, { key: "w", ctrlKey: true })).toBe(true);
   });
 
+  it("“?” and Ctrl+K are heard from the book's own page: the shortcuts, and what is done to the book read", async () => {
+    const { container } = await reading(["uuid-3"]);
+    const layer = await shownLayer(container);
+    const doc = layPage(viewOf(layer), "<p>It was the best of times.</p>");
+    expect(fireEvent.keyDown(doc.body, { key: "?", shiftKey: true })).toBe(false);
+    const list = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    fireEvent.keyDown(list, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(layer.hasAttribute("data-away")).toBe(false);
+    expect(fireEvent.keyDown(doc.body, { key: "k", ctrlKey: true })).toBe(false);
+    const palette = await screen.findByRole("dialog", { name: "Pages and actions" });
+    const mark = await within(palette).findByRole("option", { name: /^Mark as (un)?read/ });
+    expect(mark.textContent).toContain("Book 003");
+    // (not what its page does, nor what would take it away under the reader)
+    const names = within(palette)
+      .getAllByRole("option")
+      .map((o) => o.querySelector("span")!.textContent);
+    for (const name of ["Read", "Edit", "Edit…", "Remove from the library…"]) expect(names).not.toContain(name);
+  });
+
   it("Ctrl+W and Alt+Left are heard from the book's own page too; Escape leaves nothing", async () => {
     const { container } = await reading(["uuid-3", "uuid-4"]);
     const layer = await shownLayer(container);

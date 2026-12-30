@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { asksShortcuts, typing as typed } from "../keys";
 import { useLatest } from "../latest";
 import { onMac } from "../mac";
 import { layered } from "../popover";
@@ -19,8 +20,11 @@ function pressed(e: KeyboardEvent, { key, ctrl, shift }: ToolKey): boolean {
 /** Closes the book's tab, as a browser's (`shortcuts.closeBook`). */
 const CLOSE: ToolKey = { key: "w", ctrl: true };
 
-/** Alt and an arrow, which go back and forward in the window (`gestures.ts`). */
-const goes = (e: KeyboardEvent) => e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight");
+/** The window's own keys (`gestures.ts`): Alt and an arrow, which go back and forward, the palette's and the list of the shortcuts'. */
+const ofWindow = (e: KeyboardEvent) =>
+  (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) ||
+  ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") ||
+  (asksShortcuts(e) && !typed(e.target));
 
 interface Options {
   hear: Hear;
@@ -89,8 +93,9 @@ export function useKeys({ hear, showing, tools, onTool, onFull, onClose, onEscap
     window.addEventListener("keydown", key);
     // (a page of the book is a document of its own: what is pressed there never reaches the window)
     const inPage = (e: KeyboardEvent) => {
-      if (!goes(e)) return key(e);
-      if (!window.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, code: e.code, altKey: true, shiftKey: e.shiftKey, repeat: e.repeat, bubbles: true, cancelable: true }))) e.preventDefault();
+      if (!ofWindow(e)) return key(e);
+      const { key: pressed, code, altKey, ctrlKey, metaKey, shiftKey, repeat } = e;
+      if (!window.dispatchEvent(new KeyboardEvent("keydown", { key: pressed, code, altKey, ctrlKey, metaKey, shiftKey, repeat, bubbles: true, cancelable: true }))) e.preventDefault();
     };
     const deaf = hear((doc) => doc.addEventListener("keydown", inPage));
     return () => {

@@ -62,7 +62,24 @@ import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
 import { useAskPeople } from "./people";
 import { useConnectorBridge } from "./connector";
-import { HomePage, MissingPage, MyReading, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, TextPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
+import {
+  HomePage,
+  MissingPage,
+  MyReading,
+  Palette,
+  Notices,
+  PageFrame,
+  ReaderPage,
+  SettingsPage,
+  ShortcutsDialog,
+  SortPage,
+  TagsPage,
+  TextPage,
+  Welcome,
+  WithWords,
+  loadHomePage,
+  readAhead,
+} from "./components/Pages";
 import { FirstLook } from "./components/FirstLook";
 import { Beginning } from "./components/Beginning";
 import { useOpening } from "./useHomePage";
@@ -202,8 +219,10 @@ function App() {
   const [firstLook, setFirstLook] = useState(false);
   // "Open a batch folder…", chosen in the palette: "To organize" asks for the folder as it opens
   const [askBatchFolder, setAskBatchFolder] = useState(false);
-  // the palette (the books chosen and the menu of a right click are in `gestures.ts`)
-  const [palette, setPalette] = useState(false);
+  // the palette, and the books its actions are for, known a moment later (those chosen and the menu of a right click are in `gestures.ts`)
+  const [palette, setPalette] = useState<{ books: Book[] | null } | null>(null);
+  // the list of the shortcuts, over the page
+  const [shortcuts, setShortcuts] = useState(false);
   // the theme and Settings › Design (see `useLook.ts`)
   const { theme, chooseTheme, design, chooseDesign, designContext } = useLook();
   /** The file of the theme worn: what it asks of the window beside its colours. */
@@ -274,7 +293,7 @@ function App() {
     setQuery("");
     setView({ kind: "shelf", by: "author", name });
   };
-  const { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu, openShelfMenu } = useBookMenus({
+  const { menu, setMenu, bookItems, openBookMenu, openSeriesMenu, openAuthorMenu, openShelfMenu } = useBookMenus({
     editable,
     readers,
     shelves,
@@ -316,11 +335,31 @@ function App() {
     const one = id && listed.includes(id) ? lines.get(id) : undefined;
     return chosenCount ? chosenBooks() : Promise.resolve(one ? [one] : []);
   };
+  /** The books the palette acts on: the one being read, those chosen, or the one the keyboard is on, on any page (a book's page says itself what is done to it). */
+  const paletteBooks = async (target: EventTarget | null): Promise<Book[]> => {
+    if (readingBook) return (await booksOf([readingBook.id])).concat(readingBook).slice(0, 1);
+    if (view.kind === "book") return [];
+    if (chosenCount) return chosenBooks();
+    // (a book of "To organize" is a line of its batch, not of the library)
+    const id = page.kind === "sort" ? 0 : Number((target as HTMLElement | null)?.closest?.<HTMLElement>("[data-book]")?.dataset.book);
+    return id ? booksOf([id]) : [];
+  };
+  const openPalette = (target: EventTarget | null) => {
+    const asked = { books: null };
+    setPalette(asked);
+    paletteBooks(target).then(
+      (books) => setPalette((now) => (now === asked ? { books } : now)),
+      // (an index that cannot be asked: the pages and the actions are there)
+      () => {},
+    );
+  };
   // The keys that work wherever one is, and the mouse's back and forward buttons (see `gestures.ts`).
   useWindowKeys(
     {
       travel,
       ready: !!lib,
+      palette: openPalette,
+      shortcuts: () => setShortcuts(true),
       chooseAll: () => view.kind !== "book" && chooseAll(),
       // (a card being typed in is not left)
       text: () => !cardBusy() && openText(),
@@ -336,7 +375,6 @@ function App() {
     },
     live,
     searchRef,
-    setPalette,
   );
 
   return (
@@ -387,9 +425,11 @@ function App() {
                 ) : null}
                 <div className="workspace-body" id="page" ref={frameRef}>
                   <main className="content" ref={scrollRef} inert={!!readingBook || view.kind === "book"}>
-                    {/* (above what is said of the taking in: the report that comes at its end does not move the looks under the pointer) */}
-                    {firstLook && lib && page.kind === "library" ? <FirstLook theme={theme} onTheme={chooseTheme} onClose={() => setFirstLook(false)} /> : null}
                     <Notices dropping={dropping} added={added} setAdded={setAdded} adopted={adopted} setAdopted={setAdopted} updates={updates} startSort={startSort} />
+                    {/* (one thing at a time: the library first, what was taken in read and closed, then the theme in its place) */}
+                    {firstLook && lib && page.kind === "library" && !adoption.running && !adopted && !added ? (
+                      <FirstLook theme={theme} onTheme={chooseTheme} onClose={() => setFirstLook(false)} />
+                    ) : null}
                     <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : "id" in page ? page.id : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
                       {status === "loading" && page.kind === "library" ? (
                         <LibraryPage
@@ -485,7 +525,11 @@ function App() {
                         />
                       ) : page.kind === "home" ? (
                         <Suspense fallback={<PageFrame title={t("nav.home")} />}>
-                          <HomePage {...{ lib, lines, events, reading, readingBooks, releases, setView, readBook, openBook }} onMenu={(book, at) => void openBookMenu(book, at, false)} />
+                          <HomePage
+                            {...{ lib, lines, events, reading, readingBooks, releases, setView, readBook, openBook }}
+                            onMenu={(book, at) => void openBookMenu(book, at, false)}
+                            empty={bookCount === 0 && !lib.takingIn ? <Beginning said={t("empty.home")} action={beginning} /> : null}
+                          />
                         </Suspense>
                       ) : page.kind === "series" ? (
                         <WithWords>
@@ -693,8 +737,21 @@ function App() {
                     shelves={shelves.list}
                     onBook={openBook}
                     onAuthor={openAuthor}
-                    onClose={() => setPalette(false)}
+                    onClose={() => setPalette(null)}
+                    books={palette.books}
+                    onPage={view.kind === "book" && (!readingBook || readingBook.id === view.id)}
+                    reading={!!readingBook}
+                    bookItems={bookItems}
+                    readers={readers}
+                    showShortcuts={() => setShortcuts(true)}
+                    theme={theme}
+                    onTheme={chooseTheme}
                   />
+                </Suspense>
+              ) : null}
+              {shortcuts ? (
+                <Suspense fallback={null}>
+                  <ShortcutsDialog onClose={() => setShortcuts(false)} />
                 </Suspense>
               ) : null}
             </div>

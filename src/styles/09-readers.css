@@ -211,13 +211,6 @@ button.compare-tile {
 .welcome .lead {
   margin: 0;
 }
-.welcome-tip {
-  margin: 0;
-  padding: var(--space-6) var(--space-7);
-  border-inline-start: 3px solid var(--accent);
-  border-radius: var(--radius-m);
-  background: var(--bg);
-}
 .chooser {
   display: grid;
   gap: var(--space-6);

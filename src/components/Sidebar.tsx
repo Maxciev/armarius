@@ -249,6 +249,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
               onAll={() => setView({ kind: "shelves" })}
               onOpen={(id) => setView({ kind: "userShelf", id })}
               onMenu={onShelfMenu}
+              disabled={!lib}
               // (a smart shelf takes no book: not marked, it says why when they are let go on it)
               dropOn={(shelf) => dropProps(dragged, { kind: "shelf", shelf: shelf.id }, !shelf.search)}
               dropOnAll={shelves.some((shelf) => !shelf.search) ? dropProps(dragged, { kind: "shelves" }) : undefined}
@@ -266,7 +267,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
             </li>
             <li>
               <div className="nav-separator" aria-hidden="true" />
-              <NavEntry rail={rail} icon="organize" name={t("nav.toSort")} active={page?.kind === "sort"} onClick={() => setView({ kind: "sort" })} />
+              <NavEntry rail={rail} icon="organize" name={t("nav.toSort")} active={page?.kind === "sort"} onClick={() => setView({ kind: "sort" })} disabled={!lib} />
             </li>
             {/* (a phone has no cable to an e-reader; those written to by mail are in Settings) */}
             {onPhone() ? null : (

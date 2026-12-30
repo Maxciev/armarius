@@ -77,7 +77,7 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
       try {
         const report = await invoke<AdoptReport>("library_adopt", { target, columns });
         setAdoption({ ...NO_ADOPTION, report });
-        // (what was done is shown at length by `AdoptResult`; the list keeps the sentence)
+        // (what was done is shown at length by `AdoptResult`; the list keeps the sentence, which is not shown a second time)
         if (report.cancelled) say(t("welcome.stopped"));
         else say(t("welcome.done", { count: report.books, n: new Intl.NumberFormat(i18n.language).format(report.books), duration: fmtDuration(report.seconds) }));
         // the library as it is now: the order chosen applied once, the page where it is
@@ -85,7 +85,11 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
           // (the covers drawn meanwhile came with their books: none is drawn again)
           if (shown ? showLibrary(askLibrary(), report.view) : toLibrary(report.view)) {
             // (stopped: what was taken in is on the wall, and the sentence says how to go on)
-            if (!report.cancelled) setAdopted(report);
+            if (!report.cancelled) {
+              // (a library that begins, with nothing to tell: its empty page says what comes next)
+              if (report.books || report.failed.length || report.missingFiles.length || report.duplicates.length) setAdopted(report);
+              putAway();
+            }
           }
         }
       } catch (e) {

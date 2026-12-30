@@ -7,13 +7,13 @@ import { useLatest } from "./latest";
 import type { Book } from "./types";
 import { authorNames, personOf } from "./library";
 import { sayPut, type Filters, type Shelf, type Shelves } from "./finding";
-import type { Menu } from "./components/ContextMenu";
+import type { Menu, MenuItem } from "./components/ContextMenu";
 import type { Point } from "./bookList";
 import { CONVERTIBLE, type useBookActions } from "./bookActions";
 import { offerBooks, takeDrops } from "./dragging";
 import { pluggedSoon } from "./plugged";
 import type { KnownReader } from "./readers";
-import { sendTargets } from "./sending";
+import { sendTargets, type SendTarget } from "./sending";
 import { say } from "./messages";
 import { underWay } from "./underWay";
 import { bookMenu, groupMenu, shelfMenu, type BookMenuActions } from "./menus";
@@ -21,7 +21,7 @@ import { confirmFirst } from "./dialogs";
 import { sayWhereItWent } from "./libraryBin";
 import { TO_READ } from "./readingLife";
 import { NOTHING, allOf, among, toggled, type Selection } from "./selection";
-import { typing } from "./keys";
+import { asksShortcuts, typing } from "./keys";
 import { onMac } from "./mac";
 import { onPhone } from "./phone";
 import { layered } from "./popover";
@@ -120,23 +120,20 @@ export function useBookMenus({
   const handShelf = userShelf && !userShelf.search ? userShelf : null;
   // a smart shelf: what it holds follows its search
   const smartShelf = userShelf?.search ? userShelf : null;
-  /** The formats the books can be converted into, in place of the menu it was opened from: those all have greyed. */
-  const openConvertMenu = (books: Book[], at: Point) => {
-    setMenu({
-      at,
-      title: t("menu.convert"),
-      items: CONVERTIBLE.map((to) => {
-        const all = books.every((b) => b.formats.some((f) => f.toUpperCase() === to));
-        return {
-          key: to,
-          label: to,
-          disabled: all,
-          note: all ? t(books.length === 1 ? "convert.hadOne" : "convert.allHad", { format: to }) : undefined,
-          onSelect: () => void actions.convert(books, to),
-        };
-      }),
+  /** The formats the books can be converted into: those they all have greyed. */
+  const convertItems = (books: Book[], label: (to: string) => string): MenuItem[] =>
+    CONVERTIBLE.map((to) => {
+      const all = books.every((b) => b.formats.some((f) => f.toUpperCase() === to));
+      return {
+        key: to,
+        label: label(to),
+        disabled: all,
+        note: all ? t(books.length === 1 ? "convert.hadOne" : "convert.allHad", { format: to }) : undefined,
+        onSelect: () => void actions.convert(books, to),
+      };
     });
-  };
+  /** Those formats, in place of the menu it was opened from. */
+  const openConvertMenu = (books: Book[], at: Point) => setMenu({ at, title: t("menu.convert"), items: convertItems(books, (to) => to) });
   /** The shelves made by hand, in place of the menu it was opened from: ticked when the books are all on one. */
   const openShelvesMenu = (books: readonly Pick<Book, "id">[], at: Point) => {
     const manual = shelves.list.filter((s) => !s.search);
@@ -172,6 +169,36 @@ export function useBookMenus({
     takeOff: handShelf && handShelf.id !== TO_READ ? { name: handShelf.name, run: (books) => void putOnShelf(handShelf, books, false) } : undefined,
     smartShelf: smartShelf ? { name: smartShelf.name, openSearch: () => openShelfSearch(smartShelf) } : undefined,
   };
+  const sendingTo = (targets: readonly SendTarget[]): BookMenuActions["send"] =>
+    targets.length
+      ? {
+          targets,
+          run: (all, to) =>
+            void actions.send(
+              all.map((b) => b.id),
+              to,
+            ),
+        }
+      : undefined;
+  /** What the palette offers for these books: the entries of their menu, each format they can be converted into by its name (the shelves have a menu of their own). */
+  const bookItems = (books: Book[], targets: readonly SendTarget[]): MenuItem[] => {
+    const converting = underWay("converting");
+    const items = bookMenu(
+      t,
+      { books, editable: !!editable, choosable: false, chosen: false },
+      { ...menuActions, smartShelf: undefined, convert: editable ? () => {} : undefined, converting, send: sendingTo(targets) },
+    );
+    return items.flatMap((item) =>
+      item.key !== "convert"
+        ? [item]
+        : convertItems(books, (to) => t("book.convertTo", { format: to })).map((one) => ({
+            ...one,
+            key: `convert-${one.key}`,
+            // (one at a time: another waits for the one under way)
+            ...(converting ? { disabled: true, note: t("work.seeBelow") } : {}),
+          })),
+    );
+  };
   /** The menu of a book; of all the books chosen when it is one of them. */
   const openBookMenu = async (book: Book, at: Point, choosable = true) => {
     const chosen = choosable && selection.ids.has(book.id);
@@ -188,16 +215,7 @@ export function useBookMenus({
           shelve: editable ? (all) => openShelvesMenu(all, at) : undefined,
           convert: editable ? (all) => openConvertMenu(all, at) : undefined,
           converting: underWay("converting"),
-          send: targets.length
-            ? {
-                targets,
-                run: (all, to) =>
-                  void actions.send(
-                    all.map((b) => b.id),
-                    to,
-                  ),
-              }
-            : undefined,
+          send: sendingTo(targets),
         },
       ),
     });
@@ -279,7 +297,7 @@ export function useBookMenus({
       }),
     });
   };
-  return { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu, openShelfMenu };
+  return { menu, setMenu, bookItems, openBookMenu, openSeriesMenu, openAuthorMenu, openShelfMenu };
 }
 
 /** What the keys that work wherever one is do, as the page is now. */
@@ -288,6 +306,10 @@ export interface WindowKeys {
   travel: (by: -1 | 1) => void;
   /** A library is there (the palette opens only then). */
   ready: boolean;
+  /** Ctrl+K: the palette, for the books chosen or the one the keyboard is on. */
+  palette: (target: EventTarget | null) => void;
+  /** "?": the list of the shortcuts. */
+  shortcuts: () => void;
   chooseAll: () => boolean;
   /** Ctrl+Shift+F: the page "In the text". */
   text: () => void;
@@ -303,7 +325,7 @@ export interface WindowKeys {
  * The keys that work wherever one is, and the mouse's back and forward buttons. `live` says
  * whether a book is being read (it has its own keys); `searchRef` is the library's search field.
  */
-export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolean }>, searchRef: RefObject<HTMLInputElement | null>, setPalette: (open: boolean) => void) {
+export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolean }>, searchRef: RefObject<HTMLInputElement | null>) {
   const keys = useLatest(now);
   useEffect(() => {
     // Whether something was laid over the page when the key or the button was pressed, seen
@@ -319,7 +341,7 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
       const letter = e.key.toLowerCase();
       if (ctrl && !e.altKey && !e.shiftKey && letter === "k") {
         e.preventDefault();
-        if (now.ready && !over && !layered()) setPalette(true);
+        if (now.ready && !over && !layered()) now.palette(e.target);
         return;
       }
       if (e.defaultPrevented || over || layered()) return;
@@ -328,6 +350,11 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
       if ((e.altKey && !ctrl && !words && (e.key === "ArrowLeft" || e.key === "ArrowRight")) || e.key === "BrowserBack" || e.key === "BrowserForward") {
         e.preventDefault();
         now.travel(e.key === "ArrowLeft" || e.key === "BrowserBack" ? -1 : 1);
+        return;
+      }
+      if (asksShortcuts(e) && !typing(e.target)) {
+        e.preventDefault();
+        now.shortcuts();
         return;
       }
       // (a book being read has its own keys)
@@ -380,5 +407,5 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
       window.removeEventListener("mousedown", mouse);
       window.removeEventListener("mouseup", mouse);
     };
-  }, [keys, live, searchRef, setPalette]);
+  }, [keys, live, searchRef]);
 }

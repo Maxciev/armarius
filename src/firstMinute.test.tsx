@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The first minute (session 52 of the audit), seen as on a computer that never had Armarius: from
-// the first start to the wall in three clicks, for a calibre library, a folder of loose files and
-// an empty folder; and the empty pages, each a sentence and the button that begins it.
+// the first start to the wall in two or three clicks, then the theme, for a calibre library, a
+// folder of loose files and an empty folder; one thing at a time (lot G of docs/DESIGN-AUDIT.md); and the empty pages, each a sentence and the button that begins it.
 import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -57,6 +57,13 @@ async function onTheWall() {
 }
 
 /** The third question, at the head of the wall: a theme chosen, shown at once (the three of Settings › Look, session 57b). */
+/** The library is said ready, once: closed, the theme is asked in its place. */
+async function closeReady(click: (e: Element) => Promise<void>, books: number) {
+  const said = await screen.findByText(new RegExp(`^Your library is ready: ${books} books`));
+  expect(screen.queryByRole("region", { name: "Which theme?" })).toBeNull();
+  await click(within(said.closest(".banner") as HTMLElement).getByRole("button", { name: "Close" }));
+}
+
 async function chooseTheme(click: (e: Element) => Promise<void>) {
   const question = await screen.findByRole("region", { name: "Which theme?" });
   expect(
@@ -91,9 +98,11 @@ describe("the first minute: from the first start to the wall in three clicks", (
     await click(screen.getByRole("button", { name: "Use this folder" }));
     await onTheWall();
     await waitFor(() => expect(screen.getAllByRole("button", { name: /^(Read)?Book 00\d/ })).toHaveLength(6));
-    // 3. the theme, chosen while they come
+    expect(clicks()).toBe(2);
+    // 3. what was taken in, read and closed; then the theme, in its place
+    await closeReady(click, 6);
     await chooseTheme(click);
-    expect(clicks()).toBe(3);
+    expect(clicks()).toBe(4);
     expect(backend.asked("plugin:dialog|open")).toHaveLength(0);
     // the question can be closed: Settings › Look has the same looks
     await userEvent.click(within(screen.getByRole("region", { name: "Which theme?" })).getByRole("button", { name: "Close" }));
@@ -110,8 +119,9 @@ describe("the first minute: from the first start to the wall in three clicks", (
     expect(await screen.findByText("4 books found in this folder.")).toBeTruthy();
     await click(screen.getByRole("button", { name: "Use this folder" }));
     await onTheWall();
+    await closeReady(click, 4);
     await chooseTheme(click);
-    expect(clicks()).toBe(3);
+    expect(clicks()).toBe(4);
     expect(backend.asked("library_adopt")).toEqual([{ target: "D:/Downloads/books", columns: [] }]);
   });
 
@@ -129,6 +139,64 @@ describe("the first minute: from the first start to the wall in three clicks", (
     expect(add).toHaveLength(1);
     expect(add[0].closest(".beginning")).toBeTruthy();
     expect(backend.asked("library_adopt")).toHaveLength(1);
+  });
+});
+
+describe("one thing at a time (lot G of docs/DESIGN-AUDIT.md)", () => {
+  const CALIBRE = { target: "C:/Users/Reader/Calibre Library", kind: "calibre", books: 6 } as const;
+  const READY = /^Your library is ready: 6 books/;
+
+  it("the library is said ready once, then the theme is asked", async () => {
+    const { user } = firstStart(CALIBRE, madeUpBooks(6));
+    await user.click(await screen.findByRole("button", { name: "Choose the folder…" }));
+    await user.click(await screen.findByRole("button", { name: "Use this folder" }));
+    await onTheWall();
+    const said = await screen.findAllByText(READY);
+    expect(said).toHaveLength(1);
+    // (kept in the list of messages, not shown a second time over the page)
+    expect(document.querySelector(".toast")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Which theme?" })).toBeNull();
+    await user.click(within(said[0].closest(".banner") as HTMLElement).getByRole("button", { name: "Close" }));
+    const question = await screen.findByRole("region", { name: "Which theme?" });
+    expect(screen.queryByText(READY)).toBeNull();
+    // the keyboard goes with it
+    await waitFor(() => expect(question.contains(document.activeElement)).toBe(true));
+  });
+
+  it("while the books come, neither is on the wall", async () => {
+    const { backend, user } = firstStart(CALIBRE, madeUpBooks(6));
+    let end = () => {};
+    backend.answer("library_adopt", async () => {
+      backend.answer("get_library", () => backend.view());
+      await backend.emit("library-adopt-view", { ...backend.view(), takingIn: true });
+      await new Promise<void>((done) => (end = done));
+      return { kind: "calibre", books: 6, view: backend.view(), ...REPORT };
+    });
+    await user.click(await screen.findByRole("button", { name: "Choose the folder…" }));
+    await user.click(await screen.findByRole("button", { name: "Use this folder" }));
+    await onTheWall();
+    expect(screen.queryByRole("region", { name: "Which theme?" })).toBeNull();
+    await act(async () => end());
+    expect(await screen.findByText(READY)).toBeTruthy();
+  });
+
+  it("the welcome is one sentence and the folders; the menu waits for the folder", async () => {
+    const { user } = firstStart({ target: "D:/My library", kind: "empty", books: 0 }, []);
+    await screen.findByRole("button", { name: "Choose the folder…" });
+    const welcome = document.querySelector<HTMLElement>(".welcome")!;
+    expect([...welcome.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
+      "Armarius finds every book in it and keeps its own small files there. Nothing is copied, nothing is deleted.",
+      "No books yet? Choose an empty folder: your library starts there.",
+    ]);
+    const menu = screen.getByRole("navigation", { name: "Main navigation" });
+    const live = within(menu)
+      .getAllByRole<HTMLButtonElement>("button")
+      .filter((b) => !b.disabled && b.closest(".nav"));
+    expect(live.map((b) => b.textContent)).toEqual([]);
+    expect(within(menu).getByRole<HTMLButtonElement>("button", { name: "Settings" }).disabled).toBe(false);
+    // where the folder should be is said when it is a choice: for a library that begins
+    await user.click(screen.getByRole("button", { name: "Choose the folder…" }));
+    expect(await screen.findByText(/^Tip: choose a folder that is backed up online/)).toBeTruthy();
   });
 });
 
@@ -166,6 +234,27 @@ describe("the empty pages say what comes there, with the one button that begins 
     // (what a shelf and a smart shelf are is said once there are shelves)
     expect(screen.queryByText(/A smart shelf keeps a search/)).toBeNull();
     expect(screen.getByRole("textbox", { name: "Name of the shelf" })).toBeTruthy();
+  });
+
+  it("Home: a sentence and “Add books…”; the Library: no order, group, filter nor e-reader for no book", async () => {
+    const { backend, user, go } = await opened([]);
+    backend.readers = [];
+    for (const name of [/^Sort by/, /^Group by/, /^Filters/]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Show as" })).toBeNull();
+    expect(document.querySelector(".library-head .chips, .library-head .chip, .reader-legend")).toBeNull();
+    await go("Home");
+    const sentence = await screen.findByText("The books you are reading and the latest added will appear here: start by adding some.");
+    await user.click(within(sentence.closest(".beginning") as HTMLElement).getByRole("button", { name: "Add books…" }));
+    await waitFor(() => expect(backend.asked("plugin:dialog|open")).toHaveLength(1));
+  });
+
+  it("the Library's head has its controls once there are books, and Home no such sentence", async () => {
+    const { go } = await opened(madeUpBooks(3));
+    expect(await screen.findByRole("button", { name: /^Sort by/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Filters/ })).toBeTruthy();
+    await go("Home");
+    await screen.findByRole("heading", { name: "Recently added" });
+    expect(document.querySelector(".beginning")).toBeNull();
   });
 
   it("with books but no series nor tag: organizing begins them", async () => {

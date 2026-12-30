@@ -57,6 +57,11 @@ export function typing(target: EventTarget | null): boolean {
   return !["checkbox", "radio", "button", "range", "color", "file"].includes((element as HTMLInputElement).type);
 }
 
+/** "?" pressed, as each keyboard writes it (Arabic's, and the wide one of Chinese and Japanese): the list of the shortcuts. */
+export function asksShortcuts(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey">): boolean {
+  return ["?", "\u061f", "\uff1f"].includes(e.key) && !e.ctrlKey && !e.metaKey;
+}
+
 /** The keys whose name changes with the keyboard's language ("Shift" is "Maj" on a French one). */
 const NAMED = ["ctrl", "shift", "enter", "space", "delete", "esc"];
 
@@ -75,7 +80,7 @@ export function chord(t: TFunction, ...keys: string[]): string {
 }
 
 /**
- * The shortcuts, as Settings lists them: the keys (several ways of doing the same thing, each
+ * The shortcuts, as "?" and Settings list them: the keys (several ways of doing the same thing, each
  * one or more keys held together), and what they do (a key of the translations).
  */
 export interface Shortcut {
@@ -90,6 +95,7 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
     group: "shortcuts.groups.around",
     list: [
       { keys: [["ctrl", "K"]], does: "shortcuts.palette" },
+      { keys: [["?"]], does: "shortcuts.show" },
       { keys: [["ctrl", "F"], ["/"]], does: "shortcuts.search" },
       { keys: [["ctrl", "shift", "F"]], does: "text.shortcut" },
       { keys: [["Alt", "←"]], does: "shortcuts.back" },

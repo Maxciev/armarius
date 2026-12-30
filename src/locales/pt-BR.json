@@ -1629,7 +1629,7 @@
   },
   "welcome": {
     "title": "Em qual pasta fica a sua biblioteca?",
-    "intro": "Escolha a pasta onde sua biblioteca fica guardada, seja qual for o programa que você usou até agora. O Armarius encontra todos os livros que estão nela e guarda ali seus próprios arquivos pequenos. Nada é copiado, nada é excluído: você pode experimentar o Armarius na biblioteca que já tem.",
+    "intro": "O Armarius encontra todos os livros que estão nela e guarda ali seus próprios arquivos pequenos. Nada é copiado, nada é excluído.",
     "backup": "Dica: escolha uma pasta que tenha backup on-line (Google Drive, Dropbox, OneDrive, iCloud Drive…). Assim, seus livros e tudo o que o Armarius sabe sobre eles ficam protegidos se este computador falhar.",
     "none": "Ainda não tem livros? Escolha uma pasta vazia: sua biblioteca começa ali.",
     "choose": "Escolher a pasta…",
@@ -1689,6 +1689,7 @@
   },
   "empty": {
     "library": "Seus livros ficarão aqui: adicione-os, ou solte arquivos ou pastas nesta janela.",
+    "home": "Os livros que você está lendo e os últimos adicionados aparecerão aqui: comece adicionando alguns.",
     "series": "Suas séries aparecerão aqui: organizar seus livros encontra a série de cada um.",
     "authors": "Os autores dos seus livros aparecerão aqui, cada um com seus livros.",
     "tags": "Suas etiquetas aparecerão aqui: organizar seus livros propõe algumas, e você pode adicionar as suas.",
@@ -2036,7 +2037,8 @@
   "palette": {
     "label": "Páginas e ações",
     "placeholder": "Uma página, uma ação, um livro, uma série, um autor…",
-    "none": "Nada encontrado."
+    "none": "Nada encontrado.",
+    "chooseFirst": "Primeiro abra ou selecione um livro"
   },
   "macMenu": {
     "about": "Sobre o Armarius",
@@ -2071,6 +2073,7 @@
     "closeBook": "Fechar o livro",
     "leaveBook": "Voltar à página de onde ele foi aberto, deixando o livro aberto",
     "palette": "Todas as páginas e todas as ações, pelo nome",
+    "show": "Mostrar esta lista",
     "search": "Buscar",
     "back": "Voltar",
     "forward": "Avançar",

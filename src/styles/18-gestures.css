@@ -310,12 +310,51 @@ kbd.menu-keys {
     color: inherit;
   }
 }
+/* named, and not done now: what is missing is said under it */
+.palette-item[aria-disabled="true"] {
+  cursor: default;
+}
+.palette-item[aria-disabled="true"] > :first-child {
+  color: var(--muted);
+}
+.palette-list .palette-item:has(> .palette-note) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.palette-item .palette-note {
+  flex: 1 0 100%;
+}
+.palette-tick {
+  margin-inline-start: auto;
+}
 .palette-none {
   margin: 0;
   padding: var(--space-7) var(--space-6);
 }
 
-/* Settings: the list of shortcuts */
+/* the list of the shortcuts over the page ("?"): its box has the keyboard, the arrows scroll it */
+.shortcuts-over {
+  width: min(980px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: var(--space-10) var(--space-12);
+  box-shadow: var(--shadow-high);
+}
+.shortcuts-over:focus-visible {
+  outline: none;
+}
+.shortcuts-over-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+.shortcuts-over-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+/* the list of shortcuts, there and in Settings */
 .shortcuts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

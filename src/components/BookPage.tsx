@@ -18,11 +18,12 @@ import { takeDrops } from "../dropOnto";
 import { sayPut, type Shelves } from "../finding";
 import { NameForm } from "./Shelves";
 import { usePlugged } from "../plugged";
+import { offerOpenBook, type OpenBook } from "../openBook";
 import { onPhone } from "../phone";
 import { useEscape } from "../popover";
 import { atPageFoot } from "../pageFoot";
 import type { KnownReader } from "../readers";
-import { sendItems, sendLabel, sendTargets, type SendTarget } from "../sending";
+import { sendItems, sendLabel, sendTargets, targetKey, type SendTarget } from "../sending";
 import { PAGE_FORMATS, useConvert } from "../useConvert";
 import { useBooksAsked } from "../asking";
 import { nextIndex } from "../keys";
@@ -208,6 +209,13 @@ function toEdit(form: Form, d: BookDetails, fields: readonly Field[]): BookEdit 
     // (only those changed: a field left as it was is not written again)
     fields: draftedChanges(fields, d.book.fields, form.own),
   };
+}
+
+/** Gives the palette what the page offers (`openBook.ts`); draws nothing. */
+function Offered({ title, items }: OpenBook) {
+  useEffect(() => offerOpenBook({ title, items }));
+  useEffect(() => () => offerOpenBook(null), []);
+  return null;
 }
 
 export function BookPage({
@@ -472,6 +480,11 @@ export function BookPage({
   const rtl = i18n.dir() === "rtl" ? "\u200f" : "";
   const stars = (b.rating ?? 0) / 2;
 
+  /** "Edit": the form, as the card is now. */
+  const startForm = () => {
+    setLeft({});
+    setForm(toForm(details, fields));
+  };
   const wrong = form ? wrongIn(form, details, fields) : {};
   const save = async () => {
     if (!form) return;
@@ -640,32 +653,50 @@ export function BookPage({
     return items;
   };
 
+  /** One conversion of the book's files, as a menu offers it. */
+  const convertItem = ([from, to]: [string, string]): MenuItem => ({
+    key: `convert-${to}`,
+    label: t("book.convertTo", { format: to }),
+    disabled: busy || convert.running,
+    // (pages rebuilt into text are to be checked; those of a CBZ look the same, and lose their
+    // text; a CBR's pictures are copied as they are)
+    note: convert.running
+      ? t("work.seeBelow")
+      : from === "CBR"
+        ? t("convert.cbrNote")
+        : to === "CBZ"
+          ? (convert.pictures ? `${t("convert.cbzInstead")} ` : "") + t("convert.cbzWarning")
+          : PAGE_FORMATS.includes(from)
+            ? t("convert.pagesWarning", { format: from })
+            : undefined,
+    onSelect: () => void convert.run(from, to),
+  });
+
+  /** What the palette offers for this book: the page's own buttons and menus, by their names (the shelves have their menu). */
+  const offered = (): MenuItem[] => {
+    if (editing || covers) return [];
+    const less = bookMenu().filter((item) => item.key !== "newShelf" && !item.key.startsWith("shelf-"));
+    return [
+      { key: "read", label: t("reading.read"), disabled: !readNow, onSelect: () => onRead(b) },
+      { key: "edit", label: t("book.edit"), disabled: busy, onSelect: startForm },
+      { key: "markRead", label: b.read === "read" ? t("book.markUnread") : t("book.markRead"), disabled: busy, onSelect: () => void setRead() },
+      ...less.filter((item) => item.key !== "remove"),
+      ...convert.offers.map(([from, to]) => {
+        const item = convertItem([from, to]);
+        // (the same format made from two of its files: which one is said)
+        const twice = convert.offers.filter(([, other]) => other === to).length > 1;
+        return { ...item, key: `convert-${from}-${to}`, label: twice ? `${item.label} (${t("convert.from", { format: from })})` : item.label };
+      }),
+      ...(onSend ? targets.map((to) => ({ key: `send-${targetKey(to)}`, label: sendLabel(to), onSelect: () => onSend(to) })) : []),
+      ...less.filter((item) => item.key === "remove"),
+    ];
+  };
+
   /** A file's menu: where it lies, what it can be converted into, the readers it can be sent to by mail. */
   const fileMenu = (f: BookFile): MenuItem[] => {
     const sep = details.folder.includes("\\") ? "\\" : "/";
     const items: MenuItem[] = onPhone() ? [] : [{ key: "show", label: t("book.showFile"), onSelect: () => void revealItemInDir(`${details.folder}${sep}${f.name}`).catch(setError) }];
-    convert.offers
-      .filter(([from]) => from === f.format)
-      .forEach(([from, to], i) =>
-        items.push({
-          key: `convert-${to}`,
-          label: t("book.convertTo", { format: to }),
-          separated: i === 0 && !onPhone(),
-          disabled: busy || convert.running,
-          // (pages rebuilt into text are to be checked; those of a CBZ look the same, and lose their
-          // text; a CBR's pictures are copied as they are)
-          note: convert.running
-            ? t("work.seeBelow")
-            : from === "CBR"
-              ? t("convert.cbrNote")
-              : to === "CBZ"
-                ? (convert.pictures ? `${t("convert.cbzInstead")} ` : "") + t("convert.cbzWarning")
-                : PAGE_FORMATS.includes(from)
-                  ? t("convert.pagesWarning", { format: from })
-                  : undefined,
-          onSelect: () => void convert.run(from, to),
-        }),
-      );
+    convert.offers.filter(([from]) => from === f.format).forEach((offer, i) => items.push({ ...convertItem(offer), separated: i === 0 && !onPhone() }));
     // (this file and no other: to each reader that takes its format by mail, plugged in or not)
     if (onSend)
       readers
@@ -748,6 +779,7 @@ export function BookPage({
         </p>
       ) : null}
 
+      <Offered title={b.title} items={offered()} />
       <div className="book-page" ref={page} data-dropping={dropOn || undefined}>
         <aside className="book-side">
           {shownCover ? (
@@ -1043,15 +1075,7 @@ export function BookPage({
                 <h1>
                   <bdi>{b.title}</bdi>
                 </h1>
-                <button
-                  type="button"
-                  className="secondary book-edit"
-                  onClick={() => {
-                    setLeft({});
-                    setForm(toForm(details, fields));
-                  }}
-                  disabled={busy}
-                >
+                <button type="button" className="secondary book-edit" onClick={startForm} disabled={busy}>
                   {t("book.edit")}
                 </button>
               </div>
