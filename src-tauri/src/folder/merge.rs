@@ -1331,6 +1331,8 @@ mod tests {
         program.args(["--exact", "folder::merge::tests::a_turn_to_be_killed"]).env(KILLED, format!("{}|{}", place.tmp.display(), if back { "back" } else { "again" }));
         let ended = program.env("ARMARIUS_CUT_AT", at.to_string()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().unwrap();
         folder::open(&place.data, &place.library, 0).unwrap();
+        // (a cover being read for its thumbnail keeps Windows from giving its folder another name)
+        index::wait_for_thumbs(&place.data);
         !ended.success()
     }
 
