@@ -15,8 +15,6 @@ interface Props {
   known?: SeriesBuyInfo;
 }
 
-type AppleState = { state: "loading" } | { state: "none" } | { state: "ok"; offer: Offer };
-
 /** The stores where a missing book can be bought, with what is known about DRM. */
 export function BuyPanel({ volume, series, known: given }: Props) {
   const { t, i18n } = useTranslation();
@@ -46,24 +44,34 @@ export function BuyPanel({ volume, series, known: given }: Props) {
       ),
     [volume, authorKey, language, context.preferredStore, i18n.language],
   );
-  const [apple, setApple] = useState<AppleState>({ state: "loading" });
+  // what each of Apple's stores answered: an offer, or null when it does not have the book
+  const [offers, setOffers] = useState<Record<string, Offer | null>>({});
 
   const known = info !== null;
+  // (a stable key, as above)
+  const storefronts = plan.appleStorefronts.join(",");
   useEffect(() => {
     // (asked once the series' authors are known)
     if (!known) return;
     let live = true;
     const authors = authorKey ? authorKey.split("\u0000") : [];
-    invoke<Offer | null>("apple_offer", { title: volume.title, authors, storefront: plan.appleStorefront })
-      .then((offer) => live && setApple(offer ? { state: "ok", offer } : { state: "none" }))
-      // (Apple Books is one store among those offered: unasked, it is simply not among them)
-      .catch(() => live && setApple({ state: "none" }));
+    for (const storefront of storefronts.split(",")) {
+      const answered = (offer: Offer | null) => live && setOffers((known) => ({ ...known, [storefront]: offer }));
+      invoke<Offer | null>("apple_offer", { title: volume.title, authors, storefront })
+        .then(answered)
+        // (Apple Books is one store among those offered: unasked, it is simply not among them)
+        .catch(() => answered(null));
+    }
     return () => {
       live = false;
     };
-  }, [known, volume.title, authorKey, plan.appleStorefront]);
+  }, [known, volume.title, authorKey, storefronts]);
 
-  const links: StoreLink[] = sortLinks(apple.state === "ok" ? [...plan.links, appleLink(apple.offer.url, plan.policy)] : plan.links, context.preferredStore);
+  const apple = plan.appleStorefronts.flatMap((storefront) => {
+    const offer = offers[storefront];
+    return offer ? [appleLink(offer, storefront, plan)] : [];
+  });
+  const links: StoreLink[] = sortLinks([...plan.links, ...apple], context.preferredStore);
 
   const delivery = (link: StoreLink) => {
     if (link.id === "apple") return t("buy.staysInApple");
@@ -93,14 +101,14 @@ export function BuyPanel({ volume, series, known: given }: Props) {
       )}
       <ul className="stores">
         {links.map((link) => (
-          <li key={link.id} className="store">
+          <li key={link.name} className="store">
             <span className="store-main">
               <span className="store-name">{link.name}</span>
               <span className="store-meta">
                 {link.drm === "free" ? <span className="badge-ok">{t("buy.drmFree")}</span> : null}
                 {link.drm === "watermark" ? <span className="badge-ok">{t("buy.watermark")}</span> : null}
                 <span>{delivery(link)}</span>
-                {link.id === "apple" && apple.state === "ok" && apple.offer.formattedPrice ? <span>· {apple.offer.formattedPrice}</span> : null}
+                {link.price ? <span>· {link.price}</span> : null}
                 {link.affiliate ? <span className="badge-affiliate">{t("buy.affiliate")}</span> : null}
               </span>
             </span>
@@ -109,7 +117,7 @@ export function BuyPanel({ volume, series, known: given }: Props) {
             </button>
           </li>
         ))}
-        {apple.state === "loading" ? <li className="store muted">{t("buy.lookingApple")}</li> : null}
+        {plan.appleStorefronts.some((storefront) => offers[storefront] === undefined) ? <li className="store muted">{t("buy.lookingApple")}</li> : null}
       </ul>
     </div>
   );

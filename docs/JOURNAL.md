@@ -6704,7 +6704,16 @@ The survey of the entry below found it: ten of the seventeen languages of the wi
 
 **Tests**: four more. Three fail on `main`: a text in Dutch taken for Spanish and one in Portuguese, the languages of the window, eight neighbours told as nothing. The fourth holds the lead: a text half in one language, half in another.
 
-**Not tried**: Armarius's own window; real books of a reader in these languages, and what Apple's American store, Google Books and Open Library then answer for them; Arabic on more than three articles and one old book; Persian, Urdu and Kurdish are told as nothing, not as themselves. The links to buy (`sources.ts`) still name the stores that sell little: a thing to look at apart.
+**Not tried**: Armarius's own window; real books of a reader in these languages, and what Apple's American store, Google Books and Open Library then answer for them; Arabic on more than three articles and one old book; Persian, Urdu and Kurdish are told as nothing, not as themselves.
+### Where to buy: two of Apple's stores, that of the book's language and the American one (2026-12-30)
+
+"Where to buy" asked one Apple store, that of the book's language, and offered it only when it had the book. For the seven languages whose store has next to nothing (the entry above), Apple Books was hardly ever there. The maintainer chose to offer both, for every language: the store of the language first, the American one as what is left when it has nothing.
+
+- `appleStorefronts` (`metadata/sources.ts`) gives one or two stores; `BuyPanel` asks them at once and shows each as it answers, "Apple Books (FR)" then "Apple Books (US)", with its price. A book in English, or of no known language, has the American one alone, as before, without its country. One store that does not answer takes nothing from the other.
+- **Two requests, not one**, when the panel of a book is opened. Organizing is as it was: there each store more is a request for every book.
+- **An Apple account buys in its own country's store alone** `[thought]`: hence the country in the name. The American offer serves whoever has an American account, or wants to know that the ebook exists.
+- **Tests**: three more, failing on `main`. Looked at in a browser with made-up offers: dark at 1,280 by 820 in French, light oak at 900 by 600 in English; at 400 wide, light, in German, nothing passes the edge, measured and not seen.
+- **Not tried**: Armarius's own window, with Apple's real answers.
 
 ### Books in German, asked of the Deutsche Nationalbibliothek (2026-12-30)
 

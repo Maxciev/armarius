@@ -133,7 +133,9 @@ The catalogue asked depends on it. `book_language` (`sorting/collect.rs`) takes 
 | Arabic (`ae`) | 0 | 3 |
 | Hebrew (`il`) | 0 | 0 |
 
-Every store answers. A common word asked of the Korean, Arabic and Israeli ones finds free classics, nearly all in English. Asked in place of the American one, they would lose the books it has; asked beside it, they would cost a request a book, of the twenty a minute Apple allows, for nothing seen. So `apple_stores` gives Poland's store for Polish, and still the American and British ones for the seven others. The links to buy of `sources.ts` do name those stores: a reader there is sent to a shop that has little for them. To look at apart.
+Every store answers. A common word asked of the Korean, Arabic and Israeli ones finds free classics, nearly all in English. Asked in place of the American one, they would lose the books it has; asked beside it, they would cost a request a book, of the twenty a minute Apple allows, for nothing seen. So `apple_stores` gives Poland's store for Polish, and still the American and British ones for the seven others.
+
+**To buy a missing book**, both are asked, whatever the language: the store `sources.ts` names, then the American one, and each that has the book is offered with its price. There a request more costs little: it is one book, when its panel is opened.
 
 ## What was not checked
 
