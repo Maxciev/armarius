@@ -249,6 +249,8 @@ describe("going from page to page and back", () => {
     await travel(user);
     await user.keyboard("{BrowserBack}");
     await user.keyboard("{Escape}");
+    // (Escape is "Cancel", which asks first: lot A of the design audit)
+    await user.click(await screen.findByRole("button", { name: "Keep editing" }));
     await act(async () => {
       window.dispatchEvent(new MouseEvent("mousedown", { button: 3 }));
       window.dispatchEvent(new MouseEvent("mouseup", { button: 3 }));

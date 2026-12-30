@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLatest } from "../latest";
 import { onMac } from "../mac";
+import { layered } from "../popover";
 import type { ReaderTool, ToolKey } from "./tools";
 import type { Hear } from "./useEngine";
 
@@ -15,6 +16,12 @@ function pressed(e: KeyboardEvent, { key, ctrl, shift }: ToolKey): boolean {
   return same && held === !!ctrl && !other && !e.altKey && e.shiftKey === !!shift;
 }
 
+/** Closes the book's tab, as a browser's (`shortcuts.closeBook`). */
+const CLOSE: ToolKey = { key: "w", ctrl: true };
+
+/** Alt and an arrow, which go back and forward in the window (`gestures.ts`). */
+const goes = (e: KeyboardEvent) => e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight");
+
 interface Options {
   hear: Hear;
   /** The book's tab is the one shown. A book kept open behind the library hears nothing. */
@@ -23,6 +30,8 @@ interface Options {
   tools: readonly ReaderTool[];
   onTool: (tool: ReaderTool) => void;
   onFull: () => void;
+  /** Ctrl+W: the book's tab is closed. */
+  onClose: () => void;
   /** Escape: closes what is open, the last first; false when nothing was. */
   onEscape: () => boolean;
   /** The arrows left and right (`Engine.arrow`). */
@@ -33,12 +42,19 @@ interface Options {
 }
 
 /** The keys of the reader, wherever the pointer is: in the window, and in the book's own pages. */
-export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, arrow, turn, line }: Options) {
+export function useKeys({ hear, showing, tools, onTool, onFull, onClose, onEscape, arrow, turn, line }: Options) {
   const onKey = (e: KeyboardEvent) => {
     if (!showing) return;
     if (e.key === "F11" && !e.ctrlKey && !e.altKey && !e.metaKey) {
       e.preventDefault();
       onFull();
+      return;
+    }
+    // (taken in any case: on a Mac the menu's "Close window" has the same key. One book at a press,
+    // and none under a question, which has the keyboard)
+    if (pressed(e, CLOSE)) {
+      e.preventDefault();
+      if (!e.repeat && !layered()) onClose();
       return;
     }
     // (a key held with Ctrl is a tool's even where one types; a letter alone is a letter there)
@@ -71,7 +87,12 @@ export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, arrow,
   useEffect(() => {
     const key = (e: KeyboardEvent) => latest.current(e);
     window.addEventListener("keydown", key);
-    const deaf = hear((doc) => doc.addEventListener("keydown", key));
+    // (a page of the book is a document of its own: what is pressed there never reaches the window)
+    const inPage = (e: KeyboardEvent) => {
+      if (!goes(e)) return key(e);
+      if (!window.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, code: e.code, altKey: true, shiftKey: e.shiftKey, repeat: e.repeat, bubbles: true, cancelable: true }))) e.preventDefault();
+    };
+    const deaf = hear((doc) => doc.addEventListener("keydown", inPage));
     return () => {
       window.removeEventListener("keydown", key);
       deaf();

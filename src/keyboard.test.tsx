@@ -25,10 +25,10 @@ afterEach(() => {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function open(backend = new Backend(madeUpBooks(24))) {
+async function open(backend = new Backend(madeUpBooks(24)), strict = false) {
   backend.install();
   const user = userEvent.setup();
-  const drawn = render(<App />);
+  const drawn = render(<App />, { reactStrictMode: strict });
   await screen.findByText(/^\d+ books · /);
   return { backend, user, ...drawn };
 }
@@ -250,4 +250,17 @@ describe("where the keyboard is when the page changes", () => {
     // and its cover is marked as come back (the movement, none when the system asks for less)
     expect(focused().hasAttribute("data-back")).toBe(true);
   });
+
+  for (const strict of [false, true])
+    it(`the palette put away by Escape, back where it was${strict ? ", drawn twice as in development" : ""}`, async () => {
+      const { user } = await open(undefined, strict);
+      await page(user, "Library");
+      const book = await tabTo(user, aCover);
+      await user.keyboard("{Control>}k{/Control}");
+      const palette = await screen.findByRole("dialog", { name: "Pages and actions" });
+      expect(palette.contains(focused())).toBe(true);
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(focused()).toBe(book));
+    });
 });

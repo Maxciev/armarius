@@ -452,6 +452,9 @@ span.book-tag {
 .book-field textarea {
   resize: vertical;
 }
+.book-field [aria-invalid="true"] {
+  border-color: var(--error-ink);
+}
 /* (a date and its calendar do not fit in half of a narrow window) */
 @media (max-width: 699.98px) {
   .book-field:has(input[type="date"]) {
@@ -463,6 +466,27 @@ span.book-tag {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-5);
+}
+/* The form's two buttons, in sight at the foot of the page however long it is: a strip of the
+   panel's own ground from edge to edge, down to the page's foot (as `.sort-actions`). */
+.panel > .book-form-foot {
+  position: sticky;
+  bottom: calc(-1 * var(--space-28));
+  margin: 0 calc(-1 * var(--panel-pad, var(--space-16))) calc(-1 * var(--panel-pad, var(--space-16)));
+  padding: var(--space-6) var(--panel-pad, var(--space-16));
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-l) var(--radius-l);
+  background: var(--surface);
+}
+/* (where the page's own foot is smaller: the narrow windows of 04-controls.css, a bookcase apart) */
+@media (max-width: 699.98px) {
+  :root:not([data-furniture="wood"], [data-furniture="metal"]) .panel > .book-form-foot {
+    bottom: calc(-1 * var(--space-20));
+  }
+}
+/* (a box the keyboard comes to stops above that strip, not under it) */
+.book-layer:has(.book-form-foot) {
+  scroll-padding-bottom: 88px;
 }
 /* (what acts on the cover in use at the start, what is chosen at the end) */
 .book-form-gap {
