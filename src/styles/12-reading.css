@@ -9,10 +9,15 @@
   flex-direction: column;
 }
 .workspace-body {
+  /* what already stands above the page, inside its frame: nothing, the reading tabs, or the desk */
+  --above-page: 0px;
   position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
+}
+.tabs + .workspace-body {
+  --above-page: var(--tabs-height);
 }
 /* the tabs stand on the column's colour, with its inks; the tab open, on the page's, with the page's */
 .tabs {
@@ -22,6 +27,7 @@
   color: var(--ink);
   flex: none;
   display: flex;
+  height: var(--tabs-height);
   background: var(--sidebar);
   border-bottom: 1px solid var(--line);
 }
@@ -37,7 +43,7 @@
   justify-content: start;
   align-items: end;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-5) 0;
+  padding: var(--space-1) var(--space-5) 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -95,7 +101,7 @@
   gap: var(--space-4);
   flex: 1;
   min-width: 0;
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-2) var(--space-6);
   border: 0;
   background: none;
   cursor: pointer;

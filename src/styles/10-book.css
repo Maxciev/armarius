@@ -62,6 +62,13 @@
     flex-basis: auto;
   }
 }
+/* (a short window: the cover no higher than leaves what is done with the book in sight under it) */
+@media (max-height: 720px) and (min-width: 700px) {
+  .book-side > :is(.cover-zoom, .book-big-cover) {
+    justify-self: center;
+    width: min(100%, 24vh);
+  }
+}
 .book-big-cover {
   display: block;
   width: 100%;

@@ -65,7 +65,7 @@ describe("on a phone", () => {
       await act(async () => {});
     }
     const parts = [...container.querySelectorAll<HTMLElement>(".settings-parts button")];
-    expect(parts.map((part) => part.textContent)).toEqual(["Look", "My library", "E-readers", "Sources", "Language and opening", "About"]);
+    expect(parts.map((part) => part.textContent)).toEqual(["Look", "My library", "E-readers", "People", "Sources", "Language and opening", "About"]);
     for (const part of parts) {
       await user.click(part);
       await act(async () => {});
@@ -120,6 +120,6 @@ describe("on a computer", () => {
     expect(within(menu).getByText("Show the book’s folder")).toBeTruthy();
     await user.keyboard("{Escape}");
     await user.click(within(nav).getByRole("button", { name: /^Settings/ }));
-    expect(container.querySelectorAll(".settings-parts button")).toHaveLength(8);
+    expect(container.querySelectorAll(".settings-parts button")).toHaveLength(9);
   });
 });

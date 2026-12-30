@@ -80,6 +80,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "a reader added by hand", find: () => screen.queryByRole("button", { name: "Add an e-reader by hand…" }) },
     { name: "the mail account", find: () => screen.queryByRole("region", { name: "By mail" }) },
   ],
+  People: [{ name: "someone added", find: () => screen.queryByRole("textbox", { name: "First name of who joins" }) }],
   Sources: [
     { name: "Hardcover", find: () => screen.queryByRole("button", { name: "Sign in to Hardcover" }) },
     // (a password field has no role: it is found by its label)

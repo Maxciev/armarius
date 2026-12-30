@@ -138,6 +138,15 @@ A title of 370 characters is 11 lines on the book's page: **decided**, it runs o
 | D3 | P2 | **900 by 600**: the library's head takes 200 of 600 px; with the interface at 130%, 330 px, less than one cover shows, and "À organiser" and "Liseuse" leave the menu's sight under a fade. On the book's page "Envoyer sur…" is under the edge. `[measured]` | A head of one row in a low window (the reader's bar already does it); the menu scrolls with a bar. |
 | D4 | P2 | The selection bar covers the last row of covers; the message of the start stays over the foot of the lists from page to page until closed. `[seen on the captures]` | Room under the last row while either shows. |
 
+**Done on 2026-12-30** (the figures at eight sizes are in the [journal](JOURNAL.md), "What moves under the hand, and the small window"):
+
+- D1: the tabs stand in the page's own margin, 36 px high: the title moves by 0 px for 38. Room kept above them would have cost 38 px of 600, book open or not.
+- D2: "Group by" is off with the table; the switch moves by 0 px, the head keeps its height from one view to the other and in a search.
+- D3: under 720 px high the head is one row, 67 px for 143 (194 at 130%), its controls folding into "⋯" and "+". The menu fits at 600 px; at 130% it scrolls. "Send to…" ends at 496 px of 600.
+- D4: room under the last row while the bar or a message is over it.
+- **Not as written**: the menu had its bar (the audit's tool hid it); "Send to…" was 23 px above the edge, under the message; the selection bar covered covers in narrow windows only; 330 px was the preview's zoom, 194 the web view's.
+- Not tried: the real window, a Mac, Linux, Grimoire.
+
 ### Lot E. Debts of accessibility
 
 Small, and mostly in the sheets.

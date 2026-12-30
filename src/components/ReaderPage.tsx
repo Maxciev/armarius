@@ -17,6 +17,7 @@ import { drawnSaid } from "../useConvert";
 import { BOXES, useTicking } from "../useTicking";
 import { Beginning } from "./Beginning";
 import { READ_MARKS } from "./BookCard";
+import { ReaderPerson } from "./People";
 import { ReaderBooks } from "./ReaderBooks";
 
 /** The orders the books to send can be listed in. */
@@ -214,6 +215,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   }, [t]);
 
   const device = devices?.find((d) => d.root === chosen) ?? devices?.[0] ?? null;
+  const known = readers.find((r) => r.key === device?.key);
   const deviceKey = device?.key ?? null;
   const deviceRoot = device?.root ?? null;
   const deviceFamily = device?.profile ?? null;
@@ -658,6 +660,12 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 {t("settings.readerColors")}
               </button>
             </div>
+            {/* (nobody's: said here too, where its books are looked at) */}
+            {known?.nobodys ? (
+              <div>
+                <ReaderPerson reader={known} onChanged={onReadersChanged} />
+              </div>
+            ) : null}
             {device.recognised === "auto" ? null : (
               <label className="book-field reader-family">
                 <span>{t("reader.family")}</span>

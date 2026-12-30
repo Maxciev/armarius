@@ -6039,6 +6039,45 @@ A library put back whole from a copy older than the second person is that of one
 
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 
+### People, in the window (session EV3, 2026-12-30)
+
+What EV2 put in the Rust now has its window. A library of one person shows one thing more, the part "People" of Settings.
+
+**What was done.**
+
+- **Settings › People**: add someone, give a name and a colour, remove. The first time, both first names are asked, for the first person has none until then.
+- **Whose each e-reader is, asked in the same form**: the first person's, unless its first name is that of who joins. The first's are written before the second person is there, so that no reader is nobody's in between. Without it the first person's own Kobo would have been nobody's from the moment someone joined, and nothing read on it kept.
+- **A reader that is nobody's is said to be**, in Settings › E-readers and on the reader's own page, with what it costs.
+- **Who is reading**, at the foot of the menu once there are several: pressed, it offers the others.
+- **The list of people lost for good is begun again** from the window (`people_begin_again`), once the user says that it is lost. Until now it was put back by hand.
+
+**The four remarks of EV2's last reading**, put right:
+
+1. The list begun again, as above. A list that can be read is left as it is; a damaged one is kept beside (`people-damaged-<time>.json`). Whoever was removed comes back too, for nothing left says that they were: they are removed again by hand. A name comes back when an e-reader's record has it, else the person is there without one.
+2. "Update" on a Kobo looks at the mark again when it writes it. That a book whose mark was taken back meanwhile is said read was `[thought]`; the test shows it `[seen]`.
+3. A second version of a person's `marks.json`, or one cut while it was written, is listed among what the folder holds.
+4. While the list is away, a reader whose record does not say the first person's is shown as nobody's.
+
+Remarks 2, 3 and 4 each have a test that failed before.
+
+**What the real window showed** (built as a release, 1,000 made-up books): two people added, each with their marks, the list taken away and begun again. Someone who came back without a first name could be removed, with the promise that the same name brings them back: there is no name to give. "Remove" now waits for one.
+
+**Read by someone else, first reading: `STOP`**, of `00965229`, five findings, all right and all put right:
+
+1. The list begun again while someone's marks were away too: they were taken for someone who had said nothing, and their Kobo was told to let go of its books `[seen]`, by a run of the reader's. They are now awaited.
+2. Someone whose folder comes after the list was begun again could not be put back in it `[seen]`. Settings › People says it, with a button.
+3. Adding a second person gave the first the e-reader of a third, and wrote over its first name `[seen]`. It is left as it is, for whoever has that name.
+4. A Kobo given to someone else in Settings did not say that books would leave it `[seen]`. It is asked first.
+5. A copy of someone's marks kept in "My library" was not what the window showed until the next opening. `[thought]` by the reader, `[seen]` by the test written for it. The page also says whose marks they are, where it gave an identity alone.
+
+**Second reading: `PASS`**, of `39a41722`: the five are closed. Three remarks on what closed them, none that loses a book or a mark, put right too, each with its test: "Put them in the list" could begin the whole list again without asking, had the list gone away meanwhile; the form that adds a person stopped the page when who was chosen for an e-reader was removed on the same page; the names at the foot of the menu stayed the old ones when a copy of the list of people was kept. What closed them was read in its turn (`e84013df`): `PASS`, nothing new.
+
+**Checked.** Before the three remarks of the second reading: 1,205 Rust tests, 1,557 of the interface, clippy. After them, the tests they touch here, and the whole on GitHub. In the real window, built as a release at `e84013df`, on 1,000 made-up books and a folder made to look like a Kobo: the step `life-people` of `window-run.mjs`, 29 seconds, no error but the one expected while the list is away (the Kobo stays the first person's, and gives their name back to the list begun again). In the development page: light, dark and light oak, English and German, at 1,280 by 820, 900 by 600 and 400 by 600; the words of the people's pages in the 17 languages. Once, in French at 900 by 600, the library's page was seen scrolling sideways; three runs more did not show it, and why is not known.
+
+**Not tried**: in the real window, someone put back in the list, a Kobo given to someone else while it syncs, a copy of someone's marks kept (tests alone); a real e-reader (a folder made to look like a Kobo), two real computers, a real sync tool, a real family; these are lines M-EV3 and E3 of the check-list.
+
+**Left**: two versions of one person's marks are listed, not put together. In Arabic, the line under "Library" that names an e-reader and whose it is ("Kobo Libra 2" first) is laid out from left to right; that line is as it was on `main`.
+
 ### The window in a hand (session EV5, 2026-12-29)
 
 A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.
@@ -6491,6 +6530,43 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for ag
 **Left**: in light oak, the series' name under a cover is at 4.29 to 1 on the darkest of the grain; it is not one of the lot's findings.
 
 **Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
+
+### What moves under the hand, and the small window (2026-12-30)
+
+Lot D of [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was measured on `main` at `2d407fef` before anything was changed, and again after, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars shown, in French, light. At 130 % the page has the window's size divided by 1.3, as the web view's own zoom does: 900 by 600 is 692 by 462.
+
+| `[measured]`, in px, before → after | Title from the top | Height of the head | Wall in sight | Title pushed by the first book opened | "Table" moved by pressing it |
+|---|--:|--:|--:|--:|--:|
+| 1,440 by 900 | 42 → 50 | 85 → 67 | 749 → 761 | 38 → 0 | 135 → 0 |
+| 1,280 by 820 | 42 → 49 | 143 → 117 | 611 → 631 | 38 → 0 | 278, and 58 up → 0 |
+| 900 by 600 | 42 → 51 | 143 → 67 | 391 → 473 | 38 → 0 | 2.5 → 0 |
+| 400 by 600 | 24 → 64 | 261 → 126 | 235 → 346 | 52 → 0 | 2.5 → 0 |
+| 1,440 by 900 at 130 % | 42 → 51 | 143 → 67 | 483 → 565 | 38 → 0 | 2.5 → 0 |
+| 1,280 by 820 at 130 % | 42 → 51 | 143 → 67 | 422 → 504 | 38 → 0 | 2.5 → 0 |
+| 900 by 600 at 130 % | 34 → 51 | 194 → 67 | 211 → 335 | 38 → 0 | 2.5 → 0 |
+| 400 by 600 at 130 % | 24 → 64 | 261 → 180 | 97 → 154 | 52 → 0 | 2.5 → 0 |
+
+A search took 21.5 px off the head in every size: 0 after. With a book open, in a search and in the table, the head is at the same place to a tenth of a pixel. Covers wholly in sight at 900 by 600 and 130 %: 0 before, 3 after; at 400 by 600: 0, then 2.
+
+- **The reading tabs (D1)** stand in the page's own margin. Keeping their 38 px free above every page would have cost them for good, book open or not: 38 of 600. The strip is 36 px high now, and the page's margin is what is left under it: a title begins 7 to 9 px lower than before (17 at 900 by 600 and 130 %) and never moves. At 400 px, where a finger's strip is 48 px high, it begins 40 px lower. The page scrolled halfway stays where it was too.
+- **The Library's head (D2)**. "Group by" is off with the table, and says why under the pointer (a new line, in the 17 languages). A button keeps the width of the longest thing it says in its place. What the head says of the books is one line, always there: numbers, result of a search, readers; what has no room ends with "…", a reader's name goes whole or not at all.
+- **A low window (D3)**, under 720 px high: the head is one row. What does not fit folds, in this order: "Group by" goes into "⋯", "Add books…" becomes "+", the order goes into "⋯" (`headLine.ts` decides from measured widths, not from the window's). A higher window puts the controls on a row of their own instead, whole, the same row in both views: at 1,280 by 820 in French and in German; in English everything is on one row.
+- **The menu (D3)**: at 900 by 600 it had 13 px to scroll and "E-reader" under the fade; it has none. At 130 % four entries are still to be scrolled to (123 px, for 151), the bar beside them. The fade is 14 px high in a low window.
+- **The book's page (D3)**: in a low window the cover is narrower (144 px for 200 at 900 by 600): "Send to…" ends at 496 of 600, for 577.
+- **The foot of the lists (D4)**: while the selection bar or a message is over the page, the page has that much more room under its last row (`footRoom.ts`), and keeps it, when they leave, until one scrolls up. The last row, scrolled to: the message covered 3 to 118 px of it; it is 13 to 52 px clear, on the wall, the table and the series.
+- **The themes' own marks**: the rule under the head of The Grid, Neon City and Omarchy keeps off the line of numbers. The stamp of Neon City (version and day) stood where the tabs now are: it is not drawn while they are there.
+
+**What no longer stood, or not as written.** The menu had its bar all along: the tool of the audit hid it. "Send to…" was not under the edge at 900 by 600 but 23 px above it, under the message of the start. The selection bar did not cover the last covers at 1,440, 1,280 and 900 px (21 px clear); it did at 900 by 600 and 130 % (37 px) and at 400 px (92, and 140 at 130 %). The 330 px of the head at 130 % came from the preview's own zoom, which the style sheet's conditions do not see; as the web view zooms, 194.
+
+**Speed.** Nothing the job `budgets` measures is touched (no Rust). The first file: 561.41 → 564.86 kB, of 600.
+
+**Tests**: `still.test.tsx`, six, all failing on `main`; `headLine.test.ts` written again; `footRoom.test.ts`. One test of `App.test.tsx` held that "Group by" was gone with the table: it now holds that it is off. The whole suite: 1,619 pass.
+
+**Looked at**: light in French, light oak in German, dark in English, at 1,280 by 820, 900 by 600 (and at 130 %) and 400 by 600; the menus opened, in French and German; the light Terminal, Neon City, The Grid and Omarchy at 1,280 by 820 and 900 by 600, a book open. No picture goes with the pull request: the preview's covers are real ones.
+
+**Left**: at 400 by 600 and 130 %, the controls take two rows. On the book's page at 400 px, "Read" becomes "Continue" once the book has been opened, goes to a line of its own in German, and in French at 130 %, and pushes the title by 50 px, as on `main`.
+
+**Not tried**: the application's window; a Mac and Linux, whose WebKit has other scroll bars; the theme Grimoire, set aside; a language written from right to left; a frame rate on a wall of 10,000 books.
 
 ### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
 
