@@ -5455,7 +5455,10 @@ These marks are kept nowhere once the card is written, and the journal of gestur
 
 **Left**: killed just after the card was kept in `history/` and before the line is written, that entry stays there, one more than needed; the mark is right. A cover of the reserve deleted, and two versions put together, still do not know a step that a killed turn had done.
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`), twice, #323 having changed the same functions between the two. The first reading found the field (above). The second: `PASS`; 90 random runs with 421 kills, 5 of them different, none by this change. Two things left:
+
+- the lines of `N.doing` missing (killed under an earlier version, a cut of the power): with the other key, the mark stays as the killed turn left it, as on `main`, and nothing says so, where `main` said "changed since";
+- an import of readings that puts a book on "To read": after a kill all is right, and the shelf says "changed since" all the same, as on `main`.
 
 **Not tried**: the application's window; a real library; a cut of the power.
 
