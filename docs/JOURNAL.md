@@ -6353,6 +6353,14 @@ Asked by the maintainer, once the website was in Simplified Chinese: the seven t
 
 **Not tried**: the built application and its window; an installer, so its new size is worked out and not weighed; a Mac and Linux; a book in Traditional characters; a text set from top to bottom. No Chinese reader has seen it.
 
+### The website's pages in Italian (2026-12-30)
+
+The website has Italian since 2026-12-30 (`armarius-site`, pull request 19). The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in it when the window is in that language: `armarius.app/it/guide/` and `armarius.app/it/privacy/`.
+
+**Before merging**: both addresses answered 404 when this was written. This is merged once the maintainer has uploaded the website and both answer 200, as was done for Brazilian Portuguese.
+
+**Not tried**: the built application and its window.
+
 ### Long titles and large numbers (2026-12-30)
 
 Lot C of [DESIGN-AUDIT.md](DESIGN-AUDIT.md), all but C8. Each finding was measured again on `main` at `23052a93` before anything was changed: all of them still stood.
