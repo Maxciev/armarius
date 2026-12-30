@@ -1192,6 +1192,11 @@ fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: b
     Ok(Some((next, effects, vec![])))
 }
 
+/// Whether the library has this field now: one taken away is kept, and is not one of them.
+fn is_field(library: &Path, id: &str) -> AppResult<bool> {
+    Ok(fields::list(library)?.iter().any(|field| field.id == id))
+}
+
 /// The book back on the shelf "To read", or off it again, when the mark of reading `way` took it off.
 fn to_read_too(library: &Path, way: &Way, next: &mut Way, back: bool, now: i64) -> Vec<Effect> {
     let Way::Reading { book, marks: Some(marks), person, .. } = way else { return vec![] };
@@ -1278,6 +1283,12 @@ fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, c
         // (a book the killed turn did not move is where the journal says: moved now, it would only be
         // moved back at once, and the system's bin may not give it back)
         if matches!(entry.steps[at].way, Way::Bin { .. }) && moved_already(library, data, &entry.steps[at].way, back).is_none() {
+            continue;
+        }
+        // (nor a field it did not take away, or bring back)
+        if let Way::Field { field, on, .. } = &entry.steps[at].way
+            && is_field(library, field).is_ok_and(|there| there != if back { !on } else { *on })
+        {
             continue;
         }
         // (nor a mark or a value the killed turn had not come to)
@@ -1385,11 +1396,18 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
         }
         Way::Field { field, name, on } => {
             let present = if back { !on } else { *on };
+            // (the turn that was killed did it)
+            if turning.cut && is_field(library, field)? == present {
+                index::fields_changed(library, data)?;
+                return Ok((way.clone(), vec![Effect::Field], vec![]));
+            }
             // (the books are taken back before it: a value still there was typed since)
             if *on && !present && find::field_books(data, field)? > 0 {
                 return Err(AppError::new("changedSince", name));
             }
+            super::cut_point();
             fields::turn(library, field, present, now)?;
+            super::cut_point();
             index::fields_changed(library, data)?;
             Ok((way.clone(), vec![Effect::Field], vec![]))
         }
