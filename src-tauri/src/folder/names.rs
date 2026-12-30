@@ -11,6 +11,7 @@ use super::card::CARD_FILE;
 use super::undo::Way;
 use super::{index, lock};
 use crate::calibre::Book;
+use crate::durable;
 use crate::error::AppResult;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -133,6 +134,8 @@ pub const TOO_LONG: &str = "tooLong";
 pub const SAME_NAME: &str = "sameName";
 /// … the system refuses it: a file of it is open in another program.
 pub const IN_USE: &str = "inUse";
+/// How many folders in use are waited for a moment each, when every folder is renamed.
+const HELD_MOST: usize = 30;
 
 /// The longest path the folders are kept under, in characters (see `MAX_AUTHOR`).
 const MAX_PATH: usize = 259;
@@ -282,13 +285,13 @@ pub fn plan(library: &Path, data: &Path) -> AppResult<Plan> {
 
 /// Why the system refused a rename, in the words of `Cannot`.
 fn refused(error: &std::io::Error) -> String {
-    // (Windows: 5, access denied; 32, used by another process; 33, part of it locked)
-    if error.kind() == std::io::ErrorKind::PermissionDenied || matches!(error.raw_os_error(), Some(5 | 32 | 33)) { IN_USE.to_string() } else { error.to_string() }
+    if durable::in_use(error) { IN_USE.to_string() } else { error.to_string() }
 }
 
 /// Renames one book's folder, `from` to `to`, its lock held: its folder goes in one rename, the
 /// author's folder it leaves goes when it is empty. The index is not told (`index::moved` is).
-fn rename_one(library: &Path, uuid: &str, from: &str, to: &str) -> Result<(), String> {
+/// `wait`: a file open in it is given a moment to be let go of (`durable::rename_folder`).
+fn rename_one(library: &Path, uuid: &str, from: &str, to: &str, wait: bool) -> Result<(), String> {
     let _held = lock::hold([lock::book(uuid)]);
     let dir = library.join(from);
     if !dir.join(CARD_FILE).is_file() {
@@ -301,7 +304,7 @@ fn rename_one(library: &Path, uuid: &str, from: &str, to: &str) -> Result<(), St
     if let Some(author) = target.parent() {
         fs::create_dir_all(author).map_err(|e| refused(&e))?;
     }
-    if let Err(e) = fs::rename(&dir, &target) {
+    if let Err(e) = durable::rename_folder(&dir, &target, wait) {
         if let Some(author) = target.parent() {
             let _ = fs::remove_dir(author);
         }
@@ -323,7 +326,7 @@ fn rename_one(library: &Path, uuid: &str, from: &str, to: &str) -> Result<(), St
 /// One book's folder renamed, and the index told: a turn of Ctrl+Z (`undo.rs`).
 pub(crate) fn move_book(library: &Path, data: &Path, id: i64, uuid: &str, from: &str, to: &str) -> Result<(), String> {
     let times = index::moving(data, &[id]).map_err(|e| e.detail)?;
-    let done = rename_one(library, uuid, from, to);
+    let done = rename_one(library, uuid, from, to, true);
     let moved: Vec<(i64, String)> = if done.is_ok() { vec![(id, to.to_string())] } else { vec![] };
     index::moved(data, &moved, &times).map_err(|e| e.detail)?;
     done
@@ -342,6 +345,8 @@ pub fn rename_all(library: &Path, data: &Path, cancel: &AtomicBool, progress: &d
     let total = order.len();
     progress(0, total);
     let mut seen = 0;
+    // (a disk that refuses every folder is not waited for at each of thousands)
+    let mut held = 0;
     for batch in order.chunks(BATCH) {
         if cancel.load(Ordering::SeqCst) {
             done.stopped = true;
@@ -357,7 +362,7 @@ pub fn rename_all(library: &Path, data: &Path, cancel: &AtomicBool, progress: &d
                 break;
             }
             let outcome = match uuid.get(&one.id) {
-                Some(uuid) => rename_one(library, uuid, &one.from, &one.to),
+                Some(uuid) => rename_one(library, uuid, &one.from, &one.to, held < HELD_MOST),
                 None => Err(format!("{} has no card's id in the index", one.from)),
             };
             match outcome {
@@ -365,7 +370,10 @@ pub fn rename_all(library: &Path, data: &Path, cancel: &AtomicBool, progress: &d
                     moved.push((one.id, one.to.clone()));
                     noted.push(Way::Folder { id: one.id, book: uuid[&one.id].clone(), title: one.title.clone(), from: one.from.clone(), to: one.to.clone() });
                 }
-                Err(why) => done.cannot.push(Cannot { book: one.clone(), why }),
+                Err(why) => {
+                    held += usize::from(why == IN_USE);
+                    done.cannot.push(Cannot { book: one.clone(), why });
+                }
             }
             seen += 1;
             progress(seen, total);
@@ -565,6 +573,52 @@ mod tests {
         let cancel = AtomicBool::new(false);
         let done = rename_all(&library, &data, &cancel, &|_, _| {}, &mut Vec::new()).unwrap();
         assert_eq!((done.renamed, done.cannot.len()), (0, 4));
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A file of the book's opened now, and let go of after `ms`.
+    fn read_for(file: &Path, ms: u64) -> std::thread::JoinHandle<()> {
+        let held = fs::File::open(file).unwrap();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            drop(held);
+        })
+    }
+
+    /// Windows gives no folder another name while a file in it is read: a cover read for its
+    /// thumbnail, a file looked at by an antivirus. That lasts a moment, and the folder kept its
+    /// old name for good.
+    #[test]
+    fn a_folder_whose_cover_is_read_for_a_moment_gets_its_name() {
+        let (tmp, library, data) = calibre_named("read", &[("Mort", "Terry Pratchett"), ("Dune", "Frank Herbert")]);
+        let books = index::load(&data).unwrap();
+        let mort = books.iter().find(|b| b.title == "Mort").unwrap();
+        let dir = library.join(&mort.path);
+        fs::write(dir.join("cover.jpg"), b"a cover").unwrap();
+        // every folder renamed
+        let reading = read_for(&dir.join("cover.jpg"), 100);
+        let done = rename_all(&library, &data, &AtomicBool::new(false), &|_, _| {}, &mut Vec::new()).unwrap();
+        reading.join().unwrap();
+        assert_eq!((done.renamed, done.cannot.len()), (2, 0), "{:?}", done.cannot);
+        // the title edited
+        let folder = index::by_id(&data, mort.id).unwrap().unwrap().folder;
+        let mut open = crate::folder::card::Open::at(&library.join(&folder)).unwrap();
+        let reading = read_for(&library.join(&folder).join("cover.jpg"), 100);
+        let named = crate::folder::apply::tidy(&library, &folder, &mut open, |card| card.title = "Mort, again".into()).unwrap();
+        reading.join().unwrap();
+        assert_eq!(named, "Terry Pratchett/Mort, again");
+        assert!(library.join(&named).join(CARD_FILE).is_file() && !library.join(&folder).exists());
+        // read all the while: the folder keeps its name, and that is not waited for long
+        #[cfg(windows)]
+        {
+            let held = fs::File::open(library.join(&named).join("cover.jpg")).unwrap();
+            let mut open = crate::folder::card::Open::at(&library.join(&named)).unwrap();
+            let started = std::time::Instant::now();
+            assert_eq!(crate::folder::apply::tidy(&library, &named, &mut open, |card| card.title = "Mort".into()).unwrap(), named);
+            assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
+            drop(held);
+        }
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

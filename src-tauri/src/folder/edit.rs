@@ -1362,6 +1362,40 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp);
     }
 
+    /// Windows moves no folder while a file in it is read. A cover read for its thumbnail, or a file
+    /// looked at by an antivirus, is let go of in a moment: the book goes then. One held for longer
+    /// is refused, and stays whole.
+    #[test]
+    fn a_book_whose_cover_is_read_for_a_moment_is_removed() {
+        let (tmp, library, data, id) = library("remove-read");
+        let dir = PathBuf::from(details(&library, &data, id).unwrap().folder);
+        fs::write(dir.join(COVER_FILE), b"a cover").unwrap();
+        let before = folder_bytes(&dir);
+        let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
+        #[cfg(windows)]
+        {
+            let held = fs::File::open(dir.join(COVER_FILE)).unwrap();
+            assert_eq!(remove_with(&library, &data, id, &refuses).unwrap_err().code, "trashFailed");
+            assert_eq!((folder_bytes(&dir), index::load(&data).unwrap().len()), (before.clone(), 1));
+            assert!(bin::list(&library).unwrap().is_empty());
+            drop(held);
+        }
+        let held = fs::File::open(dir.join(COVER_FILE)).unwrap();
+        let reading = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            drop(held);
+        });
+        assert_eq!(remove_with(&library, &data, id, &refuses).unwrap(), Gone::LibraryBin);
+        reading.join().unwrap();
+        assert!(!dir.exists() && index::load(&data).unwrap().is_empty());
+        let binned = bin::list(&library).unwrap();
+        assert_eq!(binned.len(), 1);
+        bin::put_back(&library, &data, &binned[0].entry).unwrap();
+        assert_eq!(folder_bytes(&dir), before);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
     #[test]
     fn removes_a_book() {
         let (tmp, library, data, id) = library("remove");
