@@ -127,9 +127,17 @@
   margin-inline-start: var(--space-5);
   font-weight: 400;
 }
-.owner-field select {
+.owner-field select,
+.person-readers select {
   min-width: 0;
   max-width: 14rem;
+  font: inherit;
+  font-size: var(--text-m);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-4);
 }
 .owner-field input {
   width: 9rem;

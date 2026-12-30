@@ -4,7 +4,7 @@
 // export says of four books, and ask and tell a stand-in for Hardcover (`hardcover-stand-in.mjs`). Each step is checked in the index
 // or in the files, never by what the page says alone.
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Seconds a book is kept open: a stretch under twenty is not kept. */
@@ -317,7 +317,7 @@ export async function lifeSteps(kit) {
 
   await step(
     "life-people",
-    "a second person added in Settings, put at the window from the foot of the menu: her marks are her own, in her file; then the first again, and she is removed",
+    "a second person added in Settings, the e-readers staying the first's; put at the window from the foot of the menu: her marks are her own, in her file; then the first again; the list of people lost, and begun again; and she is removed",
     async () => {
       await toLibrary();
       await clearSaid();
@@ -330,8 +330,14 @@ export async function lifeSteps(kit) {
       await picture("life-people-alone");
       await set(".person-add label:nth-of-type(1) input", "Maxime");
       await set(".person-add label:nth-of-type(2) input", "Zoé");
+      const readers = () => page.eval(`${W}.invoke("readers_known")`);
+      const asked = await page.eval(`document.querySelectorAll(".person-readers select").length`);
+      if (asked !== (await readers()).length) throw new Error(`${asked} e-readers asked about, of ${(await readers()).length}`);
+      if (asked) await picture("life-people-readers");
       await press(".person-add button", "people.add");
       if (!(await until(`document.querySelectorAll(".people > li").length === 2 && document.querySelector(".who-reads")`, 10_000))) throw new Error(`not added: ${await page.eval(`${W}.toasts()`)}`);
+      const loose = (await readers()).filter((r) => r.nobodys || r.person !== "first");
+      if (loose.length) throw new Error(`not the first's: ${JSON.stringify(loose)}`);
       await clearSaid();
       await picture("life-people");
       const zoe = (await page.eval(`${W}.invoke("people")`)).find((p) => p.name === "Zoé").id;
@@ -358,6 +364,24 @@ export async function lifeSteps(kit) {
       await sit("first", null);
       await says(his, `l.read === "read"`);
       await says(hers, `!l.read`);
+      await settingsPart("people");
+      await until(`document.querySelector(".person-remove")`);
+      // the list lost, as by what syncs the folder: said, nothing taken for the first's, then begun again
+      const list = join(copy.library, ".armarius", "people.json");
+      renameSync(list, `${list}.aside`);
+      await page.eval(`(window.dispatchEvent(new Event("focus")), 0)`);
+      const again = "#t-people ~ .folder-actions .link";
+      if (!(await until(`document.querySelector('${again}')`, 10_000))) throw new Error("the list lost is not said");
+      await picture("life-people-away");
+      await page.clickOn(again);
+      if (!(await until(`document.querySelectorAll(".people > li").length === 2`, 15_000))) throw new Error(`the list is not begun again: ${await page.eval(`${W}.toasts()`)}`);
+      const back = await page.eval(`${W}.invoke("people")`);
+      if (back.length !== 2 || back[1].id !== zoe || JSON.parse(readFileSync(list, "utf8")).people.length !== 2) throw new Error(`begun again with ${JSON.stringify(back)}`);
+      await clearSaid();
+      await picture("life-people-again");
+      await sit(zoe, zoe);
+      await says(hers, `l.read === "read"`);
+      await sit("first", null);
       await settingsPart("people");
       await until(`document.querySelector(".person-remove")`);
       await page.clickOn(".person-remove");

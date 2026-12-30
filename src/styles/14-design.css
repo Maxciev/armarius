@@ -256,6 +256,8 @@
     .book-table-row,
     .sort-ready,
     .owner-field input,
+    .owner-field select,
+    .person-readers select,
     .person-add input,
     .kobo-sync select,
     .evening-hours input,
