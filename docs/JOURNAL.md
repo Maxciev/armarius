@@ -6322,10 +6322,11 @@ Books in French had the BnF; every other language had Apple Books, Google Books 
 
 - The seven: *Uomini che odiano le donne*, *Storia del nuovo cognome*, *Eragon*, *La compagnia dell'anello*, *I leoni di Sicilia*, *Nihal della terra del vento*, *Una ballata del mare salato*. The four it does not give: *La forma dell'acqua*, *L'ombra del vento*, *Il trono di spade*, the first Harry Potter (one edition of fifteen names the series: not enough).
 - The dates: *La coscienza di Zeno* 1923, for 1987; *Una ballata del mare salato* 1971, for 2012; *Gomorra* 2006, for 2007; *Nihal* 2004 and *Sette brevi lezioni di fisica* 2014, where there was none.
+- The time is one run's, and moves with the sources and with what else the computer does: 8.4 s in the run before, while the program was being compiled.
 - **No value it gave was seen wrong**, once the faults the first runs showed were put right (a date of 1900 on two classics; a classic dated by the oldest of forty editions, 1974; a series one edition alone gave). Two can be argued: "Millennium trilogy" is what Italian libraries write, and is not Italian; *Cent'anni di solitudine* has no first title there.
 - **When it does not answer** `[measured]`, an address that never answers in its place: 20 s for the first book, 5 s for each after it, and the book keeps what the other sources say.
 
-**Nothing changed for the others** `[measured]`: ten books in French and five in English, the two programs: the same series, numbers, titles, dates, summaries and sources. No request goes to SBN for them (a test holds it).
+**Nothing changed for the others** `[measured]`: ten books in French and five in English, the two programs: the same series, numbers, titles, dates and sources, and summaries of the same length. No request goes to SBN for them (a test holds it).
 
 **The survey** is [CATALOGUES.md](CATALOGUES.md): some fifty sources, one line each, with real requests. Next: the DNB (German), the BNE (Spanish), the Biblioteka Narodowa (Polish), which one reader of MARC 21 serves. Portuguese, Turkish and Arabic have nothing good. `sources.ts` says of each what it is.
 
