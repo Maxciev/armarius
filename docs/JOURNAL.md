@@ -6661,6 +6661,20 @@ Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a m
 
 **Not tried**: the application's window (its touchpad on the strip of tabs, its WebView); a Mac and Linux, whose WebKit draws the strip and the cut lines its own way; a screen reader; oak in German; the other themes.
 
+### The language of a book, told from its text in the 17 languages (2026-12-30)
+
+The survey of the entry below found it: ten of the seventeen languages of the window were not told from the text. A book in one of them was known by what its file declares, "en" in many converted files, and was then asked of the English sources; and some were taken for another language, which nothing put right, since the text comes before the file.
+
+- **What was written** (`sorting/collect.rs`): the script first (Hebrew, Arabic, Japanese, Korean, Chinese, Ukrainian, Russian), then the small words, with three languages more (Portuguese, Dutch, Turkish). The first must have 1.3 times what the second has, and not only a share of the text. For five languages, some words a neighbour does not have must be there too. When in doubt, nothing: the file is believed.
+- **Neighbours were worse than thought** `[measured]`: `main` took all twelve books in Catalan for Spanish, and five of six in Bulgarian for Russian. With Dutch and Portuguese added by their small words alone, Afrikaans would have been taken for Dutch, and Czech and Hungarian for Portuguese, by "a", "o" and "e". Hence the words of their own.
+- **Measured** on 295 public-domain texts, whole and in pieces of 20,000 characters, the program of `main` and this one (`examples/text_language_check.rs`, new): of the 113 texts in the nine languages `main` did not know (Chinese counted once), none told right before and 112 now; of the 100 in the seven it knew, 95 before and 99 now (Russian: 2 of 5, then 5). None of those seven lost a whole text. The table is in [CATALOGUES.md](CATALOGUES.md).
+- **Apple's stores: Polish alone has its own.** The plan was to ask the store of each of eight languages. They all answer, but Russia's, Ukraine's, Turkey's, Korea's, the Emirates' and Israel's had none of the thirty books asked for, where the American one had thirteen; Taiwan's had three classics of eight, the American one seven. Asking them in its place would have lost those books: they stay with the American and British stores, and `apple_stores` says why.
+- **The books in Italian, asked again** (the 25 of the entry below, the program of `main` then this one, against the real sources): the same series, numbers, titles, dates and sources, and summaries of the same length. OPAC SBN did not answer `main` for one of them; what was proposed for it is the same.
+
+**Tests**: four more. Three fail on `main`: a text in Dutch taken for Spanish and one in Portuguese, the languages of the window, eight neighbours told as nothing. The fourth holds the lead: a text half in one language, half in another.
+
+**Not tried**: Armarius's own window; real books of a reader in these languages, and what Apple's American store, Google Books and Open Library then answer for them; Arabic on more than three articles and one old book; Persian, Urdu and Kurdish are told as nothing, not as themselves. The links to buy (`sources.ts`) still name the stores that sell little: a thing to look at apart.
+
 ### Books in Italian, asked of OPAC SBN; and which catalogue for the sixteen other languages (2026-12-30)
 
 Books in French had the BnF; every other language had Apple Books, Google Books and Open Library alone. Italian now has a catalogue of its own, and the others were surveyed.

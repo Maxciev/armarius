@@ -480,6 +480,10 @@ pub fn apple_stores(lang: &str) -> &'static [&'static str] {
         "por" => &["br", "pt"],
         "nld" => &["nl"],
         "jpn" => &["jp"],
+        "pol" => &["pl"],
+        // Not Russia's, Ukraine's, Turkey's, Korea's, Taiwan's, the Emirates' nor Israel's: they
+        // answer, but sell next to nothing in their language, where the American one has it
+        // (measured on 2026-12-30, docs/CATALOGUES.md)
         _ => &["us", "gb"],
     }
 }
@@ -935,34 +939,151 @@ fn hardcover_lookup(net: &Net, variants: &[String], author_last: &str, lang: &st
 
 // ---------------------------------------------------------------- The book's own file
 
-/// The most frequent small words: enough to tell the language of a whole novel.
-const STOPWORDS: [(&str, &str); 7] = [
-    ("eng", "the and of to was he that it his her you she had with for not but they said"),
-    ("fra", "le la les et de des un une est que il elle pas dans qui pour sur avec était"),
-    ("spa", "el la los las y de que en un una no se por con para era"),
-    ("deu", "der die das und ist nicht ich sie er es ein eine mit zu den sich war"),
-    ("ita", "il la che di e non un una per è del della con sono era"),
-    ("rus", "и в не на что он я с как она его это то но"),
-    ("pol", "i w nie na się że z to jest do jak ale co"),
+/// The languages written in Latin letters this can tell: the most frequent small words of each,
+/// enough to tell the language of a whole novel; and, where a neighbour has many of the same,
+/// some that are its own ("" when no neighbour was taken for it). Without them Catalan is taken
+/// for Spanish, Galician for Portuguese or Spanish, Afrikaans for Dutch.
+const SMALL_WORDS: [(&str, &str, &str); 9] = [
+    ("eng", "the and of to was he that it his her you she had with for not but they said", ""),
+    ("fra", "le la les et de des un une est que il elle pas dans qui pour sur avec était", ""),
+    ("spa", "el la los las y de que en un una no se por con para era", "con su más"),
+    ("deu", "der die das und ist nicht ich sie er es ein eine mit zu den sich war", ""),
+    ("ita", "il la che di e non un una per è del della con sono era", ""),
+    ("pol", "i w nie na się że z to jest do jak ale co", "się nie"),
+    // (not "a", "o" and "e": Czech and Hungarian have them too)
+    ("por", "de que não um uma do da em os as se com por para no na mais como ao eu", "não uma em ao"),
+    // (not "die", German's and Afrikaans's)
+    ("nld", "de het een en van ik niet dat hij was in te zijn is op met voor er ze maar", "een niet zijn voor"),
+    ("tur", "ve bir bu da de için çok ne o gibi daha sonra kadar var yok ben mi ki değil diye her", "ve için gibi çok"),
 ];
 
-/// The language the text is written in, from the heart of the book (past the front matter).
+/// How much of the text its language's small words are at least, how many times those of the
+/// second language, and how much of it are the words no neighbour has. On the texts of
+/// docs/CATALOGUES.md, a true language had 8.3 % at the least, and 1.35 times the second (verse
+/// of the thirteenth century; 1.58 for the others).
+const FLOOR: f64 = 0.08;
+const LEAD: f64 = 1.3;
+const OWN_FLOOR: f64 = 0.01;
+
+/// The language the text is written in, from the heart of the book (past the front matter): its
+/// script says it, or its small words. None when it is not sure, or not a language known here:
+/// what the file declares is then believed.
 pub fn text_language(text: &str) -> Option<&'static str> {
-    let chars: Vec<char> = text.chars().collect();
-    let start = chars.len() / 10;
-    let sample: String = chars[start..(start + 200_000).min(chars.len())].iter().collect::<String>().to_lowercase();
-    let words: Vec<&str> = re!(r"\w+").find_iter(&sample).map(|m| m.as_str()).collect();
+    let start = text.chars().count() / 10;
+    let sample = text.chars().skip(start).take(200_000).collect::<String>().to_lowercase();
+    match Letters::of(&sample).language(&sample) {
+        Script::Says(language) => language,
+        Script::Latin => language_of_words(&sample),
+    }
+}
+
+fn language_of_words(sample: &str) -> Option<&'static str> {
+    let words: Vec<&str> = re!(r"\w+").find_iter(sample).map(|m| m.as_str()).collect();
     if words.len() < 500 {
         return None;
     }
-    let (language, count) = STOPWORDS
-        .iter()
-        .map(|(language, list)| {
-            let small: Vec<&str> = list.split(' ').collect();
-            (*language, words.iter().filter(|w| small.contains(w)).count())
-        })
-        .fold(("", 0), |best, next| if next.1 > best.1 { next } else { best });
-    (count as f64 > 0.12 * words.len() as f64).then_some(language)
+    let share = |list: &str| {
+        let small: Vec<&str> = list.split(' ').collect();
+        words.iter().filter(|w| small.contains(w)).count() as f64 / words.len() as f64
+    };
+    let mut shares: Vec<(f64, &str, &str)> = SMALL_WORDS.iter().map(|(language, small, own)| (share(small), *language, *own)).collect();
+    shares.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let (first, language, own) = shares[0];
+    (first >= FLOOR && first >= LEAD * shares[1].0 && (own.is_empty() || share(own) >= OWN_FLOOR)).then_some(language)
+}
+
+/// What the letters of a text say of its language.
+enum Script {
+    /// This one, or one not known here (Persian, Bulgarian).
+    Says(Option<&'static str>),
+    /// Latin letters, or too few of any: the words are to be read.
+    Latin,
+}
+
+/// How many letters of each script a text has.
+#[derive(Default)]
+struct Letters {
+    all: usize,
+    hebrew: usize,
+    arabic: usize,
+    /// Of the Arabic script, letters Arabic does not write: Persian's, Urdu's, Kurdish's.
+    not_arabic: usize,
+    han: usize,
+    kana: usize,
+    hangul: usize,
+    cyrillic: usize,
+    /// і, ї, є, ґ: Ukrainian. (Russian had і too, before 1918.)
+    ukrainian: usize,
+    /// ї, є, ґ, and those of neither Russian nor Ukrainian: Belarusian, Serbian, Kazakh.
+    not_russian: usize,
+    /// ы, э, ъ, ё: Russian, not Ukrainian.
+    russian: usize,
+    /// ы alone, which Bulgarian lacks.
+    yery: usize,
+}
+
+/// Fewer letters than this say nothing (a file that holds a title and pictures).
+const LEAST_LETTERS: usize = 300;
+
+impl Letters {
+    fn of(sample: &str) -> Letters {
+        let mut n = Letters::default();
+        for c in sample.chars().filter(|c| c.is_alphabetic()) {
+            n.all += 1;
+            match c {
+                '\u{0590}'..='\u{05FF}' | '\u{FB1D}'..='\u{FB4F}' => n.hebrew += 1,
+                '\u{0600}'..='\u{06FF}' | '\u{0750}'..='\u{077F}' | '\u{FB50}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFE}' => {
+                    n.arabic += 1;
+                    n.not_arabic += usize::from("پچژگٹڈڑںےەێۆۇۈې".contains(c));
+                }
+                '\u{3041}'..='\u{30FF}' | '\u{31F0}'..='\u{31FF}' | '\u{FF66}'..='\u{FF9F}' => n.kana += 1,
+                '\u{1100}'..='\u{11FF}' | '\u{3131}'..='\u{318E}' | '\u{AC00}'..='\u{D7A3}' => n.hangul += 1,
+                '\u{3005}' | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}' | '\u{20000}'..='\u{3FFFF}' => n.han += 1,
+                '\u{0400}'..='\u{052F}' => {
+                    n.cyrillic += 1;
+                    n.ukrainian += usize::from("іїєґ".contains(c));
+                    n.russian += usize::from("ыэъё".contains(c));
+                    n.yery += usize::from(c == 'ы');
+                    n.not_russian += usize::from(!matches!(c, 'а'..='я' | 'ё' | 'і' | 'ѣ' | 'ѳ' | 'ѵ'));
+                }
+                _ => {}
+            }
+        }
+        n
+    }
+
+    fn language(&self, sample: &str) -> Script {
+        let most = |letters: usize| letters >= LEAST_LETTERS && 2 * letters > self.all;
+        let asian = self.han + self.kana + self.hangul;
+        // `part` is at least so many thousandths of `whole`
+        let at_least = |part: usize, thousandths: usize, whole: usize| 1000 * part >= thousandths * whole;
+        let told = if most(self.hebrew) {
+            // (Yiddish has the same letters: "and", "is", "of", "the")
+            let words: Vec<&str> = re!(r"\w+").find_iter(sample).map(|m| m.as_str()).collect();
+            let yiddish = words.iter().filter(|w| ["און", "איז", "פון", "די", "דער"].contains(w)).count();
+            (!at_least(yiddish, 30, words.len())).then_some("heb")
+        } else if most(self.arabic) {
+            (!at_least(self.not_arabic, 5, self.arabic)).then_some("ara")
+        } else if most(asian) {
+            // Japanese and older Korean are written with Han characters too, Chinese with nothing else
+            if at_least(self.hangul, 100, asian) && self.hangul > self.kana {
+                Some("kor")
+            } else if at_least(self.kana, 100, asian) {
+                Some("jpn")
+            } else {
+                Some("zho")
+            }
+        } else if most(self.cyrillic) {
+            if at_least(self.ukrainian, 30, self.cyrillic) && self.ukrainian > 5 * self.russian {
+                Some("ukr")
+            } else {
+                (at_least(self.yery, 5, self.cyrillic) && !at_least(self.not_russian, 5, self.cyrillic)).then_some("rus")
+            }
+        } else {
+            return Script::Latin;
+        };
+        Script::Says(told)
+    }
 }
 
 /// What the text of the book says: its first lines, the copyright page, the ISBNs printed in it.
@@ -1300,6 +1421,119 @@ mod tests {
         assert_eq!(text_language(&french), Some("fra"));
     }
 
+    /// A few plain sentences in each language, said again until they are as long as a book.
+    fn told(sentences: &str) -> Option<&'static str> {
+        text_language(&format!("{sentences}\n").repeat(60))
+    }
+
+    #[test]
+    fn tells_dutch_from_spanish_and_portuguese_from_nothing() {
+        // "de" and "en", two of Dutch's commonest words, are Spanish ones
+        assert_eq!(
+            told(
+                "De stad ligt aan de monding van de rivier en telt een miljoen inwoners. In de middeleeuwen kwamen de kooplieden uit de steden van de kust en de dorpen van de vlakte naar de markt, en de haven werd een van de grootste van Europa. Het oude centrum is niet groot, maar de kerken en de pakhuizen zijn beroemd."
+            ),
+            Some("nld")
+        );
+        assert_eq!(
+            told(
+                "O velho não respondeu logo. Olhou para o mar, que estava calmo, e disse que uma tempestade viria antes da noite. A mulher ficou em silêncio; não sabia se devia acreditar, mas foi com ele até ao porto, onde os barcos dos pescadores já tinham voltado."
+            ),
+            Some("por")
+        );
+    }
+
+    #[test]
+    fn tells_the_seventeen_languages_of_the_window() {
+        for (language, sentences) in [
+            ("eng", "The old man did not answer at once. He looked at the sea, and said that it was calm, but that they had to go before the night. She was not sure that he was right."),
+            (
+                "fra",
+                "Le vieil homme ne répondit pas tout de suite. Il regarda la mer, qui était calme, et dit que la tempête viendrait avant la nuit. Elle ne savait pas si elle devait le croire, et le suivit sur le port.",
+            ),
+            (
+                "deu",
+                "Der alte Mann antwortete nicht sofort. Er sah auf das Meer, das ruhig war, und sagte, die Nacht werde einen Sturm bringen. Sie wusste nicht, ob sie ihm glauben sollte, und ging mit ihm zu den Booten.",
+            ),
+            (
+                "spa",
+                "El viejo no respondió enseguida. Miró el mar, que estaba en calma, y dijo que una tormenta llegaría antes de la noche. La mujer no sabía si creerle, pero fue con su hijo por las calles del puerto.",
+            ),
+            (
+                "ita",
+                "Il vecchio non rispose subito. Guardò il mare, che era calmo, e disse che la tempesta sarebbe arrivata prima della notte. La donna non sapeva se credergli, e andò con lui per le vie del porto.",
+            ),
+            (
+                "pol",
+                "Stary człowiek nie odpowiedział od razu. Spojrzał na morze i powiedział, że to jest cisza, ale że w nocy przyjdzie burza. Kobieta nie wiedziała, co myśleć, i poszła z nim do portu, jak się umówili.",
+            ),
+            (
+                "tur",
+                "Yaşlı adam hemen cevap vermedi. Denize baktı ve bu gece bir fırtına çıkacağını söyledi. Kadın ne diyeceğini bilmiyordu, ama onun için çok korkuyordu; sonra o da limana gitti ve bir daha konuşmadı.",
+            ),
+            (
+                "rus",
+                "Старик ответил не сразу. Он посмотрел на море, которое было спокойным, и сказал, что буря придёт к ночи. Женщина не знала, верить ли ему, и пошла с ним в порт, где были рыбаки. Это был обычный вечер.",
+            ),
+            (
+                "ukr",
+                "Старий відповів не одразу. Він подивився на море, яке було спокійне, і сказав, що буря прийде до ночі. Жінка не знала, чи вірити йому, і пішла з ним до порту, де вже стояли човни її синів.",
+            ),
+            ("ara", "لم يجب الرجل العجوز على الفور. نظر إلى البحر الهادئ وقال إن العاصفة ستأتي قبل الليل. لم تعرف المرأة هل تصدقه، فذهبت معه إلى الميناء."),
+            ("heb", "הזקן לא ענה מיד. הוא הביט אל הים השקט ואמר שהסערה תבוא לפני הלילה. האישה לא ידעה אם להאמין לו, והלכה איתו אל הנמל."),
+            ("jpn", "老人はすぐには答えなかった。静かな海を見て、夜になる前に嵐が来ると言った。女は信じてよいのか分からず、彼と一緒に港へ行った。"),
+            ("kor", "노인은 바로 대답하지 않았다. 고요한 바다를 바라보며 밤이 되기 전에 폭풍이 올 것이라고 말했다. 여자는 그를 믿어야 할지 몰라 함께 항구로 갔다."),
+            ("zho", "老人沒有馬上回答。他看著平靜的大海，說暴風雨會在天黑以前到來。女人不知道該不該相信他，就跟他一起去了港口。"),
+            ("zho", "老人没有马上回答。他看着平静的大海，说暴风雨会在天黑以前到来。女人不知道该不该相信他，就跟他一起去了港口。"),
+        ] {
+            assert_eq!(told(sentences), Some(language), "{sentences}");
+        }
+    }
+
+    /// Languages Armarius does not know are told as nothing, never as their neighbour: what the
+    /// file declares is then believed.
+    #[test]
+    fn a_neighbour_is_not_taken_for_a_language_of_the_window() {
+        for (language, sentences) in [
+            ("Persian", "پیرمرد فوراً پاسخ نداد. به دریای آرام نگاه کرد و گفت که پیش از شب طوفان می‌آید. زن نمی‌دانست باور کند یا نه، پس چیزی نگفت و با او به بندر رفت."),
+            ("Yiddish", "דער אַלטער האָט ניט געענטפֿערט. ער האָט געקוקט אויף דעם ים און געזאָגט, אַז די נאַכט וועט ברענגען אַ שטורעם. די פרוי איז געגאַנגען מיט אים, און דער ווינט איז שטיל."),
+            (
+                "Bulgarian",
+                "Старецът не отговори веднага. Той погледна към морето, което беше спокойно, и каза, че бурята ще дойде преди нощта. Жената не знаеше дали да му вярва и отиде с него на пристанището.",
+            ),
+            ("Belarusian", "Стары адказаў не адразу. Ён паглядзеў на мора, якое было спакойнае, і сказаў, што бура прыйдзе да ночы. Жанчына не ведала, ці верыць яму, і пайшла з ім у порт."),
+            (
+                "Catalan",
+                "El vell no va respondre de seguida. Va mirar la mar, que era en calma, i va dir que la tempesta arribaria abans de la nit. La dona no sabia si se'l podia creure, i va anar amb ell fins al port de la vila.",
+            ),
+            (
+                "Galician",
+                "O vello non respondeu de contado. Mirou o mar, que estaba en calma, e dixo que unha treboada viría antes da noite. A muller non sabía se debía crer nel, e foi canda el ata o porto da vila.",
+            ),
+            (
+                "Afrikaans",
+                "Die ou man het nie dadelik geantwoord nie. Hy het na die see gekyk en gesê dat daar in die nag 'n storm sou kom. Die vrou het nie geweet of sy hom moes glo nie, en is saam met hom na die hawe.",
+            ),
+            (
+                "Hungarian",
+                "Az öreg nem felelt azonnal. A tengerre nézett, a nyugodt vízre, és azt mondta, hogy a vihar még az éjszaka előtt megérkezik. A nő nem tudta, higgyen-e neki, de elment vele a kikötőbe.",
+            ),
+        ] {
+            assert_eq!(told(sentences), None, "{language}");
+        }
+    }
+
+    #[test]
+    fn a_text_in_two_languages_is_not_told() {
+        let french = "Le vieil homme répondit lentement. Quelques nuages gris couvraient le port, des barques rentraient déjà, et plusieurs enfants couraient ensemble vers les maisons éclairées. ";
+        let english = "The old man answered slowly. Grey clouds gathered above the harbour, boats came home early, and children ran along the quay towards the lighted windows. ";
+        assert_eq!(told(&format!("{french}{english}")), None);
+        // a novel that quotes another language is still in its own
+        assert_eq!(told(&format!("{}{english}", french.repeat(5))), Some("fra"));
+        // letters too few to say anything: a title, then pictures
+        assert_eq!(text_language("進撃の巨人"), None);
+    }
+
     #[test]
     fn books_in_french() {
         assert_eq!(title_variants("Le Roi de fer |1]"), vec!["Le Roi de fer"]);
@@ -1313,6 +1547,8 @@ mod tests {
         assert_eq!(book_language(&json!({}), &json!({ "declared_languages": ["fr-FR"] })), "fra");
         assert_eq!(book_language(&json!({}), &Value::Null), "eng");
         assert_eq!((apple_stores("fra"), apple_stores("eng"), two_letters("fra"), ol_language("fra")), (&["fr"][..], &["us", "gb"][..], "fr", "/languages/fre".to_string()));
+        // the stores that sell books in the language: Russia's and Korea's have next to none
+        assert_eq!((apple_stores("pol"), apple_stores("rus"), apple_stores("kor")), (&["pl"][..], &["us", "gb"][..], &["us", "gb"][..]));
         // in French, a volume's edition is the book, not a translation
         let index = IsfdbIndex::default();
         assert!(apple_title_ok("Vers les étoiles", "Vers les étoiles (Skyward, Tome 1)", &index, "fra"));
