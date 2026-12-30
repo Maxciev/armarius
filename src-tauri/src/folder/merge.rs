@@ -1683,6 +1683,148 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
+    /// Writes this title and this publisher on the card of the book, for a gesture noted in `ways`.
+    fn titled(place: &Place, id: i64, title: &str, publisher: &str, ways: &mut Vec<Way>) {
+        let now = edit::details(&place.library, &place.data, id).unwrap();
+        let form = edit::Edit { title: title.into(), authors: now.book.authors.clone(), publisher: Some(publisher.into()), ..Default::default() };
+        edit::update_noted(&place.library, &place.data, id, &form, 1_795_500_000, ways).unwrap();
+    }
+
+    fn noted(place: &Place, kind: Kind, ways: Vec<Way>) {
+        undo::record(&place.data, &place.library, What { kind, count: 1, name: "Mort".into() }, ways, 1_795_500_000).unwrap();
+    }
+
+    /// Found by the reader of #341: a gesture other than a merge killed at any step while it is done
+    /// again, or taken back, then the other key. That gesture is the one turned, not the edit made
+    /// before it, nor the one made after and taken back; and the same key makes it good as before.
+    #[test]
+    fn a_gesture_killed_is_the_one_either_key_turns() {
+        const KINDS: [Kind; 5] = [Kind::Edit, Kind::EditMany, Kind::Attach, Kind::Remove, Kind::Rename];
+        let made = |kind: Kind, back: bool| {
+            let (place, first, second) = two_morts(&format!("either-key-{kind:?}-{back}"));
+            with_a_pdf_named(&place, first, "scan0001.pdf");
+            for id in [first, second] {
+                edited(&place, id, "Before");
+            }
+            if kind == Kind::Rename {
+                for id in [first, second] {
+                    let from = index::by_id(&place.data, id).unwrap().unwrap().folder;
+                    let uuid = Card::read(&place.library.join(&from)).unwrap().id;
+                    names::move_book(&place.library, &place.data, id, &uuid, &from, &format!("{from} ({id})")).unwrap();
+                }
+            }
+            let mut ways = Vec::new();
+            match kind {
+                Kind::Edit => titled(&place, first, "Another title", "Gollancz", &mut ways),
+                Kind::EditMany => [first, second].into_iter().for_each(|id| titled(&place, id, &format!("Title {}", id == first), "Gollancz", &mut ways)),
+                Kind::Attach => drop(attached(&place, first, b"the new PDF")),
+                Kind::Remove => [first, second].into_iter().for_each(|id| drop(edit::remove_noted(&place.library, &place.data, id, &|_| Err("no bin here".into()), &mut ways).unwrap())),
+                _ => assert_eq!(names::rename_all(&place.library, &place.data, &AtomicBool::new(false), &|_, _| {}, &mut ways).unwrap().renamed, 2),
+            }
+            if !ways.is_empty() {
+                noted(&place, kind, ways);
+            }
+            if !back {
+                assert!(turn(&place, true).left.is_empty());
+            } else if kind != Kind::Remove {
+                edited(&place, first, "After");
+                assert!(turn(&place, true).left.is_empty());
+            }
+            place
+        };
+        let turns = |place: &Place, back: bool| [back, !back, back].map(|back| all_of(place, &turn(place, back)));
+        let cut_at_each_step = |kind: Kind, back: bool| {
+            let whole = turns(&made(kind, back), back);
+            assert!(whole.iter().all(|turn| turn["left"].as_array().unwrap().is_empty()), "{whole:#?}");
+            let mut wrong = Vec::new();
+            for at in 1.. {
+                let mut ended = false;
+                for other_key in [false, true] {
+                    let place = made(kind, back);
+                    if !killed_at(&place, back, at) {
+                        ended = true;
+                        break;
+                    }
+                    let (first, whole) = if other_key { (!back, &whole[1..]) } else { (back, &whole[..2]) };
+                    for (n, (cut, whole)) in turns(&place, first).iter().zip(whole).enumerate().filter(|(_, (cut, whole))| cut != whole) {
+                        wrong.push(format!("{kind:?}, back: {back}, other key: {other_key}, cut at {at}, turn {n}: left {}\n  {}\n  {}", cut["left"], cut["books"], whole["books"]));
+                    }
+                }
+                if ended {
+                    assert!(at > 1 || kind == Kind::Rename, "{kind:?} has steps to be cut at");
+                    break;
+                }
+            }
+            wrong
+        };
+        let wrong: Vec<String> = std::thread::scope(|all| {
+            let running: Vec<_> = KINDS.into_iter().flat_map(|kind| [true, false].map(|back| all.spawn(move || cut_at_each_step(kind, back)))).collect();
+            running.into_iter().flat_map(|one| one.join().unwrap()).collect()
+        });
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    /// Found by the reader of #339: of a book with several PDFs, one replaced, then the title edited.
+    /// The title taken back gives the replaced one's name to another: it comes back all the same, and
+    /// each file has the name it had, whether the card gives the files' content or not.
+    #[test]
+    fn a_pdf_replaced_among_several_comes_back_after_the_title_was_edited() {
+        let mut wrong = Vec::new();
+        for (known, pdfs) in [(true, 2), (false, 2), (true, 3), (false, 3)] {
+            let (place, _, id) = two_morts("several-pdfs");
+            let dir = |place: &Place| place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+            let mut card = Card::read(&dir(&place)).unwrap();
+            for n in 1..=pdfs {
+                let (name, bytes) = (format!("scan{n}.pdf"), format!("the PDF {}", "x".repeat(n)));
+                fs::write(dir(&place).join(&name), &bytes).unwrap();
+                card.files.push(BookFile { name, format: "PDF".into(), size: bytes.len() as u64, sha256: None, converted: None });
+            }
+            for file in card.files.iter_mut().filter(|_| known) {
+                file.sha256 = Some(hash_file(&dir(&place).join(&file.name)).unwrap().0);
+            }
+            card.write(&dir(&place)).unwrap();
+            index::refresh(&place.library, &place.data, id, &index::by_id(&place.data, id).unwrap().unwrap().folder).unwrap();
+            let edited = |title: &str| {
+                let mut ways = Vec::new();
+                titled(&place, id, title, "Corgi", &mut ways);
+                noted(&place, Kind::Edit, ways);
+            };
+            // each file of the card, by its bytes; and none in the folder that the card does not name
+            let state = || {
+                let card = Card::read(&dir(&place)).unwrap();
+                let mut files: Vec<(String, String)> =
+                    card.files.iter().map(|f| (f.name.clone(), fs::read(dir(&place).join(&f.name)).map_or("missing".into(), |b| format!("{} bytes", b.len())))).collect();
+                let there = fs::read_dir(dir(&place)).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned());
+                files.extend(there.filter(|name| name.ends_with(".pdf") && !card.files.iter().any(|f| f.name == *name)).map(|name| (name, "not on the card".into())));
+                (card.title, files)
+            };
+            edited("First");
+            let mut was = vec![state()];
+            edited("Second");
+            was.push(state());
+            attached(&place, id, b"the new PDF, longer than the others");
+            was.push(state());
+            edited("Third");
+            was.push(state());
+            for round in 0..3 {
+                for (back, then) in [(true, 2), (true, 1), (true, 0), (false, 1), (false, 2), (false, 3)] {
+                    let left: Vec<_> = turn(&place, back).left.iter().map(|l| l.error.code).collect();
+                    let (now, mut then_was) = (state(), was[then].clone());
+                    // (the title taken back names the files in the card's order: the new one, first named, is last)
+                    if then == 2 {
+                        let mut names: Vec<String> = then_was.1.iter().map(|(name, _)| name.clone()).filter(|name| name.ends_with(".pdf")).collect();
+                        names.sort_by_key(|name| (name.len(), name.clone()));
+                        then_was.1.iter_mut().filter(|(name, _)| name.ends_with(".pdf")).zip(names).for_each(|(file, name)| file.0 = name);
+                    }
+                    if !left.is_empty() || now != then_was {
+                        wrong.push(format!("content known: {known}, {pdfs} PDFs, round {round}, back: {back}, to {then}: {left:?}\n  {now:?}\n  {then_was:?}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
     /// Found by the reader of #341: a merge killed while it was taken back, then a book edited. The
     /// merge is not done again on top of that edit; the edit taken back, it is, and so is the merge.
     #[test]
