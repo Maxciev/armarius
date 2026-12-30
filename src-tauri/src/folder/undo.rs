@@ -1093,13 +1093,19 @@ fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64,
 /// A gesture other than a merge killed while it was turned `back` (or done again), and now asked for
 /// the other way. The journal may not know of its steps, noted at its end (two at most are noted one
 /// by one, those of a file attached): each it does not say turned is ended first,
-/// whether the killed turn did it or not, so that all are where the journal says. One that cannot be
+/// whether the killed turn did it or not (but for a book's move, known for done or not), so that all
+/// are where the journal says. One that cannot be
 /// stays as noted, and is told in `left`. Whether it was stopped (`cancel`) before the last.
 #[allow(clippy::too_many_arguments)]
 fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, cancel: &AtomicBool, bins: &Bins, left: &mut Vec<LeftAlone>) -> bool {
     for at in to_turn_in_order(&entry.steps, back) {
         if cancel.load(Ordering::SeqCst) {
             return true;
+        }
+        // (a book the killed turn did not move is where the journal says: moved now, it would only be
+        // moved back at once, and the system's bin may not give it back)
+        if matches!(entry.steps[at].way, Way::Bin { .. }) && moved_already(library, data, &entry.steps[at].way, back).is_none() {
+            continue;
         }
         match turn_step(library, data, &entry.steps, at, false, back, Turning { in_turn: true, cut: true }, now, bins) {
             // (what it changed is not told: the step is turned the other way at once, and tells it)
