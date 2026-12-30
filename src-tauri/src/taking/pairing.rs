@@ -178,6 +178,10 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
     // (the bytes of a file missing there: this may be the last copy there is, and nothing replaces it)
     let last_copy = |at: usize| disk[at].is_some() && given.missing.iter().any(|missing| missing.sha256.is_some() && missing.sha256 == disk[at]);
 
+    // (what it was given as, under that name: after a cut there may be two, the one before and the one
+    // that had come)
+    let given_as = |n: usize, print: &String| last[n].is_some_and(|last| record.card.files.iter().any(|file| same_name(&file.name, &last.name) && file.sha256.as_ref() == Some(print)));
+
     // Each file given finds the one here it is: what it is now, then what it was, then what has its name.
     let mut pairs: Vec<Option<usize>> = vec![None; given.files.len()];
     for round in 0..5 {
@@ -210,7 +214,7 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
             let name = &mine.files[at].name;
             match &disk[at] {
                 Some(print) if file.sha256.as_ref() == Some(print) => Does::IsHere { name: name.clone(), print: print.clone() },
-                Some(print) if unchanged(n) || last_print(n).as_ref() != Some(print) => Does::Stays { mine: at },
+                Some(print) if unchanged(n) || !given_as(n, print) => Does::Stays { mine: at },
                 _ => {
                     // (the computer's capitals, unless they are those of another file)
                     let theirs = same_name(name, &file.name) && (one_file(dir, name, &file.name) || fs::symlink_metadata(dir.join(&file.name)).is_err());
