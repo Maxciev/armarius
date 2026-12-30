@@ -100,7 +100,7 @@ describe("a book left for the library", () => {
     expect(backend.asked("book_file")).toHaveLength(1);
     expect(shownPercent(container)).toMatch(/^40\s?%$/);
 
-    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    await user.click(within(tablist).getByRole("tab", { name: "Home" }));
     // still there, laid out as it was, but unseen and out of reach
     expect(layer.isConnected).toBe(true);
     expect(layer.hasAttribute("data-away")).toBe(true);
@@ -209,7 +209,7 @@ describe("the way out of a book, by the keyboard (lot A of the design audit)", (
 
   it("the book's page under the reader is out of the keyboard's reach, and back in it once the book is left", async () => {
     const { user, container, tablist } = await reading();
-    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    await user.click(within(tablist).getAllByRole("tab")[0]);
     await user.click(await screen.findByRole("button", { name: /^Library/ }));
     await user.click(await screen.findByRole("button", { name: /^(Read)?Book 005/ }));
     const under = await waitFor(() => container.querySelector<HTMLElement>(".book-layer")!);
@@ -217,7 +217,7 @@ describe("the way out of a book, by the keyboard (lot A of the design audit)", (
     expect(under.hasAttribute("inert")).toBe(false);
     await user.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
     expect(under.hasAttribute("inert")).toBe(true);
-    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    await user.click(within(tablist).getAllByRole("tab")[0]);
     expect(under.hasAttribute("inert")).toBe(false);
   });
 
@@ -227,7 +227,7 @@ describe("the way out of a book, by the keyboard (lot A of the design audit)", (
     const main = () => screen.getAllByRole("main").filter((one) => !one.closest("[inert]"));
     expect(main()).toEqual([layer]);
     expect(within(layer).getByRole("heading", { level: 1 }).textContent).toContain("Book 003");
-    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    await user.click(within(tablist).getAllByRole("tab")[0]);
     expect(main()).toEqual([container.querySelector("main.content")]);
   });
 });
@@ -266,7 +266,7 @@ describe("the whole screen", () => {
 
     await user.keyboard("{F11}");
     expect(requestFullscreen).toHaveBeenCalledTimes(2);
-    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    await user.click(within(tablist).getByRole("tab", { name: "Home" }));
     await waitFor(() => expect(exitFullscreen).toHaveBeenCalledTimes(2));
     expect(app.classList.contains("reading-wide")).toBe(false);
     // F11 on the library is not the reader's
@@ -484,7 +484,7 @@ describe("a book with several files the reader shows", () => {
     expect(engine.work).not.toContain("goToFraction");
 
     // its page: "Read" opens the EPUB, which is said under it; a book with one file says nothing
-    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    await user.click(within(tablist).getByRole("tab", { name: "Home" }));
     await user.click(container.querySelector<HTMLElement>('nav [data-page="library"]')!);
     await user.click(await screen.findByRole("button", { name: /^Sort by:/ }));
     await user.click(screen.getByRole("menuitemradio", { name: "Title" }));
@@ -515,11 +515,11 @@ describe("a book with several files the reader shows", () => {
     // the place kept is in the PDF: the file it is read in the next time
     await waitFor(() => expect(backend.asked("reading_save_place").slice(-1)).toMatchObject([{ book: "uuid-3", place: { format: "PDF", fraction: 0.4 } }]));
 
-    // back on its page: the PDF is the one named, and "Continue reading" shows the book as it is,
+    // back on its page: the PDF is the one named, and "Continue" shows the book as it is,
     // nothing read again
     await user.click(within(tablist).getByRole("tab", { name: "Library" }));
     expect(screen.getByRole("button", { name: "File to read: PDF" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: /^Continue reading/ }));
+    await user.click(screen.getByRole("button", { name: /^Continue \(/ }));
     expect(await shownLayer(container)).toBe(layer);
     expect(backend.asked("book_file")).toHaveLength(2);
   });

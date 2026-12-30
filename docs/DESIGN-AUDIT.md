@@ -110,6 +110,15 @@ The maintainer's answers of 29 December are in it.
 
 A title of 370 characters is 11 lines on the book's page: **decided**, it runs on, as today.
 
+**Done on 2026-12-30** (the journal, "Long titles and large numbers"), all but C8. Every finding still stood on `main`.
+
+- C1, C2: every book's tab is 156 px at the least, an arrow at each end, no overlap; the list holds tabs alone, the first is named after its page, the menu lights nothing under a book.
+- C3, C4: the drawn cover begins at the top, four lines; a series' name has two lines, the whole under the pointer.
+- C5: a cut cell says the whole under the pointer; "Title" 233 px of 940 for 200; each handle says its value; heads 0 px off their cells. The weak mark of the handles is left (contrasts are lot E's).
+- C6, C7: every author, no comma begins a line; six tags, then "58 others"; 151 volumes in one stop of Tab and a box of three rows, on the volume shown.
+- C9: "…" after a long word; "3199"; "n° 1" after an Arabic name; the button's words shortened in seven languages.
+- **C8 waits for lot B**: both change the look of a theme, and their pictures are shown to the maintainer first.
+
 ### Lot D. What moves under the hand, and the small window
 
 | | | Finding | Correction |

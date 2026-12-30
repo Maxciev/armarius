@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -25,6 +25,7 @@ import type { KnownReader } from "../readers";
 import { sendItems, sendLabel, sendTargets, type SendTarget } from "../sending";
 import { PAGE_FORMATS, useConvert } from "../useConvert";
 import { useBooksAsked } from "../asking";
+import { nextIndex } from "../keys";
 import { useLinesOf, type LineSource } from "../lines";
 import { StarsChoice } from "./StarsChoice";
 import { NameBox } from "./NameBox";
@@ -798,7 +799,7 @@ export function BookPage({
             {readableFormat(b) ? null : <p className="muted small">{t("reading.cannot", { formats: b.formats.join(", ") || "—" })}</p>}
             {readable.length > 1 ? (
               // (several files the reader shows: "Read" opens the one named here, which is changed
-              // here; on its own line, so that "Continue reading (41 %)" keeps the width of its button)
+              // here; on its own line, so that "Continue (41 %)" keeps the width of its button)
               <button
                 type="button"
                 className="secondary book-read-in"
@@ -1058,10 +1059,13 @@ export function BookPage({
                 <p className="book-authors">
                   {b.authors.map((author, i) => (
                     <Fragment key={author}>
-                      {i ? ", " : ""}
-                      <button type="button" className="link" onClick={() => onOpenShelf("author", author)}>
-                        <bdi>{author}</bdi>
-                      </button>
+                      {i ? " " : ""}
+                      <span className="book-author">
+                        <button type="button" className="link" onClick={() => onOpenShelf("author", author)}>
+                          <bdi>{author}</bdi>
+                        </button>
+                        {i < b.authors.length - 1 ? "," : ""}
+                      </span>
                     </Fragment>
                   ))}
                 </p>
@@ -1115,23 +1119,7 @@ export function BookPage({
                   <FinishedDays days={details.finished ?? []} busy={busy} onDays={(days) => void change(() => setFinished(id, days), sayWhat({ kind: "finished", count: 1, name: b.title }))} />
                 </Suspense>
               ) : null}
-              {b.tags.length ? (
-                <ul className="book-tags" aria-label={t("sort.fields.tags")}>
-                  {b.tags.map((tag) => (
-                    <li key={tag}>
-                      {onOpenTag ? (
-                        <button type="button" className="chip book-tag" onClick={() => onOpenTag(tag)}>
-                          <bdi>{tag}</bdi>
-                        </button>
-                      ) : (
-                        <span className="chip book-tag">
-                          <bdi>{tag}</bdi>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              {b.tags.length ? <BookTags key={id} tags={b.tags} onOpenTag={onOpenTag} /> : null}
               {ownLines.length ? (
                 <dl className="book-own">
                   {ownLines.map(({ field: f, said }) => (
@@ -1239,9 +1227,45 @@ export function BookPage({
   );
 }
 
+/** How many of a book's tags are shown before the others are asked for. */
+const FIRST_TAGS = 6;
+
+/** The book's tags, each a link to its page: the first six, then how many others, which unfold. */
+function BookTags({ tags, onOpenTag }: { tags: string[]; onOpenTag?: (tag: string) => void }) {
+  const { t, i18n } = useTranslation();
+  const [all, setAll] = useState(false);
+  const others = tags.length - FIRST_TAGS;
+  return (
+    <ul className="book-tags" aria-label={t("sort.fields.tags")}>
+      {(all ? tags : tags.slice(0, FIRST_TAGS)).map((tag) => (
+        <li key={tag}>
+          {onOpenTag ? (
+            <button type="button" className="chip book-tag" onClick={() => onOpenTag(tag)}>
+              <bdi>{tag}</bdi>
+            </button>
+          ) : (
+            <span className="chip book-tag">
+              <bdi>{tag}</bdi>
+            </span>
+          )}
+        </li>
+      ))}
+      {others > 0 ? (
+        <li key="others">
+          <button type="button" className="link small book-tags-more" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? t("book.summaryLess") : t("book.moreTags", { count: others, n: new Intl.NumberFormat(i18n.language).format(others) })}
+          </button>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
 /**
- * The other volumes of the book's series, as small covers, in the series' order: the question the
- * series' page asks of the index (`useSeriesPage.ts`). Shown when the library holds more than this one.
+ * The volumes of the book's series, as small covers, in the series' order: the question the
+ * series' page asks of the index (`useSeriesPage.ts`). Shown when the library holds more than this
+ * one. All of them are there: a long series scrolls in its own box, brought to the volume shown.
+ * One stop of Tab, at that volume; the arrows go from one to the next, as on the wall.
  */
 function SeriesVolumes({
   lib,
@@ -1266,6 +1290,35 @@ function SeriesVolumes({
   useEffect(() => {
     if (ids?.length) lines.need(ids, "volumes");
   });
+  const list = useRef<HTMLOListElement>(null);
+  // the volume the keyboard is on: the one shown until it goes to another
+  const [cursor, setCursor] = useState<number | null>(null);
+  const stop = cursor !== null && ids?.includes(cursor) ? cursor : book.id;
+  // the volume shown in the middle of the box (the page itself does not move)
+  const many = ids?.length ?? 0;
+  useLayoutEffect(() => {
+    const box = list.current;
+    const here = box?.querySelector<HTMLElement>("[data-here]");
+    if (box && here) box.scrollTop = here.offsetTop - (box.clientHeight - here.offsetHeight) / 2;
+  }, [many, book.id]);
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.altKey || e.metaKey || e.shiftKey || (e.ctrlKey && e.key !== "Home" && e.key !== "End")) return;
+    const covers = [...(list.current?.querySelectorAll<HTMLElement>(".book-volume-cover") ?? [])];
+    const at = covers.indexOf(e.target as HTMLElement);
+    if (at < 0 || !list.current) return;
+    // as many columns as there are volumes on the first line
+    const top = covers[0].offsetTop;
+    const wrap = covers.findIndex((one) => one.offsetTop !== top);
+    const cols = wrap < 0 ? covers.length : wrap;
+    const page = Math.floor(list.current.clientHeight / (covers[0].parentElement?.offsetHeight || 1));
+    const to = nextIndex(e.key, at, covers.length, cols, { page, rtl: getComputedStyle(list.current).direction === "rtl", ctrl: e.ctrlKey });
+    if (to === null) {
+      if (e.key.startsWith("Arrow")) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    covers[to].focus();
+  };
   if (!ids || ids.length < 2) return null;
   return (
     <section className="book-volumes" aria-labelledby="t-volumes">
@@ -1274,7 +1327,8 @@ function SeriesVolumes({
           <bdi>{series}</bdi>
         </button>
       </h2>
-      <ol className="book-volume-list">
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys of the volumes, caught once for all of them */}
+      <ol ref={list} className="book-volume-list" onKeyDown={onKeyDown}>
         {ids.map((volumeId) => {
           const volume = volumeId === book.id ? book : shown.get(volumeId);
           const thumb = volume ? thumbUrl(lib, volume) : null;
@@ -1284,27 +1338,26 @@ function SeriesVolumes({
             <img src={thumb} alt="" loading="lazy" />
           ) : (
             <span className="book-volume-plain" dir="auto">
-              {volume?.title ?? ""}
+              <span>{volume?.title ?? ""}</span>
             </span>
           );
           return (
             <li key={volumeId} className="book-volume" data-here={here || undefined}>
-              {here ? (
-                <span className="book-volume-cover" aria-current="page" title={volume?.title}>
-                  {face}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className="book-volume-cover"
-                  onClick={() => onOpenBook?.(volumeId)}
-                  disabled={!onOpenBook}
-                  title={volume?.title}
-                  aria-label={volume ? `${number ? `${number}. ` : ""}${volume.title}` : "…"}
-                >
-                  {face}
-                </button>
-              )}
+              <button
+                type="button"
+                className="book-volume-cover"
+                // (the one shown leads nowhere: it is where the keyboard comes to the strip)
+                aria-current={here ? "page" : undefined}
+                aria-disabled={here || undefined}
+                tabIndex={volumeId === stop ? 0 : -1}
+                onFocus={() => setCursor(volumeId)}
+                onClick={here ? undefined : () => onOpenBook?.(volumeId)}
+                disabled={!here && !onOpenBook}
+                title={volume?.title}
+                aria-label={volume ? `${number ? `${number}. ` : ""}${volume.title}` : "…"}
+              >
+                {face}
+              </button>
               <span className="small muted book-volume-number" aria-hidden="true">
                 {number}
               </span>
