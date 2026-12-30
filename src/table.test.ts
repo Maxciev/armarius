@@ -178,13 +178,13 @@ describe("the columns a narrow table shows (session 55 of the audit)", () => {
     const chosen: TableColumn[] = ["title", "authors", "tags", "rating"];
     expect(fitting(chosen, 330)).toEqual(["title", "authors"]);
     expect(chosen).toEqual(["title", "authors", "tags", "rating"]);
-    expect(fitting(chosen, 420)).toEqual(["title", "authors", "tags"]);
+    expect(fitting(chosen, 440)).toEqual(["title", "authors", "tags"]);
     expect(fitting(chosen, 0)).toEqual(chosen);
   });
 
   it("lets every column but the title and the author leave, and never shows them narrower than their floor", () => {
     expect(TABLE_COLUMNS.filter((c) => !LEAVING.includes(c))).toEqual(["title", "authors"]);
-    expect(ROOM.title).toBeGreaterThanOrEqual(200);
+    expect(ROOM.title).toBeGreaterThanOrEqual(floorOf("title"));
     expect(ROOM.authors).toBeGreaterThanOrEqual(120);
     expect([floorOf("title"), floorOf("authors"), floorOf("series")]).toEqual([200, 120, MIN_COLUMN]);
   });

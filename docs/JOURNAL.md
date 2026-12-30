@@ -6360,3 +6360,37 @@ The website has Italian since 2026-12-30 (`armarius-site`, pull request 19). The
 **Before merging**: both addresses answered 404 when this was written. This is merged once the maintainer has uploaded the website and both answer 200, as was done for Brazilian Portuguese.
 
 **Not tried**: the built application and its window.
+
+### Long titles and large numbers (2026-12-30)
+
+Lot C of [DESIGN-AUDIT.md](DESIGN-AUDIT.md), all but C8. Each finding was measured again on `main` at `23052a93` before anything was changed: all of them still stood.
+
+Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a made-up library of 205 books kept outside the repository: a title of 370 characters, a word of 63 letters, 34 authors, 64 tags, a series of 151 volumes, volumes 3199 and 1000.25, an Arabic series, eight books open.
+
+| `[measured]` | Before | After |
+|---|--:|--:|
+| Tabs, eight books open, window of 900 px: widths of the books' tabs | 60 to 250 px | 156 px each |
+| Tabs whose percent and cross overlap, at 900 and 1,280 px | 7 and 4 | 0 and 0 |
+| Buttons in the list of tabs that are not tabs | 8 | 0 |
+| Drawn cover, title of 240 characters: where its first line is | 88 px above the cover | 38 px under its top |
+| Drawn cover, word of 63 letters | cut by 170 px on each side | 4 lines, 8 px from each side |
+| Table: "Title", of 940 px | 200 px | 233 px |
+| Table: column handles that say no value | 7 | 0 |
+| Table: a head from its cells | 3.6 to 6 px | 0 px |
+| Book's page: lines of authors that begin with a comma | 1 | 0 |
+| Book's page: height of 64 tags | 333 px | 25 px |
+| Series' strip, 151 volumes: stops of Tab, rows seen | 150, 19 | 1, 3 |
+| "Continue reading (99 %)" on two lines, in how many of 17 languages, at 1,280 px | 6 | 0 |
+
+- **The tabs** (`ReadingTabs.tsx`). The strip scrolls once its tabs do not fit, with an arrow at each end; under 190 px a tab, the percent goes and is said under the pointer. The tab shown stays in sight, also when the window is made narrower (the first pictures showed it left behind). The list of tabs is one stop of Tab, the arrows go from one to the next, Enter opens, Delete closes; the crosses stand beside the list, laid over the end of their tab. The first tab has the name of the page under the books, and its own width. The menu lights nothing while a book is shown.
+- **The tables**. A cell cut by its edge says the whole under the pointer. No column leaves the table that was there before: at 940 px all eight, at 748 px the same six. Narrowing the two columns of numbers to widen the title was tried and given up: "Nr. in der Reihe" went to three lines.
+- **The book's page**. The strip of volumes is a box of 400 px at the most, which scrolls and opens on the volume shown; the arrows go through it as on the wall. The volume shown is now a button marked as the page one is on: it leads nowhere, and is where the keyboard enters the strip.
+- **The button**. "Reprendre la lecture (0 %)" needed 196 px of 180, and has 160 in a window of 900. Its words are shorter in French, Italian, Russian, Turkish, Ukrainian, English and Portuguese ("Reprendre (41 %)", "Continue (41%)"), and its sides 6 px thinner. One line in the 17 languages at 1,280, 900 and 400 px.
+- **A series' name from right to left** in a language from left to right: an invisible mark before the name keeps "n° 1" after it.
+- **Tests**: `src/longData.test.tsx`, 19 tests; of the 18 written first, 17 failed on `main`. The button's words have theirs in `locales.test.ts`, once a language. Seven older tests looked for a first tab named "Library" over another page.
+
+**Looked at**: light and dark in English and in German, light oak in English, each at 1,280 by 820, 900 by 600 and 400 by 600: tabs, wall, series, table, authors, tags unfolded, volumes. In Arabic: the book's page at 1,280 px, the tabs at 900.
+
+**Left**: C8, with lot B. The column handles' mark is still weak (1.75 to 2.65:1).
+
+**Not tried**: the application's window (its touchpad on the strip of tabs, its WebView); a Mac and Linux, whose WebKit draws the strip and the cut lines its own way; a screen reader; oak in German; the other themes.
