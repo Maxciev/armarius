@@ -697,6 +697,9 @@ button.compare-tile {
   justify-content: space-between;
   gap: var(--space-5) var(--space-8);
 }
+.reader-actions > .muted {
+  max-width: var(--measure);
+}
 .reader-actions > div {
   display: flex;
   gap: var(--space-5);

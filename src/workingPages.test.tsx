@@ -136,7 +136,13 @@ function plugged(quiet = false) {
     format: "KEPUB",
     size: 1000,
   });
-  backend.answer("device_shelf", () => ({ books: backend.books.map(held), markedRead: [], latestFirmware: quiet ? "4.31.19086" : "4.38.23648", marked: [], writable: true }));
+  backend.answer("device_shelf", () => ({
+    books: backend.books.map(held),
+    markedRead: quiet ? [] : [backend.books[3].id],
+    latestFirmware: quiet ? "4.31.19086" : "4.38.23648",
+    marked: [],
+    writable: true,
+  }));
   return backend;
 }
 
