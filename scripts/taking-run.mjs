@@ -10,7 +10,8 @@
 //   node scripts/window-run.mjs build --identifier app.armarius.gives     (then copy the .exe away)
 //   node scripts/window-run.mjs build --identifier app.armarius.takes
 //
-// The library is one of `make_library`'s; it is copied into <work> before anything else. Between the
+// The library is one of `make_library`'s, of books long enough for the line to be cut in the middle of
+// one (`make_library <folder> 60 --words 120000`); it is copied into <work> before anything else. Between the
 // two stands a line that this run cuts: a file comes in pieces, and the computer goes away for a
 // while. At each step what the phone holds is compared, byte for byte, with what the computer has.
 // The phone's page is 400 by 600; with --pictures, its first minute is taken in light, dark and the
@@ -111,7 +112,7 @@ class Armarius {
   }
 
   async until(expression, what, seconds = 60) {
-    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await this.eval(`!!(${expression})`).catch(() => false)) return;
+    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await this.eval(`(async () => !!(await (${expression})))()`).catch(() => false)) return;
     throw new Error(`${what}: not there after ${seconds} s; the page says: ${await this.eval(`document.body.innerText.slice(0, 1500)`).catch(() => "nothing")}`);
   }
 
@@ -207,7 +208,7 @@ function booksIn(library) {
   return new Map(cards.map((entry) => [cardOf(entry.parentPath).id, entry.parentPath]));
 }
 
-/** The books whose title was changed on the phone: their files have other names there. */
+/** The books whose title was changed on one side: their files have other names there. */
 const retitled = new Set();
 
 /** A book's files and its cover, by their names (not its card, nor what is kept of it as it was). */
@@ -281,8 +282,11 @@ try {
   const computer = await Armarius.start(given.gives, "gives", 9391, { ARMARIUS_SERVE_AT: `127.0.0.1:${SERVED}` });
 
   await step("the computer gives its library, with a password and a shelf", async () => {
-    const ids = (await computer.books()).map((book) => book.id);
-    must(ids.length > 10, `${ids.length} books only`);
+    // (its first page is drawn before the library is read)
+    const all = booksIn(library).size;
+    let ids = [];
+    for (const end = Date.now() + 60_000; ids.length < all && Date.now() < end; await sleep(200)) ids = (await computer.books()).map((book) => book.id);
+    must(all > 10 && ids.length === all, `${ids.length} books of ${all}`);
     await computer.invoke("shelf_create", { name: "The sea", search: null, books: ids.slice(0, 6) });
     const served = { on: true, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true, armarius: true };
     await computer.invoke("set_served", { served, password: PASSWORD });
@@ -352,15 +356,13 @@ try {
 
   /** "Update now", in Settings › My library, to its end. */
   const again = async () => {
-    const last = (await phone.invoke("taking_state")).from?.last;
     const report = await phone.invoke("taking_start", { address, password: null, shelves: (await phone.invoke("taking_state")).from.shelves });
-    must((await phone.invoke("taking_state")).from.last !== last, "not taken to the end");
+    must(!report.stopped, `not taken to the end: ${JSON.stringify(report)}`);
     return report;
   };
 
   await step("a title changed on the computer and a part read on the phone are both kept", async () => {
     const [mine] = await phone.books();
-    const there = booksIn(library);
     const id = [...booksIn(taken)].find(([, dir]) => cardOf(dir).title === mine.title)[0];
     const theirs = (await computer.books()).find((book) => book.title === mine.title);
     const edit = {
@@ -377,7 +379,8 @@ try {
       fields: {},
     };
     await computer.invoke("book_update", { id: theirs.id, edit });
-    must(cardOf(there.get(id)).title === edit.title, "the computer's card is not written");
+    // (its folder has the new title's name)
+    must(cardOf(booksIn(library).get(id)).title === edit.title, "the computer's card is not written");
     const report = await again();
     must(report.changed === 1 && report.taken === 0, JSON.stringify(report));
     const card = cardOf(booksIn(taken).get(id));
@@ -385,6 +388,8 @@ try {
     must(JSON.stringify(card).includes("40"), "the part read on the phone is lost");
     const line = (await phone.books()).find((book) => book.title === edit.title);
     must(line, "the phone's wall does not know the new title");
+    // (the files do not come again for a name)
+    retitled.add(id);
     return report.changed;
   });
 
@@ -448,8 +453,10 @@ try {
 
   await step("the computer away: it is said, and the books stay", async () => {
     line.open = false;
-    const refused = await phone.invoke("taking_start", { address, password: null, shelves: null }).catch((error) => error.message);
-    must(String(refused).includes("takingNotFound"), JSON.stringify(refused));
+    const refused = await phone.eval(
+      `window.__TAURI_INTERNALS__.invoke("taking_start", ${JSON.stringify({ address, password: null, shelves: null })}).then((report) => JSON.stringify(report), (error) => JSON.stringify(error))`,
+    );
+    must(refused.includes("takingNotFound"), refused);
     line.open = true;
   });
 
@@ -495,6 +502,7 @@ try {
   const kept = spawnSync("cmdkey", ["/list"], { encoding: "utf8" })
     .stdout.split(/\r?\n/)
     .filter((entry) => entry.toLowerCase().includes(WORK.toLowerCase()));
-  for (const entry of kept) spawnSync("cmdkey", [`/delete:${entry.slice(entry.indexOf(":") + 1).trim()}`], { stdio: "ignore" });
+  // (`cmdkey` takes a name with spaces only as /delete:"…")
+  for (const entry of kept) spawnSync("cmdkey", [`/delete:"${entry.slice(entry.indexOf("target=") + "target=".length).trim()}"`], { stdio: "ignore", windowsVerbatimArguments: true });
   process.exit();
 }

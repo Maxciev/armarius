@@ -6028,3 +6028,36 @@ The second series (run 52622853285) counted the same 29 unnamed at the last moun
 **Checked**: the job `linux` started by hand on this branch, the step and its two tests passing.
 
 **Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.
+
+### A phone that takes its books keeps what is done to them there (2026-12-30)
+
+EV6 stood as a draft after two readings by someone else, `STOP` twice; the maintainer asked for its three open faults to be put right.
+
+**A title changed on the phone lost the book's files.** An edit gives a book's files the names it then calls for. At the computer's next change, the phone saw files of names it was never given, whose bytes it knew as the computer's: it moved them to its bin, and took the old names for files removed there. The book kept its card and had no file. The tests wrote cards directly and never went through an edit; the first one written does, and showed it.
+
+**What was done.** Which file here is which of the computer's is asked of their bytes first, those given the last time and those given now; of the name only for a file that was changed here, or that the disk has not (`taking/pairing.rs`). So a file renamed on the phone is still the one it was, a new one of the computer's replaces it under the name it has there, and one its user removed on the computer still goes to the phone's bin. Three faults of the same kind, found while writing the tests, went with it:
+
+- a title changed **on the computer** brought every file of the book again, and put the ones there in the phone's bin; it brings none now, nor one that was removed on the phone;
+- a file renamed on the computer, then lost from its disk before the phone asked, sent the phone's copy to the bin: the computer now says the print of what is missing, not its name alone;
+- a file that had taken the name of another, removed on the phone, was taken for that other one: written over, or put in the bin.
+
+**A cover deleted on the phone** came back at the book's next update. It stays deleted until the computer has another one.
+
+**A cover that could not be read for a moment** was taken for none, and the computer's was written over the one chosen on the phone. The book now waits for the next time, said among those that failed; so does one with a file that cannot be read.
+
+**The price**: a book whose files were renamed on one side has them read whole, twice, each time its card changes on the computer. The others are not read at all when their card alone changed.
+
+**Read by someone else, four times.** `STOP`, `PASS`, `STOP`, `STOP`.
+
+- The first found a file put back from the bin and a cover taken from the reserve written over, a book taken twice when its card could not be read, a record that could not be read taken for none. Put right, a test each.
+- The second passed. It left what a program ended in the middle leaves behind; that was put right too, and is what the two readings after it are about.
+- The third found the last copy of a file written over, when the computer names it still and another came under its name. Put right, with what a cut leaves being followed again.
+- The fourth found the same loss by another way, and it needs no cut: a file is lost from the computer's disk, its user replaces it there by another, the computer's card names the lost one no more, and the phone writes the new one over the last copy. **Not put right**: by the rule of this repository the session stops at the second `STOP` in a row. The reader's proposal, not tried: what is replaced goes to the phone's bin every time. Two smaller ones, after two cuts in a row on one book, are open as well.
+
+**Gestures at random.** The reader wrote walks: gestures of both sides on one book in any order, takings between them, one in three ended at one of its steps. They are kept as a test (16 walks; `MANY` and `FROM` for more). 400 of them on the first version found six faults: one of the program, five of the walks' own counting. On the version kept, 320 pass (3,170 takings to the end, 397 cuts). They do not make the loss of the fourth reading: no gesture of theirs replaces a file once it is lost.
+
+**The run of two Armarius had never gone to its end.** The documents said that it had. What it waited for was a promise, looked at without being waited for, and so always there; it stopped at the shelf. Six more things in the script were put right (the library not read yet at the first question, books too short for the line to be cut, a folder renamed with its title, two takings in one second, an error of the page read badly, the two passwords left in Windows's store). It then went to its end twice in a row, 13 steps: a shelf over 35 cuts, 13 files the same; the program ended at 25 books of 60 and at 28; started again, 132 files the same and no book twice; nothing more to take, two questions. A title changed on the phone renames its files there, and two changes of the computer after it take none away.
+
+**Checked**: 1,198 tests of the Rust and 1,549 of the window on this branch with `main` in it. The two programs were built without the whole-program optimisation of the one that is published, which takes half an hour each.
+
+**Not tried**: a phone; two real computers, the house's Wi-Fi; a real power cut or a full disk; the program ended while a book comes for the first time was tried once a run, wherever it fell.
