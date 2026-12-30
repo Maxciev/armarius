@@ -18,7 +18,7 @@ import { TypedContext } from "../typed";
 import { say } from "../messages";
 import { NOTHING } from "../selection";
 import type { useBookActions } from "../bookActions";
-import { readerColor, readerLabel, readerLetters, type KnownReader } from "../readers";
+import { dotStyle, readerColor, readerLabel, readerLetters, type KnownReader } from "../readers";
 import type { LibraryPageState } from "../useLibraryPage";
 import type { View } from "../view";
 import { ActiveFilters, Corrections, FilterPanel } from "./FindControls";
@@ -409,7 +409,7 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
             <p className="muted small reader-legend" title={t("reader.dotsHint")}>
               {readers.map((r) => (
                 <span key={r.key}>
-                  <span className="reader-dot reader-dot-initial" style={{ background: readerColor(readers, r.key) }} aria-hidden="true">
+                  <span className="reader-dot reader-dot-initial" style={dotStyle(readerColor(readers, r.key))} aria-hidden="true">
                     {readerLetters(readers).get(r.key)}
                   </span>{" "}
                   <bdi>{readerLabel(r)}</bdi>

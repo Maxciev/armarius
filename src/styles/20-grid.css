@@ -133,6 +133,10 @@
 :root[data-panels-title="band"] h2 {
   font-size: var(--text-l);
 }
+/* (the filters' heads are small ones, whatever their level) */
+:root[data-panels-title="band"] .filter-panel h2 {
+  font-size: var(--text-s);
+}
 :root[data-buttons-chosen="lamp"] ::selection {
   background: var(--lamp);
   color: var(--lamp-ink);

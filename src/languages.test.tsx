@@ -66,8 +66,8 @@ describe("a line written from the right", () => {
     const apart = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /letter-spacing:\s*-?[\d.]*[1-9]/.test(body)).map(([, selector]) => selector.trim().replace(/\s+/g, " "));
     expect(rules).toMatch(/:root\[data-apart="all"\]:lang\(ar\) \* \{\s*letter-spacing: normal !important/);
     // each of the others is a title or a table's head, which one rule puts right for Arabic
-    for (const selector of apart) for (const one of selector.split(",")) expect(/[^\s>]+$/.exec(one.trim())?.[0], selector).toMatch(/^(h1|h3|th)$/);
-    expect(rules).toMatch(/:root:lang\(ar\) :is\(h1, h3, th\) \{\s*letter-spacing: normal/);
+    for (const selector of apart) for (const one of selector.split(",")) expect(/[^\s>]+$/.exec(one.trim())?.[0], selector).toMatch(/^(h1|h2|h3|th)$/);
+    expect(rules).toMatch(/:root:lang\(ar\) :is\(h1, h2, h3, th\) \{\s*letter-spacing: normal/);
     // a theme's drawing sets its letters apart through named values alone, each made of one of three it takes back for Arabic
     const blocks = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
     const back = blocks.find(({ selector }) => selector.startsWith(":root[data-drawn]:is(:lang(ar)"))!;

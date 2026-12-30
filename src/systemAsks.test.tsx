@@ -9,7 +9,7 @@ import { DEFAULT_DESIGN, applyDesign } from "./design";
 import { BookCard } from "./components/BookCard";
 import { ReaderDots, readerLetters } from "./readers";
 import { madeUpBooks } from "./testing/backend";
-import { stylesheet } from "./testing/stylesheet";
+import { inForce, stylesheet, weightOf } from "./testing/stylesheet";
 
 const css = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -33,6 +33,7 @@ function systemAnswers(asks: string[]) {
 afterEach(() => {
   vi.restoreAllMocks();
   delete document.documentElement.dataset.contrast;
+  document.body.innerHTML = "";
 });
 
 describe("the system's contrast", () => {
@@ -69,8 +70,53 @@ describe("the movement", () => {
     ]) {
       expect(css, name).toMatch(new RegExp(`${rule} \\{[^}]*animation: ${name} var\\(--move\\)`));
     }
-    const still = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?\n)\}/g)].map((m) => m[1]).join("\n");
-    for (const rule of [".book-layer", ".book-card[data-back] .cover"]) expect(still, rule).toContain(rule);
+  });
+
+  // (what wins, not what is written: the rule that stilled a book's page was there, and an animation
+  // read after it with the same weight started it again, until the design audit)
+  const drawn = (html: string, theme: Record<string, string> = {}) => {
+    for (const [name, value] of Object.entries(theme)) document.documentElement.setAttribute(name, value);
+    document.body.innerHTML = html;
+    return document.body;
+  };
+  const ANIMATION = ["animation", "animation-name"];
+
+  it("weighs a selector as the browser does", () => {
+    expect(weightOf(".book-card[data-back] .cover")).toEqual([0, 3, 0]);
+    expect(weightOf(":where(:root[data-skin]) :is(.chip, #a) h2::before")).toEqual([1, 0, 2]);
+    expect(weightOf(".cover-grid:not([data-scrolling]) .book-card:hover:not(:focus-visible, [data-chosen]) .pick")).toEqual([0, 6, 0]);
+  });
+
+  it("a book's page and the cover come back to are still when the system asks for less, in every theme that moves", () => {
+    for (const theme of [{}, { "data-motion": "glitch" }, { "data-motion": "light" }] as Record<string, string>[]) {
+      const page = drawn('<div class="book-layer"></div><button class="book-card" data-back=""><span class="cover"></span></button>', theme);
+      for (const part of [".book-layer", ".cover"]) {
+        const element = page.querySelector(part)!;
+        expect(inForce(element, ANIMATION), part).toMatch(/book-(open|back)|street-open/);
+        expect(inForce(element, ANIMATION, { lessMovement: true }), `${part} ${JSON.stringify(theme)}`).toBe("none");
+      }
+      for (const name of Object.keys(theme)) document.documentElement.removeAttribute(name);
+    }
+  });
+
+  it("a cover under the pointer does not rise when the system asks for less", () => {
+    const cover = drawn('<div class="cover-grid"><button class="book-card" data-pointed=""><span class="cover"></span></button></div>').querySelector(".cover")!;
+    expect(inForce(cover, ["transform"])).toBe("translateY(-3px)");
+    expect(inForce(cover, ["transform"], { lessMovement: true })).toBe("none");
+  });
+
+  it("no animation of the sheet is left playing when the system asks for less", () => {
+    const page = drawn(
+      '<main><div class="page-head"><h1></h1></div><div class="cover-grid"><button class="book-card" data-pointed=""><span class="cover"></span></button></div><progress></progress><div role="dialog"></div></main>',
+    );
+    for (const theme of [
+      { "data-motion": "glitch", "data-fields-progress": "hatched" },
+      { "data-motion": "light", "data-fields-progress": "squares" },
+    ] as Record<string, string>[]) {
+      for (const [name, value] of Object.entries(theme)) document.documentElement.setAttribute(name, value);
+      for (const element of page.querySelectorAll("*")) expect(inForce(element, ANIMATION, { lessMovement: true }) ?? "none", `${element.outerHTML} ${JSON.stringify(theme)}`).toBe("none");
+      for (const name of Object.keys(theme)) document.documentElement.removeAttribute(name);
+    }
   });
 });
 

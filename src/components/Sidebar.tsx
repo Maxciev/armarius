@@ -262,8 +262,8 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
                 disabled={!lib}
               />
             </li>
-            <li className="nav-separator" role="separator" />
             <li>
+              <div className="nav-separator" aria-hidden="true" />
               <NavEntry rail={rail} icon="organize" name={t("nav.toSort")} active={page.kind === "sort"} onClick={() => setView({ kind: "sort" })} />
             </li>
             {/* (a phone has no cable to an e-reader; those written to by mail are in Settings) */}
