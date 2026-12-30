@@ -69,6 +69,7 @@
     "sortByShown": "Сортувати за: {{shown}}",
     "sortByShownWay": "Сортувати за: {{shown}}, {{way}}",
     "groupByShown": "Групувати за: {{shown}}",
+    "groupOff": "Таблиця не групується: лише обкладинки",
     "group": {
       "off": "Немає",
       "tag": "Мітка",

@@ -275,15 +275,20 @@
   .nav-separator {
     margin-block: var(--space-2);
   }
-}
-/* (a tile lower than any window before: the fade leaves the entries readable, and the works under
-   way scroll rather than push the pages out) */
-@media (max-height: 599.98px) {
-  /* (the names hidden beside the signs are placed in it: out of it, they made the whole window
-     scroll by a hundred pixels under the Tab key, with no way back) */
-  .sidebar-scroll {
-    position: relative;
+  /* the column of signs: its head and its search as low as its entries, so that the last page is in
+     sight at 600 */
+  .sidebar.rail .sidebar-scroll {
+    padding-block: var(--space-4);
+    gap: var(--space-5);
   }
+  .sidebar.rail :is(.brand-button, .search) {
+    min-height: 32px;
+  }
+  /* (its rows are closer: what is under the search does not go up onto it) */
+  .sidebar.rail .search-tips {
+    margin-top: calc(-1 * var(--space-4));
+  }
+  /* (the fade leaves the entries readable; the bar beside them says that there are more) */
   .sidebar-scroll[data-more="below"] {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
     mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
@@ -295,6 +300,14 @@
   .sidebar-scroll[data-more="above below"] {
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
     mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  }
+}
+/* (a tile lower than any window before: the works under way scroll rather than push the pages out) */
+@media (max-height: 599.98px) {
+  /* (the names hidden beside the signs are placed in it: out of it, they made the whole window
+     scroll by a hundred pixels under the Tab key, with no way back) */
+  .sidebar-scroll {
+    position: relative;
   }
   .sidebar .under-way {
     flex: none;

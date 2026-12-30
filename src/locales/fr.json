@@ -63,6 +63,7 @@
     "sortByShown": "Trier par : {{shown}}",
     "sortByShownWay": "Trier par : {{shown}}, {{way}}",
     "groupByShown": "Grouper par : {{shown}}",
+    "groupOff": "Le tableau n’est pas groupé : seules les couvertures le sont",
     "group": {
       "off": "Aucun",
       "tag": "Étiquette",

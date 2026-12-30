@@ -40,9 +40,14 @@ export const HAND_UNDER = 480;
 /** Under this height, a low tile: what is laid over the page stays inside it. */
 export const LOW_UNDER = 600;
 
-/** True while the window is narrower than `width`. */
-function useUnder(width: number): boolean {
-  const asked = `(max-width: ${width - 0.02}px)`;
+/**
+ * Up to this height, a short window: the menu's entries stand closer, and the pages' heads take
+ * one row (900 by 600, or 1,280 by 820 with the interface at 130 %, which is 985 by 631).
+ */
+export const SHORT_UP_TO = 720;
+
+/** True while the window answers `asked`. */
+function useAsked(asked: string): boolean {
   const [under, setUnder] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(asked).matches);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -55,8 +60,14 @@ function useUnder(width: number): boolean {
   return under;
 }
 
+/** True while the window is narrower than `width`. */
+const useUnder = (width: number) => useAsked(`(max-width: ${width - 0.02}px)`);
+
 /** True while the window is narrower than `RAIL_UNDER`. */
 export const useRail = () => useUnder(RAIL_UNDER);
+
+/** True while the window is no higher than `SHORT_UP_TO`. */
+export const useShort = () => useAsked(`(max-height: ${SHORT_UP_TO}px)`);
 
 /** True while the window is narrower than `HAND_UNDER`. */
 export const useHand = () => useUnder(HAND_UNDER);

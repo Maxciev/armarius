@@ -57,6 +57,7 @@
     "sortByShown": "Sıralama ölçütü: {{shown}}",
     "sortByShownWay": "Sıralama ölçütü: {{shown}}, {{way}}",
     "groupByShown": "Grupla: {{shown}}",
+    "groupOff": "Tablo gruplanmaz: yalnızca kapaklar",
     "group": {
       "off": "Yok",
       "tag": "Etiket",

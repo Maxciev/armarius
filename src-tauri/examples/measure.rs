@@ -79,7 +79,7 @@
 
 use armarius_lib::folder::card::Card;
 use armarius_lib::folder::find::{self, Filters};
-use armarius_lib::folder::{self, add, edit, index, names, undo};
+use armarius_lib::folder::{self, add, edit, index, names, undo, waiting};
 use armarius_lib::library;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -808,7 +808,7 @@ fn main() {
         || {
             let now = index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh");
             let card = written.borrow_mut().take().expect("the card written");
-            let way = undo::Way::card(book.id, &card, "measured".into());
+            let way = undo::Way::card(book.id, &card, "measured".into(), waiting::Called { folder: String::new(), files: Vec::new() });
             undo::record(&data, &library_dir, undo::What { kind: undo::Kind::Edit, count: 1, name: now.title }, vec![way], 0).expect("the gesture noted");
         },
     );

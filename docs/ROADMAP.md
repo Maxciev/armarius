@@ -140,7 +140,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 ### The design audit of 2026-12-30
 
-[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. To start on the maintainer's word: B (what is a button, the 13 px; with it C8, the wall's covers shown whole, all that is left of lot C), D (what moves under the hand, the small window), F (the working pages), G (the first look, the palette, the help), H (the movement).
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. To start on the maintainer's word: B (what is a button, the 13 px; with it C8, the wall's covers shown whole, all that is left of lot C), F (the working pages), G (the first look, the palette, the help), H (the movement).
 
 ### Before it is called 1.0
 
@@ -289,7 +289,6 @@ Themes, the bookcase, wallpapers, the accent, the size of covers and of the inte
 
 - Everywhere: Wikidata, Wikipedia, Google Books, Open Library, Apple Books (the store of the book's language), ISFDB for science fiction, fantasy and horror.
 - National and community sources first when the language is known. Done: BnF (French), OPAC SBN (Italian), Deutsche Nationalbibliothek (German). The other languages were surveyed on 2026-12-30, door by door: [CATALOGUES.md](CATALOGUES.md). Next, in this order: Biblioteca Nacional de España (Spanish), Biblioteka Narodowa (Polish), in MARC 21 as the German one; then KB (Dutch), the National Library of Korea, FantLab (Russian). To ask first: the National Library of Israel, Bangumi (Chinese). Nothing good for Portuguese, Turkish and Arabic: Wikidata asked when organizing. noosfere for French science fiction, once its terms are checked.
-- A book's language told from its text for the ten languages of the window it is not told for today (Dutch was taken for Spanish once): CATALOGUES.md says how.
 - Sources marked `verify` in `src/metadata/sources.ts` have their access terms checked before they are wired in.
 
 ## What Armarius will not do

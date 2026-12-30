@@ -57,6 +57,7 @@
     "sortByShown": "Sortieren nach: {{shown}}",
     "sortByShownWay": "Sortieren nach: {{shown}}, {{way}}",
     "groupByShown": "Gruppieren nach: {{shown}}",
+    "groupOff": "Die Tabelle wird nicht gruppiert, nur die Cover",
     "group": {
       "off": "Keine",
       "tag": "Schlagwort",

@@ -81,31 +81,59 @@ No library's record held the address of a cover. FantLab, Bangumi, RanobeDB and 
 
 ## How Armarius knows a book's language
 
-The catalogue asked depends on it, so it was looked at; nothing was changed. `book_language` (`sorting/collect.rs`) takes the first of: the text (`text_language`), what the file declares, the card, else English.
+The catalogue asked depends on it. `book_language` (`sorting/collect.rs`) takes the first of: the text (`text_language`), what the file declares, the card, else English. Many converted files declare "en" whatever they hold, so the text comes first. Since 2026-12-30 it is told for the 17 languages of the window; before, for seven.
 
-`text_language` counts small words of seven languages in the book's text: English, French, Spanish, German, Italian, Russian, Polish. It wants 500 words, and that the best language has 12 % of them. `[measured]` on a long article of Wikipedia in each language, and on five novels of Project Gutenberg:
+**How it is told**, from the heart of the text (past its first tenth, 200,000 characters at most):
 
-| Language | What the text says | Then |
-|---|---|---|
-| English, French, German, Spanish, Italian | known (18 to 33 %) | right |
-| Polish, Russian | known, just (14.4 % and 12.1 %) | a book a little drier falls to what its file declares |
-| **Dutch** | **Spanish**, for the article (12.9 %); nothing for two novels (6.5 and 8.7 %) | "de", "en", "een"… : two of Dutch's commonest words are Spanish ones |
-| **Portuguese** | nothing, but close to Spanish (9.0 to 11.2 % on three novels and an article) | the file's word; a text a little richer in "de" and "que" would be Spanish |
-| Ukrainian | nothing (Russian at 4.2 %) | the file's word |
-| Turkish, Arabic, Hebrew, Japanese, Korean, Chinese | nothing (under 1 %) | the file's word |
+1. **The script**, when more than half of the letters are of one, and there are 300 of them: Hebrew letters say Hebrew, unless Yiddish's small words are there; Arabic ones Arabic, unless Persian's, Urdu's or Kurdish's own letters are there (پ چ ژ گ…: 0.5 %; a story in Persian has 3 %); hangul Korean, kana Japanese (10 % of either is enough), Han characters without them Chinese; і ї є ґ Ukrainian (3 %), and ы without letters foreign to Russian, Russian.
+2. **Small words**, for the nine languages in Latin letters. The language that has the most must have 8 % of the 500 words at least, **1.3 times what the second has**, and, for Spanish, Portuguese, Dutch, Polish and Turkish, 1 % of words a neighbour does not have ("con", "su" and "más" are not Catalan; "não" and "uma" not Galician; "een" and "niet" not Afrikaans).
+3. Else **nothing**, and the file's word is taken: a language not known here, a text half in one language and half in another, a file of pictures.
 
-So a book in the ten others is known by its file or its card alone: one that declares nothing, or "en" as many converted files do, is taken for English, asked of the English stores, and its summary looked for in English.
+**Measured** `[measured]` on 213 public-domain texts in the 17 languages (Project Gutenberg, Wikisource), and on 82 in others: Afrikaans, Belarusian, Bulgarian, Catalan, Czech, Danish, Esperanto, Finnish, Galician, Hungarian, Latin, Norwegian, Occitan, Persian, Romanian, Serbian, Swedish. "Pieces" are the same texts cut every 20,000 characters, as short books would be. The program of `main` and this one (`examples/text_language_check.rs`):
 
-**What I would change**, in this order:
-1. **The script first.** Hebrew letters say Hebrew; kana Japanese; hangul Korean; Han characters without kana Chinese; Arabic letters Arabic (Persian apart: پ چ ژ گ); і, ї, є Ukrainian against ы, э, ъ Russian. A few hundred letters are enough, and no list of words.
-2. **Small words for Portuguese, Dutch and Turkish** ("não", "uma", "você"; "het", "een", "niet"; "bir", "ve", "için"), so that they win over Spanish. Accents alone separate nothing.
-3. **A lead over the second**, not only a floor of 12 %: Dutch taken for Spanish had 12.9 % against 10.4 % for French; a true language has twice the next or nearly (Spanish: 33 against 18.5).
-4. Chinese in two scripts is one language here (`zho`): Taiwan's store is asked for both.
+| Language | Texts | Right before | Right now | Pieces | Right before | Right now |
+|---|--:|--:|--:|--:|--:|--:|
+| English | 14 | 14 | 14 | 222 | 222 | 222 |
+| French | 14 | 14 | 14 | 323 | 323 | 323 |
+| German | 14 | 14 | 14 | 232 | 231 | 231 |
+| Spanish | 14 | 14 | 14 | 239 | 239 | 239 |
+| Italian | 14 | 14 | 14 | 233 | 226 | 224 |
+| Polish | 25 | 23 | 24 | 123 | 121 | 122 |
+| Russian | 5 | 2 | 5 | 16 | 8 | 16 |
+| Portuguese | 27 | 0 | 26 | 221 | 0 | 220 |
+| Dutch | 14 | 0 | 14 | 273 | 0 | 273 |
+| Turkish | 8 | 0 | 8 | 10 | 0 | 10 |
+| Ukrainian | 6 | 0 | 6 | 4 | 0 | 4 |
+| Arabic | 1 | 0 | 1 | 1 | 0 | 1 |
+| Hebrew | 6 | 0 | 6 | 49 | 0 | 49 |
+| Japanese | 14 | 0 | 14 | 72 | 0 | 72 |
+| Korean | 8 | 0 | 8 | 27 | 0 | 27 |
+| Chinese | 29 | 0 | 29 | 89 | 0 | 89 |
+| Others (right: told as nothing) | 82 | 59 | 81 | 816 | 618 | 741 |
 
-**Where a language of the window is missing from the tables**:
-- `apple_stores`: Russian, Ukrainian, Polish, Turkish, Korean, Chinese, Arabic, Hebrew have no store of their own and are asked of the American and British ones. `sources.ts` has a store for each of them, used for the links to buy.
-- `two_letters` (Google Books, Hardcover): all 17 are there.
-- `ol_language` (Open Library): the codes that differ from MARC's are there; the others are the same in both.
+- **Told wrong before, not now**: three books in Portuguese and 40 pieces of 221, taken for Spanish; every book in Catalan (12), two in Galician and three in Esperanto, taken for Spanish; five of six in Bulgarian, taken for Russian.
+- **Still told wrong**: one text of the others, a Latin reader with its notes in English; 75 pieces, of which 72 are of it and of a Horace annotated in English, two are Galician and one Afrikaans that quotes Dutch.
+- **Not told**: a Polish text of 391 words; a Portuguese poem of the seventeenth century, spelled "nam" and "naõ". In pieces, Italian loses two of 233, both of Jacopone da Todi, who wrote in Umbrian in the thirteenth century.
+- **The lead** `[measured]`: 1.35 at the least on a whole text (the same Jacopone), 1.58 on the others. On 63 texts made half of one language, half of another, 22 are still told (as one of the two); 58 had the 12 % that was asked before.
+- **Prose of today** `[measured]`, three long articles of Wikipedia (Paris, the Second World War, the dog) in each: 47 in the languages of the window, 19 told right before, all 47 now, whole and in pieces; 37 in sixteen others (Persian, Urdu, Yiddish, Kurdish, Kazakh, Macedonian, Azerbaijani…), 7 told wrong before, none now.
+- Chinese in two scripts is one language here (`zho`).
+
+**Where a language of the window goes, once known**: Google Books, Hardcover (`two_letters`) and Open Library (`ol_language`) have all 17.
+
+**Apple's stores** `[measured]` on 2026-12-30: five well-known books or series a language (three classics more for Chinese), the title and the author as a reader of that language writes them, asked of the country's store that `sources.ts` names and of the American one. In how many the book was found, in its language:
+
+| | Its own store | The American one |
+|---|--:|--:|
+| Polish (`pl`) | 3 of 5 | 3 of 5 |
+| Russian (`ru`) | 0 | 4 |
+| Ukrainian (`ua`) | 0 | 4 |
+| Turkish (`tr`) | 0 | 1 |
+| Korean (`kr`) | 0 | 1 |
+| Chinese (`tw`) | 3 of 8, the classics | 7 of 8 |
+| Arabic (`ae`) | 0 | 3 |
+| Hebrew (`il`) | 0 | 0 |
+
+Every store answers. A common word asked of the Korean, Arabic and Israeli ones finds free classics, nearly all in English. Asked in place of the American one, they would lose the books it has; asked beside it, they would cost a request a book, of the twenty a minute Apple allows, for nothing seen. So `apple_stores` gives Poland's store for Polish, and still the American and British ones for the seven others. The links to buy of `sources.ts` do name those stores: a reader there is sent to a shop that has little for them. To look at apart.
 
 ## What was not checked
 

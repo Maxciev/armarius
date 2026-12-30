@@ -57,6 +57,7 @@
     "sortByShown": "Sort by: {{shown}}",
     "sortByShownWay": "Sort by: {{shown}}, {{way}}",
     "groupByShown": "Group by: {{shown}}",
+    "groupOff": "The table is not grouped: only the covers are",
     "group": {
       "off": "None",
       "tag": "Tag",

@@ -5,7 +5,7 @@
 //! then renamed after its new title and author.
 
 use super::card::{self, BookFile, COVER_FILE, Card, Open, SeriesRef, forget_entry, history};
-use super::{edit, index, names, rules};
+use super::{edit, index, names, rules, waiting};
 use crate::calibre::Book;
 use crate::durable;
 use crate::error::{AppError, AppResult};
@@ -373,12 +373,13 @@ fn download_from(urls: &[String], cover: &Cover, limit: u64) -> AppResult<Vec<u8
 
 /// Writes the card `change` makes of the book's card, and gives the book's files and folder the
 /// names it then calls for. Returns the folder (relative to the library), renamed or not: a
-/// folder that cannot be renamed now (a file open elsewhere) simply keeps its name.
+/// folder that cannot be renamed now (a file open elsewhere) keeps its name, and so does that file:
+/// the names they should have are kept for later (`waiting.rs`).
 ///
 /// A file changes name only once a card naming it both ways is on the disk (see
 /// `Card::renaming`); the card is written again afterwards with the names the files have.
-pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card)) -> AppResult<String> {
-    tidy_back(library, folder, open, change, None, &[])
+pub fn tidy(library: &Path, data: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card)) -> AppResult<String> {
+    tidy_back(library, data, folder, open, change, &Names { folder: None, files: &[], wait: true })
 }
 
 /// Frees the name of `file`, which comes back to the book at the place `at` of its card, when another
@@ -424,7 +425,7 @@ pub fn room_for(open: &mut Open, file: &BookFile, at: usize) -> AppResult<()> {
             }
         })?;
         super::cut_point();
-        let renamed = !there || durable::rename(&dir.join(old), &dir.join(new)).is_ok();
+        let renamed = !there || durable::rename_waiting(&dir.join(old), &dir.join(new), true).is_ok();
         open.write(|card| {
             if !renamed {
                 named(card, new, old);
@@ -439,12 +440,21 @@ pub fn room_for(open: &mut Open, file: &BookFile, at: usize) -> AppResult<()> {
     Ok(())
 }
 
-/// As `tidy`, but the folder is given the name `back_to` when it is free (or is the folder
+/// The names a book had, for `tidy_back`. `wait`: ask again for one that is refused, a third of a
+/// second in all for the book.
+pub struct Names<'a> {
+    pub folder: Option<&'a str>,
+    pub files: &'a [BookFile],
+    pub wait: bool,
+}
+
+/// As `tidy`, but the folder is given the name it had when that is free (or is the folder
 /// already): Ctrl+Z putting a card back puts back the folder's name the gesture took away, a
 /// calibre number included (`Title (901)`). Taken, it is named as the card calls for. So are the
-/// files, which are given back the names they have in `had` when those are the card's files, one for
-/// one: a gesture made before finds the card as it left it.
-pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card), back_to: Option<&str>, had: &[BookFile]) -> AppResult<String> {
+/// files, which are given back the names they had when those are the card's files, one for one: a
+/// gesture made before finds the book as it left it.
+pub fn tidy_back(library: &Path, data: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card), before: &Names) -> AppResult<String> {
+    let Names { folder: back_to, files: had, mut wait } = *before;
     let dir = library.join(folder);
     open.write(|card| {
         change(card);
@@ -472,8 +482,16 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
         }
     })?;
     super::cut_point();
-    // a file that cannot be renamed now (open elsewhere) keeps its name
-    let renamed = |new: &str, old: &str| card::to_rename(&dir, &open.card, new, old).is_some_and(|from| durable::rename(&from, &dir.join(new)).is_ok());
+    let called: Vec<String> = open.card.files.iter().map(|file| file.name.clone()).collect();
+    // a file that cannot be renamed now (open elsewhere) keeps its name; it is waited for once, for
+    // the others and the folder too
+    let mut renamed = |new: &str, old: &str| {
+        card::to_rename(&dir, &open.card, new, old).is_some_and(|from| {
+            let done = durable::rename_waiting(&from, &dir.join(new), wait);
+            wait &= done.is_ok();
+            done.is_ok()
+        })
+    };
     let kept_name: Vec<(String, String)> = open.card.renaming.iter().filter(|(new, old)| !renamed(new, old)).map(|(new, old)| (new.clone(), old.clone())).collect();
     open.write(|card| {
         change(card);
@@ -486,15 +504,23 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
     })?;
     super::cut_point();
 
+    let (now, wanted) = folder_named(library, folder, &open.card, back_to, wait);
+    waiting::note(library, data, &open.card, &now, &wanted, &called);
+    Ok(now)
+}
+
+/// Gives the book's folder the name its card calls for, or `back_to` when that is free. Where it is
+/// now, and where it should be.
+fn folder_named(library: &Path, folder: &str, card: &Card, back_to: Option<&str>, wait: bool) -> (String, String) {
+    let stays = || (folder.to_string(), folder.to_string());
     if back_to.is_some_and(|back| names::key(back) == names::key(folder)) {
-        return Ok(folder.to_string());
+        return stays();
     }
-    let card = &open.card;
     let author = names::author_dir(&card.authors);
     let base = format!("{author}/{}", names::clean(&card.title, names::MAX_TITLE));
     let free_back = back_to.filter(|back| !library.join(back).exists());
     if free_back.is_none() && names::key(&base) == names::key(folder) {
-        return Ok(folder.to_string());
+        return stays();
     }
     let wanted = match free_back {
         Some(back) => back.to_string(),
@@ -509,14 +535,15 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
         }
     };
     let parent = Path::new(&wanted).parent().map_or_else(|| library.to_path_buf(), |p| library.join(p));
-    if fs::create_dir_all(parent).is_err() || durable::rename_folder(&dir, &library.join(&wanted), true).is_err() {
-        return Ok(folder.to_string());
+    let dir = library.join(folder);
+    if fs::create_dir_all(parent).is_err() || durable::rename_folder(&dir, &library.join(&wanted), wait).is_err() {
+        return (folder.to_string(), wanted);
     }
     // the author's folder, when this was its last book
     if let Some(parent) = dir.parent() {
         let _ = fs::remove_dir(parent);
     }
-    Ok(wanted)
+    (wanted.clone(), wanted)
 }
 
 // ---------------------------------------------------------------- One book
@@ -700,7 +727,7 @@ pub fn apply_at(
             save_spare(&dir, &earlier)?;
         }
     }
-    let folder = tidy(library, &location.folder, &mut open, change)?;
+    let folder = tidy(library, data, &location.folder, &mut open, change)?;
     let book = index::refresh(library, data, location.id, &folder)?;
     Ok((Applied { fields, cover: jpeg.is_some(), left, folder, stamp: Some(stamp) }, Some(book)))
 }
@@ -871,7 +898,7 @@ pub(super) fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&
             }
         }
     };
-    let folder = tidy(library, &location.folder, &mut open, change)?;
+    let folder = tidy(library, data, &location.folder, &mut open, change)?;
     let dir = library.join(&folder);
     // (once the card no longer names it: a cut before leaves a cover the card says nothing of)
     if first_cover

@@ -561,21 +561,15 @@ button.compare-tile {
   justify-content: flex-end;
   gap: var(--space-5) var(--space-8);
 }
-/* the Library's: one line, as wide as the head at most; what it has no room for goes in a "⋯"
-   (`useFolded`, session 55) */
-.head-actions.one-line {
+/* the Library's: one line; what it has no room for goes in a "⋯" (`headLine.ts`) */
+.library-head > .head-actions {
   flex-wrap: nowrap;
-  /* (from the start: a line too long overflows at its end, where it is measured) */
-  justify-content: flex-start;
-  min-width: 0;
-  max-width: 100%;
 }
-.head-actions.one-line > * {
+.library-head > .head-actions > * {
   flex: none;
 }
-/* (even with "Group by" folded the line is too long for the head: two rows rather than past the
-   page's edge, `headLine.ts`) */
-.head-actions.one-line[data-wrap] {
+/* (even folded the line is too long for the head: two rows rather than past the page's edge) */
+.library-head > .head-actions[data-wrap] {
   flex-wrap: wrap;
 }
 .drop-overlay {
@@ -714,15 +708,15 @@ button.compare-tile {
 /* ---- A tile (`narrow.ts`): the head's menus under their line rather than out of the window, and
    what the reading found on one column ---- */
 @media (max-width: 899.98px) {
-  /* (the line on two rows, its buttons at the start of one: a menu set by its button's end went out) */
-  .head-actions.one-line[data-wrap] {
+  /* (the line on a row of its own, its buttons at the start of it: a menu set by its button's end went out) */
+  .library-head[data-rows="2"] > .head-actions {
     position: relative;
   }
-  .head-actions.one-line[data-wrap] > :is(.head-menu-box, .filter-box) {
+  .library-head[data-rows="2"] > .head-actions :is(.head-menu-box, .filter-box) {
     position: static;
     display: block;
   }
-  .head-actions.one-line[data-wrap] :is(.shelf-menu, .filter-panel) {
+  .library-head[data-rows="2"] > .head-actions :is(.shelf-menu, .filter-panel) {
     /* (just under its button's row, whichever it is) */
     inset-block-start: auto;
     inset-inline: 0 auto;

@@ -5439,6 +5439,42 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Not tried**: the application's window; a real library.
 
+### A file open elsewhere that kept its old name (2026-12-30)
+
+A PDF of the book open in another program, and the title edited, taken back or done again: Windows lets nobody rename that file, nor the book's folder. Two faults of `main`:
+
+- the next Ctrl+Z said "changed since", and the title before did not come back: the file's name was part of what tells a card changed;
+- once the file was closed, the wrong name came back all the same with Ctrl+Shift+Z: it was the one `history/` had kept.
+
+**Now**:
+
+- A file's name is asked for again for a third of a second, as a folder's is, once for the whole book.
+- Refused all the same, the names the book should have are kept in the data folder (`names-waiting.json`, `folder/waiting.rs`). They are given at the next Ctrl+Z or Ctrl+Shift+Z on a change of the book, at its next edit, or at the next start, without waiting then. The folder's name too.
+- A gesture keeps the names the files should have had (`files` of `Way::Card`), and no longer those a program had left them.
+- The names of the files are no longer part of what tells a card changed (`undo::seen`). Their content is. A gesture kept by an earlier version is read as before.
+
+**And two things the reader of #351 had left**, on a cover of the reserve deleted:
+
+- After a kill, one the killed turn had moved and that cannot be known for it (deleted under an earlier version, or another picture has its name since) was passed over by the other key without a word. It is said, and nothing is moved.
+- One deleted under an earlier version, brought back, then replaced by another of its name: the deletion done again sent that one to the bin. Ctrl+Z now keeps a print of what it brings back.
+
+**Tests**: `a_file_held_open_gets_its_name_once_let_go_of`: a PDF held through ten stretches of three titles and six keys, let go of before a key or before a start. 51 wrong before, none now; a file held for 100 ms has its name at once. Windows alone: the other systems rename an open file. `a_name_that_waits_is_given_for_its_title_alone` (below; 31 wrong before) and `a_name_taken_meanwhile_is_not_replaced`. 1,215 tests pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. What it found first, all put right, each with its test but the last:
+
+- a name kept did not say for which title: the title changed since by another computer, a backup or a turn killed, and the next start gave the book the name of the title before. It says so now, with the authors, and is given for that title alone;
+- a cover changed while the name waited, then Ctrl+Z on the cover: the file took its old name again;
+- Ctrl+Z killed while the file was held, then either key: the same. The turn now writes in `N.doing` what the book was called, before its card;
+- asked for again for a third of a second, a name another program gave a file meanwhile would have been replaced: it is looked at before each try, and left alone;
+- a kill while the start gives a name could leave the index on a folder that is gone: the book is marked first, as for the other changes of name (read, not tried).
+
+- **Left**: a file closed while Armarius stays open keeps its name until the next of these; nothing watches for it.
+- **Left**: a start that cannot write the card of a book whose name waits marks it to be read again each time: the opening is longer, nothing else.
+- **Left**, as on `main`: two covers given in the same second, Ctrl+Z on the second killed at one step: the next key says the earlier version is gone from the history.
+- **Left**: two versions of a card put together without asking are taken back only if the card's file is the same to the byte: a name given since says "changed since".
+
+**Not tried**: the application's window; a real reader of PDF; a synced folder.
+
 ### Two versions put together, a cover of the reserve, and a program killed (2026-12-30)
 
 The last two steps of a gesture that did not know a killed turn had done them, and the two things the reader of #347 had left.
@@ -5499,7 +5535,7 @@ These marks are kept nowhere once the card is written, and the journal of gestur
 
 **Read by someone else** (`risk-reviewer`): `PASS`. 200 random runs of titles, publishers and PDFs replaced, then both keys: all as they were (10 were not before #344 and this); 35 killed at a random step and 28 with a file read during each key, the same. 30 more with 103 kills, removals among them: no difference from the same not killed.
 
-- **Left, the same on `main` by reading**: a file of the book held by a program that lets nobody rename it, then Ctrl+Z on a title: that file keeps the later title's name, and the next Ctrl+Z says "changed since". The book is whole. A file's own name is asked for once, not again as the folder's is.
+- **Left, the same on `main` by reading**: a file of the book held by a program that lets nobody rename it, then Ctrl+Z on a title: that file keeps the later title's name, and the next Ctrl+Z says "changed since" (put right since, above). The book is whole. A file's own name is asked for once, not again as the folder's is.
 - **Left**: an edit of the author of a thousand books, or their removal, on a disk that refused every folder would wait five minutes more; only "Rename every folder" stops waiting.
 - **To try by hand, on a made-up book**: whether the system's recycle bin can take a part of a folder when a file in it is held.
 
@@ -6531,6 +6567,43 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for ag
 
 **Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
 
+### What moves under the hand, and the small window (2026-12-30)
+
+Lot D of [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was measured on `main` at `2d407fef` before anything was changed, and again after, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars shown, in French, light. At 130 % the page has the window's size divided by 1.3, as the web view's own zoom does: 900 by 600 is 692 by 462.
+
+| `[measured]`, in px, before → after | Title from the top | Height of the head | Wall in sight | Title pushed by the first book opened | "Table" moved by pressing it |
+|---|--:|--:|--:|--:|--:|
+| 1,440 by 900 | 42 → 50 | 85 → 67 | 749 → 761 | 38 → 0 | 135 → 0 |
+| 1,280 by 820 | 42 → 49 | 143 → 117 | 611 → 631 | 38 → 0 | 278, and 58 up → 0 |
+| 900 by 600 | 42 → 51 | 143 → 67 | 391 → 473 | 38 → 0 | 2.5 → 0 |
+| 400 by 600 | 24 → 64 | 261 → 126 | 235 → 346 | 52 → 0 | 2.5 → 0 |
+| 1,440 by 900 at 130 % | 42 → 51 | 143 → 67 | 483 → 565 | 38 → 0 | 2.5 → 0 |
+| 1,280 by 820 at 130 % | 42 → 51 | 143 → 67 | 422 → 504 | 38 → 0 | 2.5 → 0 |
+| 900 by 600 at 130 % | 34 → 51 | 194 → 67 | 211 → 335 | 38 → 0 | 2.5 → 0 |
+| 400 by 600 at 130 % | 24 → 64 | 261 → 180 | 97 → 154 | 52 → 0 | 2.5 → 0 |
+
+A search took 21.5 px off the head in every size: 0 after. With a book open, in a search and in the table, the head is at the same place to a tenth of a pixel. Covers wholly in sight at 900 by 600 and 130 %: 0 before, 3 after; at 400 by 600: 0, then 2.
+
+- **The reading tabs (D1)** stand in the page's own margin. Keeping their 38 px free above every page would have cost them for good, book open or not: 38 of 600. The strip is 36 px high now, and the page's margin is what is left under it: a title begins 7 to 9 px lower than before (17 at 900 by 600 and 130 %) and never moves. At 400 px, where a finger's strip is 48 px high, it begins 40 px lower. The page scrolled halfway stays where it was too.
+- **The Library's head (D2)**. "Group by" is off with the table, and says why under the pointer (a new line, in the 17 languages). A button keeps the width of the longest thing it says in its place. What the head says of the books is one line, always there: numbers, result of a search, readers; what has no room ends with "…", a reader's name goes whole or not at all.
+- **A low window (D3)**, under 720 px high: the head is one row. What does not fit folds, in this order: "Group by" goes into "⋯", "Add books…" becomes "+", the order goes into "⋯" (`headLine.ts` decides from measured widths, not from the window's). A higher window puts the controls on a row of their own instead, whole, the same row in both views: at 1,280 by 820 in French and in German; in English everything is on one row.
+- **The menu (D3)**: at 900 by 600 it had 13 px to scroll and "E-reader" under the fade; it has none. At 130 % four entries are still to be scrolled to (123 px, for 151), the bar beside them. The fade is 14 px high in a low window.
+- **The book's page (D3)**: in a low window the cover is narrower (144 px for 200 at 900 by 600): "Send to…" ends at 496 of 600, for 577.
+- **The foot of the lists (D4)**: while the selection bar or a message is over the page, the page has that much more room under its last row (`footRoom.ts`), and keeps it, when they leave, until one scrolls up. The last row, scrolled to: the message covered 3 to 118 px of it; it is 13 to 52 px clear, on the wall, the table and the series.
+- **The themes' own marks**: the rule under the head of The Grid, Neon City and Omarchy keeps off the line of numbers. The stamp of Neon City (version and day) stood where the tabs now are: it is not drawn while they are there.
+
+**What no longer stood, or not as written.** The menu had its bar all along: the tool of the audit hid it. "Send to…" was not under the edge at 900 by 600 but 23 px above it, under the message of the start. The selection bar did not cover the last covers at 1,440, 1,280 and 900 px (21 px clear); it did at 900 by 600 and 130 % (37 px) and at 400 px (92, and 140 at 130 %). The 330 px of the head at 130 % came from the preview's own zoom, which the style sheet's conditions do not see; as the web view zooms, 194.
+
+**Speed.** Nothing the job `budgets` measures is touched (no Rust). The first file: 561.41 → 564.86 kB, of 600.
+
+**Tests**: `still.test.tsx`, six, all failing on `main`; `headLine.test.ts` written again; `footRoom.test.ts`. One test of `App.test.tsx` held that "Group by" was gone with the table: it now holds that it is off. The whole suite: 1,619 pass.
+
+**Looked at**: light in French, light oak in German, dark in English, at 1,280 by 820, 900 by 600 (and at 130 %) and 400 by 600; the menus opened, in French and German; the light Terminal, Neon City, The Grid and Omarchy at 1,280 by 820 and 900 by 600, a book open. No picture goes with the pull request: the preview's covers are real ones.
+
+**Left**: at 400 by 600 and 130 %, the controls take two rows. On the book's page at 400 px, "Read" becomes "Continue" once the book has been opened, goes to a line of its own in German, and in French at 130 %, and pushes the title by 50 px, as on `main`.
+
+**Not tried**: the application's window; a Mac and Linux, whose WebKit has other scroll bars; the theme Grimoire, set aside; a language written from right to left; a frame rate on a wall of 10,000 books.
+
 ### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
 
 Asked by the maintainer, once the website was in Simplified Chinese: the seven typefaces the reader ships draw no Chinese.
@@ -6588,6 +6661,49 @@ Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a m
 
 **Not tried**: the application's window (its touchpad on the strip of tabs, its WebView); a Mac and Linux, whose WebKit draws the strip and the cut lines its own way; a screen reader; oak in German; the other themes.
 
+### The language of a book, told from its text in the 17 languages (2026-12-30)
+
+The survey of the entry below found it: ten of the seventeen languages of the window were not told from the text. A book in one of them was known by what its file declares, "en" in many converted files, and was then asked of the English sources; and some were taken for another language, which nothing put right, since the text comes before the file.
+
+- **What was written** (`sorting/collect.rs`): the script first (Hebrew, Arabic, Japanese, Korean, Chinese, Ukrainian, Russian), then the small words, with three languages more (Portuguese, Dutch, Turkish). The first must have 1.3 times what the second has, and not only a share of the text. For five languages, some words a neighbour does not have must be there too. When in doubt, nothing: the file is believed.
+- **Neighbours were worse than thought** `[measured]`: `main` took all twelve books in Catalan for Spanish, and five of six in Bulgarian for Russian. With Dutch and Portuguese added by their small words alone, Afrikaans would have been taken for Dutch, and Czech and Hungarian for Portuguese, by "a", "o" and "e". Hence the words of their own.
+- **Measured** on 295 public-domain texts, whole and in pieces of 20,000 characters, the program of `main` and this one (`examples/text_language_check.rs`, new): of the 113 texts in the nine languages `main` did not know (Chinese counted once), none told right before and 112 now; of the 100 in the seven it knew, 95 before and 99 now (Russian: 2 of 5, then 5). None of those seven lost a whole text. The table is in [CATALOGUES.md](CATALOGUES.md).
+- **Apple's stores: Polish alone has its own.** The plan was to ask the store of each of eight languages. They all answer, but Russia's, Ukraine's, Turkey's, Korea's, the Emirates' and Israel's had none of the thirty books asked for, where the American one had thirteen; Taiwan's had three classics of eight, the American one seven. Asking them in its place would have lost those books: they stay with the American and British stores, and `apple_stores` says why.
+- **The books in Italian, asked again** (the 25 of the entry below, the program of `main` then this one, against the real sources): the same series, numbers, titles, dates and sources, and summaries of the same length. OPAC SBN did not answer `main` for one of them; what was proposed for it is the same.
+
+**Tests**: four more. Three fail on `main`: a text in Dutch taken for Spanish and one in Portuguese, the languages of the window, eight neighbours told as nothing. The fourth holds the lead: a text half in one language, half in another.
+
+**Not tried**: Armarius's own window; real books of a reader in these languages, and what Apple's American store, Google Books and Open Library then answer for them; Arabic on more than three articles and one old book; Persian, Urdu and Kurdish are told as nothing, not as themselves. The links to buy (`sources.ts`) still name the stores that sell little: a thing to look at apart.
+
+### Books in German, asked of the Deutsche Nationalbibliothek (2026-12-30)
+
+The first of the three catalogues the survey named, the same day.
+
+- **The door** `[read]`. `services.dnb.de/sru/dnb`, over https: "free of charge and without registration", the records under CC0. No limit of speed is written. `[measured]` It answers "too many requests" now and then: seen twice in some 300 questions, once to the first one after minutes of silence; the next one had its answer. Every source has two tries more, 2 then 5 seconds later: no book of the trials was left without an answer.
+- **What was written.** `sorting/dnb.rs`, which asks and reads MARC 21, and its line in the table. `most_said` and `both_lengths`, written for Italy, went to `catalogue.rs` for both. Titles are compared with "ß" read as "ss" ("Der Prozeß", "Der Prozess"). No text to translate.
+- **What tells a series there.** The DNB files a series under its author's name (field 800), or the book as a part of a whole (245); a publisher's collection is under no one's (830: "dtv 8637", "Piper 6767") and is not read as a series. Left out by their name: collected works ("Gesammelte Werke", "Stockholmer Gesamtausgabe"). "Harry Potter" and "Die Harry-Potter-Serie" are one series, under the name most editions write.
+- **One question a book** when that is enough: the ISBN and the title go together. A classic with more than fifty editions costs a second one, for the oldest. A title written after its series ("Eragon - Der Auftrag des Ältesten") is looked for alone first.
+- **No summary is taken**: the records link to the publishers' texts, whose terms the DNB does not say.
+
+**Tried on 26 real books in German** (classics, novels, translations, volumes of series; half with an ISBN), the program of before and this one, one after the other, against the real sources. The list and the answers are in `D:/Armarius/work/german-trial`.
+
+| | Before | With the DNB |
+|---|--:|--:|
+| A series and its number, of the 17 volumes of a series | 0 | 12 |
+| The first title, of the 10 translations | 0 | 9 |
+| Date put right | | 3 |
+| Books the catalogue knows | | 26 |
+| Time a book, on average | 6.0 and 6.9 s (two runs) | 7.4 s, of which the DNB 1.1 (5.0 at most) |
+
+- The five series it does not give: the Discworld (*Gevatter Tod*), *Die Zwerge*, *Die Elfen*, *Erbarmen*, *Der Wüstenplanet*. The records name none, or the series has the very name of the book, which is not believed.
+- The dates: *Der nasse Fisch* 2007, for 2008, by its oldest edition; *Harry Potter und der Stein der Weisen* 1997, for 2021, and *Das Lied der Dunkelheit* 2008, for 2009, by ISFDB, which knew them once asked under their first title.
+- **Faults the trial showed, put right, each with its test**: *Das Parfum* dated 1984 by a printing of Larousse, in France (an edition printed abroad after 1950 dates nothing); *Die Verwandlung* taken for a translation, for one record "from the German into German"; "L' amica geniale", with its space.
+- Twenty-two harder ones, of the catalogue alone: second volumes, titles with their series, a book that does not exist. No series nor first title seen wrong. *Winnetou I* would be dated 2025 there, when no other source gives a date: the old editions are filed otherwise.
+
+**Nothing changed for the others** `[measured]`: the catalogue alone, by the two programs, on the 25 books in Italian and the 15 in French and English: the same answers.
+
+**Not tried**: Armarius's own window; a whole library of books in German; a day when the DNB refuses every try (the book then keeps what the other sources say, as with the others); electronic books that were never printed, but by the code that asks for them.
+
 ### Books in Italian, asked of OPAC SBN; and which catalogue for the sixteen other languages (2026-12-30)
 
 Books in French had the BnF; every other language had Apple Books, Google Books and Open Library alone. Italian now has a catalogue of its own, and the others were surveyed.
@@ -6621,32 +6737,3 @@ Books in French had the BnF; every other language had Apple Books, Google Books 
 **How the language of a book is known** was looked at and not changed: ten of the seventeen languages are not told from the text, and an article in Dutch was taken for Spanish. CATALOGUES.md says what would change it.
 
 **Not tried**: Armarius's own window; a network that closes the ports 3950 and 2100 (it is the silence above, at best); a whole library of books in Italian, and what SBN thinks of hundreds of questions in a row (it slowed and went silent when records were taken sixty at a time, which this does not do); the terms of its records, whose page did not answer from here. The words of the window in the 15 languages other than English and French ("OPAC SBN", "OPAC SBN, oldest edition") were read by no native speaker.
-
-### Books in German, asked of the Deutsche Nationalbibliothek (2026-12-30)
-
-The first of the three catalogues the survey named, the same day.
-
-- **The door** `[read]`. `services.dnb.de/sru/dnb`, over https: "free of charge and without registration", the records under CC0. No limit of speed is written. `[measured]` It answers "too many requests" now and then: seen twice in some 300 questions, once to the first one after minutes of silence; the next one had its answer. Every source has two tries more, 2 then 5 seconds later: no book of the trials was left without an answer.
-- **What was written.** `sorting/dnb.rs`, which asks and reads MARC 21, and its line in the table. `most_said` and `both_lengths`, written for Italy, went to `catalogue.rs` for both. Titles are compared with "ß" read as "ss" ("Der Prozeß", "Der Prozess"). No text to translate.
-- **What tells a series there.** The DNB files a series under its author's name (field 800), or the book as a part of a whole (245); a publisher's collection is under no one's (830: "dtv 8637", "Piper 6767") and is not read as a series. Left out by their name: collected works ("Gesammelte Werke", "Stockholmer Gesamtausgabe"). "Harry Potter" and "Die Harry-Potter-Serie" are one series, under the name most editions write.
-- **One question a book** when that is enough: the ISBN and the title go together. A classic with more than fifty editions costs a second one, for the oldest. A title written after its series ("Eragon - Der Auftrag des Ältesten") is looked for alone first.
-- **No summary is taken**: the records link to the publishers' texts, whose terms the DNB does not say.
-
-**Tried on 26 real books in German** (classics, novels, translations, volumes of series; half with an ISBN), the program of before and this one, one after the other, against the real sources. The list and the answers are in `D:/Armarius/work/german-trial`.
-
-| | Before | With the DNB |
-|---|--:|--:|
-| A series and its number, of the 17 volumes of a series | 0 | 12 |
-| The first title, of the 10 translations | 0 | 9 |
-| Date put right | | 3 |
-| Books the catalogue knows | | 26 |
-| Time a book, on average | 6.0 and 6.9 s (two runs) | 7.4 s, of which the DNB 1.1 (5.0 at most) |
-
-- The five series it does not give: the Discworld (*Gevatter Tod*), *Die Zwerge*, *Die Elfen*, *Erbarmen*, *Der Wüstenplanet*. The records name none, or the series has the very name of the book, which is not believed.
-- The dates: *Der nasse Fisch* 2007, for 2008, by its oldest edition; *Harry Potter und der Stein der Weisen* 1997, for 2021, and *Das Lied der Dunkelheit* 2008, for 2009, by ISFDB, which knew them once asked under their first title.
-- **Faults the trial showed, put right, each with its test**: *Das Parfum* dated 1984 by a printing of Larousse, in France (an edition printed abroad after 1950 dates nothing); *Die Verwandlung* taken for a translation, for one record "from the German into German"; "L' amica geniale", with its space.
-- Twenty-two harder ones, of the catalogue alone: second volumes, titles with their series, a book that does not exist. No series nor first title seen wrong. *Winnetou I* would be dated 2025 there, when no other source gives a date: the old editions are filed otherwise.
-
-**Nothing changed for the others** `[measured]`: the catalogue alone, by the two programs, on the 25 books in Italian and the 15 in French and English: the same answers.
-
-**Not tried**: Armarius's own window; a whole library of books in German; a day when the DNB refuses every try (the book then keeps what the other sources say, as with the others); electronic books that were never printed, but by the code that asks for them.

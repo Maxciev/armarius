@@ -155,6 +155,10 @@
 :root[data-furniture="metal"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p, .first-look, .beginning) {
   margin-inline-end: var(--case-clear);
 }
+/* (the Library's with its table too, which has no upright: its buttons stay where they were) */
+:root:is([data-furniture="wood"], [data-furniture="metal"]) .content > .library-head {
+  margin-inline-end: var(--case-clear);
+}
 /* so do the covers, their last under the title's last button: the wall keeps the room, which it counts
    out of its covers' width (`wallWidth`, CoverGrid.tsx), and so does each of its rows and of its
    groups' heads, laid over the wall's whole width. (The home page's rows and the themes' first page keep their own.) */
