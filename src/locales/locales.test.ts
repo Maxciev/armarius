@@ -97,6 +97,13 @@ describe("a plural form that is not always one", () => {
   });
 });
 
+describe("the words of a narrow button", () => {
+  // "Reprendre la lecture (0 %)" went to a second line: the button beside "⋯" has room for some 21 letters
+  it.each(readdirSync(DIR).filter((f) => f.endsWith(".json")))("takes a book up again in few words: %s", (file) => {
+    expect(load(file.replace(".json", ""))["reading.resume"].replace("{{percent}}", "99 %").length).toBeLessThanOrEqual(21);
+  });
+});
+
 describe("system language matching", () => {
   it.each([
     ["fr-FR", "fr"],

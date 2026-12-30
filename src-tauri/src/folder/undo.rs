@@ -1191,10 +1191,11 @@ fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<S
 /// The same of a cover of the reserve: the picture is where it was, and no longer in its bin (`back`),
 /// or the other way round.
 fn spare_moved(library: &Path, data: &Path, way: &Way, back: bool) -> Option<StepTurned> {
-    let Way::Spare { id, book, title, name, entry, seen } = way else { return None };
+    // (not said by an earlier version: another picture may have the name)
+    let Way::Spare { id, book, title, name, entry, seen: Some(seen) } = way else { return None };
     let location = still_named(library, data, *id, book).ok()?;
     let at = library.join(&location.folder).join(name);
-    let is_it = |path: &Path| fs::read(path).is_ok_and(|bytes| seen.as_ref().is_none_or(|seen| letters_of(&bytes) == *seen));
+    let is_it = |path: &Path| fs::read(path).is_ok_and(|bytes| letters_of(&bytes) == *seen);
     let entry = if back {
         if !is_it(&at) || entry.as_ref().is_some_and(|entry| bin::holds(library, entry)) {
             return None;
@@ -1207,16 +1208,23 @@ fn spare_moved(library: &Path, data: &Path, way: &Way, back: bool) -> Option<Ste
         // (in the library's bin, or else the system's took it)
         bin::holding_file(library, &format!("{}/{name}", location.folder), is_it)
     };
-    let next = Way::Spare { id: *id, book: book.clone(), title: title.clone(), name: name.clone(), entry, seen: seen.clone() };
+    let next = Way::Spare { id: *id, book: book.clone(), title: title.clone(), name: name.clone(), entry, seen: Some(seen.clone()) };
     Some((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder).ok()?))], vec![]))
 }
 
 /// What turning a mark of reading, a value of one's own field, or a version put back, did, when a turn that was killed did
 /// it: the card is the one it was about to write (`planned`). What was left to do is done. None when
 /// the card is not that one; what that turn kept of it in `history/`, for nothing, is taken away.
-fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: bool, now: i64) -> AppResult<Option<StepTurned>> {
+fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: bool, turning: &Turning, now: i64) -> AppResult<Option<StepTurned>> {
     if let (Way::Together { book, file, kept, seen: seen_then, .. }, Way::Together { kept: kept_after, seen: seen_after, .. }) = (way, planned) {
-        return version_already(library, data, book, file, [kept, kept_after], [seen_then, seen_after], planned);
+        // (three versions put together: that turn wrote the file again, for a step it came to after this one)
+        let over = |now: &String| {
+            turning.doing.is_some_and(|(doing, step)| {
+                let after = |other: usize| if back { other < step } else { other > step };
+                doing.known.iter().any(|(other, way)| after(*other) && matches!(way, Way::Together { book: its, file: of, seen, .. } if (its, of, seen) == (book, file, now)))
+            })
+        };
+        return version_already(library, data, (book, file), [kept, kept_after], [seen_then, seen_after], planned, over);
     }
     let person = if let Way::Reading { person, .. } = way { person.as_deref() } else { None };
     let of = |way: &Way| match way {
@@ -1248,12 +1256,12 @@ fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: b
 }
 
 /// The same of a version of a file of the book put back (`version_back`): the file is what that turn
-/// was about to write. `kept`, `seen`: before that turn, and after it.
-fn version_already(library: &Path, data: &Path, book: &str, file: &str, kept: [&String; 2], seen: [&String; 2], planned: &Way) -> AppResult<Option<StepTurned>> {
+/// was about to write, or what it wrote `over` that. `kept`, `seen`: before that turn, and after it.
+fn version_already(library: &Path, data: &Path, (book, file): (&str, &str), kept: [&String; 2], seen: [&String; 2], planned: &Way, over: impl Fn(&String) -> bool) -> AppResult<Option<StepTurned>> {
     let Some(at) = index::by_card_id(data, book)? else { return Ok(None) };
     let (location, open) = Open::book(library, data, at.id)?;
     let now = if file == notes::NOTES_FILE { fs::read(open.dir.join(file)).ok().map(|bytes| letters_of(&bytes)) } else { Some(letters_of(open.bytes())) };
-    if now.as_ref() != Some(seen[1]) || seen[0] == seen[1] {
+    if !now.as_ref().is_some_and(|now| now == seen[1] || over(now)) || seen[0] == seen[1] {
         // (of the notes, the same version is never kept twice: that entry is the one to come)
         if now.as_ref() == Some(seen[0]) && file != notes::NOTES_FILE && kept[0] != kept[1] {
             forget_entry(&open.dir, kept[1]);
@@ -1323,7 +1331,7 @@ fn turn_step(library: &Path, data: &Path, steps: &[Step], at: usize, merge: bool
         return Ok(already);
     }
     if let Some(planned) = turning.planned()
-        && let Some(already) = marked_already(library, data, way, planned, back, now)?
+        && let Some(already) = marked_already(library, data, way, planned, back, &turning, now)?
     {
         return Ok(already);
     }
@@ -1371,6 +1379,7 @@ fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64,
 /// stays as noted, and is told in `left`. Whether it was stopped (`cancel`) before the last.
 #[allow(clippy::too_many_arguments)]
 fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, cancel: &AtomicBool, bins: &Bins, doing: &Doing, left: &mut Vec<LeftAlone>) -> bool {
+    let mut not_come_to: HashSet<(String, String)> = HashSet::new();
     for at in to_turn_in_order(&entry.steps, back) {
         if cancel.load(Ordering::SeqCst) {
             return true;
@@ -1388,7 +1397,12 @@ fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, c
         }
         // (nor a mark, a value or a version the killed turn had not come to. Not written down, and no
         // longer as left: that turn did it, or something since; it is asked, refused, and so said)
-        if !doing.known.contains_key(&at) && is_as_left(library, data, &entry.steps[at].way) {
+        // (three versions of a card put together are two steps on one file: that turn had not come to the
+        // second when it had not to the first, and the file is as the first left it)
+        let on_file = if let Way::Together { book, file, .. } = &entry.steps[at].way { Some((book.clone(), file.clone())) } else { None };
+        let after_another = on_file.as_ref().is_some_and(|on| not_come_to.contains(on));
+        if !doing.known.contains_key(&at) && (after_another || is_as_left(library, data, &entry.steps[at].way)) {
+            not_come_to.extend(on_file);
             continue;
         }
         match turn_step(library, data, &entry.steps, at, false, back, Turning { in_turn: true, cut: true, doing: Some((doing, at)) }, now, bins) {
@@ -1703,7 +1717,9 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                 }
                 None
             } else {
-                if !at.is_file() {
+                // (another picture may have its name since)
+                let is_it = fs::read(&at).is_ok_and(|bytes| seen.as_ref().is_none_or(|seen| letters_of(&bytes) == *seen));
+                if !is_it {
                     return Err(AppError::new("changedSince", title));
                 }
                 bin::away_noted(library, &at, None, bin::Kind::File, title, bins.take).map_err(|e| AppError::new("trashFailed", e))?.1

@@ -1533,16 +1533,18 @@ pub(crate) mod tests {
 
     /// A card and notes put together, then taken back or done again by a program killed at any step;
     /// then either key. The two files are as if it had not been killed, both versions of each are in
-    /// `history/` still, and nothing says "changed since".
+    /// `history/` still, and nothing says "changed since". A third version of the card too, put together at
+    /// the same time: two steps of the gesture on one file.
     #[test]
     fn two_versions_killed_are_known_by_either_key() {
         let mut wrong = Vec::new();
-        for back in [true, false] {
+        for (copies, back) in [(1, true), (1, false), (2, true), (2, false)] {
             for at in 1.. {
                 let mut ended = false;
                 for other_key in [false, true] {
-                    let two = two(&format!("turned-cut-{back}-{other_key}"));
+                    let two = two(&format!("turned-cut-{copies}-{back}-{other_key}"));
                     let put = |on: &Computer, text: &str| notes::put(&on.library, &on.data, on.id(), &notes::tests::highlight(text, 0.3), NOW).unwrap();
+                    let base = fs::read(two.a.dir().join(CARD_FILE)).unwrap();
                     two.a.edit(NOW, |edit| edit.publisher = Some("Gollancz".into()));
                     two.b.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
                     put(&two.a, "of A");
@@ -1550,8 +1552,21 @@ pub(crate) mod tests {
                     let files = || [CARD_FILE, NOTES_FILE].map(|file| fs::read(two.a.dir().join(file)).unwrap());
                     let (mine, theirs) = (files(), [CARD_FILE, NOTES_FILE].map(|file| fs::read(two.b.dir().join(file)).unwrap()));
                     two.carry(&two.b, &two.a);
-                    assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 1);
+                    let mut third = theirs[0].clone();
+                    if copies == 2 {
+                        // (of a third computer, which changed the language alone, and kept the card as it was)
+                        let mut card = Card::parse(&two.a.dir(), &base).unwrap();
+                        card.languages = vec!["fra".into()];
+                        card.changed.insert("languages".into(), card::iso(NOW + 120));
+                        third = card::json_bytes(&card).unwrap();
+                        fs::write(two.a.dir().join("book (conflicted copy 2026-12-13).json"), &third).unwrap();
+                        fs::write(two.a.dir().join(HISTORY_DIR).join(format!("{}-{CARD_FILE}", card::stamp(NOW + 120))), &base).unwrap();
+                    }
+                    assert!(two.a.put_all(NOW + DAY).changed.merged > 0);
                     let both = files();
+                    let card = Card::parse(&two.a.dir(), &both[0]).unwrap();
+                    assert_eq!((card.publisher.as_deref(), &card.tags[..]), (Some("Gollancz"), &["death".to_string()][..]));
+                    assert_eq!(card.languages, [if copies == 1 { "eng" } else { "fra" }]);
                     assert!(both.iter().zip(&mine).all(|(both, mine)| both != mine));
                     if !back {
                         assert!(two.a.turn(true).left.is_empty());
@@ -1578,10 +1593,14 @@ pub(crate) mod tests {
                         let wanted = if key { &mine } else { &both };
                         let kept = (0..2).all(|file| {
                             let versions = two.a.versions([CARD_FILE, NOTES_FILE][file]);
-                            versions.contains(&mine[file]) && versions.contains(&theirs[file])
+                            versions.contains(&mine[file]) && versions.contains(&theirs[file]) && (file == 1 || versions.contains(&third))
                         });
                         if !left.is_empty() || now != *wanted || !kept {
-                            wrong.push(format!("back: {back}, other key: {other_key}, cut at {at}, turn {n}: card {}, notes {}, kept {kept}, left {left:?}", now[0] == wanted[0], now[1] == wanted[1]));
+                            wrong.push(format!(
+                                "{copies}, back: {back}, other key: {other_key}, cut at {at}, turn {n}: card {}, notes {}, kept {kept}, left {left:?}",
+                                now[0] == wanted[0],
+                                now[1] == wanted[1]
+                            ));
                         }
                     }
                     two.end();

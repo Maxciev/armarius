@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { FONTS, FONT_FACES, MARGINS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, SPACINGS } from "../reading";
+import { FONT_FACES, fontsFor, MARGINS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, SPACINGS } from "../reading";
 import { bookLanguageKeys } from "../library";
 import { languageName } from "../sorting";
 import { OwnFont } from "./OwnFont";
@@ -83,7 +83,7 @@ export default function Display({ reader }: { reader: Reader }) {
           <div className="reading-choice">
             <span className="foot-label">{t("reading.font")}</span>
             <div className="chips" role="radiogroup" aria-label={t("reading.font")}>
-              {FONTS.map((font) => (
+              {fontsFor(look, book, i18n.language).map((font) => (
                 <button
                   key={font}
                   type="button"
