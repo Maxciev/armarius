@@ -157,7 +157,8 @@
   .pick {
     border: 1px solid CanvasText;
   }
-  .reader-dot {
+  .reader-dot,
+  .person-dot {
     forced-color-adjust: none;
   }
 }
@@ -253,6 +254,9 @@
     .book-table-row,
     .sort-ready,
     .owner-field input,
+    .owner-field select,
+    .person-readers select,
+    .person-add input,
     .kobo-sync select,
     .evening-hours input,
     .served-port input,

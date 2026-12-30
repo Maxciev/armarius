@@ -945,8 +945,9 @@ pub fn known(library: &Path, data: &Path) -> Vec<KnownReader> {
     let syncs = kobo_sync::all(data).unwrap_or_default();
     let of = crate::folder::read_marker(library).map(|marker| marker.id).unwrap_or_default();
     let ids = index::ids_by_uuid(data).unwrap_or_default();
-    let several = people::were_any(library).unwrap_or(false);
-    let nobodys = |person: Option<&str>| several && matches!(people::of_reader(library, person), Ok(None | Some(Whose::Nobody)));
+    // (nobody's too while the list is away, as `owner` answers)
+    let several = people::were_any(library).unwrap_or(true);
+    let nobodys = |person: Option<&str>| several && !matches!(people::of_reader(library, person), Ok(Some(Whose::First | Whose::Other(_))));
     let mut out: Vec<KnownReader> = fs::read_dir(library.join(READERS_DIR))
         .into_iter()
         .flatten()
@@ -1021,6 +1022,11 @@ pub fn of_person(library: &Path, person: &str) -> Vec<String> {
 /// The people the readers' records name, the library's first or another.
 pub(crate) fn with_readers(library: &Path) -> impl Iterator<Item = String> {
     records(library).filter_map(|known| known.person)
+}
+
+/// The first name each person the records name has there, the library's first among them.
+pub(crate) fn names_with_readers(library: &Path) -> HashMap<String, String> {
+    records(library).filter_map(|known| Some((known.person?, known.owner?))).collect()
 }
 
 /// Gives a person just added the readers that have their first name already and are nobody's
@@ -1335,6 +1341,8 @@ mod tests {
                 people::opened_again(&library);
                 assert!(owner_now(&library, "kobo-1").is_err(), "{}", away.display());
                 assert_eq!(owner(&library, "kobo-1"), Whose::Nobody);
+                // (and it is shown so: what it says is written nowhere meanwhile)
+                assert!(known(&library, &library).iter().all(|reader| reader.nobodys));
             }
             fs::write(away, was).unwrap();
             assert_eq!(owner(&library, "kobo-1"), hers);

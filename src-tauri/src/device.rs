@@ -34,7 +34,7 @@ use crate::convert;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{COVER_FILE, Card, Open, own_file};
 use crate::folder::people::{Whose, said_by};
-use crate::folder::{add, index, names};
+use crate::folder::{add, index, marks, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -1005,7 +1005,9 @@ where
                     continue;
                 }
             };
-            change.read = Some(theirs.reading.as_ref().and_then(|r| r.date.clone()).unwrap_or_else(|| crate::folder::card::iso(now)));
+            // (what was to be told was worked out before: they may have taken it back, or the reader be
+            // another's, since)
+            change.read = marks::is_read(&theirs).then(|| theirs.reading.as_ref().and_then(|r| r.date.clone()).unwrap_or_else(|| crate::folder::card::iso(now)));
         }
         // the file itself: only for what the database cannot carry
         if entry.outdated.contains(&"cover") || !entry.in_database {
@@ -2866,8 +2868,20 @@ mod tests {
         .unwrap();
         assert_eq!((report.sent.len(), report.failed.len(), report.failed[0].code), (1, 1, "peopleUnreadable"));
         assert_eq!(known(), size(&paths[0].1));
-        // her marks are there again: the other book follows
+        // her marks are there again, and she takes this one back while the update goes on: the Kobo is
+        // not told that she read it
         fs::rename(tmp.join("aside"), &marks).unwrap();
+        let told = || -> i64 {
+            rusqlite::Connection::open(reader.join(".kobo/KoboReader.sqlite"))
+                .unwrap()
+                .query_row("SELECT ReadStatus FROM content WHERE ContentType = 6 AND Title = 'Sourcery'", [], |r| r.get(0))
+                .unwrap()
+        };
+        let says = |read: bool| folder::marks::set_read(&library, &data, of("Sourcery"), read, None, 1_795_430_050, &mut Vec::new()).map(drop).unwrap();
+        refresh(&library, &data, &device, 1_795_430_060, &cancel, |_, _, _| says(false)).unwrap();
+        assert_eq!(told(), 0);
+        says(true);
+        // the other book follows
         let again = refresh(&library, &data, &device, 1_795_430_100, &cancel, |_, _, _| {}).unwrap();
         assert!(again.sent.contains(&of("Sourcery")) && again.failed.is_empty());
         assert!(shelf::shelf(&library, &data, &device).unwrap().iter().all(|book| !book.outdated.contains(&"read")));

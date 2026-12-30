@@ -32,7 +32,7 @@ export type View =
   | { kind: "book"; id: number; back: View };
 
 /** The parts of Settings, in the order of its list. */
-export const SETTINGS_PARTS = ["look", "library", "readers", "sources", "language", "assistant", "sharing", "about"] as const;
+export const SETTINGS_PARTS = ["look", "library", "readers", "people", "sources", "language", "assistant", "sharing", "about"] as const;
 export type SettingsPart = (typeof SETTINGS_PARTS)[number];
 
 /** The parts there are here: on a phone, neither an assistant's door nor the library given to the house, which are a computer's. */
