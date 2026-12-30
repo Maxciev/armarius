@@ -78,6 +78,16 @@ dirs = "7"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+# A build that is not optimized (the tests, the examples, `tauri dev`) keeps the file and the line
+# of Armarius's own code, which a panic's trace names, and nothing else a debugger reads; the crates
+# it uses keep nothing. The figures are in docs/JOURNAL.md (2026-12-30, "The Rust build folders").
+# For a debugger, once: CARGO_PROFILE_DEV_DEBUG=true. A release is built as before.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 codegen-units = 1
 lto = true
