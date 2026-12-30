@@ -171,10 +171,11 @@ fn parse(record: &[u8]) -> Option<Value> {
     }))
 }
 
-/// Whether a record's year is a guess, by the date printed: "19.." is coded 1900, "[dopo il 1957]" 1957.
+/// Whether a record's year is a guess, by the date printed: "19.." is coded 1900, as no date at all
+/// often is, and "[dopo il 1957]" 1957.
 fn guessed(year: &str, printed: Option<&str>) -> bool {
     static ABOUT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\?|\bdopo\b|\bcirca\b|\bca\.").expect("regex"));
-    printed.is_some_and(|date| !date.contains(year) || ABOUT.is_match(date))
+    printed.is_none_or(|date| !date.contains(year) || ABOUT.is_match(date))
 }
 
 /// "Rowling" + ", J. K." → its first names without the comma they are written after.
@@ -333,7 +334,7 @@ mod tests {
             ("100", format!("  $a20100101d{year}    ||||0itac50      ba")),
             ("101", "  $aita".to_string()),
             ("200", "1 $a\u{88}1: \u{89}Eragon$fChristopher Paolini$gtraduzione di Maria Concetta Scotto di Santillo".to_string()),
-            ("210", "  $aMilano$cRizzoli$d2004".to_string()),
+            ("210", format!("  $aMilano$cRizzoli$d{year}")),
             ("461", format!(" 1$1001IT\\ICCU\\TO0\\1297406$12001 $a{whole}$fChristopher Paolini$v1$1700 1$aPaolini$b, Christopher$4070")),
             ("500", "10$aEragon$3IT\\ICCU\\LO1\\0836586$9Paolini, Christopher".to_string()),
             ("700", " 1$aPaolini$b, Christopher$4070".to_string()),
@@ -376,6 +377,7 @@ mod tests {
             let r = record("nam0", &[("100", &format!("  $a20190101d{coded}    ||||0itac50      ba")), ("200", "1 $aIl gattopardo"), ("210", &format!("  $aMilano$cFeltrinelli$d{printed}"))]);
             assert_eq!(parse(&r).unwrap()["year"], if known { json!(coded) } else { Value::Null }, "{printed}");
         }
+        assert_eq!(parse(&record("nam0", &[("100", "  $a20130806d1900    ||||0itac50      ba"), ("200", "1 $aIl gattopardo")])).unwrap()["year"], Value::Null);
         // what is not a record is none, wherever it is cut
         for cut in 0..montalbano.len() - 1 {
             let _ = parse(&montalbano[..cut]);
@@ -385,7 +387,7 @@ mod tests {
 
     #[test]
     fn a_volume_is_told_from_its_number() {
-        let said = |title: &str| volume(title).map(|(n, t)| (n, t));
+        let said = volume;
         for (title, number, alone) in [
             ("1: Eragon", "1", "Eragon"),
             ("Vol. 2: Storia del nuovo cognome", "2", "Storia del nuovo cognome"),

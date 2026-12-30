@@ -80,10 +80,19 @@ fn sbn(terms: &[String]) -> Vec<Vec<u8>> {
         return Vec::new();
     }
     let edition = |id: &str, year: &str| {
-        let (general, whole) = (format!("  $a20200101d{year}    ||||0itac50      ba"), " 1$1001IT\\ICCU\\X\\1$12001 $aI guardiani del sale$fAnna Lestrade$v2");
+        let (general, printed) = (format!("  $a20200101d{year}    ||||0itac50      ba"), format!("  $aPalermo$cSale$dstampa {year}"));
+        let whole = " 1$1001IT\\ICCU\\X\\1$12001 $aI guardiani del sale$fAnna Lestrade$v2";
         z3950::record(
             "nam2",
-            &[("001", id), ("100", &general), ("101", "  $aita"), ("200", "1 $a\u{88}2: Il \u{89}faro delle sabbie$fAnna Lestrade"), ("461", whole), ("700", " 1$aLestrade$b, Anna$4070")],
+            &[
+                ("001", id),
+                ("100", &general),
+                ("101", "  $aita"),
+                ("200", "1 $a\u{88}2: Il \u{89}faro delle sabbie$fAnna Lestrade"),
+                ("210", &printed),
+                ("461", whole),
+                ("700", " 1$aLestrade$b, Anna$4070"),
+            ],
         )
     };
     vec![edition("IT\\ICCU\\X\\2", "1998"), edition("IT\\ICCU\\X\\3", "1981")]

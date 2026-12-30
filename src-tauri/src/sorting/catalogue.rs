@@ -23,10 +23,16 @@ pub struct Catalogue {
     pub name: &'static str,
     /// The language of the books it is asked about ("fra").
     pub language: &'static str,
+    /// Whether its summaries, the publishers' own, go before the short ones of Apple Books and those
+    /// of Google Books; else they fill in where no other source has one.
+    pub summaries_first: bool,
     pub lookup: Lookup,
 }
 
-pub static CATALOGUES: [Catalogue; 2] = [Catalogue { id: "bnf", name: "BnF", language: "fra", lookup: bnf::lookup }, Catalogue { id: "sbn", name: "OPAC SBN", language: "ita", lookup: sbn::lookup }];
+pub static CATALOGUES: [Catalogue; 2] = [
+    Catalogue { id: "bnf", name: "BnF", language: "fra", summaries_first: true, lookup: bnf::lookup },
+    Catalogue { id: "sbn", name: "OPAC SBN", language: "ita", summaries_first: false, lookup: sbn::lookup },
+];
 
 /// The catalogue asked about a book in this language.
 pub fn of_language(language: &str) -> Option<&'static Catalogue> {

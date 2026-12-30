@@ -680,14 +680,15 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         let tl = |a: &evidence::AppleEntry| text_len(opt_str(&a.description));
         let long = ranked.iter().copied().find(|a| tl(a) >= 400);
         let told = || national.iter().flat_map(|found| found.editions.iter()).filter(|e| text_len(opt_str(&e.summary)) >= 150);
-        let of_an_edition = told().find(|e| e.mine).or_else(|| told().next());
+        let of_an_edition = || told().find(|e| e.mine).or_else(|| told().next());
+        let first = national.is_some_and(|found| catalogue::of_answer(&found.catalogue).summaries_first);
         let shorter = first_max(ranked.iter().copied().filter(|a| tl(a) >= 150), |a| tl(a));
         let two = super::collect::two_letters(&lang);
         let gb_best = first_max(c.gbooks.iter().filter(|g| text_len(opt_str(&g.description)) >= 150 && g.language.as_deref() == Some(two)), |g| char_len(opt_str(&g.description)));
         if let Some(best) = long {
             prop.comments_html = Some(clean_html(opt_str(&best.description)));
             sources.insert("comments".into(), vec![m("apple").with("store", best.store.to_uppercase())]);
-        } else if let Some(e) = of_an_edition {
+        } else if let Some(e) = of_an_edition().filter(|_| first) {
             prop.comments_html = Some(paragraphs(opt_str(&e.summary)));
             sources.insert("comments".into(), from_national(false));
         } else if let Some(best) = shorter {
@@ -696,6 +697,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         } else if let Some(g) = gb_best {
             prop.comments_html = Some(clean_html(opt_str(&g.description)));
             sources.insert("comments".into(), src("googleBooks"));
+        } else if let Some(e) = of_an_edition() {
+            prop.comments_html = Some(paragraphs(opt_str(&e.summary)));
+            sources.insert("comments".into(), from_national(false));
         } else if !unpublished {
             flags.push(m("noSummaryInLanguage"));
         }
@@ -1761,6 +1765,28 @@ mod tests {
         assert!(!d.flags.iter().any(|f| f.code == "noSourceKnows"));
         assert_eq!(title_within("Les Lames du Cardinal", "Les lames du cardinal"), None);
         assert_eq!(title_within("Mortimer : une histoire", "Mortimer"), None);
+    }
+
+    #[test]
+    fn italy_s_catalogue_adds_what_no_other_source_has() {
+        let told = |who: &str| format!("{who} racconta il libro in poche righe. ").repeat(6);
+        let mut raw = json!({
+            "id": 1, "current": { "id": 1, "title": "Il faro delle sabbie", "authors": ["Anna Lestrade"], "languages": ["ita"], "pubdate": "2016-05-01" }, "file": {},
+            "gbooks": [{ "id": "g", "title": "Il faro delle sabbie", "language": "it", "description": told("Google") }],
+            "catalogue": { "catalogue": "sbn", "series": { "name": "I guardiani del sale", "number": "2" }, "original_title": null, "editions": [
+                { "id": "A", "title": "Il faro delle sabbie", "authors": ["Anna Lestrade"], "year": "1981", "summary": told("SBN") }
+            ] }
+        });
+        let of = |raw: &Value| arbitrate(&serde_json::from_value(raw.clone()).unwrap(), &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+        let d = of(&raw);
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, d.proposed.pubdate.as_deref()), (Some("I guardiani del sale"), Some(2.0), Some("1981-01-01")));
+        assert_eq!((&d.sources["series"], &d.sources["pubdate"]), (&vec![m("catalogue").with("name", "OPAC SBN")], &vec![m("catalogueOldest").with("name", "OPAC SBN")]));
+        // its summary takes no other's place, and fills an empty one
+        assert_eq!(d.sources["comments"], src("googleBooks"));
+        raw["gbooks"] = json!([]);
+        let d = of(&raw);
+        assert!(d.proposed.comments_html.is_some_and(|c| c.starts_with("<p>SBN")));
+        assert_eq!(d.sources["comments"], vec![m("catalogue").with("name", "OPAC SBN")]);
     }
 
     #[test]
