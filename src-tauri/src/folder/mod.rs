@@ -60,6 +60,7 @@ pub mod shelves;
 pub mod text_index;
 pub mod together;
 pub mod undo;
+pub mod waiting;
 pub mod watch;
 
 use crate::error::{AppError, AppResult};

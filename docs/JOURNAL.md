@@ -5439,6 +5439,42 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Not tried**: the application's window; a real library.
 
+### A file open elsewhere that kept its old name (2026-12-30)
+
+A PDF of the book open in another program, and the title edited, taken back or done again: Windows lets nobody rename that file, nor the book's folder. Two faults of `main`:
+
+- the next Ctrl+Z said "changed since", and the title before did not come back: the file's name was part of what tells a card changed;
+- once the file was closed, the wrong name came back all the same with Ctrl+Shift+Z: it was the one `history/` had kept.
+
+**Now**:
+
+- A file's name is asked for again for a third of a second, as a folder's is, once for the whole book.
+- Refused all the same, the names the book should have are kept in the data folder (`names-waiting.json`, `folder/waiting.rs`). They are given at the next Ctrl+Z or Ctrl+Shift+Z on a change of the book, at its next edit, or at the next start, without waiting then. The folder's name too.
+- A gesture keeps the names the files should have had (`files` of `Way::Card`), and no longer those a program had left them.
+- The names of the files are no longer part of what tells a card changed (`undo::seen`). Their content is. A gesture kept by an earlier version is read as before.
+
+**And two things the reader of #351 had left**, on a cover of the reserve deleted:
+
+- After a kill, one the killed turn had moved and that cannot be known for it (deleted under an earlier version, or another picture has its name since) was passed over by the other key without a word. It is said, and nothing is moved.
+- One deleted under an earlier version, brought back, then replaced by another of its name: the deletion done again sent that one to the bin. Ctrl+Z now keeps a print of what it brings back.
+
+**Tests**: `a_file_held_open_gets_its_name_once_let_go_of`: a PDF held through ten stretches of three titles and six keys, let go of before a key or before a start. 51 wrong before, none now; a file held for 100 ms has its name at once. Windows alone: the other systems rename an open file. `a_name_that_waits_is_given_for_its_title_alone` (below; 31 wrong before) and `a_name_taken_meanwhile_is_not_replaced`. 1,215 tests pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. What it found first, all put right, each with its test but the last:
+
+- a name kept did not say for which title: the title changed since by another computer, a backup or a turn killed, and the next start gave the book the name of the title before. It says so now, with the authors, and is given for that title alone;
+- a cover changed while the name waited, then Ctrl+Z on the cover: the file took its old name again;
+- Ctrl+Z killed while the file was held, then either key: the same. The turn now writes in `N.doing` what the book was called, before its card;
+- asked for again for a third of a second, a name another program gave a file meanwhile would have been replaced: it is looked at before each try, and left alone;
+- a kill while the start gives a name could leave the index on a folder that is gone: the book is marked first, as for the other changes of name (read, not tried).
+
+- **Left**: a file closed while Armarius stays open keeps its name until the next of these; nothing watches for it.
+- **Left**: a start that cannot write the card of a book whose name waits marks it to be read again each time: the opening is longer, nothing else.
+- **Left**, as on `main`: two covers given in the same second, Ctrl+Z on the second killed at one step: the next key says the earlier version is gone from the history.
+- **Left**: two versions of a card put together without asking are taken back only if the card's file is the same to the byte: a name given since says "changed since".
+
+**Not tried**: the application's window; a real reader of PDF; a synced folder.
+
 ### Two versions put together, a cover of the reserve, and a program killed (2026-12-30)
 
 The last two steps of a gesture that did not know a killed turn had done them, and the two things the reader of #347 had left.
@@ -5499,7 +5535,7 @@ These marks are kept nowhere once the card is written, and the journal of gestur
 
 **Read by someone else** (`risk-reviewer`): `PASS`. 200 random runs of titles, publishers and PDFs replaced, then both keys: all as they were (10 were not before #344 and this); 35 killed at a random step and 28 with a file read during each key, the same. 30 more with 103 kills, removals among them: no difference from the same not killed.
 
-- **Left, the same on `main` by reading**: a file of the book held by a program that lets nobody rename it, then Ctrl+Z on a title: that file keeps the later title's name, and the next Ctrl+Z says "changed since". The book is whole. A file's own name is asked for once, not again as the folder's is.
+- **Left, the same on `main` by reading**: a file of the book held by a program that lets nobody rename it, then Ctrl+Z on a title: that file keeps the later title's name, and the next Ctrl+Z says "changed since" (put right since, above). The book is whole. A file's own name is asked for once, not again as the folder's is.
 - **Left**: an edit of the author of a thousand books, or their removal, on a disk that refused every folder would wait five minutes more; only "Rename every folder" stops waiting.
 - **To try by hand, on a made-up book**: whether the system's recycle bin can take a part of a folder when a file in it is held.
 
