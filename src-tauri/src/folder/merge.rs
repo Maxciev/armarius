@@ -504,7 +504,7 @@ mod tests {
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::bin::tests::folder_bytes;
     use crate::folder::undo::{self, Bins, Kind, What};
-    use crate::folder::{self, add};
+    use crate::folder::{self, add, fields, shelves};
     use std::sync::atomic::AtomicBool;
 
     struct Place {
@@ -1807,6 +1807,112 @@ mod tests {
         };
         let wrong: Vec<String> = std::thread::scope(|all| {
             let running: Vec<_> = KINDS.into_iter().flat_map(|kind| [true, false].map(|back| all.spawn(move || cut_at_each_step(kind, back)))).collect();
+            running.into_iter().flat_map(|one| one.join().unwrap()).collect()
+        });
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    /// Marks of reading (their days, their stars, the shelf "To read") and a field with its values,
+    /// on two books, taken back or done again by a program killed at any step; then either key. All is
+    /// as if it had not been killed: the marks and the shelf, the first person's or another's. `history/` has none less, and one more at
+    /// most (killed just after the card was kept there, that entry stays, for nothing).
+    #[test]
+    fn a_mark_killed_is_made_good_by_either_key() {
+        const NOW: i64 = 1_795_500_000;
+        let made = |kind: Kind, zoe: bool, back: bool| {
+            let (place, first, second) = two_morts(&format!("mark-killed-{kind:?}-{zoe}-{back}"));
+            for id in [first, second] {
+                edited(&place, id, "Before");
+            }
+            let mut ways = Vec::new();
+            let (library, data) = (&place.library, &place.data);
+            // (a library made again where another was)
+            people::opened_again(library);
+            if zoe {
+                let person = people::add(library, "Zoé", 0).unwrap()[1].id.clone();
+                card::write_json(&data.join("settings.json"), &crate::settings::Settings { person: Some(person), ..Default::default() }).unwrap();
+                people::follow(library, data).unwrap();
+                assert!(people::at_window(library, data).unwrap().is_some());
+            }
+            let to_read = shelves::at_window(library, data, shelves::TO_READ).unwrap();
+            match kind {
+                // (the second is read already: that is once more)
+                Kind::Read => {
+                    shelves::put(library, data, &to_read, &[first, second], true, NOW).unwrap();
+                    [first, second].into_iter().for_each(|id| drop(marks::set_read(library, data, id, true, Some("2026-10-03"), NOW, &mut ways).unwrap()));
+                }
+                Kind::Unread => {
+                    for id in [first, second] {
+                        marks::set_read(library, data, id, true, Some("2026-10-03"), NOW, &mut Vec::new()).unwrap();
+                    }
+                    [first, second].into_iter().for_each(|id| drop(marks::set_read(library, data, id, false, None, NOW, &mut ways).unwrap()));
+                }
+                Kind::Rated => [first, second].into_iter().for_each(|id| drop(marks::rate(library, data, id, Some(4.5), NOW, &mut ways).unwrap())),
+                // (calibre's column, made a field first: the gesture's first step)
+                _ => {
+                    let column = fields::Column { label: "#bought".into(), name: "Bought".into(), kind: fields::Kind::Text, choices: vec![], stars: false };
+                    let field = fields::of_columns(library, &[column], NOW).unwrap().1[0].0.clone();
+                    ways.push(undo::Way::Field { field: field.clone(), name: "Bought".into(), on: true });
+                    let books: Vec<_> = index::load(data)
+                        .unwrap()
+                        .into_iter()
+                        .map(|b| (edit::Chosen { id: b.id, uuid: b.uuid.unwrap() }, edit::FromColumns { values: vec![(field.clone(), "#bought".into(), "Paris".into())] }))
+                        .collect();
+                    ways.extend(edit::give_each(library, data, &books, None, NOW, &AtomicBool::new(false), &|_, _| {}).ways);
+                }
+            }
+            assert_eq!(undo::Way::books_of(&ways), 2, "{kind:?}");
+            noted(&place, kind, ways);
+            // (another gesture on the first book, taken back: neither key goes to it)
+            edited(&place, first, "After");
+            for _ in 0..if back { 1 } else { 2 } {
+                assert!(turn(&place, true).left.is_empty());
+            }
+            place
+        };
+        let state = |place: &Place, turned: &undo::Turned| {
+            let to_read = shelves::at_window(&place.library, &place.data, shelves::TO_READ).unwrap();
+            let kept = |book: &crate::calibre::Book| card::history(&place.library.join(&book.path)).len();
+            let entries: BTreeMap<String, usize> = index::load(&place.data).unwrap().iter().map(|book| (book.path.clone(), kept(book))).collect();
+            // (a field's identity is another in each library made; one taken away is in the file still)
+            let kept: Value = fs::read(place.library.join(".armarius").join(fields::FIELDS_FILE)).map_or(Value::Null, |bytes| serde_json::from_slice(&bytes).unwrap());
+            let ids = kept["fields"].as_array().into_iter().flatten().map(|field| field["id"].as_str().unwrap());
+            let all: Value = serde_json::from_str(&ids.fold(all_of(place, turned).to_string(), |all, id| all.replace(id, "field"))).unwrap();
+            let there = fields::list(&place.library).unwrap().len();
+            serde_json::json!({ "all": all, "history": entries, "fields": there, "toRead": shelves::hand_books(&place.library, &to_read).unwrap().len() })
+        };
+        let turns = |place: &Place, back: bool| [back, !back, back].map(|back| state(place, &turn(place, back)));
+        let cut_at_each_step = |kind: Kind, zoe: bool, back: bool| {
+            let (mut wrong, whole) = (Vec::new(), turns(&made(kind, zoe, back), back));
+            for at in 1.. {
+                let mut ended = false;
+                for other_key in [false, true] {
+                    let place = made(kind, zoe, back);
+                    let next = |back: bool| undo::last(&place.data, &place.library, back).unwrap().map(|last| last.number);
+                    let asked = next(back);
+                    if !killed_at(&place, back, at) {
+                        ended = true;
+                        break;
+                    }
+                    assert_eq!((next(back), next(!back)), (asked, asked), "{kind:?}, back: {back}, cut at {at}");
+                    let (first, whole) = if other_key { (!back, &whole[1..]) } else { (back, &whole[..2]) };
+                    let kept = |state: &Value| -> Vec<u64> { state["history"].as_object().unwrap().values().map(|count| count.as_u64().unwrap()).collect() };
+                    let more = |cut: &Value, whole: &Value| kept(cut).iter().zip(kept(whole)).map(|(cut, whole)| cut.checked_sub(whole)).sum::<Option<u64>>();
+                    let same = |cut: &Value, whole: &Value| ["all", "fields", "toRead"].iter().all(|part| cut[part] == whole[part]) && more(cut, whole).is_some_and(|more| more <= 1);
+                    for (n, (cut, whole)) in turns(&place, first).iter().zip(whole).enumerate().filter(|(_, (cut, whole))| !same(cut, whole)) {
+                        wrong.push(format!("{kind:?}, Zoé: {zoe}, back: {back}, other key: {other_key}, cut at {at}, turn {n}: left {}\n  {cut}\n  {whole}", cut["all"]["left"]));
+                    }
+                }
+                if ended {
+                    assert!(at > 4, "{kind:?} has steps to be cut at");
+                    break;
+                }
+            }
+            wrong
+        };
+        let wrong: Vec<String> = std::thread::scope(|all| {
+            let kinds = [(Kind::Read, false), (Kind::Unread, false), (Kind::Rated, false), (Kind::ColumnsBrought, false), (Kind::Read, true), (Kind::Unread, true), (Kind::Rated, true)];
+            let running: Vec<_> = kinds.into_iter().flat_map(|(kind, zoe)| [true, false].map(|back| all.spawn(move || cut_at_each_step(kind, zoe, back)))).collect();
             running.into_iter().flat_map(|one| one.join().unwrap()).collect()
         });
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
