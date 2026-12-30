@@ -5444,13 +5444,19 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 The last two steps of a gesture that did not know a killed turn had done them, and the two things the reader of #347 had left.
 
 - **Two versions put together** (a card, notes), taken back or done again by a program killed halfway: "changed since" at the next key, and the version there stayed. The turn now writes in `N.doing`, before the file, the version it is about to put back, as it does for a mark (below).
-- **A cover of the reserve deleted**: "not in the bin" or "changed since", and the picture stayed where the killed turn had left it. It is now looked for where the gesture leaves it, in the reserve or in the library's bin; in neither, the system's took it. The gesture keeps a print of the picture (`seen` of `Way::Spare`), so that another of the same name is not taken for it. A gesture of an earlier version has none: the name alone is looked at.
+- **A cover of the reserve deleted**: "not in the bin" or "changed since", and the picture stayed where the killed turn had left it. It is now looked for where the gesture leaves it, in the reserve or in the library's bin; in neither, the system's took it. The gesture keeps a print of the picture (`seen` of `Way::Spare`), so that another of the same name is not taken for it. A gesture of an earlier version has none: after a kill it says "not in the bin" or "changed since", as before.
 - **The lines of `N.doing` missing** (killed under an earlier version, a cut of the power), then the other key: a mark the killed turn had changed was passed over without a word. "Changed since" is said again. The mark is still not found.
 - **A shelf an import put books on**: after a kill all was right, and "changed since" was said all the same. No longer.
 
-**Tests**: `two_versions_killed_are_known_by_either_key` (40 turns wrong before), `a_cover_of_the_reserve_killed_is_known_by_either_key` (25; the system's bin is a folder of the test's), a shelf added to `a_mark_killed_is_made_good_by_either_key` (28), `a_mark_killed_and_not_written_down_is_said`. None wrong now. 1,209 tests pass in the Rust.
+**Tests**: `two_versions_killed_are_known_by_either_key` (40 turns wrong before), `a_cover_of_the_reserve_killed_is_known_by_either_key` (25; the system's bin is a folder of the test's), a shelf added to `a_mark_killed_is_made_good_by_either_key` (28), `a_mark_killed_and_not_written_down_is_said`. None wrong now. 1,210 tests pass in the Rust.
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`): `PASS`, by reading alone, its trials not built in time. Three findings, put right, each with its test:
+
+- a cover deleted under an earlier version, a kill, and another picture of the same name in the reserve since: that one was taken for it;
+- the deletion of a cover done again sent to the bin another picture that had its name since, as on `main`: "changed since" is said;
+- three versions of a card put together at once are two steps on one file: when the killed turn had done both, the first said "changed since" (37 turns wrong with three versions, none now). With the other key, a killed turn that had not come to them said it too.
+
+Its trials, run here afterwards: marks, a field, an import, one person or another, killed at each of 8 to 16 steps in both directions, no difference; two versions killed once or twice, the card always as asked; the card changed by another computer after the kill, kept.
 
 **Not tried**: the application's window; a real library; the system's own recycle bin; a cut of the power.
 

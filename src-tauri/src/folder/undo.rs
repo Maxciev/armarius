@@ -1206,11 +1206,10 @@ fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: b
     if let (Way::Together { book, file, kept, seen: seen_then, .. }, Way::Together { kept: kept_after, seen: seen_after, .. }) = (way, planned) {
         // (three versions put together: that turn wrote the file again, for a step it came to after this one)
         let over = |now: &String| {
-            std::env::var_os("RR_NO_OVER").is_none()
-                && turning.doing.is_some_and(|(doing, step)| {
-                    let after = |other: usize| if back { other < step } else { other > step };
-                    doing.known.iter().any(|(other, way)| after(*other) && matches!(way, Way::Together { book: its, file: of, seen, .. } if (its, of, seen) == (book, file, now)))
-                })
+            turning.doing.is_some_and(|(doing, step)| {
+                let after = |other: usize| if back { other < step } else { other > step };
+                doing.known.iter().any(|(other, way)| after(*other) && matches!(way, Way::Together { book: its, file: of, seen, .. } if (its, of, seen) == (book, file, now)))
+            })
         };
         return version_already(library, data, (book, file), [kept, kept_after], [seen_then, seen_after], planned, over);
     }
