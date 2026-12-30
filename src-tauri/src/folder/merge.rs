@@ -1620,7 +1620,7 @@ mod tests {
     /// A merge taken back, or done again, by a program killed at each step of it, then turned once
     /// more: that turn, and the one after, leave all as if the program had not been killed. Of two
     /// books, whose title, cover and notes come from the one that goes; of the same, turned first the
-    /// other way (`other_way`); and of three.
+    /// other way (`other_way`); and of three. The gestures made before and after the merge wait.
     #[test]
     fn a_merge_killed_at_each_step_is_made_good() {
         let made = |three: bool, other_way: bool, back: bool| {
@@ -1630,12 +1630,14 @@ mod tests {
             } else {
                 let (place, first, second) = with_a_note(&name);
                 notes::put(&place.library, &place.data, first, &notes::tests::highlight("the first's", 0.1), 1_795_500_000).unwrap();
+                if !back {
+                    edited(&place, first, "Gollancz");
+                }
                 let picks = Picks { fields: [("title".to_string(), Pick::Other)].into(), cover: Some(Pick::Other) };
                 let mut ways = Vec::new();
                 merge_noted(&place.library, &place.data, first, second, &picks, 1_795_500_000, &|_| Err("no bin here".into()), &mut ways).unwrap();
                 undo::record(&place.data, &place.library, What { kind: Kind::Merge, count: 2, name: "Mort".into() }, ways, 1_795_500_000).unwrap();
-                // (a gesture made since, and taken back: the merge, taken back after it, comes before it)
-                if back && !other_way {
+                if back {
                     edited(&place, first, "Gollancz");
                     assert!(turn(&place, true).left.is_empty());
                 }
@@ -1646,24 +1648,20 @@ mod tests {
             }
             place
         };
-        let turns = |place: &Place, back: bool| [back, !back].map(|back| all_of(place, &turn(place, back)));
+        let turns = |place: &Place, back: bool| [back, !back, back].map(|back| all_of(place, &turn(place, back)));
         let cut_at_each_step = |three: bool, other_way: bool, back: bool| {
             let whole = turns(&made(three, other_way, back), back);
             assert!(whole.iter().all(|turn| turn["left"].as_array().unwrap().is_empty()), "{whole:#?}");
             let mut wrong = Vec::new();
-            let mut next = None;
             for at in 1.. {
                 let place = made(three, other_way, back);
                 if !killed_at(&place, back, at) {
                     assert!(at > 6, "the steps of a merge");
-                    assert!(!back || next == Some(Kind::Merge), "what is done again after a merge killed at its last step: {next:?}");
                     break;
                 }
-                next = undo::last(&place.data, &place.library, false).unwrap().map(|last| last.what.kind);
-                if other_way {
-                    turn(&place, !back);
-                }
-                for (n, (cut, whole)) in turns(&place, back).iter().zip(&whole).enumerate() {
+                // (the key pressed first leaves all as it does when nothing was killed)
+                let (first, whole) = if other_way { (!back, &whole[1..]) } else { (back, &whole[..2]) };
+                for (n, (cut, whole)) in turns(&place, first).iter().zip(whole).enumerate() {
                     if cut != whole {
                         let differ: Vec<&str> = ["left", "books", "bin"].into_iter().filter(|key| cut[key] != whole[key]).collect();
                         wrong.push(format!(

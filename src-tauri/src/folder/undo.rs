@@ -456,7 +456,11 @@ impl Entry {
 
     fn file_name(&self, number: u64) -> String {
         let begun = self.begun.map_or("", |back| if back { "-back" } else { "-again" });
-        format!("{number:010}{}{}{begun}.json", if self.done() { "-d" } else { "" }, if self.undone() { "-u" } else { "" })
+        // (a merge begun may have a step turned that is not known of (`keep_so_far`): each key finds it)
+        let merge = self.what.kind == Kind::Merge;
+        let done = self.done() || (merge && self.begun == Some(false) && self.undone());
+        let undone = self.undone() || (merge && self.begun == Some(true) && self.done());
+        format!("{number:010}{}{}{begun}.json", if done { "-d" } else { "" }, if undone { "-u" } else { "" })
     }
 }
 
@@ -582,14 +586,15 @@ pub struct Last {
 /// to do one again. Not the newest of those: several gestures on one book are each a change of the
 /// card the one before left, and taken back one by one, the oldest is the first done again. Nor the
 /// oldest: "Undo" on an earlier message takes a gesture back before those made since.
-/// (Taken back in another library, a gesture waits for that library.)
+/// (Taken back in another library, a gesture waits for that library. A merge being taken back when
+/// the program was killed, before its turn was noted, is the last one.)
 fn next(all: Vec<Named>, library: &Path, back: bool) -> Option<Named> {
     if back {
         return all.into_iter().rev().find(|n| n.done);
     }
     let library = library_key(library);
     let undone = all.into_iter().filter(|n| n.undone).filter_map(|n| Some((read_entry(&n.path)?, n)));
-    undone.filter(|(entry, _)| entry.library == library).max_by_key(|(entry, n)| (entry.back_as, n.number)).map(|(_, n)| n)
+    undone.filter(|(entry, _)| entry.library == library).max_by_key(|(entry, n)| (!entry.undone(), entry.back_as, n.number)).map(|(_, n)| n)
 }
 
 /// The gesture Ctrl+Z would take back now (`back`), or Ctrl+Shift+Z do again; None when there is
@@ -711,9 +716,19 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         return Ok(turned);
     }
     let merge = entry.what.kind == Kind::Merge;
-    if merge && in_turn && entry.begun == Some(!back) && settled(library, data, &mut entry, !back, now, bins) {
-        keep_so_far(data, number, &entry);
-        entry.begun = None;
+    if merge && in_turn && entry.begun == Some(!back) {
+        match settled(library, data, &mut entry, !back, now, bins) {
+            Ok(()) => {
+                keep_so_far(data, number, &entry);
+                entry.begun = None;
+            }
+            // (nothing else to turn: said, and the next key goes to another gesture)
+            Err(left) if to_turn_in_order(&entry.steps, back).is_empty() => {
+                turned.left.push(left);
+                entry.begun = None;
+            }
+            Err(_) => {}
+        }
     }
     let begun = entry.begun;
     let turning = Turning { in_turn, cut: in_turn && begun == Some(back) };
@@ -980,7 +995,8 @@ fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<(
         let found = index::books(data, &[there.id]).ok()?.pop()?;
         return Some((way(there.id, there.folder, None), vec![Effect::Changed(Box::new(found))], vec![]));
     }
-    if there.is_some() {
+    // (its folder still there: it did not go, whatever keeps the index or its card from being read)
+    if there.is_some() || library.join(folder).is_dir() {
         return None;
     }
     // (in neither: the system's bin took it)
@@ -1028,21 +1044,21 @@ fn turn_step(library: &Path, data: &Path, steps: &[Step], at: usize, merge: bool
 
 /// A merge killed while it was turned `back` (or done again), and now asked for the other way: the
 /// one step the journal may not know of (see `keep_so_far`) is ended first, so that every step is
-/// where the journal says. Whether it is known now.
-fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, bins: &Bins) -> bool {
+/// where the journal says. What could not be ended, and why.
+fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, bins: &Bins) -> Result<(), LeftAlone> {
     if !back {
         with_their_notes(library, data, &mut entry.steps);
     }
     // (of the notes, turned again whatever became of them, nothing is unknown: `to_turn`)
     let waits = if back { State::Done } else { State::Undone };
-    let Some(at) = to_turn_in_order(&entry.steps, back).into_iter().find(|at| entry.steps[*at].state == waits) else { return true };
+    let Some(at) = to_turn_in_order(&entry.steps, back).into_iter().find(|at| entry.steps[*at].state == waits) else { return Ok(()) };
     match turn_step(library, data, &entry.steps, at, true, back, Turning { in_turn: true, cut: true }, now, bins) {
         // (what it changed is not told: the step is turned the other way at once, and tells it)
         Ok((way, ..)) => {
             entry.steps[at] = Step { way, state: if back { State::Undone } else { State::Done } };
-            true
+            Ok(())
         }
-        Err(_) => false,
+        Err(error) => Err(LeftAlone { title: title_of(&entry.steps[at].way), error }),
     }
 }
 
