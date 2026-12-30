@@ -5452,11 +5452,13 @@ Both were found by the readers of #339 and #341, and were on `main` before them.
 
 **A book with several PDFs, one replaced, then the title edited: two Ctrl+Z did not bring the replaced one back.** The title taken back names the files in the card's order, and gave its name to another PDF; it stayed in the library's bin, "not in the bin" said. Now the other takes the name its place calls for (`… (2)`) and gives that one back (`room_for` in `apply.rs`). When the card does not give the files' content, a file in the bin is no longer taken for the one that has its name.
 
-**Tests**: two new in `folder/merge.rs`. `a_gesture_killed_is_the_one_either_key_turns`: an edit, an edit of two books, a PDF replaced among two, two books removed, two folders renamed, killed at each step in both directions, then either key, compared with the same not killed. 73 turns wrong on the code before, all with the other key; none now. `a_pdf_replaced_among_several_comes_back_after_the_title_was_edited`: two and three PDFs, their content known or not, three rounds; 48 turns wrong of 72, none now. TOTAL pass in the Rust.
+**Tests**: two new in `folder/merge.rs`. `a_gesture_killed_is_the_one_either_key_turns`: an edit, an edit of two books, a PDF replaced among two, two books removed, two folders renamed, killed at each step in both directions, then either key, compared with the same not killed. 73 turns wrong on the code before, all with the other key; none now. `a_pdf_replaced_among_several_comes_back_after_the_title_was_edited`: two and three PDFs, their content known or not, three rounds; 48 turns wrong of 72, none now. 1,166 tests pass in the Rust.
 
 **Tried and taken away**: a free name given to the PDF that comes back, when its own is taken. Four older tests refused it: a file put there by hand, or one still open, must keep the replaced one in the bin.
 
 **Found by the test on the way**: once the other PDF had the freed name, a replacement killed and turned again sent that one to the bin, when the card does not give the content. That is why its steps are noted one by one.
+
+**Seen once in the whole suite, and tried**: a merge turned after a kill left a folder its old name. A cover was being read for its thumbnail, and Windows gives no folder another name while a file in it is open (tried with a cover held open: the title comes back, the folder keeps its name, nothing is said). The tests now wait for the thumbnails; the application is put right on its own.
 
 **Left**: a mark of reading, a value of one's own field, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
 
