@@ -158,7 +158,7 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack,
         })}
       </section>
 
-      <section className="panel" aria-labelledby="t-missing-here">
+      <section className="panel working" aria-labelledby="t-missing-here">
         <div className="panel-head">
           <h2 id="t-missing-here">{t("missing.missingHere")}</h2>
           <button type="button" className="secondary" onClick={() => onCheck(info.name)} disabled={watchRunning}>
@@ -202,7 +202,7 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack,
       </section>
 
       {hasCycles ? (
-        <section className="panel" aria-labelledby="t-cycles">
+        <section className="panel working" aria-labelledby="t-cycles">
           <h2 id="t-cycles">{t("series.byCycle")}</h2>
           <p className="muted">{t("series.byCycleHint")}</p>
           <div className="lanes">

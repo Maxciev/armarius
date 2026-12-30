@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import type { Point } from "../bookList";
 import { GroupGrid } from "./GroupGrid";
-import { CardStack, useCardCovers } from "./SeriesList";
+import { NavIcon } from "./NavIcon";
+import { CardName, CardStack, useCardCovers } from "./SeriesList";
 import { keepSettings, useWindowSetting } from "../windowSettings";
 import { useGroupPages } from "../groupPages";
 import type { LineSource } from "../lines";
@@ -37,7 +38,10 @@ export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollR
     <>
       <header className="page-head">
         <div>
-          <h1>{t("nav.authors")}</h1>
+          <h1 className="signed">
+            <NavIcon name="authors" />
+            {t("nav.authors")}
+          </h1>
           <p className="muted">{pages.total === null ? " " : t("count.authors", { count: total })}</p>
         </div>
         <div className="chips" role="radiogroup" aria-label={t("library.sortBy")}>
@@ -62,9 +66,7 @@ export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollR
         card={(a) => (
           <>
             <CardStack lib={lib} lines={lines} ids={a.firsts} />
-            <span className="series-name" dir="auto" title={a.name}>
-              {a.name}
-            </span>
+            <CardName sign="authors" name={a.name} />
             <span className="pill">
               {t("count.books", { count: a.books })}
               {a.series ? ` · ${t("count.series", { count: a.series })}` : ""}

@@ -434,7 +434,7 @@
   }
 
   /* ---- panels, cards: a frame with one corner cut, its edge broken ---- */
-  :root[data-panels-frame="broken"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table, .dup-book) {
+  :root[data-panels-frame="broken"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table) {
     border: var(--weight) solid var(--ice-dim);
     border-radius: 0 0 var(--cut-m) 0;
     corner-shape: var(--corner);
@@ -602,7 +602,7 @@
       clip-path: polygon(0 0, 100% 0, 100% 30%, 96% 30%, 96% 60%, 100% 60%, 100% 100%, 0 100%);
     }
   }
-  :root[data-titles-manner="doubled"] .book-title-line h1 {
+  :root[data-titles-manner="doubled"] .book-heading h1 {
     color: var(--accent);
   }
   :root[data-covers-frame="corner"] .book-side > .cover-zoom {
