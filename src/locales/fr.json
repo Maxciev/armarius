@@ -2183,7 +2183,7 @@
     "none": "Rien n’a été dit depuis l’ouverture d’Armarius.",
     "forget": "Vider la liste",
     "copyFaults": "Copier le journal des fautes",
-    "openFaults": "Ouvrir son dossier",
+    "openFaults": "Ouvrir le dossier du journal des fautes",
     "faultsCopied": "Le journal des fautes est copié. Il ne contient aucun texte de vos livres ; ne l’envoyez qu’à qui vous voulez.",
     "faultsEmpty": "Le journal des fautes est vide : Armarius n’a noté aucune faute.",
     "faultsNotCopied": "Le journal des fautes n’a pas pu être copié.",

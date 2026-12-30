@@ -2090,7 +2090,7 @@
     "none": "Armarius açıldığından beri bir şey söylenmedi.",
     "forget": "Listeyi boşalt",
     "copyFaults": "Hata günlüğünü kopyala",
-    "openFaults": "Klasörünü aç",
+    "openFaults": "Hata günlüğünün klasörünü aç",
     "faultsCopied": "Hata günlüğü kopyalandı. Kitaplarınızdan hiçbir metin içermez; yalnızca seçtiğiniz kişiye gönderin.",
     "faultsEmpty": "Hata günlüğü boş: Armarius hiçbir hata kaydetmedi.",
     "faultsNotCopied": "Hata günlüğü kopyalanamadı.",

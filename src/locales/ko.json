@@ -1997,7 +1997,7 @@
     "none": "Armarius를 연 뒤로 알린 것이 없습니다.",
     "forget": "목록 비우기",
     "copyFaults": "오류 기록 복사",
-    "openFaults": "폴더 열기",
+    "openFaults": "오류 기록 폴더 열기",
     "faultsCopied": "오류 기록을 복사했습니다. 책의 본문은 들어 있지 않으며, 원하는 사람에게만 보내세요.",
     "faultsEmpty": "오류 기록이 비어 있습니다. Armarius가 기록한 오류가 없습니다.",
     "faultsNotCopied": "오류 기록을 복사하지 못했습니다.",

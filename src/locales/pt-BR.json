@@ -2183,7 +2183,7 @@
     "none": "Nada foi dito desde que o Armarius abriu.",
     "forget": "Esvaziar a lista",
     "copyFaults": "Copiar o registro de falhas",
-    "openFaults": "Abrir a pasta dele",
+    "openFaults": "Abrir a pasta do registro de falhas",
     "faultsCopied": "O registro de falhas foi copiado. Ele não contém nenhum texto dos seus livros; envie-o só para quem você escolher.",
     "faultsEmpty": "O registro de falhas está vazio: o Armarius não anotou nenhuma falha.",
     "faultsNotCopied": "Não foi possível copiar o registro de falhas.",

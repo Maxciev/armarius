@@ -22,6 +22,11 @@
   --grid-glow: var(--glow, var(--accent));
   --grid-alarm: var(--alarm, #ff6f52); /* what takes something away */
   --lamp-ink: #201200;
+  /* a drawn window's quiet buttons are words alone, unless its drawing gives them an edge (`buttons.edge`) */
+  --quiet-edge: transparent;
+  --quiet-shade: 0%;
+  --quiet-shade-over: 7%;
+  --quiet-outset: calc(-1 * var(--space-5));
   --surface-lamp: var(--lamp);
   --surface-lamp-ink: var(--lamp-ink);
   --ice: var(--glow, var(--line-strong));
@@ -61,7 +66,7 @@
   --control-case: uppercase;
 }
 :root[data-buttons-text="small"] {
-  --control-size: var(--text-m);
+  --control-size: var(--text-s);
 }
 :root[data-buttons-edge="faint"] {
   --chip-edge: color-mix(in srgb, var(--grid-edge) 75%, transparent);
@@ -268,7 +273,7 @@
   border-radius: 0 var(--cut-m) 0 0;
   corner-shape: var(--corner);
   padding-inline-start: var(--space-7);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 :root[data-column-entries="lamps"] .nav-icon {
   stroke-width: 1.5;
@@ -556,7 +561,7 @@
   border: 1px solid transparent;
   border-radius: 0 var(--cut-s) 0 var(--cut-s);
   corner-shape: var(--corner);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 :root[data-drawn="set"][data-column-entries="lamps"] .settings-parts button[aria-current="page"] {
   border-color: var(--grid-edge);
@@ -569,7 +574,7 @@
 }
 /* the table's lines a size smaller: its fixed columns are as wide as the system's type needs, and this dress's is wider (a date lost its year, session 75f) */
 :root[data-shape-size="snug"] .book-table-row {
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 :root[data-buttons-chosen="lamp"] .theme-card[aria-checked="true"] {
   border-color: var(--lamp);

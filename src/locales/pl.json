@@ -2276,7 +2276,7 @@
     "none": "Od otwarcia Armariusa nic nie zostało powiedziane.",
     "forget": "Wyczyść listę",
     "copyFaults": "Kopiuj dziennik błędów",
-    "openFaults": "Otwórz jego folder",
+    "openFaults": "Otwórz folder dziennika błędów",
     "faultsCopied": "Dziennik błędów został skopiowany. Nie zawiera żadnego tekstu z twoich książek; wyślij go tylko komu zechcesz.",
     "faultsEmpty": "Dziennik błędów jest pusty: Armarius nie zanotował żadnego błędu.",
     "faultsNotCopied": "Nie udało się skopiować dziennika błędów.",

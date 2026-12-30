@@ -6661,6 +6661,37 @@ Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a m
 
 **Not tried**: the application's window (its touchpad on the strip of tabs, its WebView); a Mac and Linux, whose WebKit draws the strip and the cut lines its own way; a screen reader; oak in German; the other themes.
 
+### What is a button, and whole covers: lot B and C8 of the design audit (2026-12-30)
+
+The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `main` at `8e946391`, which is "before" below. Ten plates of pictures, before and after, were shown to the maintainer before anything was committed: a book's page, the selection bar, the reader's bar and Settings in light, dark, light oak, light Terminal and Omarchy; the links, the states and the messages; the 13 px on the wall, the table and a book's page in French and in German; the wall at three sizes. The answer was yes, as it was.
+
+- **A quiet button (B1)** has the chips' ground, 6% of the ink, and `--line-strong` round it. On a bookcase and in the Terminals the ground is laid over the panels' tint and takes the panels' inks, as a chip does. The dressed themes keep the edge they had and no ground. Grimoire waits for the maintainer: its quiet buttons are told by its scene, the drawn sky, since the stylesheet names no theme.
+- **On one line**: a quiet button stood 3 px lower than the main one beside it ("Cancel" and "Save" at the foot of lot A's form, two copies, a folder's findings), which its edge now showed. Of 21 screens looked through, none has one out of line any more. Seen once lot A was merged, after the plates.
+- **Turned off (B2)**: 4% of the ink, the small words' ink at 80%, no edge. The dashes are left to a missing volume, a cover not there and a place to drop something. The test found that a chip turned off kept the ground of a live one in light and dark, by a heavier rule: put right.
+- **Held down (B3)**: `scale(0.97)` in `--move`, nothing with less movement.
+- **Links (B4)**: 4 px above and below, taken back from the margins.
+- **One look each (B5)**: "Where to buy" was a quiet button beside a link; it is a link, with the triangle of what unfolds. A state found right had larger letters and a larger box than the other states. "Open its folder" is "Open the error log's folder".
+- **13 px (B6)**: `--text-m` is gone. Lines under a title cut on the wall, at 1,280 px: in Omarchy 13 of 30 for 2 before ("Tobias Renn · 20…"), seen after the plates and not said on them; the same number as before in the seven other themes tried (3 of 36 in both Terminals, none in light, oak, Neon City, The Grid and Grimoire), and none in any at 400 px. A hint of the form that edits a book takes two lines where it took one.
+- **The cover viewer** has a dark ground in every theme, and had the page's ink: its quiet buttons were not seen in light. It has its own ink now.
+- **Whole covers (C8)**: the picture says its shape once it is there; the cover's place takes it and stands on the line of the others, so that titles stay in line. Its shape is kept while the window is open: a cover drawn again as the wall scrolls has it at once. Under 1% off, the place is filled. In the maintainer's 1,703 thumbnails (read for their sizes only), 56% lost more than 5% of their picture and 14% more than 10%; the middle one is 0.647 wide for 1 high, for a place of 0.667: the rows are a little less regular than they were.
+
+| Targets under 24 px high, light, 1,280 px | Before | After |
+| --- | --- | --- |
+| A book's page | 10 | 6 |
+| Home | 2 | 0 |
+| E-reader | 10 | 2 |
+| Missing books | 7 | 0 |
+| A series | 5 | 0 |
+| Settings, "My library" | 19 | 0 |
+
+Those left were stars and lines that unfold, put right by lot E the same day.
+
+**The wall of 10,000 books**, scrolled by 120 steps of 60 px in the preview, three runs a side turn about, the middle one: 2,256 ms of work before, 2,306 after (2% more, less than two runs of one side differ by); 33 and 34 frames late, the longest 50 and 52 ms. All forty made-up books were of eight shapes, which is the hard case. A first way of doing it drew the whole card again for each picture, and cost 14% more script: the cover's place alone is drawn again. The `budgets` job measures the Rust side, which was not touched.
+
+**Tests**: `buttons.test.tsx` (new, 29): 27 fail on `8e946391`, the two others hold what was right already. They read the style in force, with lot E's tool, which now answers for a button held down too. `App.test.tsx` and `settings.test.tsx` ask for the new name of the messages' button.
+
+**Not tried**: Armarius's own window, and the wall on a real library in it; a Mac and Linux; the dressed themes page by page (Omarchy was, on four; Neon City, The Grid and Grimoire on a book's page, the selection, a series and the form); the bookcases other than oak and walnut; the feel of the press.
+
 ### The language of a book, told from its text in the 17 languages (2026-12-30)
 
 The survey of the entry below found it: ten of the seventeen languages of the window were not told from the text. A book in one of them was known by what its file declares, "en" in many converted files, and was then asked of the English sources; and some were taken for another language, which nothing put right, since the text comes before the file.

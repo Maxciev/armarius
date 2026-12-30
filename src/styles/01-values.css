@@ -53,10 +53,9 @@
   --font-title: "Literata", Georgia, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  /* seven sizes of text, and two of titles */
+  /* six sizes of text, and two of titles */
   --text-xs: 11px; /* a small label: "new", "soon" */
-  --text-s: 12px; /* the lines under a title, a badge, a count */
-  --text-m: 13px; /* a book's facts, a menu's notes */
+  --text-s: 13px; /* the small text: the lines under a title, a badge, a count, a book's facts, a menu's notes */
   --text: 14px; /* the text of the window */
   --text-l: 16px; /* a lead under a page's title */
   --text-xl: 18px; /* a card's title */

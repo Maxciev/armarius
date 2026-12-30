@@ -57,7 +57,7 @@ export function VolumeRow({ unit, volume, series, onOpenSeries }: Props) {
         </span>
         <span className="volume-actions">
           {date || volume.status === "missing" ? (
-            <button type="button" className="secondary" aria-expanded={buying} onClick={() => setBuying(!buying)}>
+            <button type="button" className="link small" data-unfolds="" aria-expanded={buying} onClick={() => setBuying(!buying)}>
               {buying ? t("buy.close") : t("buy.open")}
             </button>
           ) : null}

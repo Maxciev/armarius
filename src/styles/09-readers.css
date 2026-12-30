@@ -392,7 +392,7 @@ button.compare-tile {
 .found-when {
   display: block;
   font-weight: 400;
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 .found-value {
   display: -webkit-box;
@@ -420,7 +420,7 @@ button.compare-tile {
 }
 .found-pick legend {
   padding: 0;
-  font-size: var(--text-m);
+  font-size: var(--text-s);
   color: var(--muted);
 }
 .found-files {
@@ -560,6 +560,10 @@ button.compare-tile {
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-5) var(--space-8);
+}
+/* (in line with the state and the main button beside it) */
+.head-actions > .secondary {
+  margin-top: 0;
 }
 /* the Library's: one line; what it has no room for goes in a "⋯" (`headLine.ts`) */
 .library-head > .head-actions {

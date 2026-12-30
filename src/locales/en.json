@@ -2090,7 +2090,7 @@
     "none": "No messages since Armarius opened.",
     "forget": "Clear the list",
     "copyFaults": "Copy the error log",
-    "openFaults": "Open its folder",
+    "openFaults": "Open the error log’s folder",
     "faultsCopied": "The error log is copied. It contains no text from your books; send it only to people you choose.",
     "faultsEmpty": "The error log is empty: Armarius has recorded no error.",
     "faultsNotCopied": "The error log could not be copied.",
