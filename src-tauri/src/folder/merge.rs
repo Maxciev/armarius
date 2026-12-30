@@ -1349,7 +1349,7 @@ mod tests {
                     assert!(turn(&place, n % 2 == 0).left.is_empty());
                 }
                 if !killed_at(&place, back, at) {
-                    assert_eq!(at, 5, "the steps of a replacement");
+                    assert_eq!(at, 11, "the steps of a replacement");
                     break;
                 }
                 for (n, back) in [back, !back, back, !back].into_iter().enumerate() {
@@ -1499,7 +1499,7 @@ mod tests {
     #[test]
     fn a_replaced_file_changed_on_the_disk_is_not_said_missing_after_a_kill() {
         let own = "Mort - Terry Pratchett.pdf";
-        for at in 1..=4 {
+        for at in 1..=6 {
             let (place, id, _) = two_morts("changed-then-cut");
             let dir = with_a_pdf_named(&place, id, own);
             fs::write(dir.join(own), b"the earlier PDF, and notes").unwrap();
@@ -1507,7 +1507,8 @@ mod tests {
             assert!(turn(&place, true).left.is_empty());
             assert_eq!(fs::read(dir.join(own)).unwrap(), b"the earlier PDF, and notes");
             assert!(killed_at(&place, false, at));
-            assert_eq!(turn(&place, false).left[0].error.code, "notInBin", "cut at {at}");
+            // (from the fourth on, the journal says it is in the bin)
+            assert_eq!(turn(&place, false).left.first().map(|left| left.error.code), (at < 4).then_some("notInBin"), "cut at {at}");
             for back in [true, false] {
                 let mut sizes: Vec<u64> = bin::list(&place.library).unwrap().iter().map(|b| b.size).collect();
                 sizes.extend(pdfs(&dir).1.iter().map(|name| fs::metadata(dir.join(name)).unwrap().len()));
@@ -1702,7 +1703,9 @@ mod tests {
         const KINDS: [Kind; 5] = [Kind::Edit, Kind::EditMany, Kind::Attach, Kind::Remove, Kind::Rename];
         let made = |kind: Kind, back: bool| {
             let (place, first, second) = two_morts(&format!("either-key-{kind:?}-{back}"));
-            with_a_pdf_named(&place, first, "scan0001.pdf");
+            for name in ["scan0001.pdf", "scan0002.pdf"] {
+                with_a_pdf_named(&place, first, name);
+            }
             for id in [first, second] {
                 edited(&place, id, "Before");
             }
@@ -1718,16 +1721,20 @@ mod tests {
                 Kind::Edit => titled(&place, first, "Another title", "Gollancz", &mut ways),
                 Kind::EditMany => [first, second].into_iter().for_each(|id| titled(&place, id, &format!("Title {}", id == first), "Gollancz", &mut ways)),
                 Kind::Attach => drop(attached(&place, first, b"the new PDF")),
-                Kind::Remove => [first, second].into_iter().for_each(|id| drop(edit::remove_noted(&place.library, &place.data, id, &|_| Err("no bin here".into()), &mut ways).unwrap())),
+                Kind::Remove => [first, second].into_iter().for_each(|id| assert!(edit::remove_noted(&place.library, &place.data, id, &|_| Err("no bin here".into()), &mut ways).is_ok())),
                 _ => assert_eq!(names::rename_all(&place.library, &place.data, &AtomicBool::new(false), &|_, _| {}, &mut ways).unwrap().renamed, 2),
             }
             if !ways.is_empty() {
                 noted(&place, kind, ways);
             }
-            if !back {
+            // (the title, for the names it gives the files: the PDF replaced finds its own taken)
+            if kind != Kind::Remove {
+                let mut ways = Vec::new();
+                titled(&place, first, "After", "Gollancz", &mut ways);
+                noted(&place, Kind::Edit, ways);
                 assert!(turn(&place, true).left.is_empty());
-            } else if kind != Kind::Remove {
-                edited(&place, first, "After");
+            }
+            if !back {
                 assert!(turn(&place, true).left.is_empty());
             }
             place
@@ -1741,9 +1748,16 @@ mod tests {
                 let mut ended = false;
                 for other_key in [false, true] {
                     let place = made(kind, back);
+                    let next = |back: bool| undo::last(&place.data, &place.library, back).unwrap().map(|last| last.number);
+                    let asked = next(back);
                     if !killed_at(&place, back, at) {
                         ended = true;
                         break;
+                    }
+                    assert_eq!(next(!back), asked, "{kind:?}, back: {back}, cut at {at}: the other key finds it");
+                    // (killed once the journal had all of it, it is turned: the same key goes to the next gesture)
+                    if !other_key && next(back) != asked {
+                        continue;
                     }
                     let (first, whole) = if other_key { (!back, &whole[1..]) } else { (back, &whole[..2]) };
                     for (n, (cut, whole)) in turns(&place, first).iter().zip(whole).enumerate().filter(|(_, (cut, whole))| cut != whole) {
@@ -1751,7 +1765,7 @@ mod tests {
                     }
                 }
                 if ended {
-                    assert!(at > 1 || kind == Kind::Rename, "{kind:?} has steps to be cut at");
+                    assert!(at > 2, "{kind:?} has steps to be cut at");
                     break;
                 }
             }
@@ -1895,16 +1909,20 @@ mod tests {
                 for _ in 0..if back { 1 } else { 2 } {
                     assert!(turn(&place, true).left.is_empty());
                 }
+                let next = |back: bool| undo::last(&place.data, &place.library, back).unwrap().map(|last| last.number);
+                let asked = next(back);
                 if !killed_at(&place, back, at) {
                     assert!(at > 3, "the steps of a replacement");
                     break;
                 }
+                // (killed once the journal had all of it, it is turned: the key goes to the next gesture)
+                let turned = usize::from(next(back) != asked);
                 let turns: &[(bool, &str)] = if back {
                     &[(true, "One"), (true, "None"), (false, "One"), (false, "One"), (false, "Two")]
                 } else {
                     &[(false, "One"), (false, "Two"), (true, "One"), (true, "One"), (true, "None")]
                 };
-                for (n, (back_now, publisher)) in turns.iter().enumerate() {
+                for (n, (back_now, publisher)) in turns.iter().enumerate().skip(turned) {
                     let left = turn(&place, *back_now).left;
                     let now = edit::details(&place.library, &place.data, id).unwrap();
                     assert!(left.is_empty() && now.publisher.as_deref() == Some(*publisher), "back: {back}, cut at {at}, turn {n}: {left:?}, {:?}", now.publisher);
