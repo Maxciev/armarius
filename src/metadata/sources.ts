@@ -416,7 +416,11 @@ export const SOURCES: Source[] = [
   },
 ];
 
-/** Apple Books storefront (country) to ask first for a book in this language. */
+/**
+ * Apple Books storefront (country) to ask first for a book in this language. Those of Russia,
+ * Ukraine, Turkey, Korea, Taiwan, the Emirates and Israel have next to nothing in it
+ * (docs/CATALOGUES.md): the American one is asked after it, always.
+ */
 const APPLE_STOREFRONT: Record<string, string> = {
   en: "us",
   fr: "fr",
@@ -463,7 +467,8 @@ export interface SourcePlan {
   national: Source[];
   /** Sources that work for every language. */
   universal: Source[];
-  appleStorefront: string;
+  /** The store of the language, then the American one, where it is another. */
+  appleStorefronts: string[];
   amazonMarketplace: string;
 }
 
@@ -476,7 +481,7 @@ export function sourcesFor(language: string | null): SourcePlan {
     language,
     national,
     universal,
-    appleStorefront: (language && APPLE_STOREFRONT[language]) || "us",
+    appleStorefronts: [...new Set([(language && APPLE_STOREFRONT[language]) || "us", "us"])],
     amazonMarketplace: (language && AMAZON_MARKETPLACE[language]) || "amazon.com",
   };
 }
