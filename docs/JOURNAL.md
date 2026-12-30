@@ -6337,3 +6337,29 @@ Asked by the maintainer: an audit of the design of the application, step by step
 - **Started on 30 December**, one session a lot: A (the edit form and the way out of the reader), C (long titles and large numbers), E (the accessibility debts). B, D, F, G and H wait for the maintainer's word (CHECKLIST-1.0, N).
 
 **Not tried**: the real window (its feel, frames lost, a book dragged onto a shelf, the system's dialogs); a Mac and Linux; a screen reader; Windows' contrast themes; 100,000 books (the preview's page fell: its stand-in reads the 56 MB again at each request, which says nothing of the engine); Grimoire; the pages that came after `32f941d`. `main` was 282 commits past `32f941d` when this was merged: each session looks at its findings again first. The pictures and the scripts are in the session's scratch folder, not in the repository.
+
+### The edit form and the reader, by the keyboard alone (lot A of the design audit, 2026-12-30)
+
+The seven findings of lot A of [DESIGN-AUDIT.md](DESIGN-AUDIT.md), each looked at again on `main` at `23052a93` by a test written before the correction.
+
+| | On `main` | Now |
+|---|---|---|
+| A1 | Held: Escape did nothing, the keyboard was on the page's body | Escape is "Cancel" and asks first when something was typed; so does "Back". The keyboard is on "Title" as the form opens, on "Edit" when it is put away. "Cancel" and "Save" at 737 px in a window of 820 (they were at 1,411), in sight at every size tried |
+| A2 | Held: "Save" went grey without a word | "Save" stays lit. The box says what is wrong once it is left, or when "Save" is pressed, which puts the keyboard in the first one (`aria-invalid`, `aria-describedby`, `role="alert"`). The rule for a date is the engine's own (`tidy_date`); a date the card already held is let through |
+| A3 | Held | What acts on the book beside the form is off; "Number in the series", "Number in the cycle" |
+| A4 | Held: no Ctrl+W. And Alt+Left was **not heard once the page of the book had been clicked** | Ctrl+W closes the book shown; both keys work from inside the page, and are in the list of Settings |
+| A5 | Held | `inert` on the book's page while a book is read over it: 45 presses of Tab go through the reader, the tabs and the menu, none under |
+| A6 | **Did not hold in the published application**: the test passes on `main`, and fails only under React's double mount, which a development build alone has | Put right there too |
+| A7 | Held | The form is in a `main` of its own; the reader is one by its role, not by its element, as the themes dress `main` and `h1`. A heading each |
+
+- **Ctrl+W and the window** `[seen]`, in the application's own window on Windows, with real keys, on a made-up library: with the keyboard in the window or in the book's page the book closes and the window stays; with no book open nothing happens. The program was a development build of the 29th showing today's interface: nothing in its Rust code or its settings handles that key.
+- **On a Mac** `[thought]`: the menu "Close window" has ⌘W. The web view is given the key before the menu (`performKeyEquivalent` in wry 0.57.3), so the page should take it while a book is shown; with none, ⌘W closes the window as before.
+- **"Cancel" pressed does not ask**: only Escape and "Back" do, as they are easily pressed by mistake. A choice of this session.
+- **Looked at** in the preview, light, dark and the light oak bookcase, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German. It showed the foot of the form wider than its panel, and 16 px of it under the menu, at 400 px: put right.
+- **axe-core 4.14.1**: no more `region` nor `page-has-heading-one` on the form. In the reader one `region` is left, the strip of the reading tabs, which is lot C's.
+
+**Checked**: 17 new tests (`editForm.test.tsx`, `bookReader.test.tsx`, `keyboard.test.tsx`), the whole suite of the interface. A test of `App.test.tsx` was changed: Escape, in a form typed in, now asks.
+
+**Seen, and left as it is**: a word that is not a number, in a "Number" box, is dropped without a word at saving; the menu of the side leaves a form typed in without asking; "Change the cover" is outside `main`, with no heading of its own; the five stars of the rating go 10 px past the form in a window of 400.
+
+**Not tried**: a Mac; a screen reader; Linux; a published build; a phone; a comic or a PDF in the real window.
