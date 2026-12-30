@@ -407,6 +407,7 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
             taken.insert(file.name.to_lowercase());
         }
     })?;
+    super::cut_point();
     // a file that cannot be renamed now (open elsewhere) keeps its name
     let renamed = |new: &str, old: &str| card::to_rename(&dir, &open.card, new, old).is_some_and(|from| durable::rename(&from, &dir.join(new)).is_ok());
     let kept_name: Vec<(String, String)> = open.card.renaming.iter().filter(|(new, old)| !renamed(new, old)).map(|(new, old)| (new.clone(), old.clone())).collect();
@@ -419,6 +420,7 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
         }
         card.renaming.clear();
     })?;
+    super::cut_point();
 
     if back_to.is_some_and(|back| names::key(back) == names::key(folder)) {
         return Ok(folder.to_string());

@@ -5414,12 +5414,54 @@ What the entry above had left, and more than it said. A test kills the program a
 
 **Found by the same reading, tried on `main` too, and left**:
 
-- **Without any kill**: edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
+- **Without any kill** (put right in the next entry): edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
 - After a kill made good, an edit made after the attachment cannot be done again: the same date.
-- **A merge killed after a book has moved is not made good**: taken back, the next Ctrl+Z says that the bin has no such entry though the book is back; done again, the other book stays in the library's bin and Ctrl+Z does not bring it back. Every book and format was in the library or in its bin.
+- **A merge killed after a book has moved is not made good** (put right below, 2026-12-30): taken back, the next Ctrl+Z says that the bin has no such entry though the book is back; done again, the other book stays in the library's bin and Ctrl+Z does not bring it back. Every book and format was in the library or in its bin.
 - Killed between the writing of the journal's new file and the removal of the old one, the gesture is offered once more and does nothing.
 
 **Not tried**: the application's window; a real library; a cut of the power (the program is killed, the computer is not); a Mac.
+
+### An edit made before a file was replaced, taken back after it (2026-12-29)
+
+Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: the second said "changed since" and the edit stayed, without any accident. An edit is taken back when the card is to the letter the one it left (`undo.rs`, `held`), and the replacement taken back left another card, for two causes. The first was found by the reader of the entry above.
+
+- **The date the files changed** was read once the card had the new one: Ctrl+Z put back the date of the replacement. It is read before.
+- **The place of the file on the card**: the file replaced came back last. A book with an EPUB and a PDF whose EPUB is replaced had this fault too. The journal keeps the place of each file (`at`), and the file takes it again.
+- A gesture noted by a version before this one has neither: its Ctrl+Z does as before.
+
+**Tests**: one new in `folder/merge.rs`: an edit, a replacement, an edit, taken back and done again twice, the card compared to the letter at each turn, with the file replaced first, second or last on the card. With the date alone read too late 40 turns of 60 are wrong, with the place alone not kept 24, with both put right none. 1,157 pass in the Rust (one, `waiting_for_the_sources_holds_nobody`, failed that evening here and in the CI: it fetched ISFDB's real file, just put online; put right in #338).
+
+**Read by someone else** (`risk-reviewer`): `PASS`. 250 random walks of edits and attachments taken back and done again, each point compared with what it was: 246 differ on `main`, 28 here, no file lost, unnamed or under another's name in either. Three things left, the first and the last the same on `main`:
+
+- **A book with two PDFs, one replaced, then its title edited**: Ctrl+Z twice, and the PDF replaced does not come back ("not in the bin"). It is in the library's bin, and only the bin's window brings it back: the other PDF took its name when the title was edited, and keeps it.
+- After a kill made good, an edit made after the replacement cannot be done again (said above already); this now holds too for a kill once all is written and before the journal says it.
+- Two PDFs with no SHA-256 on the card, the one replaced already missing from the disk, the title edited after: Ctrl+Z does not bring its line back on the card, and does not say so.
+
+**Not tried**: the application's window; a real library.
+
+### A merge of two books killed halfway through its Ctrl+Z (2026-12-30)
+
+Left by "Ctrl+Z killed halfway" above. The program killed while it took back a merge, or did it again: the next Ctrl+Z said "not in the bin" of a book that was back, the next Ctrl+Shift+Z "not in the library" of one that was in the bin, and the merge stayed half turned for good. No book nor format was lost: each was in the library or in its bin.
+
+- **The journal is written after each step of a merge** (`undo.rs`, `keep_so_far`): a kill leaves one step at most that it does not know of. The other gestures are still written once, at their end.
+- **That step is known for what it is** when the gesture is turned again: a book sent away or brought back (`moved_already`), a card put back, its cover changed before it or not (`swapped`, `entry_of`), files brought or taken (`left_changed`: when the files changed as the gesture left it), notes brought or taken out.
+- **The other key pressed after the kill** (Ctrl+Z killed, then Ctrl+Shift+Z): that one step is ended first (`settled`), then the merge is turned the way asked for. Killed at its very first step, the merge is still the gesture each of the two keys finds, before an older edit or one taken back since.
+- **A replacement killed, then made good, gives back the date the files changed as it was**: an edit made after it is done again (left by the two entries above).
+- A merge noted by a version before this one, and killed by it, is turned as well as that version's journal allows: its files' date may then come back otherwise.
+
+**Tests**: one new in `folder/merge.rs`, `a_merge_killed_at_each_step_is_made_good`: a merge of two books (title, cover and notes of the one that goes), the same with the other key pressed first, and a merge of three, killed at each step in both directions, turned again twice, with an edit made before or after beside it, and compared with the same merge not killed: cards, notes, covers, names of files, bin. A first form of it (four turns, without the other key) had 169 turns wrong on the code before; none now. Each part taken away alone makes it fail. It takes 34 to 59 s alone on this computer, by what else runs; the whole Rust suite, 102 to 140 s. And `an_edit_after_a_replacement_is_done_again_once_a_kill_is_made_good`, `a_gesture_made_after_a_kill_is_not_covered_by_the_merge_done_again`. 1,162 pass in the Rust.
+
+**Seen beside it, not touched**: `a_day_before_the_book_came_is_not_believed` (the Kobo server) fails between midnight and one o'clock in France: it compares the day here with the day of a moment in universal time. The CI, in universal time, never sees it.
+
+**Read by someone else** (`risk-reviewer`), three times: `PASS`, then `STOP` on what had been put right after it, then `PASS`. No book, format nor note lost. At the first reading, 150 random runs killed once or twice, compared with the same not killed: 21 differ on `main`, 8 here. At the third, 620 more, with edits after the kill: none loses a file.
+
+- Killed at the first step of a merge done again, then Ctrl+Z: the key went to an older edit, and said "changed since". Put right, and the test now compares what the other key leaves.
+- **The `STOP`**: that correction kept a merge killed during its Ctrl+Z on offer for Ctrl+Shift+Z after a new edit; the merge was then done again on top of it, and the book just edited went to the library's bin. A gesture made since gives the doing again up now (`given_up`).
+- A book the index did not find passed for one sent away already: its folder is now looked for first.
+- **Left, the same on `main`: a new gesture made after the kill**, in place of either key. What was in doubt is given up: a second copy of a format may stay in the folder with no card naming it (killed at the first step), or the book sent away stays in the library's bin, from which only the bin's window brings it back (killed at the last), or the kept book keeps the title and the publisher of the merge once both gestures are taken back, and nothing says so (killed at its card). No file is lost.
+- **Left, the same on `main` by reading: an edit killed while it is done again, then Ctrl+Z.** The key goes to the older gesture, says "changed since", and that gesture can no longer be taken back. It is the first fault above, for the gestures that are not merges.
+
+**Not tried**: the application's window; a real library; a cut of the power; the system's recycle bin (the tests stand in for it: the books go to the library's own).
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
@@ -6083,3 +6125,27 @@ Asked by the maintainer, after calibre: a name typed by hand is filled in from t
 **Seen** in a browser, on the interface's stand-in and a made-up library: light and the light oak bookcase at 1,280 by 820 in English, dark at 900 by 600 and light at 400 by 600 in German, and the dialog of several books. The list is wider than its box where the box is narrow.
 
 **Not tried**: Armarius's own window; WebKit (Mac, Linux); a real library; "My choice" of "To organize" drawn in a browser; a method that composes letters (Japanese, Chinese), but for a test that plays its events; a language read from right to left; a screen reader; how long the index takes to give the names at 100,000 books.
+
+### The Kobo of the Linux run had no number yet (2026-12-29)
+
+`a_reader_is_told_from_the_other_disks` failed on `main` (run 52614031651, commit `231bb87`, job `linux`, "Rust, on a real Linux, the disks"): the key of the made-up Kobo was `KOBO eReader-KOBO eReader@…` where it begins by `70A0-0070-`, the number its disk is made with. Once in the 132 runs of the CI that ended on `main` since 2026-12-21; no change merged since the last green run touches `device.rs`.
+
+- **Where the number comes from** [seen]. On Linux a disk's number is read in `/dev/disk/by-uuid`, where the system (udev) names each disk; a disk that is not named there is given the name of its folder instead (`device.rs`, `mounted`). The key that failed is that name written twice: the disk was mounted and not named.
+- **The system names a disk after it is mounted, and now and then a second after** [measured]. On a branch that is never merged, a workflow mounted the step's five disks as the step does, a hundred times a job, on 24 of GitHub's computers (Ubuntu 26.04, 4 processors), half of them with every processor kept busy as when `cargo` starts (run 52620963745). When the last disk was mounted, the Kobo had no name yet 29 times in 2,400 (23 at rest, 6 busy); it came more than 500 ms later 17 times, and 1,149 ms at the latest. Once named it stayed named.
+- **In the run that failed** the test began about a second after the mounts, by the times of its log (the packages installed at 21:22:29.07, the test at 21:22:31.13). That it fell in that second is the conclusion: the run kept nothing of `/dev/disk/by-uuid`.
+- **A first trial said nothing.** One mount a job on 24 computers: the name was there every time, 4 to 9 ms after the last mount. 24 was too few for a thing seen once in 132.
+- **The workflow now waits** before the two tests: `udevadm settle`, then until the Kobo's name is there, 30 seconds at most, and lists `/dev/disk/by-uuid` if it never comes. The second wait is for what the first series saw once: the system's queue found empty 65 ms before the name was there, asked without waiting.
+
+| `[measured]`, 2,400 mounts each series | Before | With the wait |
+|---|--:|--:|
+| The Kobo not named when the tests begin | 29 | 0 |
+| Waited, on average | 0 | 60 ms at rest, 74 ms busy |
+| Waited, at most | 0 | 1,214 ms |
+
+The second series (run 52622853285) counted the same 29 unnamed at the last mount (18 at rest, 11 busy), and none after `udevadm settle` alone.
+
+**The application is left as it is** [thought]. An e-reader that is plugged in is named by the system before a desktop mounts it. The second without a name is that of a file mounted as a disk by hand, and "Use it as an e-reader" pressed within it would be kept under the folder's name, then asked again.
+
+**Checked**: the job `linux` started by hand on this branch, the step and its two tests passing.
+
+**Not tried**: that the fault is gone from the job itself, which would take some hundreds of its runs; a real e-reader on a computer with Linux; a Linux where nothing names the disks.
