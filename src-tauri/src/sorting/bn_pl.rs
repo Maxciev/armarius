@@ -299,7 +299,9 @@ fn weighed(mut editions: Vec<Value>, authors: &[String]) -> Value {
     let original = most_said(originals.iter().copied(), norm).and_then(|(most, _)| {
         let same = || originals.iter().copied().filter(|t| norm(t) == norm(most));
         let whole = same().map(|t| words(t).len()).max()?;
-        most_said(same().filter(|t| words(t).len() == whole), str::to_lowercase).map(|(title, _)| title.to_string())
+        let (said, _) = most_said(same().filter(|t| words(t).len() == whole), str::to_lowercase)?;
+        // ("Guards! Guards!", and "Guards! guards!")
+        most_said(same().filter(|t| t.to_lowercase() == said.to_lowercase()), str::to_string).map(|(title, _)| title.to_string())
     });
     if series.is_none() {
         for edition in &mut editions {
@@ -558,7 +560,14 @@ mod tests {
         let kings = |year: &str, title: &str| {
             record(&format!("s{year}"), &[("041", "$apol$heng"), ("100", "$aMartin, George R. R."), ("245", "$aStarcie królów /"), ("246", &format!("$iTytuł oryginału:$a{title}"))])
         };
-        let shelf = [kings("2000", "Clash of kings"), kings("2004", "Clash of kings"), kings("2011", "A clash of kings"), kings("2012", "A clash of kings."), kings("2019", "The clash of Kings")];
+        let shelf = [
+            kings("2000", "Clash of kings"),
+            kings("2004", "Clash of kings"),
+            kings("2010", "A Clash of kings"),
+            kings("2011", "A clash of kings"),
+            kings("2012", "A clash of kings."),
+            kings("2019", "The clash of Kings"),
+        ];
         assert_eq!(of("Starcie królów", "George R. R. Martin", &[], &shelf)["original_title"], json!("A clash of kings"));
         // a book written in Polish, with its text in English beside it
         let both = record("s1992", &[("041", "$aeng$apol$hpol"), ("100", "$aMickiewicz, Adam$d(1798-1855)"), ("240", "$aPan Tadeusz czyli Ostatni zajazd na Litwie"), ("245", "$aPan Tadeusz /")]);
