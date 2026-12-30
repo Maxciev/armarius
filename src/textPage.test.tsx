@@ -283,7 +283,7 @@ describe("a place found", () => {
     return places;
   }
   const backToThem = async (at: Opened) => {
-    await at.user.click(within(screen.getByRole("tablist", { name: "Open books" })).getByRole("tab", { name: "Library" }));
+    await at.user.click(within(screen.getByRole("tablist", { name: "Open books" })).getByRole("tab", { name: "In the text" }));
     await waitFor(() => expect(found().length).toBeGreaterThan(0));
   };
 

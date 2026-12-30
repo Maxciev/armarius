@@ -112,7 +112,7 @@ export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRe
           return (
             <>
               <CardStack lib={lib} lines={lines} ids={s.firsts} />
-              <span className="series-name" dir="auto">
+              <span className="series-name" dir="auto" title={s.name}>
                 {s.name}
               </span>
               <span className="muted" dir="auto">

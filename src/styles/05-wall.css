@@ -170,17 +170,29 @@
   display: block;
 }
 
+/* the title in the place of the picture, from the top (under the number and the marks drawn there):
+   the beginning of a long one is what is read, and a name without a space is broken */
 .cover-missing {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: var(--space-6);
+  padding: var(--space-20) var(--space-4) var(--space-4);
   text-align: center;
   font-family: var(--font-title);
   font-weight: 600;
   color: var(--muted);
+}
+
+.cover-missing > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  line-height: 1.25;
 }
 
 .badge {
@@ -208,6 +220,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* (a title of one long word: broken, so that the "…" of its second line is seen) */
+  overflow-wrap: anywhere;
 }
 
 /* a book whose line has not come yet: a cover's shape and a line's, dimmed (session 25: the wall
@@ -301,6 +315,12 @@
   font-size: var(--text-xl);
   font-weight: 600;
   margin-top: var(--space-3);
+  /* (two lines, the whole name under the pointer: a longer one stretched its whole row of cards) */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .stack {

@@ -201,7 +201,7 @@ describe("a book's page", () => {
         within(volumes)
           .getAllByRole("button", { name: /^\d\. Book/ })
           .map((b) => b.getAttribute("aria-label")),
-      ).toEqual(["2. Book 004", "6. Book 016", "8. Book 022"]),
+      ).toEqual(["2. Book 004", "4. Book 010", "6. Book 016", "8. Book 022"]),
     );
     expect(volumes.querySelector("[aria-current]")?.getAttribute("title")).toBe("Book 010");
     await user.click(within(volumes).getByRole("button", { name: "6. Book 016" }));
