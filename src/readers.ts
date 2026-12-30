@@ -14,8 +14,10 @@ export interface KnownReader {
   color?: string | null;
   /** Whose it is: a first name, or none. */
   owner?: string | null;
-  /** Whose it is, among the people of the library (`people.ts`); none: its first name says it. */
+  /** Whose it is, among the people of the library (`people.ts`); none: nobody said. */
   person?: string | null;
+  /** Nobody's, in a library that has, or had, several people: what it says was read is not kept. */
+  nobodys?: boolean;
   /** The address books are sent to by mail ("…@kindle.com"), or none. */
   address?: string | null;
   /** What it takes by mail, best first; empty while it has no address. */

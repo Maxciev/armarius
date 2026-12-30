@@ -554,7 +554,7 @@ export class Backend {
         this.readers = this.readers.filter((r) => r.key !== args.key);
         return null;
       case "readers_known":
-        return [...this.readers];
+        return this.readers.map((reader) => (this.people.isNobodys(reader) ? { ...reader, nobodys: true } : reader));
       case "devices":
         return [...this.plugged];
       case "convert_plans":

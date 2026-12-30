@@ -6,7 +6,23 @@ import { useTranslation } from "react-i18next";
 import { confirmFirst } from "../dialogs";
 import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
-import { FIRST, addPerson, askPeople, atWindow, changePerson, personColour, personName, readersNamed, removePerson, usePeople, type Person } from "../people";
+import {
+  FIRST,
+  addPerson,
+  askPeople,
+  atWindow,
+  changePerson,
+  personColour,
+  personName,
+  beginAgain,
+  giveReader,
+  ownerOf,
+  removePerson,
+  sameName,
+  usePeople,
+  usePeopleAway,
+  type Person,
+} from "../people";
 import { READER_COLORS, type KnownReader } from "../readers";
 import type { Settings } from "../types";
 import { PersonDot } from "./WhoReads";
@@ -44,7 +60,7 @@ function NameInPlace({ label, value, required, onSave }: { label: string; value:
   );
 }
 
-function PersonLine({ person, people, here, onRemove }: { person: Person; people: readonly Person[]; here: boolean; onRemove: () => void }) {
+function PersonLine({ person, people, here, onNamed, onRemove }: { person: Person; people: readonly Person[]; here: boolean; onNamed: () => void; onRemove: () => void }) {
   const { t } = useTranslation();
   const id = useId();
   const name = personName(person, t);
@@ -53,7 +69,7 @@ function PersonLine({ person, people, here, onRemove }: { person: Person; people
     <li>
       <div className="person-line">
         <PersonDot colour={personColour(people, person.id)} name={name} />
-        <NameInPlace label={t("people.name")} value={person.name} required onSave={(name) => changePerson(person.id, { name })} />
+        <NameInPlace label={t("people.name")} value={person.name} required onSave={(name) => changePerson(person.id, { name }).then(onNamed)} />
         {here ? <span className="muted small">{t("people.here")}</span> : null}
         {person.id === FIRST ? null : (
           <button type="button" className="link small person-remove" aria-label={t("people.removeOne", { name })} onClick={onRemove}>
@@ -83,36 +99,85 @@ function PersonLine({ person, people, here, onRemove }: { person: Person; people
   );
 }
 
-/** Someone added; the first, whose marks are there already, is given a name with them when they have none. */
+/** Whose an e-reader is, to be chosen among the people; `onChange` says it. */
+function WhoseReader({ people, reader, onChange }: { people: readonly Person[]; reader: KnownReader; onChange: (person: string) => void }) {
+  const { t } = useTranslation();
+  const owner = ownerOf(people, reader);
+  return (
+    <label className="owner-field">
+      <span className="muted small">{t("settings.readerOwner")}</span>
+      <select value={owner ?? ""} onChange={(e) => onChange(e.currentTarget.value)}>
+        {owner === null ? (
+          <option value="" disabled>
+            {t(reader.person ? "people.nobody" : "people.nobodys")}
+          </option>
+        ) : null}
+        {people.map((person) => (
+          <option key={person.id} value={person.id}>
+            {personName(person, t)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * Whose this e-reader is, once the library has several people, or had: with what it costs that it
+ * is nobody's. While their list is away nothing can be chosen, and it is said.
+ */
+export function ReaderPerson({ reader, onChanged }: { reader: KnownReader; onChanged: () => void }) {
+  const { t } = useTranslation();
+  const people = usePeople();
+  const away = usePeopleAway();
+  if (away) return <span className="muted small reader-nobodys">{t("people.away")}</span>;
+  const give = (person: string) => giveReader(reader.key, person).then(onChanged, (e: unknown) => sayFailed(errorMessage(e)));
+  return (
+    <>
+      <WhoseReader people={people} reader={reader} onChange={(person) => void give(person)} />
+      {ownerOf(people, reader) === null ? <span className="muted small reader-nobodys">{t("people.nobodysHint")}</span> : null}
+    </>
+  );
+}
+
+/** Whoever is being added, among those an e-reader can be given to. */
+const NEW = "new";
+
+/**
+ * Someone added. The first, whose marks are there already, is given a name with them when they have
+ * none; and whose each e-reader is is asked, for those nobody said it of: what is read on it goes to
+ * them from then on.
+ */
 function AddPerson({ people, readers, onReadersChanged }: { people: readonly Person[]; readers: readonly KnownReader[]; onReadersChanged: () => void }) {
   const { t } = useTranslation();
   const [own, setOwn] = useState("");
   const [name, setName] = useState("");
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const unnamed = !people[0].name;
+  const who = name.trim();
+  const asked = readers.filter((reader) => people.length === 1 || (reader.nobodys && !reader.person));
+  // (one that has this first name already is theirs, unless it is said otherwise)
+  const whose = (reader: KnownReader): string => chosen[reader.key] ?? (!reader.person && sameName(reader.owner ?? "", who) ? NEW : (ownerOf(people, reader) ?? ""));
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    const who = name.trim();
-    // (an e-reader that has this first name already becomes theirs: said before, as what is read
-    // on it goes elsewhere from then on)
-    const taken = readersNamed(readers, who);
-    if (taken.length) {
-      const parts = [t("people.takesReader", { name: who, readers: new Intl.ListFormat(document.documentElement.lang || "en").format(taken.map((r) => r.name || t("reader.familyOther"))) })];
-      if (taken.some((r) => r.sync?.on && r.sync.shelf)) parts.push(t("people.takesShelf"));
-      if (!(await confirmFirst(parts.join("\n"), { yes: t("people.add"), no: t("book.cancel") }))) return;
-    }
     setBusy(true);
     try {
       if (unnamed) await changePerson(FIRST, { name: own.trim() });
-      await addPerson(who);
-      if (taken.length) onReadersChanged();
+      // (those of who is there already first: none is nobody's in between)
+      const given = asked.map((reader) => [reader.key, whose(reader)] as const);
+      for (const [key, person] of given) if (person && person !== NEW) await giveReader(key, person);
+      const added = await addPerson(who);
+      if (added) for (const [key, person] of given) if (person === NEW) await giveReader(key, added);
       setName("");
       setOwn("");
+      setChosen({});
       say(t("people.added", { name: who }));
     } catch (e) {
       sayFailed(errorMessage(e));
     } finally {
       setBusy(false);
+      if (asked.length) onReadersChanged();
     }
   };
   return (
@@ -127,7 +192,30 @@ function AddPerson({ people, readers, onReadersChanged }: { people: readonly Per
         <span>{t("people.newName")}</span>
         <input type="text" dir="auto" value={name} maxLength={40} autoComplete="off" onChange={(e) => setName(e.currentTarget.value)} />
       </label>
-      <button type="submit" className="secondary" disabled={busy || !name.trim() || (unnamed && !own.trim())}>
+      {who && asked.length ? (
+        <fieldset className="person-readers">
+          <legend>{t("people.readers")}</legend>
+          <p className="muted small">{t("people.readersHint")}</p>
+          {asked.map((reader) => (
+            <div key={reader.key}>
+              <label>
+                <bdi>{reader.name || t("reader.familyOther")}</bdi>
+                <select value={whose(reader)} onChange={(e) => setChosen({ ...chosen, [reader.key]: e.currentTarget.value })}>
+                  {whose(reader) ? null : <option value="">{t("people.nobodys")}</option>}
+                  {people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {(person.id === FIRST && own.trim()) || personName(person, t)}
+                    </option>
+                  ))}
+                  <option value={NEW}>{who}</option>
+                </select>
+              </label>
+              {whose(reader) === NEW && reader.sync?.on && reader.sync.shelf ? <span className="muted small">{t("people.takesShelf", { name: who })}</span> : null}
+            </div>
+          ))}
+        </fieldset>
+      ) : null}
+      <button type="submit" className="secondary" disabled={busy || !who || (unnamed && !own.trim())}>
         {t("people.add")}
       </button>
     </form>
@@ -147,6 +235,7 @@ interface Props {
 export function PeoplePart({ library, settings, onSettings, readers, onReadersChanged }: Props) {
   const { t } = useTranslation();
   const people = usePeople();
+  const away = usePeopleAway();
   useEffect(() => {
     if (library) void askPeople();
   }, [library]);
@@ -157,12 +246,39 @@ export function PeoplePart({ library, settings, onSettings, readers, onReadersCh
     try {
       await removePerson(person.id);
       if (settings?.person === person.id) onSettings({ ...settings, person: null });
+      onReadersChanged();
       say(t("people.removed", { name }));
     } catch (e) {
       sayFailed(errorMessage(e));
       void askPeople();
     }
   };
+  // (the list may come back by itself, brought by what syncs the folder: only the user knows that it
+  // will not)
+  const again = async () => {
+    if (!(await confirmFirst(t("people.againConfirm"), { yes: t("people.again"), no: t("book.cancel") }))) return;
+    try {
+      await beginAgain();
+      onReadersChanged();
+    } catch (e) {
+      sayFailed(errorMessage(e));
+    }
+  };
+  if (away)
+    return (
+      <section className="panel settings" aria-labelledby="t-people">
+        <h2 id="t-people">{t("people.title")}</h2>
+        <p role="status">{t("people.away")}</p>
+        <div className="folder-actions">
+          <button type="button" className="secondary" onClick={() => void askPeople()}>
+            {t("people.look")}
+          </button>
+          <button type="button" className="link small" onClick={() => void again()}>
+            {t("people.again")}
+          </button>
+        </div>
+      </section>
+    );
   return (
     <section className="panel settings" aria-labelledby="t-people">
       <h2 id="t-people">{t("people.title")}</h2>
@@ -170,7 +286,7 @@ export function PeoplePart({ library, settings, onSettings, readers, onReadersCh
       {people.length > 1 ? (
         <ul className="reader-colors people">
           {people.map((person) => (
-            <PersonLine key={person.id} person={person} people={people} here={person.id === here.id} onRemove={() => void remove(person)} />
+            <PersonLine key={person.id} person={person} people={people} here={person.id === here.id} onNamed={onReadersChanged} onRemove={() => void remove(person)} />
           ))}
         </ul>
       ) : null}

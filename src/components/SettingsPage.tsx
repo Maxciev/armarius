@@ -49,8 +49,8 @@ import { AssistantPart } from "./Assistant";
 import { SharingPart } from "./Sharing";
 import { KoboSync } from "./KoboSync";
 import { MySetup } from "./MySetup";
-import { PeoplePart } from "./People";
-import { ownerOf, personName, usePeople } from "../people";
+import { PeoplePart, ReaderPerson } from "./People";
+import { usePeople, usePeopleAway } from "../people";
 import { AddReader, AddressField, KindleNote, MailAccountPart } from "./ByMail";
 import { Shortcuts } from "./Shortcuts";
 import { Licences } from "./Licences";
@@ -517,6 +517,7 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
 function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; onReadersChanged: () => void }) {
   const { t } = useTranslation();
   const people = usePeople();
+  const away = usePeopleAway();
   const notSaved = (e: unknown) => sayFailed(t("said.settingNotSaved"), e);
 
   /** Each one in the family picks the colour of their own reader (null: the one the app gives). */
@@ -533,16 +534,6 @@ function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; on
   const setReaderOwner = async (key: string, owner: string) => {
     try {
       await invoke("reader_set_owner", { key, owner });
-      onReadersChanged();
-    } catch (e) {
-      notSaved(e);
-    }
-  };
-
-  /** The same, once the library has several people: one of them. */
-  const setReaderPerson = async (key: string, person: string) => {
-    try {
-      await invoke("reader_set_person", { key, person });
       onReadersChanged();
     } catch (e) {
       notSaved(e);
@@ -587,22 +578,8 @@ function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; on
                     {readerInitial(reader.owner)}
                   </span>{" "}
                   <bdi id={nameId}>{reader.name || t("reader.familyOther")}</bdi>
-                  {people.length > 1 ? (
-                    <label className="owner-field">
-                      <span className="muted small">{t("settings.readerOwner")}</span>
-                      <select value={ownerOf(people, reader) ?? ""} onChange={(e) => void setReaderPerson(reader.key, e.currentTarget.value)}>
-                        {ownerOf(people, reader) === null ? (
-                          <option value="" disabled>
-                            {t("people.nobody")}
-                          </option>
-                        ) : null}
-                        {people.map((person) => (
-                          <option key={person.id} value={person.id}>
-                            {personName(person, t)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                  {people.length > 1 || away || reader.nobodys ? (
+                    <ReaderPerson reader={reader} onChanged={onReadersChanged} />
                   ) : (
                     <OwnerField owner={reader.owner ?? ""} onSave={(owner) => setReaderOwner(reader.key, owner)} />
                   )}

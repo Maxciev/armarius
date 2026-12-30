@@ -243,6 +243,33 @@ pub fn list(library: &Path) -> AppResult<Vec<Person>> {
     read(library).map(|(file, _)| shown(&file))
 }
 
+/// Begins the list again when it is lost for good, which only the user can say: with whoever
+/// something else here names (`traces`), under the name their e-readers have. Who has none there is
+/// without a name until they are given one, and who had been removed is there again. What could not be
+/// read is kept beside. A list that can be read stays as it is.
+pub fn begin_again(library: &Path, now: i64) -> AppResult<Vec<Person>> {
+    let _held = lock::hold([lock::people(library)]);
+    if let Ok((file, _)) = read(library) {
+        return Ok(shown(&file));
+    }
+    let path = path(library);
+    let seen = bytes_of(&path)?;
+    if let Some(damaged) = &seen {
+        fs::write(path.with_file_name(format!("people-damaged-{now}.json")), damaged)?;
+    }
+    let mut names = crate::device::shelf::names_with_readers(library);
+    let mut file = File::default();
+    for id in std::iter::once(FIRST.to_string()).chain(traces(library)?) {
+        let name = names.remove(&id).and_then(|name| clean(&name).ok()).filter(|name| free(&file, name, None).is_ok()).unwrap_or_default();
+        let marks = id != FIRST && has_file(library, &id);
+        file.people.push(Kept { id, name, marks, changed: card::iso(now), ..Default::default() });
+    }
+    if !card::write_json_unless_changed(&path, &file, seen.as_deref())? {
+        return Err(AppError::new("peopleChanged", path.display()));
+    }
+    Ok(shown(&file))
+}
+
 /// Changes the file, as a shelf's is changed (`shelves::rewrite`).
 fn rewrite(library: &Path, change: impl Fn(&mut File) -> AppResult<()>) -> AppResult<Vec<Person>> {
     let _held = lock::hold([lock::people(library)]);
@@ -1669,6 +1696,48 @@ mod tests {
         }
         // nothing does: the library is one person's, as far as can be known
         assert_eq!(named_by("nothing", Some(r#"{"version":1,"people":[]}"#)).0.0, Ok(Whose::First));
+    }
+
+    /// The list lost for good is begun again, when the user says so, with whoever something else names:
+    /// their marks are theirs again, and their names those their e-readers say.
+    #[test]
+    fn a_list_lost_for_good_is_begun_again() {
+        let place = place("list-lost", &["Mort"]);
+        let (library, data) = (&place.library, &place.data);
+        assert_eq!(begin_again(library, NOW).unwrap().len(), 1);
+        assert!(!path(library).exists(), "nothing was lost: nothing is written");
+        change(library, FIRST, &Change { name: Some("Max".into()), ..Default::default() }, NOW).unwrap();
+        let (zoe, lea) = (place.person("Zoé"), place.person("Léa"));
+        place.sits(Some(&zoe));
+        marks::rate(library, data, place.id("Mort"), Some(4.0), NOW, &mut Vec::new()).unwrap();
+        let readers = library.join(crate::device::shelf::READERS_DIR);
+        fs::create_dir_all(&readers).unwrap();
+        for (key, person, owner) in [("kobo-1", zoe.as_str(), "Zoé"), ("kobo-2", FIRST, "Max"), ("kobo-3", "0123456789abcdef", "Léo")] {
+            fs::write(readers.join(format!("{key}.json")), format!(r#"{{"key":"{key}","person":"{person}","owner":"{owner}"}}"#)).unwrap();
+        }
+        assert_eq!(begin_again(library, NOW).unwrap(), list(library).unwrap(), "a list that is there stays as it is");
+        for lost in [None, Some("{")] {
+            match lost {
+                None => fs::remove_file(path(library)).unwrap(),
+                Some(text) => fs::write(path(library), text).unwrap(),
+            }
+            opened_again(library);
+            assert_eq!(list(library).unwrap_err().code, "peopleUnreadable");
+            let mut people: Vec<(String, String)> = begin_again(library, NOW).unwrap().into_iter().map(|person| (person.id, person.name)).collect();
+            assert_eq!(people.remove(0), (FIRST.to_string(), "Max".to_string()));
+            // (nothing says Léa's name: she is given it again)
+            let mut expected = [("0123456789abcdef", "Léo"), (&zoe, "Zoé"), (&lea, "")].map(|(id, name)| (id.to_string(), name.to_string()));
+            expected.sort();
+            assert_eq!(people, expected);
+            opened_again(library);
+            follow(library, data).unwrap();
+            assert_eq!(marks_of(library, &zoe).unwrap().card("mort").rating, Some(4.0));
+            assert_eq!((at_window(library, data).unwrap(), place.card("Mort").rating), (Some(zoe.clone()), None));
+            change(library, &lea, &Change { name: Some("Léa".into()), ..Default::default() }, NOW).unwrap();
+        }
+        // what could not be read is kept beside
+        let kept = fs::read_dir(library.join(DIR)).unwrap().flatten().find(|entry| entry.file_name().to_string_lossy().starts_with("people-damaged-")).unwrap();
+        assert_eq!(fs::read(kept.path()).unwrap(), b"{");
     }
 
     /// The list there is another computer's, which does not know who is at the window: what they say is

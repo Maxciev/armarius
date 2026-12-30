@@ -10,11 +10,13 @@ import type { Book } from "./types";
 
 const refused = (code: string, detail = "") => ({ code, detail });
 
+type Reader = Pick<KnownReader, "key" | "person" | "owner">;
+
 interface Held {
   books: () => Book[];
   put: (book: Book) => void;
   life: LifeStandIn;
-  readers: () => readonly Pick<KnownReader, "key" | "person" | "owner">[];
+  readers: () => readonly Reader[];
   putReader: (key: string, change: Pick<KnownReader, "person" | "owner">) => void;
 }
 
@@ -30,8 +32,15 @@ export class PeopleStandIn {
   person: string | null = null;
   private readonly away = new Map<string, Said>();
   private made = 0;
+  /** The list is not there: nothing is known of who there is. */
+  isAway = false;
 
   constructor(private readonly held: Held) {}
+
+  /** Whether this e-reader is nobody's: not said whose, or of someone removed, once there were several. */
+  isNobodys({ person }: Pick<Reader, "person">): boolean {
+    return (this.made > 0 || this.isAway) && person !== FIRST && (this.isAway || !this.people.some((p) => p.id === person));
+  }
 
   private there(id: unknown): Person {
     const person = this.people.find((p) => p.id === id);
@@ -61,12 +70,19 @@ export class PeopleStandIn {
 
   /** The answer to a command about people; undefined when it is none. (`set_person` answers with the settings: the caller's.) */
   answer(cmd: string, args: Record<string, unknown> = {}): unknown {
+    if (cmd === "people_begin_again") this.isAway = false;
+    if (this.isAway && /^people$|^person_|^set_person$|^reader_set_person$/.test(cmd)) throw refused("peopleUnreadable", "people.json");
     switch (cmd) {
       case "people":
+      case "people_begin_again":
         break;
-      case "person_add":
-        this.people = [...this.people, { id: `person-${++this.made}`, name: this.checked(String(args.name)), colour: null }];
+      case "person_add": {
+        const person = { id: `person-${++this.made}`, name: this.checked(String(args.name)), colour: null };
+        this.people = [...this.people, person];
+        // (those that have this first name and are nobody's are theirs)
+        for (const { key, person: whose, owner } of this.held.readers()) if (!whose && owner && normalize(owner) === normalize(person.name)) this.held.putReader(key, { person: person.id, owner });
         break;
+      }
       case "person_change": {
         const person = this.there(args.id);
         const change = args.change as { name?: string; colour?: string | null };

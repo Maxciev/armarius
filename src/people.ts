@@ -23,26 +23,33 @@ export const FIRST = "first";
 
 const ALONE: readonly Person[] = [{ id: FIRST, name: "", colour: null }];
 let people = ALONE;
+/** Whether the list is not there, or cannot be read: who the others are is not known then. */
+let away = false;
 const watchers = new Set<() => void>();
-const put = (next: readonly Person[]) => {
-  if (JSON.stringify(next) === JSON.stringify(people)) return;
-  people = next;
+const put = (next: readonly Person[], isAway = false) => {
+  if (isAway === away && JSON.stringify(next) === JSON.stringify(people)) return;
+  [people, away] = [next, isAway];
   for (const watch of watchers) watch();
+};
+const watching = (watch: () => void) => {
+  watchers.add(watch);
+  return () => void watchers.delete(watch);
 };
 
 /** The people of the library, its first before the others. */
-export function usePeople(): readonly Person[] {
-  return useSyncExternalStore(
-    (watch) => {
-      watchers.add(watch);
-      return () => void watchers.delete(watch);
-    },
-    () => people,
-  );
-}
+export const usePeople = (): readonly Person[] => useSyncExternalStore(watching, () => people);
+/** Whether the list of them is away. */
+export const usePeopleAway = (): boolean => useSyncExternalStore(watching, () => away);
 
-/** Asks who they are again. (What fails is said where they are shown: Settings asks too.) */
-export const askPeople = () => invoke<Person[]>("people").then(put, (e: unknown) => console.error("the people", e));
+/** Asks who they are again. When it cannot be known, those last seen stay, and Settings says it. */
+export const askPeople = () =>
+  invoke<Person[]>("people").then(
+    (found) => put(found),
+    (e: unknown) => {
+      console.error("the people", e);
+      if ((e as { code?: string } | null)?.code === "peopleUnreadable") put(people, true);
+    },
+  );
 
 /**
  * Keeps the list: asked with the library, again when the whole of it changed, and when the window
@@ -62,10 +69,18 @@ export function useAskPeople(folder: string | null) {
   }, [folder]);
 }
 
-const changed = async (cmd: string, args: Record<string, unknown>) => put(await invoke<Person[]>(cmd, args));
-export const addPerson = (name: string) => changed("person_add", { name });
+const changed = async (cmd: string, args: Record<string, unknown>) => {
+  put(await invoke<Person[]>(cmd, args));
+  return people;
+};
+/** Adds someone: their identity. */
+export const addPerson = async (name: string) => (await changed("person_add", { name })).find((person) => sameName(person.name, name))?.id;
 export const changePerson = (id: string, change: { name?: string; colour?: string | null }) => changed("person_change", { id, change });
 export const removePerson = (id: string) => changed("person_remove", { id });
+/** Begins the list again, the one there was being lost for good. */
+export const beginAgain = () => changed("people_begin_again", {});
+/** Says whose an e-reader is. */
+export const giveReader = (key: string, person: string) => invoke("reader_set_person", { key, person });
 /** Says who is at the window; the Rust side then sends `library-changed`, whole. */
 export const sitDown = (id: string) => invoke<Settings>("set_person", { id: id === FIRST ? null : id });
 
@@ -75,7 +90,7 @@ export const atWindow = (all: readonly Person[], person: string | null | undefin
 /** Whether there is someone to choose: another person, or one the settings name who is no longer there. */
 export const isShared = (all: readonly Person[], person: string | null | undefined): boolean => all.length > 1 || (!!person && !all.some((p) => p.id === person));
 
-export const personName = (person: Person, t: TFunction): string => person.name || t("people.unnamed");
+export const personName = (person: Person, t: TFunction): string => person.name || t(person.id === FIRST ? "people.unnamed" : "people.noName");
 
 /** Their colour: the one chosen, else the one of their place in the list. */
 export const personColour = (all: readonly Person[], id: string): string => {
@@ -83,16 +98,11 @@ export const personColour = (all: readonly Person[], id: string): string => {
   return all[at]?.colour ?? READER_COLORS[Math.max(at, 0) % READER_COLORS.length];
 };
 
-const sameName = (a: string, b: string) => !!normalize(a) && normalize(a) === normalize(b);
+export const sameName = (a: string, b: string) => !!normalize(a) && normalize(a) === normalize(b);
 
-/** The e-readers whose first name is this one, and that were given to nobody: they become the person's who has it. */
-export const readersNamed = (readers: readonly KnownReader[], name: string): KnownReader[] => readers.filter((r) => !r.person && !!r.owner && sameName(r.owner, name));
-
-/**
- * Whose an e-reader is, as the Rust side sees it (`people::of_reader`): the person it was given to,
- * else the one who has its first name, else the first. Null: someone who is no longer there.
- */
-export function ownerOf(all: readonly Person[], reader: Pick<KnownReader, "person" | "owner">): string | null {
-  if (reader.person) return all.some((p) => p.id === reader.person) ? reader.person : null;
-  return all.find((p) => sameName(p.name, reader.owner ?? ""))?.id ?? FIRST;
+/** Whose an e-reader is, as the Rust side says it. Null: nobody's, or someone's who is no longer there. */
+export function ownerOf(all: readonly Person[], reader: Pick<KnownReader, "person" | "nobodys">): string | null {
+  if (reader.nobodys) return null;
+  const person = reader.person ?? FIRST;
+  return all.some((p) => p.id === person) ? person : null;
 }

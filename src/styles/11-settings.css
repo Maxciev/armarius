@@ -500,6 +500,40 @@
   min-width: 0;
 }
 
+/* Whose the e-readers are, asked with who is added. */
+.person-readers {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.person-readers legend {
+  font-weight: 600;
+  padding: 0;
+}
+.person-readers p {
+  margin: 0;
+}
+.person-readers label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  max-width: none;
+}
+.person-readers bdi {
+  flex: 0 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reader-nobodys {
+  flex-basis: 100%;
+  font-weight: 400;
+}
+
 /* A Kobo's own sync, under its line in Settings › E-readers. */
 .kobo-sync {
   display: grid;

@@ -1026,6 +1026,12 @@ export const BEGINNINGS = [
   { name: "people", at: "?people", does: [page("settings"), part(4), `await __words.at(".people li")`] },
   { name: "people-who", at: "?people", does: [press(".who-reads"), `await __words.at(".context-menu")`] },
   { name: "people-readers", at: "?people", does: [page("settings"), part(3), `await __words.at(".owner-field select")`] },
+  // (the first added: whose the e-readers are is asked with their name; and the list lost)
+  {
+    name: "people-add",
+    does: [page("settings"), part(4), typed(".person-add label:nth-of-type(1) input", "Maxime"), typed(".person-add label:nth-of-type(2) input", "Zoé"), `await __words.at(".person-readers select")`],
+  },
+  { name: "people-away", at: "?people=away", does: [page("settings"), part(4), `await __words.at('#t-people ~ [role="status"]')`] },
   { name: "settings-hardcover", at: "?hardcover-key", does: [page("settings"), part(5)] },
   { name: "settings-nothing-found", at: "?nothingfound", does: [page("settings"), part(3)] },
   // books sent by mail (docs/MAIL.md): the account to set up, saved, refused; a Kindle written to by

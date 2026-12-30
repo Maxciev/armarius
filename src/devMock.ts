@@ -322,6 +322,7 @@ export function installDevMock() {
               color: readerColors.get(r.key) ?? null,
               owner: readerOwners.get(r.key) ?? null,
               person: readerPeople.get(r.key) ?? null,
+              nobodys: people.isNobodys({ person: readerPeople.get(r.key) }),
               address,
               mailFormats: address ? mailFormatsOf(r.profile) : [],
               sync: r.profile === "kobo" ? koboSync : null,
@@ -339,7 +340,8 @@ export function installDevMock() {
     },
     shelves: () => keptShelves,
   });
-  // the people of the library (?people in the address: Maxime, Zoé and Léa, the Kobo being Zoé's)
+  // the people of the library (?people in the address: Maxime, Zoé and Léa, the Kobo being Zoé's and
+  // the Kindle nobody's; ?people=away: their list is not there)
   const readerPeople = new Map<string, string | null>();
   const people = new PeopleStandIn({
     books: () => heldBooks,
@@ -348,7 +350,7 @@ export function installDevMock() {
       heldBooks = heldBooks.map((b) => (b.id === book.id ? book : b));
     },
     life,
-    readers: () => [...readerPeople].map(([key, person]) => ({ key, person })),
+    readers: () => ["A1-KOBOeReader", "C3-Kindle", ...handAdded.map((r) => r.key)].map((key) => ({ key, person: readerPeople.get(key), owner: readerOwners.get(key) })),
     putReader: (key, { person, owner }) => {
       readerPeople.set(key, person ?? null);
       if (owner) readerOwners.set(key, owner);
@@ -359,6 +361,7 @@ export function installDevMock() {
     people.answer("person_change", { id: "first", change: { name: "Maxime" } });
     for (const name of ["Zoé", "Léa"]) people.answer("person_add", { name });
     people.answer("reader_set_person", { key: "A1-KOBOeReader", person: "person-1" });
+    people.isAway = new URLSearchParams(location.search).get("people") === "away";
   }
   let computerName = "Desk";
   let shelfCount = 0;
