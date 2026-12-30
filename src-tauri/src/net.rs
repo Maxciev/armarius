@@ -23,6 +23,7 @@ use crate::error::{AppError, AppResult};
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::io::{Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -215,6 +216,27 @@ fn stand_in_uri(at: &str, uri: &ureq::http::Uri) -> Option<ureq::http::Uri> {
     let host = uri.host()?;
     let rest = uri.path_and_query().map_or("/", |p| p.as_str());
     format!("{at}/{host}{rest}").parse().ok()
+}
+
+/// A line to a service that is not asked by HTTP (`z3950`), each of its addresses given `timeout`.
+/// The stand-in answers for this one too, when there is one.
+pub fn connect(host: &str, port: u16, timeout: Duration) -> std::io::Result<TcpStream> {
+    let at = match stand_in() {
+        Some(at) => at.trim_start_matches("http://").to_string(),
+        None => format!("{host}:{port}"),
+    };
+    #[cfg(test)]
+    if !at.starts_with("127.0.0.1:") {
+        return Err(std::io::Error::other(format!("a test does not reach the internet: {host}")));
+    }
+    let mut last = std::io::Error::other(format!("no address for {host}"));
+    for address in at.to_socket_addrs()? {
+        match TcpStream::connect_timeout(&address, timeout) {
+            Ok(line) => return Ok(line),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
 }
 
 /// An agent of `config`, its requests sent to `stand_in` when there is one.

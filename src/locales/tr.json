@@ -756,6 +756,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF (en eski baskı)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}} (en eski baskı)",
       "bnfOriginalTitle": "“{{title}}” kitabından çeviri.",
       "fromTitle": "Başlıktan okundu",
       "wookSummary": "Wookieepedia (yayıncı metni)",
