@@ -382,6 +382,7 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
         fs::create_dir_all(parent)?;
     }
     fs::rename(&item, &target)?;
+    super::cut_point();
     let _ = fs::remove_file(at.join(NOTE_FILE));
     let _ = fs::remove_dir(&at);
     let changed = match note.kind {
@@ -450,6 +451,14 @@ pub(crate) fn holding(library: &Path, dir: &Path, file: &BookFile) -> Option<(St
         .find(|binned| binned.kind == Kind::File && binned.size == file.size && same(binned))
         .and_then(|binned| Some((held(&binned)?.file_name()?.to_string_lossy().into_owned(), binned)))
         .map(|(name, binned)| (binned.entry, name))
+}
+
+/// The entry of the library's bin that holds the book whose card's id is `book`, the newest, and
+/// where it was: for a book a gesture sent there without the journal saying so.
+pub(crate) fn holding_book(library: &Path, book: &str) -> Option<(String, String)> {
+    let its_card = |binned: &Binned| Card::read(&item(&dir(library).join(&binned.entry))?).ok();
+    let found = list(library).ok()?.into_iter().find(|binned| binned.kind == Kind::Book && its_card(binned).is_some_and(|card| card.id == book))?;
+    Some((found.entry, found.from))
 }
 
 /// Deletes for good the entries named, which the window showed and the user agreed to lose.

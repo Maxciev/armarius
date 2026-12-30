@@ -118,6 +118,10 @@ pub enum Way {
         #[serde(default)]
         at: Vec<usize>,
         back_changed: Option<String>,
+        /// When the card says its files changed as long as this is not turned (empty: it does not
+        /// say): what a turn begun and killed may have changed on the card already.
+        #[serde(default)]
+        left_changed: Option<String>,
     },
     /// A book's folder renamed (`from` → `to`, paths in the library).
     #[serde(rename_all = "camelCase")]
@@ -439,6 +443,9 @@ struct Entry {
     /// In the file's name alone, which changes at once and leaves what is in the file as it was.
     #[serde(skip)]
     begun: Option<bool>,
+    /// A gesture was made since it was begun: what was taken back of it is not done again.
+    #[serde(default)]
+    given_up: bool,
 }
 
 impl Entry {
@@ -452,7 +459,11 @@ impl Entry {
 
     fn file_name(&self, number: u64) -> String {
         let begun = self.begun.map_or("", |back| if back { "-back" } else { "-again" });
-        format!("{number:010}{}{}{begun}.json", if self.done() { "-d" } else { "" }, if self.undone() { "-u" } else { "" })
+        // (a merge begun may have a step turned that is not known of (`keep_so_far`): each key finds it)
+        let merge = self.what.kind == Kind::Merge;
+        let done = self.done() || (merge && self.begun == Some(false) && self.undone());
+        let undone = self.undone() || (merge && self.begun == Some(true) && self.done() && !self.given_up);
+        format!("{number:010}{}{}{begun}.json", if done { "-d" } else { "" }, if undone { "-u" } else { "" })
     }
 }
 
@@ -535,23 +546,35 @@ pub fn record(data: &Path, library: &Path, what: What, ways: Vec<Way>, now: i64)
     fs::create_dir_all(journal(data))?;
     let mut all = named(data);
     let number = all.last().map_or(1, |n| n.number + 1);
-    all.retain(|n| {
-        let gone = n.undone && !n.done;
-        if gone {
+    all.retain_mut(|n| {
+        if !n.undone {
+            return true;
+        }
+        let mut entry = if n.done { read_entry(&n.path) } else { None };
+        if let Some(entry) = &mut entry {
+            give_up(entry);
+        }
+        // (nothing left to turn: a merge killed at the first step of its doing again is such a one)
+        let Some(entry) = entry.filter(Entry::done) else {
             let _ = fs::remove_file(&n.path);
-        }
-        !gone
-    });
-    for half in all.iter_mut().filter(|n| n.undone) {
-        let Some(mut entry) = read_entry(&half.path) else { continue };
-        give_up(&mut entry);
+            return false;
+        };
         // (not written: the new gesture is noted all the same)
-        if write_entry(data, half.number, &entry, Some(&half.path)).is_ok() {
-            half.path = journal(data).join(entry.file_name(half.number));
+        if write_entry(data, n.number, &entry, Some(&n.path)).is_ok() {
+            n.path = journal(data).join(entry.file_name(n.number));
         }
-    }
-    let entry =
-        Entry { library: library_key(library), at: card::iso(now), what, steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(), passed: false, back_as: 0, begun: None };
+        true
+    });
+    let entry = Entry {
+        library: library_key(library),
+        at: card::iso(now),
+        what,
+        steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(),
+        passed: false,
+        back_as: 0,
+        begun: None,
+        given_up: false,
+    };
     write_entry(data, number, &entry, None)?;
     for old in all.iter().take((all.len() + 1).saturating_sub(KEPT)) {
         let _ = fs::remove_file(&old.path);
@@ -564,6 +587,7 @@ fn give_up(entry: &mut Entry) {
     for step in entry.steps.iter_mut().filter(|s| s.state == State::Undone) {
         step.state = State::Left;
     }
+    entry.given_up = true;
 }
 
 /// The newest gesture Ctrl+Z would take back, as the window offers it.
@@ -578,14 +602,15 @@ pub struct Last {
 /// to do one again. Not the newest of those: several gestures on one book are each a change of the
 /// card the one before left, and taken back one by one, the oldest is the first done again. Nor the
 /// oldest: "Undo" on an earlier message takes a gesture back before those made since.
-/// (Taken back in another library, a gesture waits for that library.)
+/// (Taken back in another library, a gesture waits for that library. A merge being taken back when
+/// the program was killed, before its turn was noted, is the last one.)
 fn next(all: Vec<Named>, library: &Path, back: bool) -> Option<Named> {
     if back {
         return all.into_iter().rev().find(|n| n.done);
     }
     let library = library_key(library);
     let undone = all.into_iter().filter(|n| n.undone).filter_map(|n| Some((read_entry(&n.path)?, n)));
-    undone.filter(|(entry, _)| entry.library == library).max_by_key(|(entry, n)| (entry.back_as, n.number)).map(|(_, n)| n)
+    undone.filter(|(entry, _)| entry.library == library).max_by_key(|(entry, n)| (!entry.undone(), entry.back_as, n.number)).map(|(_, n)| n)
 }
 
 /// The gesture Ctrl+Z would take back now (`back`), or Ctrl+Shift+Z do again; None when there is
@@ -706,47 +731,50 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
         return Ok(turned);
     }
+    let merge = entry.what.kind == Kind::Merge;
+    if merge && in_turn && entry.begun == Some(!back) {
+        match settled(library, data, &mut entry, !back, now, bins) {
+            Ok(()) => {
+                keep_so_far(data, number, &entry);
+                entry.begun = None;
+            }
+            // (nothing else to turn: said, and the next key goes to another gesture)
+            Err(left) if to_turn_in_order(&entry.steps, back).is_empty() => {
+                turned.left.push(left);
+                entry.begun = None;
+            }
+            Err(_) => {}
+        }
+    }
     let begun = entry.begun;
     let turning = Turning { in_turn, cut: in_turn && begun == Some(back) };
     {
         // (its name not changed: turned all the same, a kill then is not known for one)
         let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         entry.begun = Some(back);
-        let _ = fs::rename(&path, journal(data).join(entry.file_name(number)));
+        entry.given_up = false;
+        if back && entry.what.kind == Kind::Merge {
+            entry.back_as = next_back(data);
+        }
+        // (its name may be another by now)
+        if let Some(path) = named(data).into_iter().find(|n| n.number == number).map(|n| n.path) {
+            let _ = fs::rename(&path, journal(data).join(entry.file_name(number)));
+        }
     }
-    let merge = entry.what.kind == Kind::Merge;
     if merge && !back {
         with_their_notes(library, data, &mut entry.steps);
     }
     let total: usize = (0..entry.steps.len()).filter(|at| to_turn(&entry.steps, *at, back)).map(|at| entry.steps[at].way.books()).sum();
     let mut done = 0;
     // taken back newest first, done again in the order it was done
-    let order: Vec<usize> = if back { (0..entry.steps.len()).rev().collect() } else { (0..entry.steps.len()).collect() };
-    for at in order {
-        if !to_turn(&entry.steps, at, back) {
-            continue;
-        }
+    for at in to_turn_in_order(&entry.steps, back) {
         if cancel.load(Ordering::SeqCst) {
             turned.stopped = true;
             break;
         }
         let way = entry.steps[at].way.clone();
         done += way.books();
-        // (a book a merge sends away is held, with the one kept, from that last look at its notes)
-        let turned_way = match &way {
-            Way::Bin { book, .. } if merge && !back => notes_are_kept(library, data, &entry.steps, book).and_then(|_held| {
-                if !formats_are_kept(library, data, &entry.steps[..at], book) {
-                    return Err(AppError::new("changedSince", title_of(&way)));
-                }
-                turn_way(library, data, &way, back, turning, now, bins)
-            }),
-            // (the formats a merge brought stay while the book they came from is not back)
-            Way::Files { files, on: true, .. } if merge && back && !other_has_them(library, data, &entry.steps[at..], files) => Err(AppError::new("changedSince", title_of(&way))),
-            // (a file replaced stays when the one that took its place cannot come back)
-            Way::Files { on: false, .. } if !back && !replacement_comes(library, data, &entry.steps[at..]) => Err(AppError::new("notInBin", title_of(&way))),
-            _ => turn_way(library, data, &way, back, turning, now, bins),
-        };
-        match turned_way {
+        match turn_step(library, data, &entry.steps, at, merge, back, turning, now, bins) {
             Ok((next, effects, left)) => {
                 entry.steps[at] = Step { way: next, state: if back { State::Undone } else { State::Done } };
                 turned.count += way.books().saturating_sub(left.len());
@@ -779,11 +807,15 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
                 }
             }
         }
+        if merge {
+            keep_so_far(data, number, &entry);
+        }
         progress(done, total);
     }
     // (out of its turn it left alone what it could not turn, and stopped it did not come to all of it:
-    // what a kill left is still to be known)
-    entry.begun = if in_turn && !(turning.cut && turned.stopped) { None } else { begun };
+    // what a kill left is still to be known; so is the step of a merge that could not be settled)
+    let known = in_turn && !(turning.cut && turned.stopped) && !(merge && begun == Some(!back));
+    entry.begun = if known { None } else { begun };
     let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     // A gesture noted meanwhile may have dropped this one (too old, or wholly taken back), or given
     // its file another name. What is taken back is not done again on top of it (see `record`).
@@ -797,8 +829,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
     let again = path.is_none() && entry.done() && all.iter().filter(|n| n.number > number).count() < KEPT;
     if path.is_some() || again {
         if back {
-            let taken = named(data).into_iter().filter(|n| n.undone).filter_map(|n| read_entry(&n.path));
-            entry.back_as = 1 + taken.map(|e| e.back_as).max().unwrap_or(0);
+            entry.back_as = next_back(data);
         }
         write_entry(data, number, &entry, path.as_deref())?;
     }
@@ -806,6 +837,12 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         let _ = fs::remove_file(&all[0].path);
     }
     Ok(turned)
+}
+
+/// The turn of the next gesture taken back (`Entry::back_as`).
+fn next_back(data: &Path) -> u64 {
+    let taken = named(data).into_iter().filter(|n| n.undone).filter_map(|n| read_entry(&n.path));
+    1 + taken.map(|e| e.back_as).max().unwrap_or(0)
 }
 
 fn title_of(way: &Way) -> String {
@@ -964,12 +1001,104 @@ fn replacement_comes(library: &Path, data: &Path, from: &[Step]) -> bool {
     })
 }
 
+/// What sending a book away, or bringing it back, did, when a turn that was killed did it: the book is
+/// in the library, and no longer in its bin (`back`), or the other way round. None when it did not.
+fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+    let Way::Bin { id, book, title, folder, entry } = way else { return None };
+    let there = index::by_card_id(data, book).ok()?.filter(|at| library.join(&at.folder).join(card::CARD_FILE).is_file());
+    let way = |id: i64, folder: String, entry: Option<String>| Way::Bin { id, book: book.clone(), title: title.clone(), folder, entry };
+    if back {
+        let there = there.filter(|_| !entry.as_ref().is_some_and(|entry| bin::holds(library, entry)))?;
+        let found = index::books(data, &[there.id]).ok()?.pop()?;
+        return Some((way(there.id, there.folder, None), vec![Effect::Changed(Box::new(found))], vec![]));
+    }
+    // (its folder still there: it did not go, whatever keeps the index or its card from being read)
+    if there.is_some() || library.join(folder).is_dir() {
+        return None;
+    }
+    // (in neither: the system's bin took it)
+    let next = match bin::holding_book(library, book) {
+        Some((entry, from)) => way(*id, from, Some(entry)),
+        None => way(*id, folder.clone(), None),
+    };
+    Some((next, vec![Effect::Gone(*id)], vec![]))
+}
+
+/// The steps to turn, in their order: taken back newest first, done again in the order they were done.
+fn to_turn_in_order(steps: &[Step], back: bool) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..steps.len()).filter(|at| to_turn(steps, *at, back)).collect();
+    if back {
+        order.reverse();
+    }
+    order
+}
+
+/// Turns the step `at` of these, if the others allow it: a merge sends no book away, nor takes a
+/// format back, while the other book has not what goes.
+#[allow(clippy::too_many_arguments)]
+fn turn_step(library: &Path, data: &Path, steps: &[Step], at: usize, merge: bool, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+    let way = &steps[at].way;
+    if turning.cut
+        && let Some(already) = moved_already(library, data, way, back)
+    {
+        return Ok(already);
+    }
+    match way {
+        // (a book a merge sends away is held, with the one kept, from that last look at its notes)
+        Way::Bin { book, .. } if merge && !back => notes_are_kept(library, data, steps, book).and_then(|_held| {
+            if !formats_are_kept(library, data, &steps[..at], book) {
+                return Err(AppError::new("changedSince", title_of(way)));
+            }
+            turn_way(library, data, way, back, turning, now, bins)
+        }),
+        // (the formats a merge brought stay while the book they came from is not back)
+        Way::Files { files, on: true, .. } if merge && back && !other_has_them(library, data, &steps[at..], files) => Err(AppError::new("changedSince", title_of(way))),
+        // (a file replaced stays when the one that took its place cannot come back)
+        Way::Files { on: false, .. } if !back && !replacement_comes(library, data, &steps[at..]) => Err(AppError::new("notInBin", title_of(way))),
+        _ => turn_way(library, data, way, back, turning, now, bins),
+    }
+}
+
+/// A merge killed while it was turned `back` (or done again), and now asked for the other way: the
+/// one step the journal may not know of (see `keep_so_far`) is ended first, so that every step is
+/// where the journal says. What could not be ended, and why.
+fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, bins: &Bins) -> Result<(), LeftAlone> {
+    if !back {
+        with_their_notes(library, data, &mut entry.steps);
+    }
+    // (of the notes, turned again whatever became of them, nothing is unknown: `to_turn`)
+    let waits = if back { State::Done } else { State::Undone };
+    let Some(at) = to_turn_in_order(&entry.steps, back).into_iter().find(|at| entry.steps[*at].state == waits) else { return Ok(()) };
+    match turn_step(library, data, &entry.steps, at, true, back, Turning { in_turn: true, cut: true }, now, bins) {
+        // (what it changed is not told: the step is turned the other way at once, and tells it)
+        Ok((way, ..)) => {
+            entry.steps[at] = Step { way, state: if back { State::Undone } else { State::Done } };
+            Ok(())
+        }
+        Err(error) => Err(LeftAlone { title: title_of(&entry.steps[at].way), error }),
+    }
+}
+
+/// Notes in the journal how far a merge is turned, after each of its steps: a program killed leaves one
+/// at most that the journal does not know of. Each of its steps rests on what the one before left.
+fn keep_so_far(data: &Path, number: u64, entry: &Entry) {
+    super::cut_point();
+    let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(at) = named(data).into_iter().find(|n| n.number == number).map(|n| n.path) else { return };
+    // (whole or not at all, and before its name: the name alone never says more than what is in it)
+    if card::json_bytes(entry).is_ok_and(|bytes| crate::durable::write(&at, &bytes).is_ok()) {
+        super::cut_point();
+        let _ = fs::rename(&at, journal(data).join(entry.file_name(number)));
+    }
+    super::cut_point();
+}
+
 /// Takes one book back (`back`), or does it again. The way to turn it the other way next time,
 /// what changed, and (for a shelf) the books left alone.
 fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
     match way {
         Way::Card { id, book, title: _, kept, seen, folder } => {
-            let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), now)?;
+            let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), turning.cut, now)?;
             Ok((next, vec![Effect::Changed(Box::new(book))], vec![]))
         }
         Way::Reading { id, book, title: _, back: mark, back_changed, seen, rated, marks } => {
@@ -1050,13 +1179,16 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             index::fields_changed(library, data)?;
             Ok((way.clone(), vec![Effect::Field], vec![]))
         }
-        Way::Files { id, book, title, files, on, entries, at, back_changed } => {
+        Way::Files { id, book, title, files, on, entries, at, back_changed, left_changed } => {
             let (location, mut open) = Open::book(library, data, *id)?;
             if open.card.id != *book {
                 return Err(AppError::new("bookNotInLibrary", id));
             }
             let dir = open.dir.clone();
-            let changed_now = open.card.changed.get("files").cloned();
+            let changed_now = match left_changed {
+                Some(when) if turning.cut => Some(when.clone()).filter(|when| !when.is_empty()),
+                _ => open.card.changed.get("files").cloned(),
+            };
             let present = if back { !on } else { *on };
             // Another file of the format may have taken its place, and its name, since: that one does
             // not leave. Nor is it given a second beside it, when the gesture is asked for before its
@@ -1173,7 +1305,8 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                     }
                 }
             }
-            let next = Way::Files { id: *id, book: book.clone(), title: title.clone(), files: named, on: *on, entries: next_entries, at: places, back_changed: changed_now };
+            let left_changed = Some(back_changed.clone().unwrap_or_default());
+            let next = Way::Files { id: *id, book: book.clone(), title: title.clone(), files: named, on: *on, entries: next_entries, at: places, back_changed: changed_now, left_changed };
             drop(open);
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
@@ -1194,7 +1327,8 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             let (location, open) = Open::book(library, data, id)?;
             // (the other book: back by now, unless its bin was emptied or it was removed since)
             let from = index::by_card_id(data, other)?.map(|other| library.join(other.folder));
-            let brought = if back { notes::take_back(&open.dir, from.as_deref(), brought, now)? } else { notes::bring(&open.dir, from.as_deref(), another_file, brought, now)? };
+            let brought =
+                if back { notes::take_back(&open.dir, from.as_deref(), brought, turning.cut, now)? } else { notes::bring(&open.dir, from.as_deref(), another_file, brought, turning.cut, now)? };
             drop(open);
             let next = Way::Notes { id, book: book.clone(), title: title.clone(), other: other.clone(), another_file: another_file.clone(), brought };
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, id, &location.folder)?))], vec![]))
@@ -1375,7 +1509,10 @@ fn version_back(library: &Path, data: &Path, book: &str, title: &str, file: &str
 /// goes back to `folder_then` when the gesture moved it from there (and that name is free), else
 /// is named as the card put back calls for.
 #[allow(clippy::too_many_arguments)]
-fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, folder_then: Option<&str>, now: i64) -> AppResult<(Way, Book)> {
+fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, folder_then: Option<&str>, cut: bool, now: i64) -> AppResult<(Way, Book)> {
+    if cut && let Some(done) = swapped(library, data, id, book, kept, seen_then, folder_then)? {
+        return Ok(done);
+    }
     let (location, mut open) = held(library, data, id, book, seen_then)?;
     let dir = open.dir.clone();
     let entry = history(&dir).into_iter().find(|e| e.stamp == kept).ok_or_else(|| AppError::new("historyGone", &open.card.title))?;
@@ -1390,21 +1527,68 @@ fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_
     // was about the cover: not with a title)
     let of_the_cover = before.cover != open.card.cover || before.changed.get("cover") != open.card.changed.get("cover");
     let drop_cover = before.cover.is_none() && cover_now && of_the_cover;
-    let again = open.keep(now, cover.is_some() || drop_cover)?;
+    let with_cover = cover.is_some() || drop_cover;
+    // (kept by a turn killed after it: the cover it kept is the one here, or that turn changed it
+    // already, and that entry alone still has it)
+    let kept_already = |entry: &card::HistoryEntry| {
+        let here = fs::read(dir.join(COVER_FILE)).ok();
+        let changed = if cover.is_some() { here == cover } else { here.is_none() && before.cover.is_none() && of_the_cover };
+        changed || if with_cover { entry.cover.as_deref().and_then(|cover| fs::read(cover).ok()) == here } else { entry.cover.is_none() }
+    };
+    let kept_already = if cut { entry_of(&dir, kept, seen_then).filter(kept_already) } else { None };
+    let again = match kept_already {
+        Some(entry) => entry.stamp,
+        None => open.keep(now, with_cover)?,
+    };
+    super::cut_point();
     if let Some(cover) = &cover {
         write_cover(&dir, cover)?;
     } else if drop_cover {
         fs::remove_file(dir.join(COVER_FILE))?;
     }
     // who the book is and its files stay as they are now, whatever they were called then
-    let change = |card: &mut Card| {
-        *card = Card { format: card.format, id: card.id.clone(), files: card.files.clone(), renaming: card.renaming.clone(), ..before.clone() };
-    };
+    let change = |card: &mut Card| *card = with_its_files(&before, card);
+    super::cut_point();
     let folder = tidy_back(library, &location.folder, &mut open, change, folder_then)?;
+    super::cut_point();
     forget_entry(&library.join(&folder), kept);
+    super::cut_point();
     let next = Way::card_moved(id, &open.card, again, &location.folder, &folder);
     drop(open);
     Ok((next, index::refresh(library, data, id, &folder)?))
+}
+
+/// The card `then`, but who the book is and its files, which stay as `card` says.
+fn with_its_files(then: &Card, card: &Card) -> Card {
+    Card { format: card.format, id: card.id.clone(), files: card.files.clone(), renaming: card.renaming.clone(), ..then.clone() }
+}
+
+/// The newest entry of the `history/` of the book in `dir`, but `kept`, that holds the card `seen_then`.
+fn entry_of(dir: &Path, kept: &str, seen_then: &str) -> Option<card::HistoryEntry> {
+    let holds = |entry: &card::HistoryEntry| fs::read(&entry.card).ok().and_then(|bytes| Card::parse(dir, &bytes).ok()).is_some_and(|card| seen(&card) == seen_then);
+    history(dir).into_iter().rev().find(|entry| entry.stamp != kept && holds(entry))
+}
+
+/// What `swap_card` did, when a turn killed after it wrote the card did it: the entry `kept` is gone
+/// from `history/`, or its card is the book's now. What was left to do (its files' names, its
+/// folder's) is done. None when the card is not such a one.
+fn swapped(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, folder_then: Option<&str>) -> AppResult<Option<(Way, Book)>> {
+    let (location, mut open) = Open::book(library, data, id)?;
+    if open.card.id != book || seen(&open.card) == seen_then {
+        return Ok(None);
+    }
+    if let Some(entry) = history(&open.dir).into_iter().find(|entry| entry.stamp == kept) {
+        let before = Card::parse(&open.dir, &fs::read(&entry.card)?)?;
+        if with_its_files(&before, &open.card) != open.card {
+            return Ok(None);
+        }
+    }
+    let Some(again) = entry_of(&open.dir, kept, seen_then) else { return Ok(None) };
+    let folder = tidy_back(library, &location.folder, &mut open, |_| {}, folder_then)?;
+    forget_entry(&library.join(&folder), kept);
+    let next = Way::card_moved(id, &open.card, again.stamp, &location.folder, &folder);
+    drop(open);
+    Ok(Some((next, index::refresh(library, data, id, &folder)?)))
 }
 
 /// `path` made whole by the system (`canonicalize`: a `subst` drive, a link or a short name gives

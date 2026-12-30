@@ -267,7 +267,7 @@ fn note_files_in(open: &mut Open, id: i64, files: Vec<BookFile>, now: i64, noted
         }
         card.changed.insert("files".into(), stamp.clone());
     })?;
-    noted.push(Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files, on: true, entries: vec![], at: vec![], back_changed });
+    noted.push(Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files, on: true, entries: vec![], at: vec![], back_changed, left_changed: Some(stamp) });
     Ok(())
 }
 
@@ -354,7 +354,7 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
         noted.push(Way::card_moved(keep, &open.card, kept, &kept_at.folder, &folder));
         super::cut_point();
     }
-    let brought = notes::bring(&library.join(&folder), Some(&from), &another_file, &notes::Brought::new(), now)?;
+    let brought = notes::bring(&library.join(&folder), Some(&from), &another_file, &notes::Brought::new(), false, now)?;
     noted.push(Way::Notes { id: keep, book: open.card.id.clone(), title: open.card.title.clone(), other: theirs.id.clone(), another_file, brought });
     super::cut_point();
     drop(open);
@@ -421,7 +421,17 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
         // off the card, then to the library's bin, from which Ctrl+Z brings it back
         let at = had.0.iter().position(|f| f.name == earlier.name).into_iter().collect();
         let (book, title) = (open.card.id.clone(), open.card.title.clone());
-        let out = |entry: String| Way::Files { id, book, title, files: vec![earlier.clone()], on: false, entries: vec![entry], at, back_changed: had.1.clone() };
+        let out = |entry: String| Way::Files {
+            id,
+            book,
+            title,
+            files: vec![earlier.clone()],
+            on: false,
+            entries: vec![entry],
+            at,
+            back_changed: had.1.clone(),
+            left_changed: Some(had.1.clone().unwrap_or_default()),
+        };
         open.write(|card| card.files.retain(|f| f.name != earlier.name))?;
         super::cut_point();
         let entry = match bin::file_away(library, &dir, &open.card, earlier, &open.card.title) {
@@ -1557,6 +1567,205 @@ mod tests {
                         all.extend(book.formats);
                     }
                     assert!(["EPUB", "AZW3", "MOBI"].iter().all(|format| all.iter().any(|f| f == format)), "{said}: {all:?}");
+                }
+            }
+        }
+    }
+
+    /// What a turn left: what was left alone; each book's folder, card and notes (but the ids, which
+    /// differ from one library to the next), the names of its files (but one whose writing was cut,
+    /// which the next opening takes away), the size of its cover; the bin.
+    fn all_of(place: &Place, turned: &undo::Turned) -> Value {
+        let without_ids = |mut value: Value| {
+            fn strip(value: &mut Value) {
+                match value {
+                    Value::Object(fields) => {
+                        fields.remove("id");
+                        // (a note's date: later when it was turned more times)
+                        if fields.get("changed").is_some_and(Value::is_string) {
+                            fields.remove("changed");
+                        }
+                        fields.values_mut().for_each(strip);
+                    }
+                    // (the notes are in the order of their ids)
+                    Value::Array(all) => {
+                        all.iter_mut().for_each(strip);
+                        if all.iter().any(Value::is_object) {
+                            all.sort_by_key(|one| one["text"].to_string());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            strip(&mut value);
+            value
+        };
+        let mut books: Vec<Value> = index::load(&place.data)
+            .unwrap()
+            .into_iter()
+            .map(|book| {
+                let dir = place.library.join(&book.path);
+                let mut names: Vec<String> = fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n != "history" && !n.ends_with(crate::durable::PART)).collect();
+                names.sort();
+                let json = |name: &str| fs::read(dir.join(name)).ok().map(|bytes| without_ids(serde_json::from_slice(&bytes).unwrap()));
+                serde_json::json!({ "at": book.path, "names": names, "card": json(card::CARD_FILE), "notes": json(notes::NOTES_FILE), "cover": fs::metadata(dir.join(COVER_FILE)).map(|m| m.len()).ok() })
+            })
+            .collect();
+        books.sort_by_key(|book| book["at"].to_string());
+        let mut binned: Vec<String> = bin::list(&place.library).unwrap().into_iter().map(|b| format!("{:?} {}", b.kind, b.from)).collect();
+        binned.sort();
+        serde_json::json!({ "left": turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>(), "books": books, "bin": binned })
+    }
+
+    /// A merge taken back, or done again, by a program killed at each step of it, then turned once
+    /// more: that turn, and the one after, leave all as if the program had not been killed. Of two
+    /// books, whose title, cover and notes come from the one that goes; of the same, turned first the
+    /// other way (`other_way`); and of three. The gestures made before and after the merge wait.
+    #[test]
+    fn a_merge_killed_at_each_step_is_made_good() {
+        let made = |three: bool, other_way: bool, back: bool| {
+            let name = format!("merge-good-{three}-{other_way}-{back}");
+            let place = if three {
+                three_made_one(&name, true)
+            } else {
+                let (place, first, second) = with_a_note(&name);
+                notes::put(&place.library, &place.data, first, &notes::tests::highlight("the first's", 0.1), 1_795_500_000).unwrap();
+                if !back {
+                    edited(&place, first, "Gollancz");
+                }
+                let picks = Picks { fields: [("title".to_string(), Pick::Other)].into(), cover: Some(Pick::Other) };
+                let mut ways = Vec::new();
+                merge_noted(&place.library, &place.data, first, second, &picks, 1_795_500_000, &|_| Err("no bin here".into()), &mut ways).unwrap();
+                undo::record(&place.data, &place.library, What { kind: Kind::Merge, count: 2, name: "Mort".into() }, ways, 1_795_500_000).unwrap();
+                if back {
+                    edited(&place, first, "Gollancz");
+                    assert!(turn(&place, true).left.is_empty());
+                }
+                place
+            };
+            if !back {
+                assert!(turn(&place, true).left.is_empty());
+            }
+            place
+        };
+        let turns = |place: &Place, back: bool| [back, !back, back].map(|back| all_of(place, &turn(place, back)));
+        let cut_at_each_step = |three: bool, other_way: bool, back: bool| {
+            let whole = turns(&made(three, other_way, back), back);
+            assert!(whole.iter().all(|turn| turn["left"].as_array().unwrap().is_empty()), "{whole:#?}");
+            let mut wrong = Vec::new();
+            for at in 1.. {
+                let place = made(three, other_way, back);
+                if !killed_at(&place, back, at) {
+                    assert!(at > 6, "the steps of a merge");
+                    break;
+                }
+                // (the key pressed first leaves all as it does when nothing was killed)
+                let (first, whole) = if other_way { (!back, &whole[1..]) } else { (back, &whole[..2]) };
+                for (n, (cut, whole)) in turns(&place, first).iter().zip(whole).enumerate() {
+                    if cut != whole {
+                        let differ: Vec<&str> = ["left", "books", "bin"].into_iter().filter(|key| cut[key] != whole[key]).collect();
+                        wrong.push(format!(
+                            "of three: {three}, other way: {other_way}, back: {back}, cut at {at}, turn {n}: {differ:?}, left {}\n  {}\n  {}",
+                            cut["left"], cut["books"], whole["books"]
+                        ));
+                    }
+                }
+            }
+            wrong
+        };
+        let wrong: Vec<String> = std::thread::scope(|all| {
+            let running: Vec<_> = [(false, false), (false, true), (true, false)]
+                .into_iter()
+                .flat_map(|(three, other_way)| [true, false].map(|back| all.spawn(move || cut_at_each_step(three, other_way, back))))
+                .collect();
+            running.into_iter().flat_map(|one| one.join().unwrap()).collect()
+        });
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    /// Found by the reader of #341: a merge killed while it was taken back, then a book edited. The
+    /// merge is not done again on top of that edit; the edit taken back, it is, and so is the merge.
+    #[test]
+    fn a_gesture_made_after_a_kill_is_not_covered_by_the_merge_done_again() {
+        let made = |back: bool| {
+            let (place, first, second) = two_morts(&format!("edit-after-merge-{back}"));
+            // (an edit names a book's files anew: done here, the one made after the kill does not)
+            for id in [first, second] {
+                edited(&place, id, "Old");
+            }
+            merge_recorded(&place, first, second, &|_| Err("no bin here".into()));
+            if !back {
+                assert!(turn(&place, true).left.is_empty());
+            }
+            (place, first)
+        };
+        let next = |place: &Place, back: bool| undo::last(&place.data, &place.library, back).unwrap().map(|last| last.what.kind);
+        let whole = {
+            let (place, _) = made(true);
+            all_of(&place, &turn(&place, true))
+        };
+        let mut still = 0;
+        for at in 1.. {
+            let (place, first) = made(true);
+            if !killed_at(&place, true, at) {
+                assert!(at > 6 && still + 4 > at, "the steps of a merge: {still} of {at} left some of it to turn");
+                break;
+            }
+            // the book that had gone, when it is back; else the one kept
+            let edits = index::load(&place.data).unwrap().into_iter().map(|book| book.id).max_by_key(|id| *id != first).unwrap();
+            edited(&place, edits, "New");
+            assert_eq!(next(&place, false), None, "cut at {at}");
+            let edit_back = turn(&place, true);
+            assert!(edit_back.left.is_empty(), "cut at {at}");
+            assert_eq!(next(&place, false), Some(Kind::Edit), "cut at {at}");
+            // (killed once all of it was back, the merge is a gesture taken back: the edit dropped it)
+            let turned = if next(&place, true) == Some(Kind::Merge) {
+                still += 1;
+                let merge_back = turn(&place, true);
+                assert_eq!(next(&place, false), Some(Kind::Merge), "cut at {at}");
+                merge_back
+            } else {
+                edit_back
+            };
+            assert_eq!(all_of(&place, &turned), whole, "cut at {at}");
+        }
+        // killed at the first step of its doing again: given up whole, it keeps no place in the journal
+        let (place, first) = made(false);
+        assert!(killed_at(&place, false, 1));
+        edited(&place, first, "New");
+        assert_eq!(fs::read_dir(place.data.join("gestures")).unwrap().count(), 3, "the three edits");
+    }
+
+    /// Found by the reader of #339: a replacement whose turn was killed at any step, then made good,
+    /// gives back the card as it was to the letter; the edit made after it is done again, as the one
+    /// made before it is taken back.
+    #[test]
+    fn an_edit_after_a_replacement_is_done_again_once_a_kill_is_made_good() {
+        for back in [true, false] {
+            for at in 1.. {
+                let (place, id, _) = two_morts(&format!("edit-after-kill-{back}"));
+                with_a_pdf_named(&place, id, "scan0001.pdf");
+                for publisher in ["None", "One"] {
+                    edited(&place, id, publisher);
+                }
+                attached(&place, id, b"the new PDF");
+                edited(&place, id, "Two");
+                for _ in 0..if back { 1 } else { 2 } {
+                    assert!(turn(&place, true).left.is_empty());
+                }
+                if !killed_at(&place, back, at) {
+                    assert!(at > 3, "the steps of a replacement");
+                    break;
+                }
+                let turns: &[(bool, &str)] = if back {
+                    &[(true, "One"), (true, "None"), (false, "One"), (false, "One"), (false, "Two")]
+                } else {
+                    &[(false, "One"), (false, "Two"), (true, "One"), (true, "One"), (true, "None")]
+                };
+                for (n, (back_now, publisher)) in turns.iter().enumerate() {
+                    let left = turn(&place, *back_now).left;
+                    let now = edit::details(&place.library, &place.data, id).unwrap();
+                    assert!(left.is_empty() && now.publisher.as_deref() == Some(*publisher), "back: {back}, cut at {at}, turn {n}: {left:?}, {:?}", now.publisher);
                 }
             }
         }
