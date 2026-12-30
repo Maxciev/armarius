@@ -233,3 +233,13 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **M-RD6 [M]** Un livre lu en défilement dans la vraie fenêtre, à la molette puis au pavé tactile : le chapitre suivant ne vient qu'au geste d'après la fin, sans être sauté. (Le lecteur, « Affichage » › « Pages » › « En défilement ».) Une de vos polices choisie dans la liste, ou tapée par son nom. (La molette est vue dans la vraie fenêtre ; le pavé tactile, non.)
 - [ ] **M-RD7 [M]** Un livre écouté : « Lire à voix haute » (Ctrl+Maj+U) sur un de vos livres français, le son allumé, un chapitre entier. La voix est-elle supportable, la vitesse juste, le silence entre deux phrases aussi ? Personne n'a encore entendu cette lecture. Sur ce PC, Windows n'a que des voix françaises : un livre anglais n'a pas le bouton, et « Affichage » le dit ; une voix anglaise ajoutée dans les réglages de Windows doit le faire paraître. Sur un Mac, la même écoute.
 - [ ] **M-RD8 [M]** Une vraie BD puis un vrai manga dans le lecteur, « Affichage » : deux pages, de droite à gauche, toute la largeur, puis agrandie avec Ctrl et la molette, et au pavé tactile. Les deux pages côte à côte sont-elles les bonnes (la couverture seule, puis 2–3) ? Un PDF agrandi sur le portable : est-il net, se déplace-t-il bien ? Essayé sur des BD et un PDF inventés seulement.
+
+## N. L'audit du design (30 décembre)
+
+Le rapport : [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Vos réponses des 29 et 30 décembre y sont ; plus rien n'y attend une décision.
+
+- [ ] **N1 [S]** Les lots A (le formulaire et la sortie du lecteur au clavier), C (titres longs et grands nombres) et E (dettes d'accessibilité), lancés le 30 décembre : une session par lot, qui regarde d'abord si chaque constat tient encore sur `main`.
+- [ ] **N2 [M]** Les lots B (ce qui est un bouton, le texte de 13 px), D (ce qui bouge sous la main, la petite fenêtre), F (les pages de travail), G (le premier regard, la palette, l'aide) et H (le mouvement) : à lancer sur votre mot. B et la couverture entière du mur (C8) montrent leurs images avant d'être commités.
+- [ ] **N3 [S]** La couverture qui voyage vers la fiche (H4) : chronométrée dans la fenêtre de publication, avant et après ; si elle coûte une image, le fondu seul.
+- [ ] **N4 [M]** Dans la vraie fenêtre, ce que l'audit n'a vu que dans l'aperçu : le mouvement sous la main, un livre glissé sur une étagère, les dialogues du système, puis 100 000 livres inventés.
+
