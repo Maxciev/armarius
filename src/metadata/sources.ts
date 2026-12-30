@@ -250,8 +250,8 @@ export const SOURCES: Source[] = [
     languages: ["pl"],
     provides: ["identity", "series", "date", "isbn"],
     access: "open",
-    status: "planned",
-    note: "REST API (data.bn.org.pl/api, JSON or MARC), no account, CC0. Gives the series, the number and the original title.",
+    status: "active",
+    note: "REST API (data.bn.org.pl/api, MARC 21), without an account, CC0. Asked for every book in Polish.",
   },
   // ---- Dutch ----
   {

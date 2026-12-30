@@ -240,6 +240,8 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **M-IT3 [T]** Une personne qui lit en italien organise une vingtaine de ses livres : séries, numéros, dates.
 - [ ] **M-DE1 [S]** Avant la prochaine version publiée, avec M-IT1 : les pages de confidentialité du site nomment aussi la Deutsche Nationalbibliothek (services.dnb.de), interrogée pour les livres en allemand seulement : elle reçoit le titre, le nom de famille de l'auteur et l'ISBN, par une liaison chiffrée.
 - [ ] **M-DE2 [T]** Une personne qui lit en allemand organise une vingtaine de ses livres : séries, numéros, titres originaux, dates.
+- [ ] **M-PL1 [S]** Avant la prochaine version publiée, avec M-IT1 : les pages de confidentialité du site nomment aussi la Biblioteka Narodowa (data.bn.org.pl), interrogée pour les livres en polonais seulement : elle reçoit le titre, le nom de famille de l'auteur et, quand le titre ne suffit pas, l'ISBN, par une liaison chiffrée.
+- [ ] **M-PL2 [T]** Une personne qui lit en polonais organise une vingtaine de ses livres : séries, numéros, titres originaux, dates.
 
 ## N. L'audit du design (30 décembre)
 

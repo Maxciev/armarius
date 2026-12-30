@@ -8,6 +8,7 @@
 //! Nothing here writes anything: the engine only proposes.
 
 pub mod arbitrate;
+pub mod bn_pl;
 pub mod bnf;
 pub mod catalogue;
 pub mod collect;
@@ -15,6 +16,7 @@ pub mod dnb;
 pub mod evidence;
 pub mod isfdb;
 pub mod legacy;
+mod marc21;
 pub mod order;
 mod pages;
 pub mod proposal;

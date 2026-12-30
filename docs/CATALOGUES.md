@@ -26,7 +26,7 @@ A survey made on 2026-12-30, for the 17 languages of the window. The question: b
 | Portuguese | BrasilAPI (the CBL's ISBNs) | JSON by ISBN, https | no | refuses going through many books `[read]` | no | no | 0.5 to 1.4 s | closed: organizing asks about many |
 | Portuguese | Fundação Biblioteca Nacional | none found | — | — | — | — | — | closed |
 | Dutch | **KB** | SPARQL, https | no | CC0 `[read]` | the name, **no number** | `[seen]` | 0.15 to 1.6 s | to add |
-| Polish | **Biblioteka Narodowa** | REST, MARC 21 in JSON or XML, https | no | CC0 `[read]`; 100 records a page | `[seen]` both | `[seen]` | 0.3 to 1.2 s | **to add** |
+| Polish | **Biblioteka Narodowa** | REST, MARC 21 in JSON or XML, https | no | CC0 `[read]` (data.bn.org.pl/docs/bibs), no limit of speed written; 100 records a page | `[seen]` both, the name in Polish | `[seen]`, without its article | 0.2 to 3.1 s | **in use** since the same day |
 | Russian, Ukrainian | **FantLab** | JSON, https | no | documented on GitHub, "test mode"; its rules want a link | `[seen]` the name, no number | `[seen]` | 0.3 to 1.3 s | to add; science fiction and fantasy alone |
 | Russian | Russian State Library | robots.txt closes the search | — | — | — | — | — | closed |
 | Russian | National Library, Book Chamber, rusneb.ru | none found; 403; a bad certificate | — | — | — | — | — | closed |
@@ -64,18 +64,17 @@ No library's record held the address of a cover. FantLab, Bangumi, RanobeDB and 
 - An ISBN asked also finds the records that only cite it. The record's own ISBN is looked at again here.
 - One edition has the series, the next has not: several are to be read, and what most say kept.
 
-## The two to add next
+## The next to add
 
-1. **Spanish, the BNE.** The most readers of all. The only source for Spanish where the series, the number and the first title were all seen. Its terms are to be read on its own page first.
-2. **Polish, the Biblioteka Narodowa.** Fewer readers, and the best door of the survey: documented, CC0, quick, all three facts seen.
+**Spanish, the BNE.** The most readers of all. The only source for Spanish where the series, the number and the first title were all seen. Its terms are to be read on its own page first.
 
-**Both speak MARC 21**, as do the DNB (in use: `dnb.rs` reads it), swisscovery, Israel's library and the Library of Congress. What will not serve as it is: the DNB files a series under its author's name (field 800), apart from the publishers' collections (830), which is its own care; elsewhere the two may be told by weighing the editions, as for Italy. Then the KB (Dutch) and Korea, each by SPARQL; FantLab. For Portuguese, Turkish and Arabic no good source was found: **Wikidata when organizing** is what would serve them, and every other language a little.
+**It speaks MARC 21**, as do the DNB and the Biblioteka Narodowa (in use), swisscovery, Israel's library and the Library of Congress: `marc21.rs` reads the records. What does not serve from one to the next is how a series is told from a publisher's collection: the DNB files the first under its author's name (field 800); the Biblioteka Narodowa writes that name after the series' (490), and has the original name of a translated series in 800; elsewhere the two may be told by weighing the editions, as for Italy. Then the KB (Dutch) and Korea, each by SPARQL; FantLab. For Portuguese, Turkish and Arabic no good source was found: **Wikidata when organizing** is what would serve them, and every other language a little.
 
-**The work, now that the catalogue goes by the language.** A catalogue is one line in `CATALOGUES` (`src-tauri/src/sorting/catalogue.rs`), a module that asks and reads its records (`bnf.rs`, `sbn.rs`, `dnb.rs`), its pause in `collect.rs`, its line in `sources.ts`, in the README and in the website's privacy pages. No text to translate: the window names the catalogue from the table. What takes the time is the trial on some twenty real books, where the faults show.
+**The work, now that the catalogue goes by the language.** A catalogue is one line in `CATALOGUES` (`src-tauri/src/sorting/catalogue.rs`), a module that asks and reads its records (`bnf.rs`, `sbn.rs`, `dnb.rs`, `bn_pl.rs`), its pause in `collect.rs`, its line in `sources.ts`, in the README and in the website's privacy pages. No text to translate: the window names the catalogue from the table. What takes the time is the trial on some twenty real books, where the faults show.
 
 | | Work |
 |---|---|
-| BNE, swisscovery, Biblioteka Narodowa, Israel | half a session each |
+| BNE, swisscovery, Israel | half a session each |
 | KB, Korea (SPARQL), FantLab, PORBASE, openBD | half a session to one each |
 | Media Arts Database, Taiwan (a file made each month, as ISFDB's) | one session each, and a file to host |
 
