@@ -16,7 +16,7 @@ A survey made on 2026-12-30, for the 17 languages of the window. The question: b
 | Italian | BNCF, the new BNI | — | — | 403, a check for robots | — | — | — | closed |
 | Italian | Catalogo Vegetti (NILF) | none; the page says CC BY 3.0, up to 2011 | — | to ask its owners for a file | — | — | — | closed today |
 | Italian | IE, Alice | REST | a login they sell | `[read]` | `[read]` | — | — | closed |
-| German | **DNB** | SRU, MARC 21, https | no | "free of charge and without registration", CC0; no limit of speed written `[read]` | `[seen]` both ("1. Tag": the number is read out of words) | `[seen]` | 0.2 to 3.6 s | **in use** since the same day |
+| German | **DNB** | SRU, MARC 21, https | no | "free of charge and without registration", CC0; no limit of speed written `[read]`, yet "too many requests" now and then `[seen]` | `[seen]` both ("1. Tag": the number is read out of words) | `[seen]` | 0.2 to 3.6 s | **in use** since the same day |
 | German | swisscovery (SLSP) | SRU, MARC 21, https | no | "free for general use" `[read]` | `[seen]` both, where the DNB had none | `[seen]`, in a note | 0.6 to 3.8 s | to add, second |
 | German | OBV, Austria | SRU, https | no, in part | full records for partners | name only | — | 1.5 to 1.9 s | adds little |
 | German | K10plus | SRU | ? | — | — | — | nine silences | not known |

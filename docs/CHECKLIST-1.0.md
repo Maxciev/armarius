@@ -237,6 +237,8 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **M-IT1 [S]** Avant la prochaine version publiée : les pages de confidentialité du site (dépôt `armarius-site`, toutes les langues) nomment OPAC SBN, le catalogue des bibliothèques d'Italie, interrogé pour les livres en italien seulement : il reçoit le titre, le nom de famille de l'auteur et l'ISBN, **sans chiffrement**, le protocole des bibliothèques n'en ayant pas.
 - [ ] **M-IT2 [M]** Les conditions d'OPAC SBN pour ses notices : la page de l'ICCU (iccu.sbn.it) ne répondait pas le 30 décembre depuis cet ordinateur. À lire une fois ; la page d'OPAC SBN, elle, ouvre bien cette porte aux programmes.
 - [ ] **M-IT3 [T]** Une personne qui lit en italien organise une vingtaine de ses livres : séries, numéros, dates.
+- [ ] **M-DE1 [S]** Avant la prochaine version publiée, avec M-IT1 : les pages de confidentialité du site nomment aussi la Deutsche Nationalbibliothek (services.dnb.de), interrogée pour les livres en allemand seulement : elle reçoit le titre, le nom de famille de l'auteur et l'ISBN, par une liaison chiffrée.
+- [ ] **M-DE2 [T]** Une personne qui lit en allemand organise une vingtaine de ses livres : séries, numéros, titres originaux, dates.
 
 ## N. L'audit du design (30 décembre)
 

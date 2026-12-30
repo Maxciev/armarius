@@ -56,7 +56,7 @@ impl Service {
             Service::Hardcover => 1200, // announced limit: 60 requests a minute
             Service::Bnf => 1000,       // no limit published: one request a second at most
             Service::Sbn => 1000,       // the same
-            Service::Dnb => 2000,       // none published, but it answers "too many requests" to one a second kept up
+            Service::Dnb => 2000,       // none published, but it says "too many requests" now and then
             // images come from the stores' file servers, not from their search services
             Service::AppleImages | Service::GoogleImages => 150,
         })

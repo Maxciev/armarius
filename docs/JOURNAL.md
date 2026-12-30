@@ -6582,3 +6582,32 @@ Books in French had the BnF; every other language had Apple Books, Google Books 
 **How the language of a book is known** was looked at and not changed: ten of the seventeen languages are not told from the text, and an article in Dutch was taken for Spanish. CATALOGUES.md says what would change it.
 
 **Not tried**: Armarius's own window; a network that closes the ports 3950 and 2100 (it is the silence above, at best); a whole library of books in Italian, and what SBN thinks of hundreds of questions in a row (it slowed and went silent when records were taken sixty at a time, which this does not do); the terms of its records, whose page did not answer from here. The words of the window in the 15 languages other than English and French ("OPAC SBN", "OPAC SBN, oldest edition") were read by no native speaker.
+
+### Books in German, asked of the Deutsche Nationalbibliothek (2026-12-30)
+
+The first of the three catalogues the survey named, the same day.
+
+- **The door** `[read]`. `services.dnb.de/sru/dnb`, over https: "free of charge and without registration", the records under CC0. No limit of speed is written. `[measured]` It answers "too many requests" now and then: seen twice in some 300 questions, once to the first one after minutes of silence; the next one had its answer. Every source has two tries more, 2 then 5 seconds later: no book of the trials was left without an answer.
+- **What was written.** `sorting/dnb.rs`, which asks and reads MARC 21, and its line in the table. `most_said` and `both_lengths`, written for Italy, went to `catalogue.rs` for both. Titles are compared with "ß" read as "ss" ("Der Prozeß", "Der Prozess"). No text to translate.
+- **What tells a series there.** The DNB files a series under its author's name (field 800), or the book as a part of a whole (245); a publisher's collection is under no one's (830: "dtv 8637", "Piper 6767") and is not read as a series. Left out by their name: collected works ("Gesammelte Werke", "Stockholmer Gesamtausgabe"). "Harry Potter" and "Die Harry-Potter-Serie" are one series, under the name most editions write.
+- **One question a book** when that is enough: the ISBN and the title go together. A classic with more than fifty editions costs a second one, for the oldest. A title written after its series ("Eragon - Der Auftrag des Ältesten") is looked for alone first.
+- **No summary is taken**: the records link to the publishers' texts, whose terms the DNB does not say.
+
+**Tried on 26 real books in German** (classics, novels, translations, volumes of series; half with an ISBN), the program of before and this one, one after the other, against the real sources. The list and the answers are in `D:/Armarius/work/german-trial`.
+
+| | Before | With the DNB |
+|---|--:|--:|
+| A series and its number, of the 17 volumes of a series | 0 | 12 |
+| The first title, of the 10 translations | 0 | 9 |
+| Date put right | | 3 |
+| Books the catalogue knows | | 26 |
+| Time a book, on average | 6.0 and 6.9 s (two runs) | 7.4 s, of which the DNB 1.1 (5.0 at most) |
+
+- The five series it does not give: the Discworld (*Gevatter Tod*), *Die Zwerge*, *Die Elfen*, *Erbarmen*, *Der Wüstenplanet*. The records name none, or the series has the very name of the book, which is not believed.
+- The dates: *Der nasse Fisch* 2007, for 2008, by its oldest edition; *Harry Potter und der Stein der Weisen* 1997, for 2021, and *Das Lied der Dunkelheit* 2008, for 2009, by ISFDB, which knew them once asked under their first title.
+- **Faults the trial showed, put right, each with its test**: *Das Parfum* dated 1984 by a printing of Larousse, in France (an edition printed abroad after 1950 dates nothing); *Die Verwandlung* taken for a translation, for one record "from the German into German"; "L' amica geniale", with its space.
+- Twenty-two harder ones, of the catalogue alone: second volumes, titles with their series, a book that does not exist. No series nor first title seen wrong. *Winnetou I* would be dated 2025 there, when no other source gives a date: the old editions are filed otherwise.
+
+**Nothing changed for the others** `[measured]`: the catalogue alone, by the two programs, on the 25 books in Italian and the 15 in French and English: the same answers.
+
+**Not tried**: Armarius's own window; a whole library of books in German; a day when the DNB refuses every try (the book then keeps what the other sources say, as with the others); electronic books that were never printed, but by the code that asks for them.

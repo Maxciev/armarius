@@ -2,10 +2,12 @@
 //!
 //! Its SRU service "can be accessed free of charge and without registration", and its records are
 //! under CC0 (<https://www.dnb.de/EN/sru>, read on 2026-12-30). No limit of speed is written there,
-//! and there is one: a hundred questions in some minutes, one a second, were answered "too many
-//! requests". Hence one question a book when that is enough, and two seconds between two. Everything published in Germany since 1913 is in it by legal
-//! deposit. Records come in MARC 21, and tell a series from a publisher's collection, which few
-//! catalogues do:
+//! yet it answers "too many requests" now and then, once to the first question after minutes of
+//! silence, and has the answer seconds later (`collect::RETRY` asks again). Hence one question a
+//! book when that is enough, and two seconds between two.
+//!
+//! Everything published in Germany since 1913 is in it by legal deposit. Records come in MARC 21,
+//! and tell a series from a publisher's collection, which few catalogues do:
 //!
 //! - a series is under its author's name (800: "Neuhaus, Nele", "Ein Bodenstein-Kirchhoff-Krimi",
 //!   "Band 4"), or the book is a part of a whole (245: "Das Lied von Eis und Feuer", "1.", "Die
@@ -15,7 +17,7 @@
 //!
 //! The number is in words ("1. Tag", "Bd. 1", "[Band] 1"). The original title is the uniform one
 //! (240) or, in older records, that of the work the book holds (700, `$t`). There is no summary: the
-//! records only link to the publishers' texts, which are not under CC0 and are not asked for.
+//! records only link to the publishers' texts, whose terms are not said: they are not asked for.
 
 use super::catalogue::{Editions, Field, both_lengths, isbns, most_said, sub, subs};
 use super::collect::{Net, Service, before, encode, norm, part_number, person, same_person};
@@ -87,7 +89,7 @@ fn part(head: &Field) -> Option<(String, Option<String>)> {
 
 /// The year of a record (its field 008), unless the date printed says it is a guess ("[2009 ?]").
 /// Nor is a book in German printed abroad a first edition, but in the years of exile: "Das Parfum"
-/// is of 1985 in Zurich, and a French printing for schools was filed under 1984.
+/// is of 1985 in Zurich, and a printing of Larousse, in France, is filed under 1984.
 fn year(coded: Option<&str>, printed: Option<&str>) -> Option<String> {
     static ABOUT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\?|\bca\.|\bcirca\b|\bum\b|\bnach\b|\bvor\b").expect("regex"));
     let coded = coded?;
@@ -467,7 +469,7 @@ mod tests {
         let paperback = krimi("2010", &[("490", "$aList-Taschenbuch$v60982"), ("830", "$aList-Taschenbuch$v60982")]);
         let named = krimi("2024", &[("490", "$aEin Bodenstein-Kirchhoff-Krimi$vBand 4"), ("800", "$aNeuhaus, Nele$4aut$tEin Bodenstein-Kirchhoff-Krimi$vBand 4")]);
         let plain: Vec<String> = (2011..2016).map(|y| krimi(&y.to_string(), &[])).collect();
-        let shelf = [&[paperback.clone()], &plain[..]].concat();
+        let shelf = [vec![paperback], plain].concat();
         // the title was written otherwise before 1996
         assert_eq!(of("Schneewittchen muß sterben", "Nele Neuhaus", &[], &shelf)["series"], Value::Null);
         // one edition is believed when it gives a number
