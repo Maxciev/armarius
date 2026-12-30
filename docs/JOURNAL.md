@@ -6131,7 +6131,7 @@ The maintainer asked for the fault left open on EV6 above, then for the merge if
 
 **The walks** gained a gesture (a file replaced once it is lost) and a rule (every file here before a taking is somewhere after, bin included). With the correction taken out, 5 walks of 16 fail. With it, on the code kept, 300 pass (2,983 takings, 271 cuts).
 
-**Checked**: 1,211 tests of the Rust, 1,549 of the window, clippy, the examples; `scripts/taking-run.mjs` to its end, 13 steps, 132 files the same, the program that takes built again (the one that gives is that of the entry above: nothing changed on its side). `scripts/risk.mjs` names `taking/` too.
+**Checked**: 1,214 tests of the Rust, 1,549 of the window, clippy, the examples; `scripts/taking-run.mjs` to its end, 13 steps, 132 files the same, the program that takes built again (the one that gives is that of the entry above: nothing changed on its side). `scripts/risk.mjs` names `taking/` too.
 
 **Not tried**: the same as above, and a phone whose bin fills its disk.
 
