@@ -381,10 +381,17 @@ fn checked_from(note: &Note) -> AppResult<Vec<String>> {
     Ok(parts)
 }
 
+/// Refuses to put back a book (its card's id) the library has again: brought by a taking since it
+/// was removed. Two folders of one card would hide one of the two, maybe the user's own. To be asked
+/// with the book's lock held.
+pub(crate) fn not_there_again(library: &Path, data: &Path, book: &str) -> AppResult<()> {
+    index::still_there(library, data, book)?.map_or(Ok(()), |folder| Err(AppError::new("binPlaceTaken", folder)))
+}
+
 /// Puts a thing of the library's bin back where it was, and the index with it. A book whose
-/// folder is taken meanwhile comes back as "Title (2)" beside it; a shelf whose file is taken
-/// stays in the bin. A book, or a file of one, waits for who writes in that book: a name seen free
-/// there is free for one writer at a time, and a book being brought again is not put back beside it.
+/// folder another book took meanwhile comes back as "Title (2)" beside it; a book the library has
+/// again, and a shelf whose file is taken, stay in the bin. A book, or a file of one, waits for who
+/// writes in that book: a name seen free there is free for one writer at a time.
 pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
     let at = entry_dir(library, entry)?;
     let note = read_note(&at).ok_or_else(|| AppError::new("binMissing", entry))?;
@@ -395,7 +402,12 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
         Kind::Book => Some(item.clone()),
         _ => of_a_book.then(|| library.join(&parts[0]).join(&parts[1])),
     };
-    let _held = book.and_then(|dir| Card::read(&dir).ok()).map(|card| lock::hold([lock::book(&card.id)]));
+    let book = book.and_then(|dir| Card::read(&dir).ok()).map(|card| card.id);
+    // (until the index has it: a taking that brings the same book asks there)
+    let _held = book.as_ref().map(|book| lock::hold([lock::book(book)]));
+    if let (Kind::Book, Some(book)) = (note.kind, &book) {
+        not_there_again(library, data, book)?;
+    }
     let place = match note.kind {
         Kind::Book => {
             let author = library.join(&parts[0]);

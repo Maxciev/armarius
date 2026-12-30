@@ -5,7 +5,7 @@
 use super::*;
 use crate::folder::bin::tests::folder_bytes;
 use crate::folder::card::{BookFile, CARD_FORMAT, SeriesRef};
-use crate::folder::{edit, shelves};
+use crate::folder::{edit, shelves, undo};
 use crate::served::Server;
 use crate::settings::Served;
 use serde_json::json;
@@ -1498,4 +1498,113 @@ fn a_book_put_back_from_the_bin_while_it_comes_again_is_there_once() {
     .unwrap();
     assert!(!once.get() && report.failed.is_empty(), "{report:?}");
     assert_eq!((cards_here(&two).len(), Card::read(&two.here(1)).unwrap().rating), (6, Some(5.0)), "{:?}", cards_here(&two));
+}
+
+#[test]
+fn a_book_that_came_again_is_not_joined_by_the_one_in_the_bin() {
+    let refused = |_: &Path| Err("no bin here".to_string());
+    for (n, undone) in [false, true].into_iter().enumerate() {
+        // put back after the taking, then (`during`) while another book of the same taking is on its way
+        for during in [false, true] {
+            let two = two(&format!("came-again-{n}-{during}"));
+            two.take();
+            let library = two.phone.join(LIBRARY_DIR);
+            two.change(&two.phone, 1, |card| card.rating = Some(5.0));
+            let mut ways = Vec::new();
+            let number = |n: usize| index::by_card_id(&two.phone, &id(n)).unwrap().unwrap().id;
+            edit::remove_with(&library, &two.phone, number(2), &refused).unwrap();
+            edit::remove_noted(&library, &two.phone, number(1), &refused, &mut ways).unwrap();
+            let what = undo::What { kind: undo::Kind::Remove, count: 1, name: "Book 1".into() };
+            undo::record(&two.phone, &library, what, ways, 1_795_000_000).unwrap();
+            let entry = bin::list(&library).unwrap().into_iter().find(|binned| binned.name == "Book 1").unwrap().entry;
+            let put_back = || {
+                let code = if undone {
+                    let bins = undo::Bins { take: &refused, restore: &|_: &Path| Err("no bin here".to_string()) };
+                    undo::turn(&library, &two.phone, None, true, 1_795_000_100, &AtomicBool::new(false), &|_, _| {}, &bins).unwrap().left.first().map(|left| left.error.code)
+                } else {
+                    bin::put_back(&library, &two.phone, &entry).err().map(|error| error.code)
+                };
+                assert_eq!(code, Some("binPlaceTaken"), "undone: {undone}, during: {during}");
+            };
+            let once = std::cell::Cell::new(during);
+            take(&two.phone, &two.address, PASSWORD, None, 0, &AtomicBool::new(false), &|came| {
+                if let Came::Progress(progress) = came
+                    && progress.title == "Book 2"
+                    && once.take()
+                {
+                    put_back();
+                }
+            })
+            .unwrap();
+            if !during {
+                put_back();
+            }
+            assert!(!once.get() && cards_here(&two).len() == 6, "{:?}", cards_here(&two));
+            // the user's own is in the bin still, and takes the place of the other once that one is removed
+            edit::remove_with(&library, &two.phone, number(1), &refused).unwrap();
+            bin::put_back(&library, &two.phone, &entry).unwrap();
+            assert_eq!((cards_here(&two).len(), Card::read(&two.here(1)).unwrap().rating), (6, Some(5.0)));
+        }
+    }
+}
+
+#[test]
+fn a_folder_renamed_once_the_disk_was_read_is_looked_for_again() {
+    let two = two("moved-since");
+    two.take();
+    let library = two.phone.join(LIBRARY_DIR);
+    let numbers = index::ids_by_uuid(&two.phone).unwrap();
+    let mut had = 0;
+    let shown = std::cell::RefCell::new(&mut had);
+    let report = take(&two.phone, &two.address, PASSWORD, None, 0, &AtomicBool::new(false), &|came| match came {
+        Came::Library(_) => [1, 2, 3].iter().for_each(|n| index::forget(&two.phone, numbers[&id(*n)]).unwrap()),
+        // (the first of the three is found: the two others change their names)
+        Came::Books(changed) if !changed.books.is_empty() => {
+            let mut had = shown.borrow_mut();
+            **had += 1;
+            if **had == 1 {
+                for n in [1, 2, 3] {
+                    let dir = library.join(format!("Author {n}/Book {n}"));
+                    if index::by_card_id(&two.phone, &id(n)).unwrap().is_none() {
+                        fs::rename(dir, library.join(format!("Author {n}/Another"))).unwrap();
+                    }
+                }
+            }
+        }
+        _ => {}
+    })
+    .unwrap();
+    assert_eq!((counts(&report), report.failed.len(), cards_here(&two).len(), had), ((0, 0, 6, 0), 0, 6, 3), "{report:?}");
+}
+
+#[test]
+fn a_book_whose_new_name_the_index_does_not_know_yet_is_neither_brought_nor_put_back_beside_it() {
+    let two = two("named-behind");
+    two.take();
+    let library = two.phone.join(LIBRARY_DIR);
+    let refused = |_: &Path| Err("no bin here".to_string());
+    let number = index::by_card_id(&two.phone, &id(1)).unwrap().unwrap().id;
+    edit::remove_with(&library, &two.phone, number, &refused).unwrap();
+    let entry = bin::list(&library).unwrap().remove(0).entry;
+    two.take();
+    // (all folders being renamed: the index is told once many are)
+    let (was, now) = (library.join("Author 1/Book 1"), library.join("Author 1/Another"));
+    fs::rename(&was, &now).unwrap();
+    assert_eq!(bin::put_back(&library, &two.phone, &entry).unwrap_err().code, "binPlaceTaken");
+    fs::rename(&now, &was).unwrap();
+    // the same in a taking, the cards having been read for another book before
+    edit::remove_with(&library, &two.phone, index::by_card_id(&two.phone, &id(0)).unwrap().unwrap().id, &refused).unwrap();
+    edit::remove_with(&library, &two.phone, index::by_card_id(&two.phone, &id(1)).unwrap().unwrap().id, &refused).unwrap();
+    let once = std::cell::Cell::new(true);
+    let report = take(&two.phone, &two.address, PASSWORD, None, 0, &AtomicBool::new(false), &|came| {
+        if let Came::Progress(progress) = came
+            && progress.title == "Book 0"
+            && once.take()
+        {
+            bin::put_back(&library, &two.phone, &entry).unwrap();
+            fs::rename(&was, &now).unwrap();
+        }
+    })
+    .unwrap();
+    assert_eq!((once.get(), counts(&report), report.failed.len(), cards_here(&two).len()), (false, (1, 0, 6, 0), 0, 6), "{report:?} {:?}", cards_here(&two));
 }

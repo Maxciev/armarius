@@ -41,7 +41,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, ToSocketAddrs};
@@ -539,7 +539,7 @@ pub fn take(data: &Path, address: &str, password: &str, shelves: Option<&[String
         tell(Came::Library(view));
     }
 
-    let mut taking = Taking { data, library: &own, source: &kept.library, computer: &computer, now, tell, waiting: Vec::new(), told: Instant::now() };
+    let mut taking = Taking { data, library: &own, source: &kept.library, computer: &computer, now, tell, waiting: Vec::new(), on_disk: None, told: Instant::now() };
     let mut report = Report { total: books.len(), ..Default::default() };
     for (done, book) in books.iter().enumerate() {
         let outcome = computer.go_on().map_err(Into::into).and_then(|()| taking.book(book, done, books.len()));
@@ -604,6 +604,8 @@ struct Taking<'a> {
     tell: &'a dyn Fn(Came),
     /// The folders of books that came and that the window was not told of.
     waiting: Vec<String>,
+    /// The folder of each book, by its card, as the disk had them; None until one is looked for there.
+    on_disk: Option<HashMap<String, String>>,
     told: Instant,
 }
 
@@ -641,8 +643,8 @@ impl Taking<'_> {
     /// Where a book is here. The index may have missed it, or say where it was: a title changed while
     /// the library is read renames the folder that is being read. One taken before (`known`) is then
     /// looked for on the disk; a second copy would hide the one here.
-    fn place(&self, id: &str, known: bool) -> AppResult<Option<PathBuf>> {
-        // (nobody renames its folder meanwhile)
+    fn place(&mut self, id: &str, known: bool) -> AppResult<Option<PathBuf>> {
+        // (nobody renames its folder meanwhile, nor puts it back from the bin)
         let _held = lock::hold([lock::book(id)]);
         let place = index::by_card_id(self.data, id)?.map(|place| self.library.join(place.folder));
         if place.as_ref().is_some_and(|dir| dir.join(card::CARD_FILE).try_exists().unwrap_or(true)) {
@@ -651,49 +653,42 @@ impl Taking<'_> {
         if place.is_none() && !known {
             return Ok(None);
         }
+        if place.is_some() {
+            // (it was here since the disk was read, and has another name by now)
+            self.on_disk = None;
+        }
         let Some(folder) = self.on_disk(id)? else { return Ok(None) };
-        let changed = index::read_places(self.library, self.data, std::slice::from_ref(&folder), &[])?;
-        (self.tell)(Came::Books(changed));
+        self.show_one(&folder)?;
         Ok(Some(self.library.join(folder)))
     }
 
-    /// The folder whose card is that of this book, every card of the library read. An error when it is
-    /// not found and something could not be read: it may be there.
-    fn on_disk(&self, id: &str) -> AppResult<Option<String>> {
-        let folders = |dir: &Path| -> std::io::Result<Vec<String>> {
-            let mut names = Vec::new();
-            for entry in fs::read_dir(dir)? {
-                let entry = entry?;
-                let name = entry.file_name().to_string_lossy().into_owned();
-                if !name.starts_with('.') && entry.file_type()?.is_dir() {
-                    names.push(name);
-                }
-            }
-            Ok(names)
-        };
-        let mut unread = None;
-        for author in folders(self.library)? {
-            let titles = match folders(&self.library.join(&author)) {
-                Err(error) if error.kind() == ErrorKind::NotFound => continue,
-                Err(_) => {
-                    unread.get_or_insert(author);
-                    continue;
-                }
-                Ok(titles) => titles,
-            };
-            for title in titles {
-                let folder = format!("{author}/{title}");
-                match fs::read(self.library.join(&folder).join(card::CARD_FILE)) {
-                    // (a card damaged for good is no reason to wait: the book comes, in a folder of its own)
-                    Ok(bytes) if serde_json::from_slice::<Value>(&bytes).is_ok_and(|card| card.get("id").and_then(Value::as_str) == Some(id)) => return Ok(Some(folder)),
-                    Err(error) if error.kind() != ErrorKind::NotFound => {
-                        unread.get_or_insert(folder);
-                    }
-                    _ => {}
-                }
+    /// Reads this folder into the index and tells the window, at once.
+    fn show_one(&self, folder: &str) -> AppResult<()> {
+        let changed = index::read_places(self.library, self.data, &[folder.to_string()], &[])?;
+        (self.tell)(Came::Books(changed));
+        Ok(())
+    }
+
+    /// The folder whose card is that of this book. An error when it is not found and something could
+    /// not be read: it may be there. The cards of the library are read once, for all the books looked
+    /// for; and again when one is no longer where it was then.
+    fn on_disk(&mut self, id: &str) -> AppResult<Option<String>> {
+        if let Some(on_disk) = &self.on_disk {
+            match on_disk.get(id) {
+                None => return Ok(None),
+                Some(folder) if index::card_id_in(&self.library.join(folder)).is_ok_and(|there| there.as_deref() == Some(id)) => return Ok(Some(folder.clone())),
+                Some(_) => self.on_disk = None,
             }
         }
-        unread.map_or(Ok(None), |folder| Err(AppError::new("badCard", folder)))
+        let (on_disk, unread) = index::books_on_disk(self.library)?;
+        let folder = on_disk.get(id).cloned();
+        match unread {
+            // (not kept: what could not be read now may be a moment later)
+            Some(unread) if folder.is_none() => return Err(AppError::new("badCard", unread)),
+            Some(_) => {}
+            None => self.on_disk = Some(on_disk),
+        }
+        Ok(folder)
     }
 
     fn book(&mut self, listed: &Listed, done: usize, total: usize) -> OfABook<Took> {
@@ -826,7 +821,8 @@ impl Taking<'_> {
         card.write(&made)?;
 
         let _held = lock::hold([lock::book(&card.id)]);
-        if known && self.on_disk(&card.id)?.is_some() {
+        // (who puts it back holds it until the index has it)
+        if known && index::still_there(self.library, self.data, &card.id)?.is_some() {
             return Err(AppError::new("takingChanged", ""));
         }
         let author = names::author_dir(&card.authors);
@@ -843,7 +839,12 @@ impl Taking<'_> {
         self.keep(&record)?;
         cut()?;
         fs::rename(&made, self.library.join(&folder))?;
-        self.waiting.push(folder);
+        if known {
+            // (in the index before anyone else has the book: one put back from the bin asks there)
+            self.show_one(&folder)?;
+        } else {
+            self.waiting.push(folder);
+        }
         let _ = fs::remove_dir_all(coming.dir.parent().unwrap_or(&coming.dir));
         Ok(())
     }
