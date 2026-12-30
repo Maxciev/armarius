@@ -474,8 +474,8 @@ pub fn follow(library: &Path, data: &Path) -> AppResult<Vec<i64>> {
 /// one's, or someone's who was removed. In a library of one person, every name is theirs, as it always
 /// was.
 pub fn named(library: &Path, name: &str) -> AppResult<Whose> {
-    let file = read(library)?.0;
-    Ok(if several(library, &file)? { of_name(&file, name) } else { Whose::First })
+    let (file, there) = read(library)?;
+    Ok(if several(library, &file, there.as_deref())? { of_name(&file, name) } else { Whose::First })
 }
 
 fn of_name(file: &File, name: &str) -> Whose {
@@ -501,12 +501,15 @@ pub fn of_reader(library: &Path, person: Option<&str>) -> AppResult<Option<Whose
 /// Whether this library has, or ever had, another person than its first: until then, nothing asks
 /// whose anything is. The list, the marker or any file that names someone is enough to say it.
 pub fn were_any(library: &Path) -> AppResult<bool> {
-    several(library, &read(library)?.0)
+    let (file, there) = read(library)?;
+    several(library, &file, there.as_deref())
 }
 
-/// The same, of a list just read.
-fn several(library: &Path, file: &File) -> AppResult<bool> {
-    Ok(has_others(file) || is_said(library)? || !traces(library)?.is_empty())
+/// The same, of a list just read (`there`: its bytes). Without one, `read` has looked at the marker and
+/// at the files already, and nothing said it: they are not looked at twice, at each opening of a
+/// library of one person.
+fn several(library: &Path, file: &File, there: Option<&[u8]>) -> AppResult<bool> {
+    Ok(there.is_some() && (has_others(file) || is_said(library)? || !traces(library)?.is_empty()))
 }
 
 /// Puts what each person but the first said of the book `gone` with what they said of `kept`, the

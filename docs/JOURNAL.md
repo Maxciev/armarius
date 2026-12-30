@@ -5939,6 +5939,8 @@ A library put back whole from a copy older than the second person is that of one
 3. A second version of a person's `marks.json`, or one cut while it was written, is not listed among what the folder holds `[seen]`.
 4. While the list of people is away, `readers_known` shows no reader as nobody's `[seen]`.
 
+**An opening looked twice at the same files.** The job `budgets` of the commit read measured 0.528 ms for `opening` (ceiling 0.5) on one of its two runners, 0.220 on the other; seven runs of EV2 give 0.159 to 0.528, seven of `main` and of other branches 0.086 to 0.285 `[measured]`. That runner was slow in everything, and EV2 did add work: with one person, whether anything names another (the marker, three folders) was asked by the reading of the list, then again just after. It is asked once. `people::follow`, a thousand calls five times, on this computer, not optimised: 3.7 to 4.0 ms a call before, 1.0 to 1.2 after `[measured]`. The ceiling is left as it is.
+
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 
 ### The window in a hand (session EV5, 2026-12-29)
