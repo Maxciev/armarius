@@ -2746,6 +2746,98 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
+    /// Found by the reader of #357: a name kept for a file held open is given for the title it was made
+    /// for alone, and a gesture on the cover, or a turn killed, does not take it for another.
+    #[cfg(windows)]
+    #[test]
+    fn a_name_that_waits_is_given_for_its_title_alone() {
+        let state = |place: &Place, id: i64| {
+            let folder = index::by_id(&place.data, id).unwrap().unwrap().folder;
+            let card = Card::read(&place.library.join(&folder)).unwrap();
+            assert!(card.files.iter().all(|file| place.library.join(&folder).join(&file.name).is_file()), "{:?}", card.files);
+            (card.title, folder.rsplit('/').next().unwrap().to_string(), card.files.into_iter().map(|file| file.name).collect::<Vec<_>>())
+        };
+        let named = |title: &str| (title.to_string(), title.to_string(), vec![format!("{title} - Terry Pratchett.epub")]);
+        let start = |place: &Place| {
+            crate::library::load(&place.data).unwrap();
+            index::wait_for_thumbs(&place.data);
+        };
+        // "Second" is given while the file is held: its name and its folder's wait
+        let waiting = |name: &str| {
+            let (place, id, _) = two_morts(name);
+            let folder = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+            let held = held_open(&folder.join(&Card::read(&folder).unwrap().files[0].name));
+            let mut ways = Vec::new();
+            titled(&place, id, "Second", "Corgi", &mut ways);
+            noted(&place, Kind::Edit, ways);
+            index::wait_for_thumbs(&place.data);
+            (place, id, held)
+        };
+        let mut wrong = Vec::new();
+
+        // the card written since as it was before, by another computer or from a backup
+        let (place, id, held) = waiting("wait-elsewhere");
+        drop(held);
+        let folder = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+        fs::write(folder.join("book.json"), fs::read(&card::history(&folder)[0].card).unwrap()).unwrap();
+        for n in 0..2 {
+            start(&place);
+            if state(&place, id) != named("Mort") {
+                wrong.push(format!("another title since, start {n}: {:?}", state(&place, id)));
+            }
+        }
+
+        // a cover given meanwhile, taken back once the names are right
+        let (place, id, held) = waiting("wait-cover");
+        let picture = place.tmp.join("new.png");
+        fs::write(&picture, png(80, 120)).unwrap();
+        let mut ways = Vec::new();
+        edit::set_cover_noted(&place.library, &place.data, id, &picture, 1_795_500_000, &mut ways).unwrap();
+        noted(&place, Kind::Cover, ways);
+        index::wait_for_thumbs(&place.data);
+        drop(held);
+        start(&place);
+        for (n, (back, title)) in [(true, "Second"), (true, "Mort"), (false, "Second"), (false, "Second")].into_iter().enumerate() {
+            let left = turn(&place, back).left.len();
+            index::wait_for_thumbs(&place.data);
+            if left > 0 || state(&place, id) != named(title) {
+                wrong.push(format!("a cover, key {n}: {left} left, {:?}", state(&place, id)));
+            }
+        }
+
+        // Ctrl+Z (then Ctrl+Shift+Z) killed at each step, the file still held; let go of, a start, either key
+        for back in [true, false] {
+            for at in 1.. {
+                let mut ended = false;
+                for other_key in [false, true] {
+                    let (place, id, held) = waiting(&format!("wait-killed-{back}-{other_key}"));
+                    if !back {
+                        assert!(turn(&place, true).left.is_empty());
+                    }
+                    if !killed_at(&place, back, at) {
+                        ended = true;
+                        break;
+                    }
+                    drop(held);
+                    start(&place);
+                    let first = back != other_key;
+                    for (n, key) in [first, !first, first].into_iter().enumerate() {
+                        let left = turn(&place, key).left.len();
+                        index::wait_for_thumbs(&place.data);
+                        if left > 0 || state(&place, id) != named(if key { "Mort" } else { "Second" }) {
+                            wrong.push(format!("back: {back}, other key: {other_key}, killed at {at}, key {n}: {left} left, {:?}", state(&place, id)));
+                        }
+                    }
+                }
+                if ended {
+                    assert!(at > 5, "{at} steps to be cut at");
+                    break;
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
     /// A file another program lets be read, and neither moved nor deleted (a reader on Windows).
     #[cfg(windows)]
     fn held_open(path: &Path) -> fs::File {

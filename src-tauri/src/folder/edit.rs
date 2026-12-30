@@ -402,7 +402,7 @@ fn new_cover(library: &Path, data: &Path, id: i64, jpeg: &[u8], source: Message,
         card.changed.insert("cover".into(), card::iso(now));
         card.sources.insert("cover".into(), vec![source.clone()]);
     })?;
-    noted.push(Way::card(id, &open.card, kept));
+    noted.push(Way::card(id, &open.card, kept, waiting::called(library, data, &open.card, &location.folder)));
     index::refresh(library, data, id, &location.folder)
 }
 
@@ -579,7 +579,7 @@ pub fn use_spare_noted(library: &Path, data: &Path, id: i64, name: &str, now: i6
         card.changed.insert("cover".into(), card::iso(now));
         card.sources.remove("cover");
     })?;
-    noted.push(Way::card(id, &open.card, kept));
+    noted.push(Way::card(id, &open.card, kept, waiting::called(library, data, &open.card, &location.folder)));
     index::refresh(library, data, id, &location.folder)
 }
 
@@ -621,7 +621,7 @@ pub fn delete_cover_noted(library: &Path, data: &Path, id: i64, spare: Option<&s
                 card.changed.insert("cover".into(), card::iso(now));
                 card.sources.remove("cover");
             })?;
-            noted.push(Way::card(id, &open.card, kept));
+            noted.push(Way::card(id, &open.card, kept, waiting::called(library, data, &open.card, &location.folder)));
             gone
         }
     };

@@ -5458,9 +5458,15 @@ A PDF of the book open in another program, and the title edited, taken back or d
 - After a kill, one the killed turn had moved and that cannot be known for it (deleted under an earlier version, or another picture has its name since) was passed over by the other key without a word. It is said, and nothing is moved.
 - One deleted under an earlier version, brought back, then replaced by another of its name: the deletion done again sent that one to the bin. Ctrl+Z now keeps a print of what it brings back.
 
-**Tests**: `a_file_held_open_gets_its_name_once_let_go_of`: a PDF held through ten stretches of three titles and six keys, let go of before a key or before a start. 51 wrong before, none now; a file held for 100 ms has its name at once. Windows alone: the other systems rename an open file. 1,213 tests pass in the Rust.
+**Tests**: `a_file_held_open_gets_its_name_once_let_go_of`: a PDF held through ten stretches of three titles and six keys, let go of before a key or before a start. 51 wrong before, none now; a file held for 100 ms has its name at once. Windows alone: the other systems rename an open file. `a_name_that_waits_is_given_for_its_title_alone` (below; 31 wrong before) and `a_name_taken_meanwhile_is_not_replaced`. 1,215 tests pass in the Rust.
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`): `STOP`, then SECOND. What it found, all put right, each with its test but the last:
+
+- a name kept did not say for which title: the title changed since by another computer, a backup or a turn killed, and the next start gave the book the name of the title before. It says so now, with the authors, and is given for that title alone;
+- a cover changed while the name waited, then Ctrl+Z on the cover: the file took its old name again;
+- Ctrl+Z killed while the file was held, then either key: the same. The turn now writes in `N.doing` what the book was called, before its card;
+- asked for again for a third of a second, a name another program gave a file meanwhile would have been replaced: it is looked at before each try, and left alone;
+- a kill while the start gives a name could leave the index on a folder that is gone: the book is marked first, as for the other changes of name (read, not tried).
 
 - **Left**: a file closed while Armarius stays open keeps its name until the next of these; nothing watches for it.
 - **Left**: two versions of a card put together without asking are taken back only if the card's file is the same to the byte: a name given since says "changed since".

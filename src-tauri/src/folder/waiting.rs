@@ -25,8 +25,11 @@ static WRITING: Mutex<()> = Mutex::new(());
 #[serde(rename_all = "camelCase")]
 struct Waiting {
     library: String,
-    /// The id of the book's card.
+    /// The id of the book's card, and what the names are made from: another title since, given here
+    /// or on another computer, is not theirs.
     book: String,
+    title: String,
+    authors: Vec<String>,
     /// Where its folder is, and where it should be.
     folder: String,
     wanted: String,
@@ -80,7 +83,8 @@ pub(super) fn note(library: &Path, data: &Path, card: &Card, folder: &str, wante
     all.retain(|waiting| !is_of(waiting, library, &card.id));
     let waits = folder != wanted || files.iter().any(|(now, wanted)| now != wanted);
     if waits {
-        all.push(Waiting { library: library_key(library), book: card.id.clone(), folder: folder.into(), wanted: wanted.into(), files });
+        let (title, authors) = (card.title.clone(), card.authors.clone());
+        all.push(Waiting { library: library_key(library), book: card.id.clone(), title, authors, folder: folder.into(), wanted: wanted.into(), files });
     }
     let over = all.len().saturating_sub(MOST);
     all.drain(..over);
@@ -89,11 +93,13 @@ pub(super) fn note(library: &Path, data: &Path, card: &Card, folder: &str, wante
     }
 }
 
-/// What the book in `folder` should be called. (Its files called otherwise since: what was kept is no
-/// longer true. Its folder alone: it stays where it was put.)
+/// What the book in `folder` should be called. (Its title, its authors or its files' names changed
+/// since: what was kept is no longer true. Its folder alone: it stays where it was put.)
 pub fn called(library: &Path, data: &Path, card: &Card, folder: &str) -> Called {
     let found = read(data).into_iter().find(|waiting| is_of(waiting, library, &card.id));
-    let still = |waiting: &Waiting| waiting.files.len() == card.files.len() && waiting.files.iter().zip(&card.files).all(|((now, _), file)| *now == file.name);
+    let still = |waiting: &Waiting| {
+        (&waiting.title, &waiting.authors) == (&card.title, &card.authors) && waiting.files.len() == card.files.len() && waiting.files.iter().zip(&card.files).all(|((now, _), file)| *now == file.name)
+    };
     match found.filter(still) {
         Some(waiting) => {
             Called { folder: if names::key(&waiting.folder) == names::key(folder) { waiting.wanted } else { folder.into() }, files: waiting.files.into_iter().map(|(_, wanted)| wanted).collect() }
@@ -114,6 +120,8 @@ pub(super) fn again(library: &Path, data: &Path, id: i64, wait: bool) -> AppResu
         return Ok(());
     }
     let files = called.name(&open.card.files);
+    // (marked first: a cut before the index is told has the folder read again)
+    index::moving(data, &[id])?;
     let folder = apply::tidy_back(library, data, &location.folder, &mut open, |_| {}, &apply::Names { folder: Some(&called.folder), files: &files, wait })?;
     drop(open);
     index::refresh(library, data, id, &folder)?;
