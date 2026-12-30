@@ -1425,3 +1425,77 @@ fn a_file_whose_name_another_took_is_known_after_a_cut_between_the_two() {
         }
     }
 }
+
+/// The books of the phone's library, each by its card: its number and its title.
+fn cards_here(two: &Two) -> Vec<(String, String)> {
+    let library = two.phone.join(LIBRARY_DIR);
+    let folders = folder_bytes(&library).into_keys().filter(|name| name.ends_with("book.json") && !name.starts_with('.') && name.matches('/').count() == 2);
+    let mut cards: Vec<_> = folders.map(|name| Card::read(library.join(name).parent().unwrap()).unwrap()).map(|card| (card.id, card.title)).collect();
+    cards.sort();
+    cards
+}
+
+#[test]
+fn a_book_the_reading_of_the_library_missed_does_not_come_twice() {
+    for (n, changed_there) in [false, true].into_iter().enumerate() {
+        let two = two(&format!("missed-{n}"));
+        two.take();
+        retitle(&two, &two.phone, 1, "My own title");
+        if changed_there {
+            two.change(&two.computer, 1, |card| card.rating = Some(3.0));
+        }
+        let book = index::ids_by_uuid(&two.phone).unwrap()[&id(1)];
+        // (a title changed while the taking reads the library: its folder is listed by the old name, no
+        // card is found in it, and the book leaves the index)
+        let report = take(&two.phone, &two.address, PASSWORD, None, 0, &AtomicBool::new(false), &|came| {
+            if let Came::Library(_) = came {
+                index::forget(&two.phone, book).unwrap();
+            }
+        })
+        .unwrap();
+        assert_eq!((counts(&report), report.failed.len()), ((0, usize::from(changed_there), 6, 0), 0), "{report:?}");
+        let cards = cards_here(&two);
+        assert!(cards.len() == 6 && cards[1] == (id(1), "My own title".into()), "{cards:?}");
+        assert_eq!(Card::read(&two.here(1)).unwrap().rating, changed_there.then_some(3.0));
+    }
+}
+
+#[test]
+fn a_book_whose_folder_changes_name_once_the_library_is_read_is_followed() {
+    let two = two("moved-meanwhile");
+    two.take();
+    two.change(&two.computer, 1, |card| card.rating = Some(3.0));
+    let library = two.phone.join(LIBRARY_DIR);
+    let report = take(&two.phone, &two.address, PASSWORD, None, 0, &AtomicBool::new(false), &|came| {
+        if let Came::Library(_) = came {
+            fs::rename(library.join("Author 1/Book 1"), library.join("Author 1/Another")).unwrap();
+        }
+    })
+    .unwrap();
+    assert_eq!((counts(&report), report.failed.len()), ((0, 1, 6, 0), 0), "{report:?}");
+    assert_eq!((cards_here(&two).len(), two.here(1).ends_with("Another"), Card::read(&two.here(1)).unwrap().rating), (6, true, Some(3.0)));
+}
+
+#[test]
+fn a_book_put_back_from_the_bin_while_it_comes_again_is_there_once() {
+    let two = two("book-back");
+    two.take();
+    let library = two.phone.join(LIBRARY_DIR);
+    two.change(&two.phone, 1, |card| card.rating = Some(5.0));
+    let refused = |_: &Path| Err("no bin here".to_string());
+    bin::away(&library, &two.here(1), bin::Kind::Book, "Book 1", &refused).unwrap();
+    two.read_again(&two.phone);
+    let entry = bin::list(&library).unwrap().remove(0).entry;
+    let once = std::cell::Cell::new(true);
+    let report = take(&two.phone, &two.address, PASSWORD, None, 0, &AtomicBool::new(false), &|came| {
+        if let Came::Progress(progress) = came
+            && progress.title == "Book 1"
+            && once.take()
+        {
+            bin::put_back(&library, &two.phone, &entry).unwrap();
+        }
+    })
+    .unwrap();
+    assert!(!once.get() && report.failed.is_empty(), "{report:?}");
+    assert_eq!((cards_here(&two).len(), Card::read(&two.here(1)).unwrap().rating), (6, Some(5.0)), "{:?}", cards_here(&two));
+}

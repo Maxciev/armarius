@@ -381,15 +381,19 @@ fn checked_from(note: &Note) -> AppResult<Vec<String>> {
 
 /// Puts a thing of the library's bin back where it was, and the index with it. A book whose
 /// folder is taken meanwhile comes back as "Title (2)" beside it; a shelf whose file is taken
-/// stays in the bin. A file of a book waits for who writes in that book: a name seen free there is
-/// free for one writer at a time.
+/// stays in the bin. A book, or a file of one, waits for who writes in that book: a name seen free
+/// there is free for one writer at a time, and a book being brought again is not put back beside it.
 pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
     let at = entry_dir(library, entry)?;
     let note = read_note(&at).ok_or_else(|| AppError::new("binMissing", entry))?;
     let item = item(&at).ok_or_else(|| AppError::new("binMissing", entry))?;
     let parts = checked_from(&note)?;
     let of_a_book = note.kind == Kind::File && parts.len() >= 3 && !parts[0].starts_with('.');
-    let _held = of_a_book.then(|| Card::read(&library.join(&parts[0]).join(&parts[1])).ok()).flatten().map(|card| lock::hold([lock::book(&card.id)]));
+    let book = match note.kind {
+        Kind::Book => Some(item.clone()),
+        _ => of_a_book.then(|| library.join(&parts[0]).join(&parts[1])),
+    };
+    let _held = book.and_then(|dir| Card::read(&dir).ok()).map(|card| lock::hold([lock::book(&card.id)]));
     let place = match note.kind {
         Kind::Book => {
             let author = library.join(&parts[0]);
