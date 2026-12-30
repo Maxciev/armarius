@@ -63,6 +63,7 @@
     "sortByShown": "Ordina per: {{shown}}",
     "sortByShownWay": "Ordina per: {{shown}}, {{way}}",
     "groupByShown": "Raggruppa per: {{shown}}",
+    "groupOff": "La tabella non è raggruppata: solo le copertine",
     "group": {
       "off": "Nessuno",
       "tag": "Etichetta",

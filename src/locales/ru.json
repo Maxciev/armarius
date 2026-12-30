@@ -69,6 +69,7 @@
     "sortByShown": "Сортировать по: {{shown}}",
     "sortByShownWay": "Сортировать по: {{shown}}, {{way}}",
     "groupByShown": "Группировать по: {{shown}}",
+    "groupOff": "Таблица не группируется: только обложки",
     "group": {
       "off": "Нет",
       "tag": "Метка",

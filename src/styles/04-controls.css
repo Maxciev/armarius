@@ -38,7 +38,9 @@
   min-width: 0;
   overflow-y: auto;
   overflow-anchor: none;
-  padding: var(--space-16) var(--space-20) var(--space-28);
+  /* (its title at one place, the reading tabs there or not; and room under its last row for what is
+     laid over its foot, `footRoom.ts`) */
+  padding: calc(var(--page-top) - var(--above-page, 0px)) var(--space-20) max(var(--space-28), var(--foot-room));
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
@@ -82,6 +84,94 @@ h2 {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-8);
+}
+
+/* The Library's head (`headLine.ts`): its title, its controls and "Add books…" on one row, or the
+   controls on a row of their own; what it says of the books on one line, always there: neither the
+   table nor a search moves what is under it. */
+.library-head {
+  display: grid;
+  grid-template: "title actions add" auto "notes notes notes" auto "set set set" auto / minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 var(--space-8);
+}
+.library-head[data-rows="2"] {
+  grid-template: "title add" auto "notes notes" auto "set set" auto "actions actions" auto / minmax(0, 1fr) auto;
+}
+.library-head > h1 {
+  grid-area: title;
+  justify-self: start;
+  white-space: nowrap;
+}
+.library-head > .head-actions {
+  grid-area: actions;
+}
+.library-head[data-rows="2"] > .head-actions {
+  justify-content: flex-start;
+  margin-block-start: var(--space-5);
+}
+.library-head > .head-add {
+  grid-area: add;
+}
+.library-head > .active-filters {
+  grid-area: set;
+}
+/* (a theme's rule under the head) */
+.library-head::after {
+  grid-column: 1 / -1;
+  margin-block-start: var(--space-3);
+}
+/* (one line: what has no room on it is cut with "…", the readers' names first) */
+.head-notes {
+  grid-area: notes;
+  display: flex;
+  align-items: center;
+  gap: var(--space-7);
+  height: 1.6em;
+  margin-block-start: var(--space-1);
+  line-height: 1.6;
+}
+.head-notes > p {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* (a reader's name that has no room goes under the line, out of sight, rather than be cut to its
+   sign: the first too, after something as wide as nothing) */
+.head-notes > .reader-legend {
+  flex-shrink: 1000;
+  gap: 0 var(--space-6);
+  height: 1.6em;
+  margin-inline-start: calc(-1 * var(--space-6));
+}
+.head-notes > .reader-legend::before {
+  content: "";
+  height: 1.6em;
+}
+/* (the "+" that stands for "Add books…") */
+.head-add[data-part="plus"] .primary {
+  padding-block: var(--space-3);
+  font-size: var(--text-xl);
+  line-height: 1.4;
+}
+/* what keeps the room of the widest thing said in its place */
+.same-width {
+  display: inline-grid;
+}
+.same-width::after {
+  content: attr(data-or);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.chips[role="radiogroup"] .same-width {
+  justify-items: center;
+}
+.chips[role="radiogroup"] .same-width::after {
+  font-weight: 600;
 }
 
 .crumbs {
@@ -345,6 +435,26 @@ details[open] > summary::before {
   content: "\25be";
 }
 
+/* a short window (`SHORT_UP_TO`, `narrow.ts`): its height is for the books */
+@media (max-height: 720px) {
+  :root:not([data-finger]) {
+    --page-top: 44px;
+  }
+  .content h1 {
+    font-size: min(var(--title-page), var(--title-short));
+  }
+  .library-head,
+  .library-head > .head-actions {
+    column-gap: var(--space-4);
+  }
+  .library-head[data-rows="2"] > .head-actions {
+    margin-block-start: var(--space-3);
+  }
+  .library-head {
+    margin-block-end: calc(-1 * var(--space-4));
+  }
+}
+
 /* ---------- The window in a tile (`narrow.ts`: under 900 points, then under 700) ---------- */
 /* what scrolls sideways in a box of its own (`AcrossBox.tsx`, the reading tabs), faded at the edge where more is */
 @media (max-width: 899.98px) {
@@ -377,7 +487,8 @@ details[open] > summary::before {
    the page's, where its uprights stand) */
 @media (max-width: 699.98px) {
   :where(:root:not([data-furniture="wood"], [data-furniture="metal"])) .content {
-    padding: var(--space-12) var(--space-10) var(--space-20);
+    padding-inline: var(--space-10);
+    padding-block-end: max(var(--space-20), var(--foot-room));
   }
   .empty,
   .panel {

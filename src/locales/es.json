@@ -63,6 +63,7 @@
     "sortByShown": "Ordenar por: {{shown}}",
     "sortByShownWay": "Ordenar por: {{shown}}, {{way}}",
     "groupByShown": "Agrupar por: {{shown}}",
+    "groupOff": "La tabla no se agrupa: solo las portadas",
     "group": {
       "off": "Ninguno",
       "tag": "Etiqueta",

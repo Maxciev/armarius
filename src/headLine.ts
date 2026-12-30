@@ -1,56 +1,70 @@
-// How the Library's head lays out its controls (the view, the order, "Group by", the filters,
-// "Add books…"): on one line while they fit in the head; then with "Group by" in a "⋯" (session 55);
-// then, when even that line is too long for the head (a narrow window at a text size of 115 or
-// 130 %, long words), on two rows rather than past the page's edge, where they made the page scroll
-// sideways (the maintainer's trial of 0.9.0, 2026-12-20).
+// How the Library's head lays out what it holds: its title, its controls (the view, the order,
+// "Group by", the filters) and "Add books…". Beside the title while all of it fits there, or on a
+// row of their own under it; the same whatever is shown, the wall or the table, a search or none:
+// it goes by what each part is wide, and each keeps its width (lot D of `docs/DESIGN-AUDIT.md`).
+//
+// In a low window (`SHORT_UP_TO`) a row is worth more than a name: "Group by" goes in a "⋯", "Add
+// books…" is a "+", then the order goes in the "⋯" too, before the controls take a second row.
+// Elsewhere they take it first, and fold only where even a row of their own is too short.
 
-/** What is measured of the line, in CSS pixels. */
+/** What is measured of the head, in CSS pixels: each part as wide as when it is drawn whole. */
 export interface HeadMeasure {
-  /** The line, drawn on one row, reaches past the head (meaningful only while it is on one row). */
-  overflows: boolean;
-  /** It is drawn on two rows now. */
-  wrapped: boolean;
-  /** Each control's width, in order. */
-  widths: number[];
-  /** The space between two controls. */
-  gap: number;
-  /** The room the head gives the line. */
+  /** The window is low: one row is kept as long as it can be. */
+  low: boolean;
+  /** The room the head has across. */
   room: number;
-  /** "Group by" as drawn now: whole ("away" when the line overflows) or folded ("more"); none in the table. */
-  group: { at: number; fold: "away" | "more" } | null;
-  /** How wide "Group by" was when last seen whole. */
-  wide: number;
+  /** The space between the title, the controls and "Add books…". */
+  gap: number;
+  /** The space between two controls. */
+  between: number;
+  title: number;
+  view: number;
+  order: number;
+  group: number;
+  filters: number;
+  add: number;
+  /** The "⋯" that holds what is folded, and the "+" that stands for "Add books…". */
+  more: number;
+  plus: number;
 }
 
-/** How the line should be drawn: "Group by" folded or not, and on two rows or one. */
 export interface HeadLayout {
-  folded: boolean;
+  /** The controls beside the title (1), or on a row under it (2). */
+  rows: 1 | 2;
+  /** What is in the "⋯": nothing (there is none), "Group by", or the order too. */
+  fold: 0 | 1 | 2;
+  /** "Add books…" is a "+". */
+  plus: boolean;
+  /** Even folded the controls are too long for their row: they go on several. */
   wrapped: boolean;
 }
 
-/** The width of the line on one row. */
+/** Everything whole, beside the title: what is drawn first, and measured. */
+export const WHOLE: HeadLayout = { rows: 1, fold: 0, plus: false, wrapped: false };
+
+/** The width of controls on one row. */
 export function lineWidth(widths: number[], gap: number): number {
   return widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1);
 }
 
-/**
- * The layout the measures ask for, one step at a time: each change is drawn, then measured again.
- * Going narrower: "Group by" folds, then the line wraps. Going wider: the line comes back on one
- * row when it fits there, then "Group by" unfolds when the line with it, as wide as it was last
- * seen, fits.
- */
-export function headLayout({ overflows, wrapped, widths, gap, room, group, wide }: HeadMeasure): HeadLayout {
-  const folded = group?.fold === "more";
-  const fits = (width: number) => width <= room + 1;
-  const line = lineWidth(widths, gap);
-  if (group?.fold === "more" && fits(line - widths[group.at] + wide)) return { folded: false, wrapped: false };
-  if (wrapped) {
-    if (fits(line)) return { folded, wrapped: false };
-    // (on two rows with "Group by" whole, the table left for the wall: it folds first)
-    if (group?.fold === "away") return { folded: true, wrapped: false };
-    return { folded, wrapped: true };
+type Form = Omit<HeadLayout, "wrapped">;
+const one = (fold: Form["fold"], plus = false): Form => ({ rows: 1, fold, plus });
+const two = (fold: Form["fold"], plus = false): Form => ({ rows: 2, fold, plus });
+/** The forms, the one liked best first: the first that fits is drawn. */
+const TALL = [one(0), two(0), two(1), two(2), two(2, true)];
+const LOW = [one(0), one(1), one(1, true), one(2, true), two(0), two(0, true), two(1, true), two(2, true)];
+
+/** The first form that fits the room there is. */
+export function headLayout(m: HeadMeasure): HeadLayout {
+  const parts = [m.title, m.view, m.order, m.group, m.filters, m.add];
+  // (nothing is laid out, as in the tests' window, where every box is as wide as the window)
+  if (parts.every((width) => width >= m.room)) return WHOLE;
+  const fits = (width: number) => width <= m.room + 1;
+  const forms = m.low ? LOW : TALL;
+  for (const form of forms) {
+    const controls = lineWidth([m.view, ...(form.fold < 2 ? [m.order] : []), form.fold ? m.more : m.group, m.filters], m.between);
+    const add = form.plus ? m.plus : m.add;
+    if (form.rows === 1 ? fits(lineWidth([m.title, controls, add], m.gap)) : fits(controls) && fits(lineWidth([m.title, add], m.gap))) return { ...form, wrapped: false };
   }
-  if (!overflows) return { folded, wrapped: false };
-  if (group?.fold === "away") return { folded: true, wrapped: false };
-  return { folded, wrapped: true };
+  return { ...forms[forms.length - 1], wrapped: true };
 }

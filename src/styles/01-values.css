@@ -63,6 +63,7 @@
   --text-xxl: 22px; /* a section's title */
   --title: 30px; /* a book's title on its page */
   --title-page: 34px; /* a page's title */
+  --title-short: 24px; /* the same in a short window (`SHORT_UP_TO`, narrow.ts) */
 
   /* three roundings, and the two shapes that are not sizes */
   --radius-s: 4px; /* covers, small marks */
@@ -91,6 +92,14 @@
   --clear-top: env(safe-area-inset-top, 0px);
   --clear-right: env(safe-area-inset-right, 0px);
   --clear-left: env(safe-area-inset-left, 0px);
+
+  /* how far down the window a page's title begins, whether the reading tabs stand above the page or
+     not, and how high they are: they take the page's own margin, so that a book opened moves
+     nothing (`.content`, 04-controls.css). Larger for a finger, whose tabs are 44 (25-hand.css) */
+  --page-top: 48px;
+  --tabs-height: 36px;
+  /* what is laid over the page's foot, while something is (`footRoom.ts` sets it on the page's frame) */
+  --foot-room: 0px;
 
   /* a scroll bar's width (`02-base.css`), which the menu's column keeps free (`03-sidebar.css`) */
   --scroll-bar: 12px;

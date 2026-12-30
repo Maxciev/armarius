@@ -1,66 +1,62 @@
-// Nothing makes a page scroll sideways in a narrow window (the maintainer's trial of 0.9.0 on
-// 2026-12-20, at 900 px): the Library's head goes on two rows when even its line with "Group by"
-// folded is too long (a text size of 115 or 130 %, long words), and the home page's rows of covers
-// hold what is placed inside their covers.
+// How the Library's head is laid out by what it has room for (`headLine.ts`), and what the home page's
+// rows of covers hold. Nothing makes a page scroll sideways in a narrow window (the maintainer's
+// trial of 0.9.0 on 2026-12-20, at 900 px), and a low window keeps the head on one row (lot D of
+// `docs/DESIGN-AUDIT.md`).
 import { describe, expect, it } from "vitest";
-import { headLayout, lineWidth, type HeadMeasure } from "./headLine";
+import { headLayout, lineWidth, WHOLE, type HeadMeasure } from "./headLine";
 import { stylesheet } from "./testing/stylesheet";
 
-/** The head's controls as measured in a browser at 900 by 600, in French: the view, the order, "Group by", the filters, "Add books…". */
-const WHOLE_100 = [182, 181, 160, 82, 153];
-const FOLDED_100 = [182, 181, 38, 82, 153];
-const FOLDED_130 = [235, 234, 49, 106, 199];
-const TABLE_130 = [235, 234, 106, 199];
-const GAP = 16;
-
-const measure = (widths: number[], room: number, more: Partial<HeadMeasure> = {}): HeadMeasure => ({
-  overflows: lineWidth(widths, GAP) > room + 1,
-  wrapped: false,
-  widths,
-  gap: GAP,
-  room,
-  group: { at: 2, fold: "away" },
-  wide: 0,
-  ...more,
-});
+/** The head's parts as measured in a browser, in French. */
+const PARTS = { title: 215, view: 188, order: 177, group: 121, filters: 82, add: 153, more: 38, plus: 38 };
+/** A window of 1,280 by 820, and one of 900 by 600, whose title is smaller and whose parts are closer. */
+const tall = (room: number, more: Partial<HeadMeasure> = {}): HeadMeasure => ({ low: false, room, gap: 16, between: 16, ...PARTS, ...more });
+const low = (room: number, more: Partial<HeadMeasure> = {}): HeadMeasure => ({ low: true, room, gap: 8, between: 8, ...PARTS, title: 152, ...more });
 
 describe("the Library's head", () => {
-  it("stays on one line while it fits", () => {
-    expect(headLayout(measure(WHOLE_100, 900))).toEqual({ folded: false, wrapped: false });
+  it("is one row while everything fits beside the title", () => {
+    expect(headLayout(tall(1090))).toEqual(WHOLE);
+    expect(headLayout(low(1000))).toEqual(WHOLE);
   });
 
-  it("folds “Group by” first when the line is too long, still on one row", () => {
-    expect(headLayout(measure(WHOLE_100, 723))).toEqual({ folded: true, wrapped: false });
-    expect(headLayout(measure(FOLDED_100, 723, { group: { at: 2, fold: "more" }, wide: 160 }))).toEqual({ folded: true, wrapped: false });
+  it("puts its controls on a row of their own, whole, in a window that has the height", () => {
+    expect(headLayout(tall(930))).toEqual({ rows: 2, fold: 0, plus: false, wrapped: false });
+    // folded only where even that row is too short
+    expect(headLayout(tall(600))).toEqual({ rows: 2, fold: 1, plus: false, wrapped: false });
+    expect(headLayout(tall(400))).toEqual({ rows: 2, fold: 2, plus: false, wrapped: false });
   });
 
-  it("goes on two rows when even the line folded is too long, instead of past the page's edge", () => {
-    expect(headLayout(measure(FOLDED_130, 519, { group: { at: 2, fold: "more" }, wide: 210 }))).toEqual({ folded: true, wrapped: true });
-    // drawn on two rows, it stays so while the line would not fit on one
-    expect(headLayout(measure(FOLDED_130, 519, { overflows: false, wrapped: true, group: { at: 2, fold: "more" }, wide: 210 }))).toEqual({ folded: true, wrapped: true });
-    // the table has no "Group by": two rows as well when its line is too long
-    expect(headLayout(measure(TABLE_130, 519, { group: null }))).toEqual({ folded: false, wrapped: true });
+  it("keeps one row in a low window: “Group by” folds, then “Add books…” is a “+”, then the order folds", () => {
+    expect(headLayout(low(850))).toEqual({ rows: 1, fold: 1, plus: false, wrapped: false });
+    expect(headLayout(low(748))).toEqual({ rows: 1, fold: 1, plus: true, wrapped: false });
+    expect(headLayout(low(550))).toEqual({ rows: 1, fold: 2, plus: true, wrapped: false });
+    // a window 400 wide: the title and “+”, the controls under them
+    expect(headLayout(low(348, { title: 152 }))).toEqual({ rows: 2, fold: 2, plus: true, wrapped: false });
   });
 
-  it("comes back to one row, then unfolds, as the room grows", () => {
-    const wrapped = { overflows: false, wrapped: true, group: { at: 2, fold: "more" as const }, wide: 160 };
-    expect(headLayout(measure(FOLDED_100, 700, wrapped))).toEqual({ folded: true, wrapped: false });
-    expect(headLayout(measure(FOLDED_100, 900, { group: { at: 2, fold: "more" }, wide: 160 }))).toEqual({ folded: false, wrapped: false });
-    // on two rows with "Group by" whole (the table left for the wall): it folds first
-    expect(headLayout(measure(WHOLE_100, 600, { overflows: false, wrapped: true }))).toEqual({ folded: true, wrapped: false });
+  it("goes on several rows when even the line folded is too long, instead of past the page's edge", () => {
+    expect(headLayout(low(268))).toEqual({ rows: 2, fold: 2, plus: true, wrapped: true });
   });
 
-  it("changes nothing where nothing is laid out (a line that does not overflow, as in the tests' window)", () => {
-    expect(headLayout({ overflows: false, wrapped: false, widths: [1000, 1000, 1000, 1000, 1000], gap: 0, room: 1000, group: { at: 2, fold: "away" }, wide: 0 })).toEqual({
-      folded: false,
-      wrapped: false,
-    });
+  it("never asks for more room than there is", () => {
+    for (const low of [true, false])
+      for (let room = 345; room < 1200; room += 7) {
+        const m = { ...tall(room), low };
+        const { rows, fold, plus, wrapped } = headLayout(m);
+        expect(wrapped, `${room}`).toBe(false);
+        const controls = lineWidth([m.view, ...(fold < 2 ? [m.order] : []), fold ? m.more : m.group, m.filters], m.between);
+        const add = plus ? m.plus : m.add;
+        expect(rows === 1 ? lineWidth([m.title, controls, add], m.gap) : Math.max(controls, lineWidth([m.title, add], m.gap)), `${room}`).toBeLessThanOrEqual(room + 1);
+      }
   });
 
-  it("is let onto two rows by the stylesheet, only when it is told to", () => {
+  it("changes nothing where nothing is laid out (as in the tests' window)", () => {
+    expect(headLayout({ low: false, room: 1000, gap: 0, between: 0, title: 1000, view: 1000, order: 1000, group: 1000, filters: 1000, add: 1000, more: 44, plus: 44 })).toEqual(WHOLE);
+  });
+
+  it("is let onto several rows by the stylesheet, only when it is told to", () => {
     const css = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(css).toMatch(/\.head-actions\.one-line\s*\{[^}]*flex-wrap:\s*nowrap/);
-    expect(css).toMatch(/\.head-actions\.one-line\[data-wrap\]\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.library-head > \.head-actions\s*\{[^}]*flex-wrap:\s*nowrap/);
+    expect(css).toMatch(/\.library-head > \.head-actions\[data-wrap\]\s*\{[^}]*flex-wrap:\s*wrap/);
   });
 });
 

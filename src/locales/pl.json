@@ -69,6 +69,7 @@
     "sortByShown": "Sortuj według: {{shown}}",
     "sortByShownWay": "Sortuj według: {{shown}}, {{way}}",
     "groupByShown": "Grupuj według: {{shown}}",
+    "groupOff": "Tabela nie jest grupowana, tylko okładki",
     "group": {
       "off": "Brak",
       "tag": "Tag",
