@@ -1918,6 +1918,70 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
+    /// A cover of the reserve deleted, then taken back or done again by a program killed at any step;
+    /// then either key. It is in the reserve or in the bin, once, as the last key asked. The system's
+    /// bin as well: a kill just after it took the picture, or gave it back.
+    #[test]
+    fn a_cover_of_the_reserve_killed_is_known_by_either_key() {
+        let mut wrong = Vec::new();
+        for (system, back) in [(false, true), (false, false), (true, true), (true, false)] {
+            for at in 1.. {
+                let mut ended = false;
+                for other_key in [false, true] {
+                    let (place, id, _) = two_morts(&format!("spare-killed-{system}-{back}"));
+                    let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+                    // (one deleted before it, of the same name: it stays in the library's bin)
+                    let [older, spare] = [60, 70].map(|width| bookfile::to_jpeg(&png(width, 100)).unwrap());
+                    let elsewhere = place.tmp.join("system-bin");
+                    let take = |path: &Path| if system { fs::rename(path, &elsewhere).map_err(|e| e.to_string()) } else { Err("no bin here".into()) };
+                    let restore = |path: &Path| fs::rename(&elsewhere, path).map_err(|e| e.to_string());
+                    let bins = Bins { take: &take, restore: &restore };
+                    let mut ways = Vec::new();
+                    let mut names = Vec::new();
+                    for (picture, take) in [(&older, refusing().take), (&spare, bins.take)] {
+                        folder::apply::save_spare(&dir, picture).unwrap();
+                        names.push(edit::spares(&place.library, &place.data, id).unwrap()[0].name.clone());
+                        ways.clear();
+                        edit::delete_cover_noted(&place.library, &place.data, id, names.last().map(String::as_str), 1_795_500_000, take, &mut ways).unwrap();
+                    }
+                    assert_eq!(names[0], names[1]);
+                    noted(&place, Kind::CoverDeleted, ways);
+                    let there = dir.join(&names[1]);
+                    if !back {
+                        assert!(turn_with(&place, None, true, &bins).left.is_empty());
+                    }
+                    if !killed_at(&place, back, at) {
+                        ended = true;
+                        break;
+                    }
+                    if system {
+                        // (the process killed has no such bin: what it was about to do is done here)
+                        if back {
+                            restore(&there).unwrap()
+                        } else {
+                            take(&there).unwrap()
+                        };
+                    }
+                    let first = if other_key { !back } else { back };
+                    for (n, key) in [first, !first, first].into_iter().enumerate() {
+                        let left: Vec<&str> = turn_with(&place, None, key, &bins).left.iter().map(|left| left.error.code).collect();
+                        let in_bins = bin::list(&place.library).unwrap().len() + usize::from(elsewhere.exists());
+                        let here = fs::read(&there).ok();
+                        if !left.is_empty() || here != key.then(|| spare.clone()) || in_bins != if key { 1 } else { 2 } {
+                            wrong.push(format!("system: {system}, back: {back}, other key: {other_key}, cut at {at}, turn {n}: there {}, in the bins {in_bins}, left {left:?}", here.is_some()));
+                        }
+                    }
+                }
+                // (with the system's bin, one moment alone: just before it is asked)
+                if ended || system {
+                    assert!(system || at > 2, "{at} steps to be cut at");
+                    break;
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
     /// Found by the reader of this change: two books' removal killed halfway through, then the other
     /// key. The book the killed turn had not moved stays where it is: ended first, the removal sent it
     /// to a system's bin that gives nothing back.

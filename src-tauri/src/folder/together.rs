@@ -1511,6 +1511,7 @@ pub(crate) mod tests {
     }
 
     const CUT_ROOT: &str = "ARMARIUS_TOGETHER_ROOT";
+    const CUT_BACK: &str = "ARMARIUS_TOGETHER_BACK";
 
     /// What the test below runs in another process, ended at the `ARMARIUS_CUT_AT`-th step.
     #[test]
@@ -1518,6 +1519,80 @@ pub(crate) mod tests {
     fn cut_worker() {
         let Some(root) = std::env::var_os(CUT_ROOT).map(PathBuf::from) else { return };
         put_all(&root.join("library"), &root.join("data"), NOW + DAY, &no_bin).unwrap();
+    }
+
+    /// What the test below runs in another process: the last gesture turned, ended at the
+    /// `ARMARIUS_CUT_AT`-th step.
+    #[test]
+    #[ignore = "run by two_versions_killed_are_known_by_either_key"]
+    fn turn_worker() {
+        let Some(root) = std::env::var_os(CUT_ROOT).map(PathBuf::from) else { return };
+        let computer = Computer { library: root.join("library"), data: root.join("data") };
+        computer.turn(std::env::var_os(CUT_BACK).is_some());
+    }
+
+    /// A card and notes put together, then taken back or done again by a program killed at any step;
+    /// then either key. The two files are as if it had not been killed, both versions of each are in
+    /// `history/` still, and nothing says "changed since".
+    #[test]
+    fn two_versions_killed_are_known_by_either_key() {
+        let mut wrong = Vec::new();
+        for back in [true, false] {
+            for at in 1.. {
+                let mut ended = false;
+                for other_key in [false, true] {
+                    let two = two(&format!("turned-cut-{back}-{other_key}"));
+                    let put = |on: &Computer, text: &str| notes::put(&on.library, &on.data, on.id(), &notes::tests::highlight(text, 0.3), NOW).unwrap();
+                    two.a.edit(NOW, |edit| edit.publisher = Some("Gollancz".into()));
+                    two.b.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
+                    put(&two.a, "of A");
+                    put(&two.b, "of B");
+                    let files = || [CARD_FILE, NOTES_FILE].map(|file| fs::read(two.a.dir().join(file)).unwrap());
+                    let (mine, theirs) = (files(), [CARD_FILE, NOTES_FILE].map(|file| fs::read(two.b.dir().join(file)).unwrap()));
+                    two.carry(&two.b, &two.a);
+                    assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 1);
+                    let both = files();
+                    assert!(both.iter().zip(&mine).all(|(both, mine)| both != mine));
+                    if !back {
+                        assert!(two.a.turn(true).left.is_empty());
+                        assert_eq!(files(), mine);
+                    }
+                    index::close(&two.a.data);
+                    let mut program = std::process::Command::new(std::env::current_exe().unwrap());
+                    program.args(["--exact", "folder::together::tests::turn_worker", "--ignored", "--test-threads=1", "--quiet"]);
+                    program.env(CUT_ROOT, two.a.library.parent().unwrap()).env("ARMARIUS_CUT_AT", at.to_string());
+                    if back {
+                        program.env(CUT_BACK, "1");
+                    }
+                    if program.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().unwrap().success() {
+                        assert_eq!(files(), if back { mine } else { both });
+                        ended = true;
+                        two.end();
+                        break;
+                    }
+                    two.a.scan();
+                    let first = if other_key { !back } else { back };
+                    for (n, key) in [first, !first, first].into_iter().enumerate() {
+                        let left: Vec<&str> = two.a.turn(key).left.iter().map(|left| left.error.code).collect();
+                        let now = files();
+                        let wanted = if key { &mine } else { &both };
+                        let kept = (0..2).all(|file| {
+                            let versions = two.a.versions([CARD_FILE, NOTES_FILE][file]);
+                            versions.contains(&mine[file]) && versions.contains(&theirs[file])
+                        });
+                        if !left.is_empty() || now != *wanted || !kept {
+                            wrong.push(format!("back: {back}, other key: {other_key}, cut at {at}, turn {n}: card {}, notes {}, kept {kept}, left {left:?}", now[0] == wanted[0], now[1] == wanted[1]));
+                        }
+                    }
+                    two.end();
+                }
+                if ended {
+                    assert!(at > 5, "{at} steps to be cut at");
+                    break;
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
     /// Killed at each step of the putting together of two cards and of two files of notes: what either version said is still in the library, and the next pass ends the

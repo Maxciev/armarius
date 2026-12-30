@@ -455,6 +455,13 @@ pub(crate) fn holding(library: &Path, dir: &Path, file: &BookFile) -> Option<(St
         .map(|(name, binned)| (binned.entry, name))
 }
 
+/// The entry of the library's bin that holds the file that was at `from` (in the library, with `/`)
+/// and is the one asked (`is_it`), the newest.
+pub(crate) fn holding_file(library: &Path, from: &str, is_it: impl Fn(&Path) -> bool) -> Option<String> {
+    let it = |binned: &Binned| binned.kind == Kind::File && binned.from == from && item(&dir(library).join(&binned.entry)).is_some_and(|item| is_it(&item));
+    list(library).ok()?.into_iter().find(it).map(|binned| binned.entry)
+}
+
 /// The entry of the library's bin that holds the book whose card's id is `book`, the newest, and
 /// where it was: for a book a gesture sent there without the journal saying so.
 pub(crate) fn holding_book(library: &Path, book: &str) -> Option<(String, String)> {
