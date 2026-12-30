@@ -5439,6 +5439,21 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Not tried**: the application's window; a real library.
 
+### Two versions put together, a cover of the reserve, and a program killed (2026-12-30)
+
+The last two steps of a gesture that did not know a killed turn had done them, and the two things the reader of #347 had left.
+
+- **Two versions put together** (a card, notes), taken back or done again by a program killed halfway: "changed since" at the next key, and the version there stayed. The turn now writes in `N.doing`, before the file, the version it is about to put back, as it does for a mark (below).
+- **A cover of the reserve deleted**: "not in the bin" or "changed since", and the picture stayed where the killed turn had left it. It is now looked for where the gesture leaves it, in the reserve or in the library's bin; in neither, the system's took it. The gesture keeps a print of the picture (`seen` of `Way::Spare`), so that another of the same name is not taken for it. A gesture of an earlier version has none: the name alone is looked at.
+- **The lines of `N.doing` missing** (killed under an earlier version, a cut of the power), then the other key: a mark the killed turn had changed was passed over without a word. "Changed since" is said again. The mark is still not found.
+- **A shelf an import put books on**: after a kill all was right, and "changed since" was said all the same. No longer.
+
+**Tests**: `two_versions_killed_are_known_by_either_key` (40 turns wrong before), `a_cover_of_the_reserve_killed_is_known_by_either_key` (25; the system's bin is a folder of the test's), a shelf added to `a_mark_killed_is_made_good_by_either_key` (28), `a_mark_killed_and_not_written_down_is_said`. None wrong now. 1,209 tests pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): READING
+
+**Not tried**: the application's window; a real library; the system's own recycle bin; a cut of the power.
+
 ### A mark of reading taken back by a program killed halfway (2026-12-30)
 
 What the readings of #341 and #344 had left. A book marked as read, its days, its stars, or a value of one's own field brought from calibre: the program killed while Ctrl+Z took it back (or Ctrl+Shift+Z did it again), and the next key said "changed since". The mark stayed as the killed turn had left it, for good. Of a gesture on many books, all those turned before the kill.
@@ -5453,9 +5468,9 @@ These marks are kept nowhere once the card is written, and the journal of gestur
 
 **Test** (`a_mark_killed_is_made_good_by_either_key`, `folder/merge.rs`): two books read on a day and taken off the shelf "To read", two whose marks and days are taken off, two given stars, two given a value from calibre; killed at each step in both directions, then either key, compared with the same not killed. 128 turns wrong before, none now. The same for the marks and the stars of another person than the library's first (#323, merged meanwhile): none wrong; not run without the change. And for the field calibre's column became, the gesture's first step: "changed since" said by most turns before, none now. 1,206 tests pass in the Rust.
 
-**Left**: killed just after the card was kept in `history/` and before the line is written, that entry stays there, one more than needed; the mark is right. A cover of the reserve deleted, and two versions put together, still do not know a step that a killed turn had done.
+**Left**: killed just after the card was kept in `history/` and before the line is written, that entry stays there, one more than needed; the mark is right.
 
-**Read by someone else** (`risk-reviewer`), twice, #323 having changed the same functions between the two. The first reading found the field (above). The second: `PASS`; 90 random runs with 421 kills, 5 of them different, none by this change. Two things left:
+**Read by someone else** (`risk-reviewer`), twice, #323 having changed the same functions between the two. The first reading found the field (above). The second: `PASS`; 90 random runs with 421 kills, 5 of them different, none by this change. Two things left, put right since (above):
 
 - the lines of `N.doing` missing (killed under an earlier version, a cut of the power): with the other key, the mark stays as the killed turn left it, as on `main`, and nothing says so, where `main` said "changed since";
 - an import of readings that puts a book on "To read": after a kill all is right, and the shelf says "changed since" all the same, as on `main`.
