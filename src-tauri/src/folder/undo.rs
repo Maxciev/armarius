@@ -1206,10 +1206,11 @@ fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: b
     if let (Way::Together { book, file, kept, seen: seen_then, .. }, Way::Together { kept: kept_after, seen: seen_after, .. }) = (way, planned) {
         // (three versions put together: that turn wrote the file again, for a step it came to after this one)
         let over = |now: &String| {
-            turning.doing.is_some_and(|(doing, step)| {
-                let after = |other: usize| if back { other < step } else { other > step };
-                doing.known.iter().any(|(other, way)| after(*other) && matches!(way, Way::Together { book: its, file: of, seen, .. } if (its, of, seen) == (book, file, now)))
-            })
+            std::env::var_os("RR_NO_OVER").is_none()
+                && turning.doing.is_some_and(|(doing, step)| {
+                    let after = |other: usize| if back { other < step } else { other > step };
+                    doing.known.iter().any(|(other, way)| after(*other) && matches!(way, Way::Together { book: its, file: of, seen, .. } if (its, of, seen) == (book, file, now)))
+                })
         };
         return version_already(library, data, (book, file), [kept, kept_after], [seen_then, seen_after], planned, over);
     }
@@ -1367,6 +1368,7 @@ fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64,
 /// stays as noted, and is told in `left`. Whether it was stopped (`cancel`) before the last.
 #[allow(clippy::too_many_arguments)]
 fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, cancel: &AtomicBool, bins: &Bins, doing: &Doing, left: &mut Vec<LeftAlone>) -> bool {
+    let mut not_come_to: HashSet<(String, String)> = HashSet::new();
     for at in to_turn_in_order(&entry.steps, back) {
         if cancel.load(Ordering::SeqCst) {
             return true;
@@ -1384,7 +1386,12 @@ fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, c
         }
         // (nor a mark, a value or a version the killed turn had not come to. Not written down, and no
         // longer as left: that turn did it, or something since; it is asked, refused, and so said)
-        if !doing.known.contains_key(&at) && is_as_left(library, data, &entry.steps[at].way) {
+        // (three versions of a card put together are two steps on one file: that turn had not come to the
+        // second when it had not to the first, and the file is as the first left it)
+        let on_file = if let Way::Together { book, file, .. } = &entry.steps[at].way { Some((book.clone(), file.clone())) } else { None };
+        let after_another = on_file.as_ref().is_some_and(|on| not_come_to.contains(on));
+        if !doing.known.contains_key(&at) && (after_another || is_as_left(library, data, &entry.steps[at].way)) {
+            not_come_to.extend(on_file);
             continue;
         }
         match turn_step(library, data, &entry.steps, at, false, back, Turning { in_turn: true, cut: true, doing: Some((doing, at)) }, now, bins) {
