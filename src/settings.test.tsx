@@ -169,13 +169,16 @@ describe("Settings, one part at a time", () => {
       ["de", "armarius.app/de/guide"],
       ["es", "armarius.app/es/guide"],
       ["pt-BR", "armarius.app/pt-br/guide"],
+      ["zh-Hans", "armarius.app/zh-hans/guide"],
+      // (the site has no pages in Traditional characters)
+      ["zh-Hant", "armarius.app/guide"],
       ["it", "armarius.app/guide"],
     ]) {
       await act(() => i18n.changeLanguage(language));
       await user.click(screen.getByRole("button", { name: `${i18n.t("settings.guide")} ${address}` }));
       await waitFor(() => expect(opened().slice(-1)).toEqual([`https://${address}/`]));
     }
-    expect(opened()).toHaveLength(6);
+    expect(opened()).toHaveLength(8);
   });
 
   // (docs/MAIL.md, "For the website": Google asks that the page be found in the application)
@@ -200,12 +203,14 @@ describe("Settings, one part at a time", () => {
   });
 
   it("knows the privacy page's address in each language the website has", () => {
-    expect(["en", "fr", "de", "es", "pt-BR", "it"].map(privacyAt)).toEqual([
+    expect(["en", "fr", "de", "es", "pt-BR", "zh-Hans", "zh-Hant", "it"].map(privacyAt)).toEqual([
       "https://armarius.app/privacy/",
       "https://armarius.app/fr/confidentialite/",
       "https://armarius.app/de/datenschutz/",
       "https://armarius.app/es/privacidad/",
       "https://armarius.app/pt-br/privacidade/",
+      "https://armarius.app/zh-hans/privacy/",
+      "https://armarius.app/privacy/",
       "https://armarius.app/privacy/",
     ]);
   });

@@ -40,7 +40,7 @@ use super::{bin, edit, fields, find, index, names, notes, people, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -556,6 +556,75 @@ fn write_entry(data: &Path, number: u64, entry: &Entry, was: Option<&Path>) -> A
     Ok(())
 }
 
+/// What the steps of the gesture being turned are about to make of their books, written down one by
+/// one before each card is (`N.doing`, beside the journal). A mark of reading, a value of one's own
+/// field, are kept nowhere once their card is written, and the journal is noted at the gesture's end,
+/// which may be a thousand books: the program killed before it, this says which were turned, and how
+/// they are turned the other way (`marked_already`).
+///
+/// One line a step, added to the file: what a cut leaves half written is a line not read. Not made
+/// sure on the disk, as the journal is not (`write_entry`).
+struct Doing {
+    path: PathBuf,
+    back: bool,
+    /// What was written there by the turn that was killed, by the step's place.
+    known: HashMap<usize, Way>,
+}
+
+/// A line of it.
+#[derive(Serialize, Deserialize)]
+struct Planned {
+    step: usize,
+    back: bool,
+    way: Way,
+}
+
+impl Doing {
+    fn path(data: &Path, number: u64) -> PathBuf {
+        journal(data).join(format!("{number:010}{DOING}"))
+    }
+
+    /// For a turn that begins (`cut`: that ends what a turn killed in this direction began).
+    fn begin(data: &Path, number: u64, back: bool, cut: bool) -> Doing {
+        let path = Doing::path(data, number);
+        let mut known = HashMap::new();
+        if cut {
+            let lines = fs::read(&path).unwrap_or_default();
+            let lines = lines.split(|byte| *byte == b'\n').filter_map(|line| serde_json::from_slice::<Planned>(line).ok());
+            // (the last of a step is the one its card was written from)
+            known.extend(lines.filter(|line| line.back == back).map(|line| (line.step, line.way)));
+        } else {
+            let _ = fs::remove_file(&path);
+        }
+        Doing { path, back, known }
+    }
+
+    /// The step is about to be turned; `way` is how it is turned the other way. (Not written: a
+    /// kill just then leaves the step as it did before there was such a file.)
+    fn note(&self, step: usize, way: &Way) {
+        use std::io::Write;
+        let Ok(mut line) = serde_json::to_vec(&Planned { step, back: self.back, way: way.clone() }) else { return };
+        // (first, for a line a kill cut short before it)
+        line.insert(0, b'\n');
+        line.push(b'\n');
+        let _ = fs::OpenOptions::new().create(true).append(true).open(&self.path).and_then(|mut file| file.write_all(&line));
+        super::cut_point();
+    }
+
+    /// Those of gestures no longer in the journal.
+    fn tidy(data: &Path, all: &[Named]) {
+        for found in fs::read_dir(journal(data)).into_iter().flatten().flatten() {
+            let name = found.file_name().to_string_lossy().into_owned();
+            if name.strip_suffix(DOING).is_some_and(|number| !all.iter().any(|n| number.parse() == Ok(n.number))) {
+                let _ = fs::remove_file(found.path());
+            }
+        }
+    }
+}
+
+/// What the name of such a file ends with.
+const DOING: &str = ".doing";
+
 fn library_key(library: &Path) -> String {
     library.to_string_lossy().into_owned()
 }
@@ -592,6 +661,7 @@ pub fn record(data: &Path, library: &Path, what: What, ways: Vec<Way>, now: i64)
         }
         true
     });
+    Doing::tidy(data, &all);
     let entry = Entry {
         library: library_key(library),
         at: card::iso(now),
@@ -697,12 +767,27 @@ impl Turned {
 
 /// How a gesture is turned.
 #[derive(Clone, Copy)]
-struct Turning {
+struct Turning<'a> {
     /// It is the next one: none made since is in its way.
     in_turn: bool,
     /// In its turn, and begun already by a program killed before the journal said what it had done:
     /// the book may be as any of its steps leaves it.
     cut: bool,
+    /// Where the step turned, at this place, says what it is about to do.
+    doing: Option<(&'a Doing, usize)>,
+}
+
+impl Turning<'_> {
+    fn note(&self, way: &Way) {
+        if let Some((doing, step)) = self.doing {
+            doing.note(step, way);
+        }
+    }
+
+    /// What the turn that was killed was about to make of this step.
+    fn planned(&self) -> Option<&Way> {
+        self.doing.filter(|_| self.cut).and_then(|(doing, step)| doing.known.get(&step))
+    }
 }
 
 /// What a step done or taken back changed.
@@ -712,6 +797,10 @@ enum Effect {
     Shelf,
     Field,
 }
+
+/// What turning a step gives: the way to turn it the other way next time, what changed, and (for a
+/// shelf) the books left alone.
+type StepTurned = (Way, Vec<Effect>, Vec<LeftAlone>);
 
 /// What the system's recycle bin is asked to do: put back the folder that was at a path, or take
 /// a folder away (the real bin, or a test's).
@@ -776,7 +865,8 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
             Err(_) => {}
         }
     } else if in_turn && entry.begun == Some(!back) {
-        turned.stopped = ended(library, data, &mut entry, !back, now, cancel, bins, &mut turned.left);
+        let doing = Doing::begin(data, number, !back, true);
+        turned.stopped = ended(library, data, &mut entry, !back, now, cancel, bins, &doing, &mut turned.left);
         if !back {
             entry.back_as = next_back(data);
         }
@@ -786,7 +876,9 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
     }
     let begun = entry.begun;
-    let turning = Turning { in_turn, cut: in_turn && begun == Some(back) };
+    // (what a kill left and this does not end is still to be known: nothing is noted over it)
+    let doing = (begun.is_none() || (in_turn && begun == Some(back))).then(|| Doing::begin(data, number, back, begun.is_some()));
+    let turning = Turning { in_turn, cut: in_turn && begun == Some(back), doing: doing.as_ref().map(|doing| (doing, 0)) };
     {
         // (its name not changed: turned all the same, a kill then is not known for one)
         let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -837,7 +929,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
                 if entry.what.kind == Kind::Attach && !back && matches!(way, Way::Files { on: true, .. }) {
                     let state = entry.steps[at].state;
                     for step in entry.steps[..at].iter_mut().filter(|step| step.state == State::Done && matches!(step.way, Way::Files { on: false, .. })) {
-                        if let Ok((next, effects, _)) = turn_way(library, data, &step.way, true, Turning { in_turn: true, cut: false }, now, bins) {
+                        if let Ok((next, effects, _)) = turn_way(library, data, &step.way, true, Turning { in_turn: true, cut: false, doing: None }, now, bins) {
                             *step = Step { way: next, state };
                             turned.count = turned.count.saturating_sub(1);
                             turned.tell(effects);
@@ -871,6 +963,9 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
             entry.back_as = next_back(data);
         }
         write_entry(data, number, &entry, path.as_deref())?;
+        if entry.begun.is_none() {
+            let _ = fs::remove_file(Doing::path(data, number));
+        }
     }
     if again && all.len() >= KEPT {
         let _ = fs::remove_file(&all[0].path);
@@ -1042,7 +1137,7 @@ fn replacement_comes(library: &Path, data: &Path, from: &[Step]) -> bool {
 
 /// What sending a book away, or bringing it back, did, when a turn that was killed did it: the book is
 /// in the library, and no longer in its bin (`back`), or the other way round. None when it did not.
-fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<StepTurned> {
     let Way::Bin { id, book, title, folder, entry } = way else { return None };
     let there = index::by_card_id(data, book).ok()?.filter(|at| library.join(&at.folder).join(card::CARD_FILE).is_file());
     let way = |id: i64, folder: String, entry: Option<String>| Way::Bin { id, book: book.clone(), title: title.clone(), folder, entry };
@@ -1063,6 +1158,55 @@ fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<(
     Some((next, vec![Effect::Gone(*id)], vec![]))
 }
 
+/// What turning a mark of reading, or a value of one's own field, did, when a turn that was killed did
+/// it: the card is the one it was about to write (`planned`). What was left to do is done. None when
+/// the card is not that one; what that turn kept of it in `history/`, for nothing, is taken away.
+fn marked_already(library: &Path, data: &Path, way: &Way, planned: &Way, back: bool, now: i64) -> AppResult<Option<StepTurned>> {
+    let person = if let Way::Reading { person, .. } = way { person.as_deref() } else { None };
+    let of = |way: &Way| match way {
+        Way::Reading { id, book, seen, rated, marks, .. } => {
+            let kept: Vec<String> = rated.iter().map(|rated| rated.kept.clone()).chain(marks.iter().filter_map(|marks| marks.kept.clone())).collect();
+            Some((*id, book.clone(), seen.clone(), kept))
+        }
+        Way::Values { id, book, seen, kept, .. } => Some((*id, book.clone(), seen.clone(), vec![kept.clone()])),
+        _ => None,
+    };
+    let (Some((id, book, seen_then, kept)), Some((.., seen_after, kept_after))) = (of(way), of(planned)) else { return Ok(None) };
+    let (location, open) = Open::book(library, data, id)?;
+    if open.card.id != book {
+        return Ok(None);
+    }
+    let open = Held::of(open, library, person)?;
+    let seen_now = seen(open.card());
+    if seen_now != seen_after || seen_after == seen_then {
+        if seen_now == seen_then {
+            kept_after.iter().filter(|entry| !kept.contains(entry)).for_each(|entry| open.forget(entry));
+        }
+        return Ok(None);
+    }
+    kept.iter().for_each(|entry| open.forget(entry));
+    drop(open);
+    let mut next = planned.clone();
+    let mut effects = to_read_too(library, way, &mut next, back, now);
+    effects.push(Effect::Changed(Box::new(index::refresh(library, data, id, &location.folder)?)));
+    Ok(Some((next, effects, vec![])))
+}
+
+/// Whether the library has this field now: one taken away is kept, and is not one of them.
+fn is_field(library: &Path, id: &str) -> AppResult<bool> {
+    Ok(fields::list(library)?.iter().any(|field| field.id == id))
+}
+
+/// The book back on the shelf "To read", or off it again, when the mark of reading `way` took it off.
+fn to_read_too(library: &Path, way: &Way, next: &mut Way, back: bool, now: i64) -> Vec<Effect> {
+    let Way::Reading { book, marks: Some(marks), person, .. } = way else { return vec![] };
+    let Some(place) = marks.to_read else { return vec![] };
+    // (the shelf gone since, or changed at that moment: the mark is taken back all the same)
+    let again = if back { shelves::back_to_read(library, person.as_deref(), book, place, now).then_some(place) } else { shelves::leave_to_read(library, person.as_deref(), book, now) };
+    next.left_to_read(Some(again.unwrap_or(place)));
+    again.map(|_| Effect::Shelf).into_iter().collect()
+}
+
 /// The steps to turn, in their order: taken back newest first, done again in the order they were done.
 fn to_turn_in_order(steps: &[Step], back: bool) -> Vec<usize> {
     let mut order: Vec<usize> = (0..steps.len()).filter(|at| to_turn(steps, *at, back)).collect();
@@ -1075,10 +1219,16 @@ fn to_turn_in_order(steps: &[Step], back: bool) -> Vec<usize> {
 /// Turns the step `at` of these, if the others allow it: a merge sends no book away, nor takes a
 /// format back, while the other book has not what goes.
 #[allow(clippy::too_many_arguments)]
-fn turn_step(library: &Path, data: &Path, steps: &[Step], at: usize, merge: bool, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+fn turn_step(library: &Path, data: &Path, steps: &[Step], at: usize, merge: bool, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<StepTurned> {
     let way = &steps[at].way;
+    let turning = Turning { doing: turning.doing.map(|(doing, _)| (doing, at)), ..turning };
     if turning.cut
         && let Some(already) = moved_already(library, data, way, back)
+    {
+        return Ok(already);
+    }
+    if let Some(planned) = turning.planned()
+        && let Some(already) = marked_already(library, data, way, planned, back, now)?
     {
         return Ok(already);
     }
@@ -1108,7 +1258,7 @@ fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64,
     // (of the notes, turned again whatever became of them, nothing is unknown: `to_turn`)
     let waits = if back { State::Done } else { State::Undone };
     let Some(at) = to_turn_in_order(&entry.steps, back).into_iter().find(|at| entry.steps[*at].state == waits) else { return Ok(()) };
-    match turn_step(library, data, &entry.steps, at, true, back, Turning { in_turn: true, cut: true }, now, bins) {
+    match turn_step(library, data, &entry.steps, at, true, back, Turning { in_turn: true, cut: true, doing: None }, now, bins) {
         // (what it changed is not told: the step is turned the other way at once, and tells it)
         Ok((way, ..)) => {
             entry.steps[at] = Step { way, state: if back { State::Undone } else { State::Done } };
@@ -1125,7 +1275,7 @@ fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64,
 /// are where the journal says. One that cannot be
 /// stays as noted, and is told in `left`. Whether it was stopped (`cancel`) before the last.
 #[allow(clippy::too_many_arguments)]
-fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, cancel: &AtomicBool, bins: &Bins, left: &mut Vec<LeftAlone>) -> bool {
+fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, cancel: &AtomicBool, bins: &Bins, doing: &Doing, left: &mut Vec<LeftAlone>) -> bool {
     for at in to_turn_in_order(&entry.steps, back) {
         if cancel.load(Ordering::SeqCst) {
             return true;
@@ -1135,7 +1285,17 @@ fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, c
         if matches!(entry.steps[at].way, Way::Bin { .. }) && moved_already(library, data, &entry.steps[at].way, back).is_none() {
             continue;
         }
-        match turn_step(library, data, &entry.steps, at, false, back, Turning { in_turn: true, cut: true }, now, bins) {
+        // (nor a field it did not take away, or bring back)
+        if let Way::Field { field, on, .. } = &entry.steps[at].way
+            && is_field(library, field).is_ok_and(|there| there != if back { !on } else { *on })
+        {
+            continue;
+        }
+        // (nor a mark or a value the killed turn had not come to)
+        if matches!(entry.steps[at].way, Way::Reading { .. } | Way::Values { .. }) && !doing.known.contains_key(&at) {
+            continue;
+        }
+        match turn_step(library, data, &entry.steps, at, false, back, Turning { in_turn: true, cut: true, doing: Some((doing, at)) }, now, bins) {
             // (what it changed is not told: the step is turned the other way at once, and tells it)
             Ok((way, ..)) => entry.steps[at] = Step { way, state: if back { State::Undone } else { State::Done } },
             Err(error) => left.push(LeftAlone { title: title_of(&entry.steps[at].way), error }),
@@ -1161,7 +1321,7 @@ fn keep_so_far(data: &Path, number: u64, entry: &Entry) {
 
 /// Takes one book back (`back`), or does it again. The way to turn it the other way next time,
 /// what changed, and (for a shelf) the books left alone.
-fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<StepTurned> {
     match way {
         Way::Card { id, book, title: _, kept, seen, folder } => {
             let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), turning.cut, now)?;
@@ -1173,22 +1333,12 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             {
                 return Ok((next, vec![Effect::Changed(Box::new(book))], vec![]));
             }
-            let person = person.as_deref();
-            let (location, mut open) = mark_held(library, data, *id, book, person, seen)?;
-            let mut next = mark_back(&mut open, *id, mark, back_changed, marks.as_deref(), rated.as_ref(), now)?;
-            if as_left.is_some() {
-                next = next.leaving(open.card());
-            }
+            let (location, mut open) = mark_held(library, data, *id, book, person.as_deref(), seen)?;
+            let mut next = mark_back(&mut open, *id, mark, back_changed, marks.as_deref(), rated.as_ref(), as_left.is_some(), turning, now)?;
             drop(open);
-            let mut effects = Vec::new();
-            if let Some(place) = marks.as_ref().and_then(|marks| marks.to_read) {
-                // (the shelf gone since, or changed at that moment: the mark is taken back all the same)
-                let again = if back { shelves::back_to_read(library, person, book, place, now).then_some(place) } else { shelves::leave_to_read(library, person, book, now) };
-                if again.is_some() {
-                    effects.push(Effect::Shelf);
-                }
-                next.left_to_read(Some(again.unwrap_or(place)));
-            }
+            super::cut_point();
+            let mut effects = to_read_too(library, way, &mut next, back, now);
+            super::cut_point();
             effects.push(Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?)));
             Ok((next, effects, vec![]))
         }
@@ -1236,7 +1386,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
         }
         Way::Values { id, book, title: _, back: were, seen, kept } => {
             let (location, mut open) = held(library, data, *id, book, seen)?;
-            let next = values_back(&mut open, *id, were, kept, now)?;
+            let next = values_back(&mut open, *id, were, kept, turning, now)?;
             drop(open);
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
@@ -1246,11 +1396,18 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
         }
         Way::Field { field, name, on } => {
             let present = if back { !on } else { *on };
+            // (the turn that was killed did it)
+            if turning.cut && is_field(library, field)? == present {
+                index::fields_changed(library, data)?;
+                return Ok((way.clone(), vec![Effect::Field], vec![]));
+            }
             // (the books are taken back before it: a value still there was typed since)
             if *on && !present && find::field_books(data, field)? > 0 {
                 return Err(AppError::new("changedSince", name));
             }
+            super::cut_point();
             fields::turn(library, field, present, now)?;
+            super::cut_point();
             index::fields_changed(library, data)?;
             Ok((way.clone(), vec![Effect::Field], vec![]))
         }
@@ -1480,33 +1637,58 @@ fn mark_turned(library: &Path, data: &Path, way: &Way) -> AppResult<Option<(Way,
 /// Puts back the mark of reading of the card held, and its stars when the gesture gave some.
 /// What another program wrote in their place while the card was held is left. Returns the way to
 /// turn it the other way.
-fn mark_back(open: &mut impl Holds, id: i64, mark: &Option<Reading>, back_changed: &Option<String>, marks: Option<&Marks>, rated: Option<&Rated>, now: i64) -> AppResult<Way> {
+///
+/// `leaves`: the way says the mark as left (`Way::Reading`'s `left`).
+#[allow(clippy::too_many_arguments)]
+fn mark_back(
+    open: &mut impl Holds,
+    id: i64,
+    mark: &Option<Reading>,
+    back_changed: &Option<String>,
+    marks: Option<&Marks>,
+    rated: Option<&Rated>,
+    leaves: bool,
+    turning: Turning,
+    now: i64,
+) -> AppResult<Way> {
     let again = rated.map(|_| open.keep(now)).transpose()?;
     let days_off = marks.is_some_and(|marks| marks.keeps && open.card().finished.iter().any(|day| !marks.finished.contains(day)));
     let days_kept = days_off.then(|| open.keep(now)).transpose()?;
+    let whose = open.whose();
+    let way = |before: &Card, after: &Card| {
+        // (another person's mark is known by what their file says of it, which is not all a card can)
+        let theirs = whose.as_ref().map(|_| people::Mark::of(after).as_card(&after.id));
+        let after = theirs.as_ref().unwrap_or(after);
+        let mut next = match &again {
+            Some(again) => Way::rated(id, before, after, again.clone()),
+            None => Way::reading(id, before, after),
+        };
+        if let Some((person, title)) = &whose {
+            next = next.said_by(person, title);
+        }
+        next.kept_days(days_kept.clone());
+        if let (Way::Reading { marks: Some(next), .. }, Some(marks)) = (&mut next, marks) {
+            next.keeps = marks.keeps;
+            next.to_read = marks.to_read;
+        }
+        if leaves { next.leaving(after) } else { next }
+    };
     let left = open.card().clone();
     let before = std::cell::RefCell::new(left.clone());
+    super::cut_point();
     open.write(now, &|card| {
         before.replace(card.clone());
         put_mark_back(card, &left, mark, back_changed, marks, rated);
+        turning.note(&way(&before.borrow(), card));
     })?;
+    super::cut_point();
     if let Some(rated) = rated {
         open.forget(&rated.kept);
     }
     if let Some(kept) = marks.and_then(|marks| marks.kept.as_ref()) {
         open.forget(kept);
     }
-    let before = before.into_inner();
-    let mut next = match again {
-        Some(again) => Way::rated(id, &before, open.card(), again),
-        None => Way::reading(id, &before, open.card()),
-    };
-    next = open.sign(next);
-    next.kept_days(days_kept);
-    if let (Way::Reading { marks: Some(next), .. }, Some(marks)) = (&mut next, marks) {
-        next.keeps = marks.keeps;
-    }
-    Ok(next)
+    Ok(way(&before.borrow(), open.card()))
 }
 
 /// Puts back on `card` what it said of its reading, where it says still what `left` does.
@@ -1537,18 +1719,22 @@ fn put_mark_back(card: &mut Card, left: &Card, mark: &Option<Reading>, back_chan
 }
 
 /// Puts back these fields of one's own on the card held, as `mark_back` does a mark of reading.
-fn values_back(open: &mut Open, id: i64, were: &[OwnValue], kept: &str, now: i64) -> AppResult<Way> {
+fn values_back(open: &mut Open, id: i64, were: &[OwnValue], kept: &str, turning: Turning, now: i64) -> AppResult<Way> {
     let again = open.keep(now, false)?;
+    let way = |before: &Card, after: &Card| Way::values(id, before, after, again.clone(), were.iter().map(|was| was.field.as_str()));
     let left = open.card.clone();
     let before = std::cell::RefCell::new(left.clone());
+    super::cut_point();
     open.write(|card| {
         before.replace(card.clone());
         for was in were.iter().filter(|was| card.fields.get(&was.field) == left.fields.get(&was.field)).cloned().collect::<Vec<_>>() {
             was.put_back(card);
         }
+        turning.note(&way(&before.borrow(), card));
     })?;
+    super::cut_point();
     forget_entry(&open.dir, kept);
-    Ok(Way::values(id, &before.into_inner(), &open.card, again, were.iter().map(|was| was.field.as_str())))
+    Ok(way(&before.borrow(), &open.card))
 }
 
 /// Two entries of a card's files that are one file: the same content, else the same name; and the
@@ -2761,7 +2947,7 @@ mod tests {
         let mut other = open.card.clone();
         other.rating = Some(1.0);
         other.write(&open.dir).unwrap();
-        mark_back(&mut open, ids[0], &back, &back_changed, marks.as_deref(), rated.as_ref(), 1_795_429_900).unwrap();
+        mark_back(&mut open, ids[0], &back, &back_changed, marks.as_deref(), rated.as_ref(), false, Turning { in_turn: true, cut: false, doing: None }, 1_795_429_900).unwrap();
         assert_eq!((open.card.reading.clone(), open.card.rating), (None, Some(1.0)));
     }
 
