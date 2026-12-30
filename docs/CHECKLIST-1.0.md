@@ -202,6 +202,8 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre, le jour où sort la version qui le porte (pas avant : la 0.9.3 garde les anciens mots). Dans `guide/en.json` : « Validate this book » devient « Accept this book », « Write 1 validated book » « Write 1 accepted book », « Take 1 book back » « Undo for 1 book », et la phrase qui dit que la fenêtre appelle le fichier une « card » s'en va. Images anglaises à refaire : `calibre-plan`, `first-welcome`, `first-written`, `reader-menu`, `reader-page` (guide) ; `cover`, `devices`, `missing`, `organize`, `settings` (pages).
 - [ ] **K8 [S]** Après la réponse de Google (K5) : « mail » devient « e-mail » dans l'anglais de la fenêtre (« By mail », « Send by mail to… », « mail address »), comme sur le site. Pas avant : le texte envoyé à Google cite « Send by mail to my Kindle », et la vidéo le montre.
 - [ ] **K9 [M]** Les dossiers de build Rust (`src-tauri/target`) que le ménage du 30 décembre a laissés, à vider ou à garder (journal, « The Rust build folders ») : ceux des quatre sessions alors en cours (`nw1-server-rust` 112 Go, `of1-fields-rust` 42 Go, `suspicious-haibt` 31 Go, `tx2-text-window` 24 Go), à vider par `cargo clean -p armarius` une fois leur pull request fusionnée ; `angry-dubinsky` et `vigilant-meitner` (62 Go à eux deux), compilés le 30 au matin sans session connue ; `D:\Armarius\work\night\src` (47 Go), dont le dossier `release` sert à préparer le build d'essai suivant ; `D:\Armarius\work\s41` (7 Go).
+- [ ] **K10 [S]** Les deux polices chinoises du lecteur (思源宋体, 霞鹜文楷) sur le site, le jour où sort la version qui les porte : la page du lecteur en chinois dit encore que les polices fournies sont occidentales (`pages/zh-Hans.json`).
+- [ ] **K11 [T]** Un livre en chinois lu par quelqu'un qui lit le chinois : les deux polices, et les mots de la fenêtre et du site.
 
 ## L. Le jour de la publication
 
@@ -234,3 +236,13 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **M-IT1 [S]** Avant la prochaine version publiée : les pages de confidentialité du site (dépôt `armarius-site`, toutes les langues) nomment OPAC SBN, le catalogue des bibliothèques d'Italie, interrogé pour les livres en italien seulement : il reçoit le titre, le nom de famille de l'auteur et l'ISBN, **sans chiffrement**, le protocole des bibliothèques n'en ayant pas.
 - [ ] **M-IT2 [M]** Les conditions d'OPAC SBN pour ses notices : la page de l'ICCU (iccu.sbn.it) ne répondait pas le 30 décembre depuis cet ordinateur. À lire une fois ; la page d'OPAC SBN, elle, ouvre bien cette porte aux programmes.
 - [ ] **M-IT3 [T]** Une personne qui lit en italien organise une vingtaine de ses livres : séries, numéros, dates.
+
+## N. L'audit du design (30 décembre)
+
+Le rapport : [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Vos réponses des 29 et 30 décembre y sont ; plus rien n'y attend une décision.
+
+- [ ] **N1 [S]** Les lots A (le formulaire et la sortie du lecteur au clavier), C (titres longs et grands nombres) et E (dettes d'accessibilité), lancés le 30 décembre : une session par lot, qui regarde d'abord si chaque constat tient encore sur `main`.
+- [ ] **N2 [M]** Les lots B (ce qui est un bouton, le texte de 13 px), D (ce qui bouge sous la main, la petite fenêtre), F (les pages de travail), G (le premier regard, la palette, l'aide) et H (le mouvement) : à lancer sur votre mot. B et la couverture entière du mur (C8) montrent leurs images avant d'être commités.
+- [ ] **N3 [S]** La couverture qui voyage vers la fiche (H4) : chronométrée dans la fenêtre de publication, avant et après ; si elle coûte une image, le fondu seul.
+- [ ] **N4 [M]** Dans la vraie fenêtre, ce que l'audit n'a vu que dans l'aperçu : le mouvement sous la main, un livre glissé sur une étagère, les dialogues du système, puis 100 000 livres inventés.
+

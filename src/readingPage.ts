@@ -4,12 +4,13 @@
 // does without it.
 
 import { FONT_FACES, type Margins, type Paper, type ReadingLook, type Spacing } from "./reading";
-import { READING_FONT_FACES } from "./readingFonts";
+import { CHINESE_FONT_FACES, READING_FONT_FACES } from "./readingFonts";
 import { hasTypeface } from "./typefaces";
 
 /** The typefaces' @font-face rules (or those of some families only), with addresses that hold inside a book's own pages too. */
 export function fontFaces(base = typeof location === "undefined" ? "http://localhost/" : location.href, families?: string[]): string {
-  return READING_FONT_FACES.filter(([family]) => !families || families.includes(family))
+  return [...READING_FONT_FACES, ...CHINESE_FONT_FACES]
+    .filter(([family]) => !families || families.includes(family))
     .map(
       ([family, weight, italic, range, url]) =>
         `@font-face { font-family: "${family}"; font-style: ${italic ? "italic" : "normal"}; font-weight: ${weight}; font-display: swap; src: url("${new URL(url, base).href}") format("woff2"); unicode-range: ${range}; }`,
@@ -43,6 +44,10 @@ export const PAPER_INK: Record<Paper, { ink: string; link: string; scheme: "ligh
 
 const SERIF = `"Literata", "Bookerly", "Sitka Text", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif`;
 
+/** The families a page's rules name: the Chinese ones are two hundred rules, given to the pages they are chosen for only. */
+const WESTERN = [...new Set(READING_FONT_FACES.map(([family]) => family))];
+const familiesOf = ({ font }: ReadingLook) => (font === "song" ? [...WESTERN, "Noto Serif SC"] : font === "wenkai" ? [...WESTERN, "LXGW WenKai"] : WESTERN);
+
 /** The typeface to impose, as a style names it; none for the book's own, which is also what is shown for one the computer does not have. */
 export function faceOf({ font, ownFont }: ReadingLook): string | null {
   if (font === "book") return null;
@@ -58,10 +63,12 @@ export function faceOf({ font, ownFont }: ReadingLook): string | null {
 export function pageStyles(look: ReadingLook): string {
   const { ink, link, scheme } = PAPER_INK[look.paper];
   const face = faceOf(look);
-  const forced = face ? `body, body *:not(pre, code, kbd, samp, tt, math, math *) { font-family: ${face} !important; }` : "";
+  const impose = (family: string, of = "") => `body${of}, body *${of}:not(pre, code, kbd, samp, tt, math, math *) { font-family: ${family} !important; }`;
+  // (the “Song” face has quotes and an apostrophe as wide as a Chinese character, right in Chinese only: “Don’ t”)
+  const forced = !face ? "" : look.font === "song" ? `${impose(`"Literata", ${face}`)}\n    ${impose(face, ":lang(zh)")}` : impose(face);
   return `
     @namespace epub "http://www.idpf.org/2007/ops";
-    ${fontFaces()}
+    ${fontFaces(undefined, familiesOf(look))}
     html {
       color-scheme: ${scheme};
       color: ${ink} !important;
