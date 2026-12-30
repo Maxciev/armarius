@@ -1212,6 +1212,15 @@ fn spare_moved(library: &Path, data: &Path, way: &Way, back: bool) -> Option<Ste
     Some((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder).ok()?))], vec![]))
 }
 
+/// Whether a cover of the reserve is where the journal says before a turn `back` (or done again): its
+/// place is free, or holds it (any picture, when an earlier version did not say which). Not one: no.
+fn spare_is_as_noted(library: &Path, data: &Path, way: &Way, back: bool) -> bool {
+    let Way::Spare { id, book, name, seen, .. } = way else { return false };
+    let Ok(location) = still_named(library, data, *id, book) else { return false };
+    let at = library.join(&location.folder).join(name);
+    if back { !at.exists() } else { fs::read(at).is_ok_and(|bytes| seen.as_ref().is_none_or(|seen| letters_of(&bytes) == *seen)) }
+}
+
 /// What turning a mark of reading, a value of one's own field, or a version put back, did, when a turn that was killed did
 /// it: the card is the one it was about to write (`planned`). What was left to do is done. None when
 /// the card is not that one; what that turn kept of it in `history/`, for nothing, is taken away.
@@ -1386,7 +1395,12 @@ fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, c
         }
         // (a book, or a cover, the killed turn did not move is where the journal says: moved now, it
         // would only be moved back at once, and the system's bin may not give it back)
-        if matches!(entry.steps[at].way, Way::Bin { .. } | Way::Spare { .. }) && moved_already(library, data, &entry.steps[at].way, back).is_none() {
+        if matches!(entry.steps[at].way, Way::Bin { .. }) && moved_already(library, data, &entry.steps[at].way, back).is_none() {
+            continue;
+        }
+        // (of a cover, its place is looked at: neither there nor gone as the journal says, it is asked,
+        // refused, and so said)
+        if spare_is_as_noted(library, data, &entry.steps[at].way, back) {
             continue;
         }
         // (nor a field it did not take away, or bring back)
@@ -1725,7 +1739,9 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                 bin::away_noted(library, &at, None, bin::Kind::File, title, bins.take).map_err(|e| AppError::new("trashFailed", e))?.1
             };
             super::cut_point();
-            let next = Way::Spare { id: *id, book: book.clone(), title: title.clone(), name: name.clone(), entry: next_entry, seen: seen.clone() };
+            // (not said by an earlier version: from now on it is)
+            let seen = seen.clone().or_else(|| fs::read(&at).ok().map(|bytes| letters_of(&bytes)));
+            let next = Way::Spare { id: *id, book: book.clone(), title: title.clone(), name: name.clone(), entry: next_entry, seen };
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
     }

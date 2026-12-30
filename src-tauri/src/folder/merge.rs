@@ -1966,6 +1966,56 @@ mod tests {
         }
     }
 
+    /// Found by the reader of #351: a cover the killed turn moved, and that cannot be known for it, is
+    /// said by the other key, and nothing is moved. `said`: whether the gesture says which picture went.
+    #[test]
+    fn a_cover_the_killed_turn_moved_and_not_known_is_said() {
+        for said in [true, false] {
+            let (place, id, _) = two_morts(&format!("spare-not-known-{said}"));
+            let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+            let [other, spare] = [60, 70].map(|width| bookfile::to_jpeg(&png(width, 100)).unwrap());
+            let elsewhere = place.tmp.join("system-bin");
+            let take = |path: &Path| fs::rename(path, &elsewhere).map_err(|e| e.to_string());
+            let restore = |path: &Path| if path.exists() { Err("taken".to_string()) } else { fs::rename(&elsewhere, path).map_err(|e| e.to_string()) };
+            let bins = Bins { take: &take, restore: &restore };
+            folder::apply::save_spare(&dir, &spare).unwrap();
+            let name = edit::spares(&place.library, &place.data, id).unwrap()[0].name.clone();
+            let delete = || {
+                let mut ways = Vec::new();
+                edit::delete_cover_noted(&place.library, &place.data, id, Some(&name), 1_795_500_000, &take, &mut ways).unwrap();
+                if !said {
+                    let undo::Way::Spare { seen, .. } = &mut ways[0] else { panic!("{ways:?}") };
+                    *seen = None;
+                }
+                noted(&place, Kind::CoverDeleted, ways);
+            };
+            // Ctrl+Z killed just after the bin gave it back, then the other key: as asked, or said
+            delete();
+            assert!(killed_at(&place, true, 1));
+            restore(&dir.join(&name)).unwrap();
+            let left = turn_with(&place, None, false, &bins).left;
+            assert_eq!((left.len(), dir.join(&name).exists()), if said { (0, false) } else { (1, true) });
+            // Ctrl+Z, then Ctrl+Shift+Z killed just after the bin took it; another picture has its name since
+            if !said {
+                delete();
+            }
+            assert!(turn_with(&place, None, true, &bins).left.is_empty());
+            assert!(killed_at(&place, false, 1));
+            take(&dir.join(&name)).unwrap();
+            fs::write(dir.join(&name), &other).unwrap();
+            assert_eq!(turn_with(&place, None, true, &bins).left.len(), 1);
+            assert_eq!((fs::read(dir.join(&name)).unwrap(), fs::read(&elsewhere).unwrap()), (other.clone(), spare.clone()));
+            // brought back, then another picture in its place: it does not go to the bin
+            fs::remove_file(dir.join(&name)).unwrap();
+            restore(&dir.join(&name)).unwrap();
+            delete();
+            assert!(turn_with(&place, None, true, &bins).left.is_empty());
+            fs::write(dir.join(&name), &other).unwrap();
+            assert_eq!(turn_with(&place, None, false, &bins).left[0].error.code, "changedSince");
+            assert_eq!(fs::read(dir.join(&name)).unwrap(), other);
+        }
+    }
+
     /// Found by the reader of #347: what the killed turn wrote beside the journal is not there (an
     /// earlier version, a cut of the power). With the other key, a mark that turn had changed cannot be
     /// known: it is said, not passed over; one it had not come to is as the journal says.
