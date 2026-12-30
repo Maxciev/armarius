@@ -112,8 +112,8 @@ interface Props {
   searchRef: RefObject<HTMLInputElement | null>;
   /** Words put in the box by a tip. */
   onSearch: (words: string) => void;
-  /** The page shown, or the one under a book's page. */
-  page: Page;
+  /** The page shown, or the one under a book's page; nothing while a book is read: its tab says where one is. */
+  page: Page | null;
   setView: (view: View) => void;
   bookCount: number;
   groupCounts: { series: number | null; authors: number | null; tags: number | null };
@@ -199,7 +199,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
 
           <ul className="nav">
             <li>
-              <NavEntry rail={rail} icon="home" name={t("nav.home")} active={page.kind === "home"} onClick={() => setView({ kind: "home" })} disabled={!lib} />
+              <NavEntry rail={rail} icon="home" name={t("nav.home")} active={page?.kind === "home"} onClick={() => setView({ kind: "home" })} disabled={!lib} />
             </li>
             <li>
               <NavEntry
@@ -207,7 +207,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
                 icon="library"
                 name={t("nav.library")}
                 count={count(bookCount)}
-                active={page.kind === "library" || (page.kind === "shelf" && page.by === "cycle")}
+                active={page?.kind === "library" || (page?.kind === "shelf" && page.by === "cycle")}
                 onClick={() => setView({ kind: "library" })}
                 disabled={!lib}
               />
@@ -218,7 +218,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
                 icon="series"
                 name={t("nav.series")}
                 count={count(groupCounts.series)}
-                active={page.kind === "series" || page.kind === "serie"}
+                active={page?.kind === "series" || page?.kind === "serie"}
                 onClick={() => setView({ kind: "series" })}
                 disabled={!lib}
               />
@@ -229,23 +229,23 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
                 icon="authors"
                 name={t("nav.authors")}
                 count={count(groupCounts.authors)}
-                active={page.kind === "authors" || (page.kind === "shelf" && page.by === "author")}
+                active={page?.kind === "authors" || (page?.kind === "shelf" && page.by === "author")}
                 onClick={() => setView({ kind: "authors" })}
                 disabled={!lib}
               />
             </li>
             <li>
-              <NavEntry rail={rail} icon="tags" name={t("nav.tags")} count={count(groupCounts.tags)} active={page.kind === "tags"} onClick={() => setView({ kind: "tags" })} disabled={!lib} />
+              <NavEntry rail={rail} icon="tags" name={t("nav.tags")} count={count(groupCounts.tags)} active={page?.kind === "tags"} onClick={() => setView({ kind: "tags" })} disabled={!lib} />
             </li>
             <li>
-              <NavEntry rail={rail} icon="text" name={t("text.title")} active={page.kind === "text"} onClick={() => setView({ kind: "text" })} disabled={!lib} />
+              <NavEntry rail={rail} icon="text" name={t("text.title")} active={page?.kind === "text"} onClick={() => setView({ kind: "text" })} disabled={!lib} />
             </li>
             <li>
-              <NavEntry rail={rail} icon="myReading" name={t("readingLife.title")} active={page.kind === "myReading"} onClick={() => setView({ kind: "myReading" })} disabled={!lib} />
+              <NavEntry rail={rail} icon="myReading" name={t("readingLife.title")} active={page?.kind === "myReading"} onClick={() => setView({ kind: "myReading" })} disabled={!lib} />
             </li>
             <ShelvesNav
               shelves={shelves}
-              active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null}
+              active={page?.kind === "shelves" ? "all" : page?.kind === "userShelf" ? page.id : null}
               onAll={() => setView({ kind: "shelves" })}
               onOpen={(id) => setView({ kind: "userShelf", id })}
               onMenu={onShelfMenu}
@@ -259,14 +259,14 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
                 icon="missing"
                 name={t("nav.missing")}
                 count={lib && missingCount ? number.format(missingCount) : ""}
-                active={page.kind === "missing"}
+                active={page?.kind === "missing"}
                 onClick={() => setView({ kind: "missing" })}
                 disabled={!lib}
               />
             </li>
             <li className="nav-separator" role="separator" />
             <li>
-              <NavEntry rail={rail} icon="organize" name={t("nav.toSort")} active={page.kind === "sort"} onClick={() => setView({ kind: "sort" })} />
+              <NavEntry rail={rail} icon="organize" name={t("nav.toSort")} active={page?.kind === "sort"} onClick={() => setView({ kind: "sort" })} />
             </li>
             {/* (a phone has no cable to an e-reader; those written to by mail are in Settings) */}
             {onPhone() ? null : (
@@ -275,7 +275,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
                   rail={rail}
                   icon="reader"
                   name={t("nav.reader")}
-                  active={page.kind === "reader"}
+                  active={page?.kind === "reader"}
                   onClick={() => setView({ kind: "reader" })}
                   disabled={!lib}
                   {...(reader ? dropProps(dragged, { kind: "reader", reader }) : {})}
@@ -298,24 +298,24 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
           {lib ? <WhoReads {...who} /> : null}
           {/* settings sit at the bottom left, where people look for them */}
           <div className="settings-row">
-            <NavEntry rail={rail} icon="settings" name={t("nav.settings")} className="nav-item settings-entry" active={page.kind === "settings"} onClick={() => setView({ kind: "settings" })} />
+            <NavEntry rail={rail} icon="settings" name={t("nav.settings")} className="nav-item settings-entry" active={page?.kind === "settings"} onClick={() => setView({ kind: "settings" })} />
             <ThemeShade theme={theme} onTheme={onTheme} />
             <ColumnShade />
           </div>
         </div>
         {hand ? (
           <div className="hand-bar">
-            <HandEntry icon="home" name={t("nav.home")} active={!open && page.kind === "home"} onClick={() => setView({ kind: "home" })} disabled={!lib} />
+            <HandEntry icon="home" name={t("nav.home")} active={!open && page?.kind === "home"} onClick={() => setView({ kind: "home" })} disabled={!lib} />
             <HandEntry
               icon="library"
               name={t("nav.library")}
-              active={!open && (page.kind === "library" || (page.kind === "shelf" && page.by === "cycle"))}
+              active={!open && (page?.kind === "library" || (page?.kind === "shelf" && page.by === "cycle"))}
               onClick={() => setView({ kind: "library" })}
               disabled={!lib}
             />
             {/* (the box is there, out of sight: the focus given in the press itself is what brings a phone's keyboard) */}
             <HandEntry icon="search" name={t("search.label")} onClick={() => searchRef.current?.focus()} disabled={!lib} />
-            <HandEntry icon="series" name={t("nav.series")} active={!open && (page.kind === "series" || page.kind === "serie")} onClick={() => setView({ kind: "series" })} disabled={!lib} />
+            <HandEntry icon="series" name={t("nav.series")} active={!open && (page?.kind === "series" || page?.kind === "serie")} onClick={() => setView({ kind: "series" })} disabled={!lib} />
             <HandMenu open={open} onClick={() => setOpened(open ? null : "column")} />
           </div>
         ) : null}

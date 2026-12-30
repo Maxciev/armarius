@@ -1392,6 +1392,8 @@
     "sources": "Bu bilgiler nereden geliyor",
     "summaryMore": "Devamını oku",
     "summaryLess": "Daralt",
+    "moreTags_one": "{{n}} tane daha",
+    "moreTags_other": "{{n}} tane daha",
     "stars_one": "{{n}} yıldız",
     "stars_other": "{{n}} yıldız",
     "edit": "Düzenle",
@@ -1646,7 +1648,7 @@
   },
   "reading": {
     "read": "Oku",
-    "resume": "Okumaya devam et ({{percent}})",
+    "resume": "Devam et ({{percent}})",
     "cannot": "Armarius bu biçimi henüz gösteremiyor ({{formats}}).",
     "fileToRead": "Okunacak dosya",
     "fileToReadNow": "Okunacak dosya: {{format}}",

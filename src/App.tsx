@@ -37,7 +37,7 @@ import { onPhone } from "./phone";
 import { whereSettingsAre } from "./folderFound";
 import { whereTheDictionaryIsSet } from "./reader/wordAsked";
 import { SaidNow } from "./components/Messages";
-import { cardBusy, type Page, type View } from "./view";
+import { cardBusy, pageName, type Page, type View } from "./view";
 import { useLibraryPage } from "./useLibraryPage";
 import { useSeriesPage } from "./useSeriesPage";
 import { useNavigation } from "./useNavigation";
@@ -346,7 +346,7 @@ function App() {
                 typed={typed}
                 searchRef={searchRef}
                 onSearch={onSearch}
-                page={page}
+                page={readingBook ? null : page}
                 setView={setView}
                 bookCount={bookCount}
                 groupCounts={groupCounts}
@@ -368,7 +368,15 @@ function App() {
               <div className="workspace">
                 {barOf(worn) === "strip" ? <ConsoleStrip /> : null}
                 {lib && readingBooks.length ? (
-                  <ReadingTabs lib={lib} books={readingBooks} active={readingBook ? readingKey(readingBook) : null} progress={readingProgress} onSelect={showTab} onClose={closeTab} />
+                  <ReadingTabs
+                    lib={lib}
+                    books={readingBooks}
+                    active={readingBook ? readingKey(readingBook) : null}
+                    page={pageName(t, page, shelves.list)}
+                    progress={readingProgress}
+                    onSelect={showTab}
+                    onClose={closeTab}
+                  />
                 ) : null}
                 <div className="workspace-body">
                   <main className="content" ref={scrollRef} inert={!!readingBook || view.kind === "book"}>

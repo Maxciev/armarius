@@ -1325,6 +1325,7 @@
     "sources": "それぞれの情報の出典",
     "summaryMore": "続きを読む",
     "summaryLess": "折りたたむ",
+    "moreTags_other": "ほか{{n}}件",
     "stars_other": "星 {{n}} つ",
     "edit": "編集",
     "changeCover": "表紙を変更…",
