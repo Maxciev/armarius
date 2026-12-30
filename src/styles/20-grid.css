@@ -361,12 +361,18 @@
 :root[data-motion="light"] .page-head::before {
   content: "";
   position: absolute;
-  inset-inline-start: 0;
+  inset-inline: 0;
   bottom: 2px;
-  width: 140px;
   height: 3px;
-  background: linear-gradient(to right, transparent, #ffffff);
+  /* (a box as long as the rule, the light at its far end: it is moved whole, from outside the page's
+     start, where nothing makes the page scroll) */
+  --to-start: -1;
+  background: linear-gradient(to right, transparent, #ffffff) right / 140px 100% no-repeat;
   opacity: 0;
+}
+:root[data-motion="light"][dir="rtl"] .page-head::before {
+  --to-start: 1;
+  background-position: left;
 }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-motion="light"] .page-head::before {
@@ -375,15 +381,18 @@
   :root[data-motion="light"] :is([role="dialog"], .context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .toast) {
     animation: grid-light 0.28s steps(5) 1;
   }
+  /* (a dialog lights up in its own way: its veil is there at once) */
+  :root[data-motion="light"] body > .veil {
+    animation: none;
+  }
 }
 @keyframes grid-run {
   from {
     opacity: 1;
-    inset-inline-start: 0;
+    transform: translateX(calc(var(--to-start) * (100% - 140px)));
   }
   to {
     opacity: 0;
-    inset-inline-start: calc(100% - 140px);
   }
 }
 @keyframes grid-light {

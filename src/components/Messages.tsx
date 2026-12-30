@@ -3,6 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { useLeaving } from "../leaving";
 import { putAway, seen, forgetAll, useSaid, type Next, type Said } from "../messages";
 import { OVER, useDismiss } from "../popover";
 import { NavIcon } from "./NavIcon";
@@ -26,6 +27,11 @@ const AT_THE_BOTTOM = ":scope > .selection-bar, :scope > .reading-layer:not([dat
  */
 const AT_REST = 14;
 const CLEAR = 10;
+
+/** Where `there` begins in the window, once the movement it comes with is over (the bar rises into its place). */
+function restingTop(there: HTMLElement, page: HTMLElement): number {
+  return there.offsetParent === page ? page.getBoundingClientRect().top + page.clientTop + there.offsetTop : there.getBoundingClientRect().top;
+}
 
 /**
  * How far above the bottom of the page a message must stand to clear what sits there (the bar of
@@ -53,7 +59,7 @@ function useLift(place: RefObject<HTMLElement | null>, on: boolean, which: numbe
     const measure = () => {
       const bottom = page.getBoundingClientRect().bottom;
       let top = bottom;
-      for (const there of page.querySelectorAll<HTMLElement>(AT_THE_BOTTOM)) top = Math.min(top, there.getBoundingClientRect().top);
+      for (const there of page.querySelectorAll<HTMLElement>(AT_THE_BOTTOM)) top = Math.min(top, restingTop(there, page));
       // (a bar inside the page ends with what it is about: in a tall window, higher than the page.
       // It is cleared where a message would stand on it, not where the message is under it)
       const reach = bottom - AT_REST - CLEAR - tall();
@@ -136,6 +142,21 @@ function Body({ said, onNext }: { said: Said; onNext?: () => void }) {
   );
 }
 
+/** One message at the bottom of the page, which fades as it goes. */
+function Toast({ said }: { said: Said }) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  useLeaving(box, true);
+  return (
+    <div ref={box} className={said.failed ? "toast toast-failed" : "toast"} role={said.failed ? "alert" : "status"}>
+      <Body said={said} onNext={() => putAway(said.id)} />
+      <button type="button" className="toast-close" onClick={() => putAway(said.id)} aria-label={t("add.close")} title={t("add.close")}>
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+  );
+}
+
 /**
  * The newest message, at the bottom of the page, clear of its title and its buttons, of the bar of
  * the books chosen, of the reader's foot and of the bar of a book to organize (`useLift`): read out as it comes (`role="status"`, and
@@ -143,7 +164,6 @@ function Body({ said, onNext }: { said: Said; onNext?: () => void }) {
  * above it in the same place, until it is closed (what a version brings: `WhatIsNew.tsx`).
  */
 export function SaidNow({ first }: { first?: ReactNode }) {
-  const { t } = useTranslation();
   const { list, shown } = useSaid();
   const said = shown === null ? undefined : list.find((m) => m.id === shown);
   const place = useRef<HTMLDivElement>(null);
@@ -157,14 +177,7 @@ export function SaidNow({ first }: { first?: ReactNode }) {
   return (
     <div ref={place} className="said-place" aria-live="polite" style={(said || first) && lift !== null ? { bottom: lift + CLEAR } : undefined}>
       {first}
-      {said ? (
-        <div key={said.id} className={said.failed ? "toast toast-failed" : "toast"} role={said.failed ? "alert" : "status"}>
-          <Body said={said} onNext={() => putAway(said.id)} />
-          <button type="button" className="toast-close" onClick={() => putAway(said.id)} aria-label={t("add.close")} title={t("add.close")}>
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-      ) : null}
+      {said ? <Toast key={said.id} said={said} /> : null}
     </div>
   );
 }

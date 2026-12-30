@@ -98,14 +98,44 @@
   inset: 0;
   z-index: 4;
   background: var(--bg);
-  /* it grows from the cover pressed (Layers.tsx sets where it is), else from the middle of the
-     page: see "The movement" in 02-base.css */
-  transform-origin: var(--from-x, 50%) var(--from-y, 30%);
-  animation: book-open var(--move);
 }
-@media (prefers-reduced-motion: reduce) {
-  .book-layer {
-    animation: none;
+/* how it comes in (`coming.ts` says which way, `data-comes`). Until the book is read, a moment at
+   most, the page under it stays; then the cover goes from its place on the wall to its place on the
+   page (that one picture, moved and sized: nothing is laid out again), the rest of the page fading
+   in around it. Without a cover in sight there, the page fades in whole */
+.book-layer[data-comes="cover"][data-fits] {
+  overflow: hidden;
+}
+/* (over what comes in beside it) */
+.book-layer[data-comes="cover"] .book-side > .cover-zoom {
+  position: relative;
+  z-index: 1;
+}
+@keyframes page-held {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cover-comes {
+  from {
+    transform: translate(var(--from-x), var(--from-y)) scale(var(--from-size));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book-layer[data-comes="held"] {
+    /* (`HELD_MS`) */
+    animation: page-held 0.1s;
+  }
+  .book-layer[data-comes="page"],
+  .book-layer[data-comes="cover"] > :not(.book-page),
+  .book-layer[data-comes="cover"] .book-page > :not(.book-side),
+  .book-layer[data-comes="cover"] .book-side > :not(.cover-zoom) {
+    animation: var(--page-comes) var(--enter);
+  }
+  .book-layer[data-comes="cover"] .book-side .book-big-cover {
+    transform-origin: 0 0;
+    animation: cover-comes var(--enter);
   }
 }
 /* what was just done, or could not be: said for a while at the bottom of the page, where no
@@ -158,6 +188,11 @@
 .said-place .toast,
 .said-place .whats-new {
   pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .said-place > .toast {
+    animation: come var(--enter);
+  }
 }
 /* what a version brings, once after an update (`WhatIsNew.tsx`): in the messages' place, on the
    page's own ground rather than a message's colour, until its cross closes it. A small window

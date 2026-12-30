@@ -91,6 +91,21 @@
   color: var(--ink);
   box-shadow: var(--shadow);
 }
+/* it comes up from the page's foot, and goes back there */
+@keyframes bar-comes {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .selection-bar {
+    animation: bar-comes var(--enter);
+  }
+  .leaving > .selection-bar {
+    animation: bar-comes var(--enter) reverse forwards !important;
+  }
+}
 .selection-bar .secondary {
   margin-top: 0;
   padding: var(--space-4) var(--space-6);

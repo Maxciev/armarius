@@ -1,7 +1,7 @@
 // What lies over the page shown: a book's page (the page under it stays as it was), and the book
 // being read, in its tab.
 
-import { Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import type { Shelves } from "../finding";
@@ -15,6 +15,7 @@ import type { SendTarget } from "../sending";
 import type { LineSource } from "../lines";
 import type { LibraryEvents } from "../libraryEvents";
 import { useTagOpening, type TagOpening } from "../useTagsPage";
+import { pageComes, pageGoes, pageWaits, type Place } from "../coming";
 import { BookPage } from "./BookPage";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { BookReader } from "./Pages";
@@ -73,17 +74,18 @@ export function BookLayer({
 }: BookLayerProps) {
   const { t } = useTranslation();
   const openTag = useTagOpening(library, setView);
-  // the page grows from the cover pressed (see "The movement" in 02-base.css)
+  // the page comes in around the book's cover, which leaves its place on the wall (see `coming.ts`)
   const layer = useRef<HTMLDivElement>(null);
+  const waits = useRef<{ from: Place | null; since: number } | null>(null);
   useLayoutEffect(() => {
     const element = layer.current;
-    const pressed = document.activeElement?.closest(".book-card");
-    const cover = (pressed?.closest("main.content") ? pressed : document.querySelector(`main.content [data-book="${view.id}"]`))?.querySelector(".cover");
-    if (!element || !cover) return;
-    const [from, to] = [cover.getBoundingClientRect(), element.getBoundingClientRect()];
-    element.style.setProperty("--from-x", `${from.left + from.width / 2 - to.left}px`);
-    element.style.setProperty("--from-y", `${from.top + from.height / 2 - to.top}px`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once: the page opened from it, another volume of the series grows from the middle
+    if (!element) return;
+    waits.current = { from: pageWaits(element, view.id), since: performance.now() };
+    return () => pageGoes(element);
+  }, [view.id]);
+  const drawn = useCallback(() => {
+    if (layer.current && waits.current) pageComes(layer.current, waits.current.from, waits.current.since);
+    waits.current = null;
   }, []);
   return (
     <div className="content book-layer" ref={layer} inert={covered}>
@@ -91,6 +93,7 @@ export function BookLayer({
         <BookPage
           lib={lib}
           id={view.id}
+          onDrawn={drawn}
           onBack={() => leaveTo(view.back)}
           onOpenSeries={(name, cycle) => setView({ kind: "serie", name, cycle })}
           onOpenShelf={(by, name) => {

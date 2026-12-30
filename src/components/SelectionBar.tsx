@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Point } from "../bookList";
+import { useLeaving } from "../leaving";
 import { usePlugged } from "../plugged";
 import type { KnownReader } from "../readers";
 import { sendItems, sendLabel, sendTargets, type SendTarget } from "../sending";
@@ -54,6 +55,7 @@ export function SelectionBar({ count, busy, onRead, onEdit, onOrganize, onRemove
   // the bar took two lines: once, "Mark as read" is left to "⋯"; twice, the one reader's name to the
   // menu of "Send to …"; three times, the buttons stand closer (for as long as the bar is shown)
   const bar = useRef<HTMLDivElement>(null);
+  useLeaving(bar, true);
   const [crowded, setCrowded] = useState(0);
   const only = targets.length === 1 && crowded < 2 ? targets[0] : null;
   useLayoutEffect(() => {

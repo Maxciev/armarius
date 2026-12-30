@@ -592,8 +592,8 @@
   }
 
   /* ---- a book's page ---- */
-  :root[data-motion="glitch"] .book-layer {
-    animation-name: street-open;
+  :root[data-motion="glitch"] {
+    --page-comes: street-open;
   }
   @keyframes street-open {
     from {
@@ -637,7 +637,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     :root[data-motion="glitch"] .page-head h1,
-    :root[data-motion="glitch"] .book-layer,
     :root[data-motion="glitch"] .cover-grid:not([data-scrolling]) .book-card:hover .cover,
     :root[data-fields-progress="hatched"] progress:indeterminate {
       animation: none;

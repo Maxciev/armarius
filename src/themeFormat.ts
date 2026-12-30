@@ -112,7 +112,10 @@ const DRAWS: { [K in ListKey]: { says: string; means: Omit<Partial<Means<ValueOf
   "fields.tick": { says: "what is ticked", means: {} },
   "fields.progress": { says: "progress", means: {} },
   "shape.size": { says: "small words, for a wide typeface", means: { small: "all of the text" } },
-  motion: { says: "once, as a page opens", means: { light: "a light along the rule", glitch: "the title shakes" } },
+  motion: {
+    says: "once each time",
+    means: { light: "a light along the rule as a page opens; menus, the palette, dialogs and messages flicker as they open", glitch: "the title shakes as a page opens, a cover under the pointer" },
+  },
   states: { says: "red, green and amber, for a dark theme", means: {} },
 };
 const COUNTS: Record<NumberKey, string> = {
