@@ -4,7 +4,7 @@
 //! too, when it is replaced), so that every change can be undone. The book's folder and files are
 //! then renamed after its new title and author.
 
-use super::card::{self, COVER_FILE, Card, Open, SeriesRef, forget_entry, history};
+use super::card::{self, BookFile, COVER_FILE, Card, Open, SeriesRef, forget_entry, history};
 use super::{edit, index, names, rules};
 use crate::calibre::Book;
 use crate::durable;
@@ -379,6 +379,64 @@ fn download_from(urls: &[String], cover: &Cover, limit: u64) -> AppResult<Vec<u8
 /// `Card::renaming`); the card is written again afterwards with the names the files have.
 pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card)) -> AppResult<String> {
     tidy_back(library, folder, open, change, None)
+}
+
+/// Frees the name of `file`, which comes back to the book at the place `at` of its card, when another
+/// of its files has it: that one takes the name the card's order then calls for (`… (2)`), as does
+/// the one that has that name, and so on. When one of those names cannot be freed (a file the card
+/// does not name has it, a file is open elsewhere), it is not: whoever puts the file back sees it taken.
+pub fn room_for(open: &mut Open, file: &BookFile, at: usize) -> AppResult<()> {
+    let dir = open.dir.clone();
+    let stem = names::file_stem(&open.card.authors, &open.card.title);
+    let mut then: Vec<&BookFile> = open.card.files.iter().collect();
+    let at = at.min(then.len());
+    then.insert(at, file);
+    // each file's name now, and the one its place calls for
+    let mut called: BTreeMap<String, usize> = BTreeMap::new();
+    let wanted = |file: &BookFile| {
+        let extension = card::extension_of(file);
+        let n = called.entry(extension.to_lowercase()).and_modify(|n| *n += 1).or_insert(1);
+        if *n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") }
+    };
+    let wanted: Vec<String> = then.iter().copied().map(wanted).collect();
+    let mut others: Vec<(String, String)> = then.iter().map(|file| file.name.clone()).zip(wanted).collect();
+    others.remove(at);
+    let mut moves: Vec<&(String, String)> = Vec::new();
+    let mut name = &file.name;
+    while let Some(holder) = others.iter().find(|(now, _)| names::key(now) == names::key(name)) {
+        if names::key(&holder.0) == names::key(&holder.1) || moves.contains(&holder) {
+            return Ok(());
+        }
+        moves.push(holder);
+        name = &holder.1;
+    }
+    // (the last goes first, to a name nobody has)
+    for (old, new) in moves.into_iter().rev() {
+        if dir.join(new).exists() {
+            return Ok(());
+        }
+        let there = card::own_file(&dir, old).is_some();
+        let named = |card: &mut Card, from: &str, to: &str| card.files.iter_mut().filter(|f| f.name == from).for_each(|f| f.name = to.to_string());
+        open.write(|card| {
+            named(card, old, new);
+            if there {
+                card.renaming.insert(new.clone(), old.clone());
+            }
+        })?;
+        super::cut_point();
+        let renamed = !there || durable::rename(&dir.join(old), &dir.join(new)).is_ok();
+        open.write(|card| {
+            if !renamed {
+                named(card, new, old);
+            }
+            card.renaming.clear();
+        })?;
+        super::cut_point();
+        if !renamed {
+            return Ok(());
+        }
+    }
+    Ok(())
 }
 
 /// As `tidy`, but the folder is given the name `back_to` when it is free (or is the folder

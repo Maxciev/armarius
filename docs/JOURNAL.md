@@ -5433,11 +5433,41 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 
 **Read by someone else** (`risk-reviewer`): `PASS`. 250 random walks of edits and attachments taken back and done again, each point compared with what it was: 246 differ on `main`, 28 here, no file lost, unnamed or under another's name in either. Three things left, the first and the last the same on `main`:
 
-- **A book with two PDFs, one replaced, then its title edited**: Ctrl+Z twice, and the PDF replaced does not come back ("not in the bin"). It is in the library's bin, and only the bin's window brings it back: the other PDF took its name when the title was edited, and keeps it.
+- **A book with two PDFs, one replaced, then its title edited** (put right below, 2026-12-30): Ctrl+Z twice, and the PDF replaced does not come back ("not in the bin"). It is in the library's bin, and only the bin's window brings it back: the other PDF took its name when the title was edited, and keeps it.
 - After a kill made good, an edit made after the replacement cannot be done again (said above already); this now holds too for a kill once all is written and before the journal says it.
 - Two PDFs with no SHA-256 on the card, the one replaced already missing from the disk, the title edited after: Ctrl+Z does not bring its line back on the card, and does not say so.
 
 **Not tried**: the application's window; a real library.
+
+### The two faults of Ctrl+Z left by the readings (2026-12-30)
+
+Both were found by the readers of #339 and #341, and were on `main` before them.
+
+**A gesture killed while it was done again, then Ctrl+Z.** The key went to the gesture before it, said "changed since", and that one could no longer be taken back. The same the other way round, when another gesture had been taken back since. A merge was put right in #341; now every gesture is.
+
+- The journal's file says in its name that a gesture is begun: either key finds it (`file_name`, `next`).
+- Asked for the other way, it is ended first, step by step, whether the killed turn had done each or not (`ended`), then turned as asked. A book the killed turn had not sent away, or not brought back, is left where it is. One of many books takes up to twice as long, that once.
+- A folder already moved by the killed turn is known for it.
+- A file attached (two steps at most) is noted after each step, as a merge is.
+
+**A book with several PDFs, one replaced, then the title edited: two Ctrl+Z did not bring the replaced one back.** The title taken back names the files in the card's order, and gave its name to another PDF; it stayed in the library's bin, "not in the bin" said. Now the other takes the name its place calls for (`… (2)`) and gives that one back (`room_for` in `apply.rs`). When the card does not give the files' content, a file in the bin is no longer taken for the one that has its name.
+
+**Tests**: three new in `folder/merge.rs`. `a_gesture_killed_is_the_one_either_key_turns`: an edit, an edit of two books, a PDF replaced among two, two books removed, two folders renamed, killed at each step in both directions, then either key, compared with the same not killed. 73 turns wrong on the code before, all with the other key; none now. `a_pdf_replaced_among_several_comes_back_after_the_title_was_edited`: two and three PDFs, their content known or not, three rounds; 48 turns wrong of 72, none now. The third is the reader's, below. 1,166 tests pass in the Rust.
+
+**Tried and taken away**: a free name given to the PDF that comes back, when its own is taken. Four older tests refused it: a file put there by hand, or one still open, must keep the replaced one in the bin.
+
+**Found by the test on the way**: once the other PDF had the freed name, a replacement killed and turned again sent that one to the bin, when the card does not give the content. That is why its steps are noted one by one.
+
+**Seen once in the whole suite, and tried**: a merge turned after a kill left a folder its old name. A cover was being read for its thumbnail, and Windows gives no folder another name while a file in it is open (tried with a cover held open: the title comes back, the folder keeps its name, nothing is said). The tests now wait for the thumbnails; the application is put right on its own.
+
+**Left**: a mark of reading, a value of one's own field, calibre's values taken in, a cover of the reserve deleted and two versions put together do not know a step that a killed turn had already done. The key now stops at that gesture and says "changed since", where it went to the one before; the mark stays as the killed turn left it. Read in the code, not run. And a gesture made after the kill, in place of either key, still gives up what was in doubt (the entry below).
+
+**Read by someone else** (`risk-reviewer`): `PASS`. 100 random runs killed 369 times, 105 of them ended by the other key: no file lost, none missing or unnamed; 21 of 50 runs differ on `main` from the same not killed, 6 of 100 here, taken for the trial's own count by their sequence and not looked at one by one.
+
+- **Two books' removal killed halfway as it was done again, then Ctrl+Z**: the second book was sent away before both were brought back. A system's bin that gives nothing back would have kept it. Put right: it is not moved. `a_removal_killed_moves_no_other_book_with_the_other_key` shows it.
+- **Left, the same on `main`**: a book with several PDFs whose content the card does not give, one replaced, the publisher edited, then the title. The second Ctrl+Z says "changed since" and the publisher stays: the title taken back gives the PDFs the names of their order, not those they had. No file is touched. 7 of 80 random runs; none of 62 with the content known.
+
+**Not tried**: the application's window; a real library; a cut of the power; the system's recycle bin.
 
 ### A merge of two books killed halfway through its Ctrl+Z (2026-12-30)
 
@@ -5459,7 +5489,7 @@ Left by "Ctrl+Z killed halfway" above. The program killed while it took back a m
 - **The `STOP`**: that correction kept a merge killed during its Ctrl+Z on offer for Ctrl+Shift+Z after a new edit; the merge was then done again on top of it, and the book just edited went to the library's bin. A gesture made since gives the doing again up now (`given_up`).
 - A book the index did not find passed for one sent away already: its folder is now looked for first.
 - **Left, the same on `main`: a new gesture made after the kill**, in place of either key. What was in doubt is given up: a second copy of a format may stay in the folder with no card naming it (killed at the first step), or the book sent away stays in the library's bin, from which only the bin's window brings it back (killed at the last), or the kept book keeps the title and the publisher of the merge once both gestures are taken back, and nothing says so (killed at its card). No file is lost.
-- **Left, the same on `main` by reading: an edit killed while it is done again, then Ctrl+Z.** The key goes to the older gesture, says "changed since", and that gesture can no longer be taken back. It is the first fault above, for the gestures that are not merges.
+- **Left, the same on `main` by reading (put right above, 2026-12-30): an edit killed while it is done again, then Ctrl+Z.** The key goes to the older gesture, says "changed since", and that gesture can no longer be taken back. It is the first fault above, for the gestures that are not merges.
 
 **Not tried**: the application's window; a real library; a cut of the power; the system's recycle bin (the tests stand in for it: the books go to the library's own).
 
