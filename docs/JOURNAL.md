@@ -6338,6 +6338,36 @@ Asked by the maintainer: an audit of the design of the application, step by step
 
 **Not tried**: the real window (its feel, frames lost, a book dragged onto a shelf, the system's dialogs); a Mac and Linux; a screen reader; Windows' contrast themes; 100,000 books (the preview's page fell: its stand-in reads the 56 MB again at each request, which says nothing of the engine); Grimoire; the pages that came after `32f941d`. `main` was 282 commits past `32f941d` when this was merged: each session looks at its findings again first. The pictures and the scripts are in the session's scratch folder, not in the repository.
 
+### The debts of accessibility, lot E of the design audit (2026-12-30)
+
+The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for again on `main` before anything was changed; the figures were taken in the preview at 1,280 by 820, contrasts on the pixels of the pictures. "Before" is `main` at `23052a93`.
+
+- **Less movement (E1).** A book's page still played `book-open`, and a cover under the pointer still rose by 3 px. Both are still now; the rule stands beside the animation. The old test looked for words in the sheet; the new one works out which rule wins (weight, then order), in every theme that moves, and failed on `main`. The motions of The Grid, Neon City and the tiles stop with less movement, and were not touched: the flicker of The Grid stays, as decided.
+- **An empty field's words (E2).** Their colour was in the block only WebKit reads. It is in the open: at least 4.5 to 1 on every ground of every theme, checked by a test.
+- **Contrasts (E3)**, in the table below. The letter in an e-reader's dot is white or black, whichever reads on the dot's colour, which is the user's: the orange keeps its orange. A message's time and its details lose their opacity. On the palette's chosen line the small words take the line's ink.
+- **Lists, headings, fields (E4).** The rule between two parts of the menu is no longer an item of its list. The filters' headings are `h2` and look as they did. One's own paint is a field of colour with its label, no longer a choice around a field.
+- **Search, and the way to the page (E5).** The search box has a ring of 2 px in the ink, drawn inside the box in the narrow window's bar, which stands on the window's edge. The first Tab stop is "Go to the page", in the 17 languages, seen only when it has the focus: 16 stops of the menu (15 in oak) came before the page.
+- **What is pressed, and no rating (E6).** Stars 24 by 24 px (23 by 21.6), lines that unfold 24 (20.3), the search's input 26 (22.3), its box as high as before. Without a rating, the stars' group says "No rating", on the screen and to a screen reader.
+
+| Contrast, before → after | Light | Dark | Light oak | Light Terminal |
+| --- | --- | --- | --- | --- |
+| Words of the empty search field | 4.54 → 6.91 | 3.65 → 6.89 | 9.54, unchanged | 5.60, unchanged |
+| Time of a message | 4.39 → 6.89 | 6.08 → 8.57 | 3.49 → 4.57 | 3.99 → 5.98 |
+| Small words of the palette's chosen line | 5.10 → 12.32 | 4.69 → 9.39 | 5.24 → 13.05 | 4.23 → 12.26 |
+| Letter on the orange dot | 4.07 → 5.16 | the same | the same | the same |
+
+**axe-core 4.14.1**, on the home page, the library, the filters, a book and the messages: the menu's list was a serious fault on all five in the four themes, the filters' headings a moderate one, the message's time a serious one in all but dark. After: none, in the four themes. Settings, with one's own paint, and the palette: none after (light oak, German; not run before).
+
+**What no longer stood.** The light Terminal's muted text on the darker stripe (4.04 to 4.49 in the report): of the texts of every page, none on a stripe is under 4.5, and the stripes were left as they are; the only text in that range was the palette's chosen line, put right. The palette's chosen line in oak: 5.24 with the back of the same wood, not 3.2 to 3.9; it was under 4.5 in 429 other variants of the themes (3.31 on aluminium), put right with the rest.
+
+**Tests**: `accessible.test.tsx` (new), `systemAsks.test.tsx`, `readable.test.ts`. They fail on `main`: 10, 2 and 4 of them. An eleventh of the first file holds the look of the filters' headings, which this change had first altered (a theme gives `h2` a typeface and a size). The whole suite: 1,538 pass.
+
+**Looked at** in the preview: light, dark, light oak and light Terminal; at 1,280 by 820 in English, at 900 by 600 and 400 by 600 in German with less movement asked for. Nothing wider than the window.
+
+**Left**: in light oak, the series' name under a cover is at 4.29 to 1 on the darkest of the grain; it is not one of the lot's findings.
+
+**Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
+
 ### Two typefaces for Chinese in the reader, and the website's Chinese pages (2026-12-30)
 
 Asked by the maintainer, once the website was in Simplified Chinese: the seven typefaces the reader ships draw no Chinese.
@@ -6352,6 +6382,14 @@ Asked by the maintainer, once the website was in Simplified Chinese: the seven t
 **Looked at**, in the development page, on a made-up book: both typefaces on the e-ink and the night papers, in a window in French and in Chinese, at 1,280 by 820 and 400 by 600; the first in a book that says it is in English.
 
 **Not tried**: the built application and its window; an installer, so its new size is worked out and not weighed; a Mac and Linux; a book in Traditional characters; a text set from top to bottom. No Chinese reader has seen it.
+
+### The website's pages in Italian (2026-12-30)
+
+The website has Italian since 2026-12-30 (`armarius-site`, pull request 19). The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in it when the window is in that language: `armarius.app/it/guide/` and `armarius.app/it/privacy/`.
+
+**Before merging**: both addresses answered 404 when this was written. This is merged once the maintainer has uploaded the website and both answer 200, as was done for Brazilian Portuguese.
+
+**Not tried**: the built application and its window.
 
 ### Long titles and large numbers (2026-12-30)
 
@@ -6387,32 +6425,36 @@ Measured in the preview (`pnpm dev`, the stand-in), in headless Chromium, on a m
 
 **Not tried**: the application's window (its touchpad on the strip of tabs, its WebView); a Mac and Linux, whose WebKit draws the strip and the cut lines its own way; a screen reader; oak in German; the other themes.
 
-### The debts of accessibility, lot E of the design audit (2026-12-30)
+### Books in Italian, asked of OPAC SBN; and which catalogue for the sixteen other languages (2026-12-30)
 
-The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for again on `main` before anything was changed; the figures were taken in the preview at 1,280 by 820, contrasts on the pixels of the pictures. "Before" is `main` at `23052a93`.
+Books in French had the BnF; every other language had Apple Books, Google Books and Open Library alone. Italian now has a catalogue of its own, and the others were surveyed.
 
-- **Less movement (E1).** A book's page still played `book-open`, and a cover under the pointer still rose by 3 px. Both are still now; the rule stands beside the animation. The old test looked for words in the sheet; the new one works out which rule wins (weight, then order), in every theme that moves, and failed on `main`. The motions of The Grid, Neon City and the tiles stop with less movement, and were not touched: the flicker of The Grid stays, as decided.
-- **An empty field's words (E2).** Their colour was in the block only WebKit reads. It is in the open: at least 4.5 to 1 on every ground of every theme, checked by a test.
-- **Contrasts (E3)**, in the table below. The letter in an e-reader's dot is white or black, whichever reads on the dot's colour, which is the user's: the orange keeps its orange. A message's time and its details lose their opacity. On the palette's chosen line the small words take the line's ink.
-- **Lists, headings, fields (E4).** The rule between two parts of the menu is no longer an item of its list. The filters' headings are `h2` and look as they did. One's own paint is a field of colour with its label, no longer a choice around a field.
-- **Search, and the way to the page (E5).** The search box has a ring of 2 px in the ink, drawn inside the box in the narrow window's bar, which stands on the window's edge. The first Tab stop is "Go to the page", in the 17 languages, seen only when it has the focus: 16 stops of the menu (15 in oak) came before the page.
-- **What is pressed, and no rating (E6).** Stars 24 by 24 px (23 by 21.6), lines that unfold 24 (20.3), the search's input 26 (22.3), its box as high as before. Without a rating, the stars' group says "No rating", on the screen and to a screen reader.
+- **The door** `[measured]`. OPAC SBN, the catalogue of Italy's libraries (ICCU), offers programs Z39.50 (`opac.sbn.it`, ports 3950 and 2100, database `nopac`, UNIMARC), without an account: its own page says so. Its newer REST API answers 401 without an account made for each program: not used. **Z39.50 is not encrypted**, and there is no other way in: the title, the author's family name and the ISBN of a book in Italian travel in clear. The README says it.
+- **What was written.** `z3950.rs`, the little of the protocol that is needed (a search, the records), no library more; `sorting/sbn.rs`, which reads a record; `sorting/catalogue.rs`, **the table**: a language, its catalogue, how it is asked. The BnF is its first line, and its requests are what they were. A catalogue more is a module and a line.
+- **What an answer is worth.** Dozens of libraries wrote the records of one book, and do not agree. The series is the one the user's own edition gives, else the one at least two editions give; the number of a publisher's collection is never a volume's; a year is taken only when it is printed on the book as well ("19.." is coded 1900). A classic has hundreds of editions in no order: when there are more than the forty read, the older ones are asked for by their year. A summary of SBN fills an empty place and takes nobody's.
+- **It goes silent at times** `[measured]`: now and then a search has no answer (two of seven in one trial), and the same one on a new line has it in 0.2 s. Five seconds without a word, then another line, by the other port; four tries. After a book it did not answer, one try a book until it answers again.
 
-| Contrast, before → after | Light | Dark | Light oak | Light Terminal |
-| --- | --- | --- | --- | --- |
-| Words of the empty search field | 4.54 → 6.91 | 3.65 → 6.89 | 9.54, unchanged | 5.60, unchanged |
-| Time of a message | 4.39 → 6.89 | 6.08 → 8.57 | 3.49 → 4.57 | 3.99 → 5.98 |
-| Small words of the palette's chosen line | 5.10 → 12.32 | 4.69 → 9.39 | 5.24 → 13.05 | 4.23 → 12.26 |
-| Letter on the orange dot | 4.07 → 5.16 | the same | the same | the same |
+**Tried on 25 real books in Italian** (classics, recent novels, translations, volumes of series, two comics, two essays; twelve with an ISBN; four of them files that say "en"), the program of `main` and this one, against the real sources. `examples/catalogue_check.rs`; the list and the answers are in `D:/Armarius/work/italian-trial`.
 
-**axe-core 4.14.1**, on the home page, the library, the filters, a book and the messages: the menu's list was a serious fault on all five in the four themes, the filters' headings a moderate one, the message's time a serious one in all but dark. After: none, in the four themes. Settings, with one's own paint, and the palette: none after (light oak, German; not run before).
+| | `main` | With OPAC SBN |
+|---|--:|--:|
+| A series and its number, of the 11 volumes of a series | 0 | 7 |
+| The first title, of the 8 translations | 0 | 6 (a seventh has the same title in both languages) |
+| No summary | 3 | 0 |
+| Date of first publication put right | | 5 |
+| Books the catalogue knows | | 25 |
+| Time a book, on average | 5.6 s | 6.9 s, of which OPAC SBN 1.5 (4.3 at most) |
 
-**What no longer stood.** The light Terminal's muted text on the darker stripe (4.04 to 4.49 in the report): of the texts of every page, none on a stripe is under 4.5, and the stripes were left as they are; the only text in that range was the palette's chosen line, put right. The palette's chosen line in oak: 5.24 with the back of the same wood, not 3.2 to 3.9; it was under 4.5 in 429 other variants of the themes (3.31 on aluminium), put right with the rest.
+- The seven: *Uomini che odiano le donne*, *Storia del nuovo cognome*, *Eragon*, *La compagnia dell'anello*, *I leoni di Sicilia*, *Nihal della terra del vento*, *Una ballata del mare salato*. The four it does not give: *La forma dell'acqua*, *L'ombra del vento*, *Il trono di spade*, the first Harry Potter (one edition of fifteen names the series: not enough).
+- The dates: *La coscienza di Zeno* 1923, for 1987; *Una ballata del mare salato* 1971, for 2012; *Gomorra* 2006, for 2007; *Nihal* 2004 and *Sette brevi lezioni di fisica* 2014, where there was none.
+- The time is one run's, and moves with the sources and with what else the computer does: 8.4 s in the run before, while the program was being compiled.
+- **No value it gave was seen wrong**, once the faults the first runs showed were put right (a date of 1900 on two classics; a classic dated by the oldest of forty editions, 1974; a series one edition alone gave). Two can be argued: "Millennium trilogy" is what Italian libraries write, and is not Italian; *Cent'anni di solitudine* has no first title there.
+- **When it does not answer** `[measured]`, an address that never answers in its place: 20 s for the first book, 5 s for each after it, and the book keeps what the other sources say.
 
-**Tests**: `accessible.test.tsx` (new), `systemAsks.test.tsx`, `readable.test.ts`. They fail on `main`: 10, 2 and 4 of them. An eleventh of the first file holds the look of the filters' headings, which this change had first altered (a theme gives `h2` a typeface and a size). The whole suite: 1,538 pass.
+**Nothing changed for the others** `[measured]`: ten books in French and five in English, the two programs: the same series, numbers, titles, dates and sources, and summaries of the same length. No request goes to SBN for them (a test holds it).
 
-**Looked at** in the preview: light, dark, light oak and light Terminal; at 1,280 by 820 in English, at 900 by 600 and 400 by 600 in German with less movement asked for. Nothing wider than the window.
+**The survey** is [CATALOGUES.md](CATALOGUES.md): some fifty sources, one line each, with real requests. Next: the DNB (German), the BNE (Spanish), the Biblioteka Narodowa (Polish), which one reader of MARC 21 serves. Portuguese, Turkish and Arabic have nothing good. `sources.ts` says of each what it is.
 
-**Left**: in light oak, the series' name under a cover is at 4.29 to 1 on the darkest of the grain; it is not one of the lot's findings.
+**How the language of a book is known** was looked at and not changed: ten of the seventeen languages are not told from the text, and an article in Dutch was taken for Spanish. CATALOGUES.md says what would change it.
 
-**Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
+**Not tried**: Armarius's own window; a network that closes the ports 3950 and 2100 (it is the silence above, at best); a whole library of books in Italian, and what SBN thinks of hundreds of questions in a row (it slowed and went silent when records were taken sixty at a time, which this does not do); the terms of its records, whose page did not answer from here. The words of the window in the 15 languages other than English and French ("OPAC SBN", "OPAC SBN, oldest edition") were read by no native speaker.

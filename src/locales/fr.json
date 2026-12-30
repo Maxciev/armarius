@@ -738,6 +738,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF (plus ancienne édition)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}} (plus ancienne édition)",
       "bnfOriginalTitle": "Traduit de « {{title}} ».",
       "fromTitle": "Lu dans le titre",
       "wookSummary": "Wookieepedia (texte de l’éditeur)",

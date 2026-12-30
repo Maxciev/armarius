@@ -9,7 +9,7 @@
 use super::arbitrate::{book_languages, is_foreign};
 use super::evidence::{AppleEntry, Evidence};
 use super::text::{char_len, clean_html, paragraphs, text_len};
-use super::{Message, Source, collect, proposal};
+use super::{Message, Source, catalogue, collect, proposal};
 
 /// A text shorter than this is no summary, as the engine has it.
 const LEAST: usize = 150;
@@ -19,7 +19,7 @@ const KEY: usize = 100;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum At {
     Apple(usize),
-    Bnf(usize),
+    Catalogue(usize),
     GoogleBooks(usize),
     Hardcover,
     Wookieepedia,
@@ -57,9 +57,12 @@ pub fn given(c: &Evidence) -> Vec<Summary> {
     for (n, a) in c.apple.iter().enumerate().filter(|(_, a)| mine(a) || sold(&a.store)) {
         add(format!("apple:{}:{}", a.store, a.track_id), At::Apple(n), clean_html(words(&a.description)), Message::new("apple").with("store", a.store.to_uppercase()));
     }
-    for (n, e) in c.bnf.iter().filter(|_| foreign).flat_map(|bnf| bnf.editions.iter().enumerate()) {
-        let key = e.ark.as_deref().filter(|ark| !ark.is_empty()).map_or_else(|| format!("bnf:{n}"), |ark| format!("bnf:{ark}"));
-        add(key, At::Bnf(n), paragraphs(words(&e.summary)), Message::new("bnf"));
+    for found in c.catalogue.iter().filter(|_| foreign) {
+        let from = catalogue::of_answer(&found.catalogue);
+        for (n, e) in found.editions.iter().enumerate() {
+            let key = e.id.as_deref().filter(|id| !id.is_empty()).map_or_else(|| format!("{}:{n}", from.id), |id| format!("{}:{id}", from.id));
+            add(key, At::Catalogue(n), paragraphs(words(&e.summary)), from.source(false));
+        }
     }
     let in_language = |of: Option<&str>| if foreign { of == Some(two) } else { matches!(of, None | Some("en")) };
     for (n, g) in c.gbooks.iter().enumerate().filter(|(_, g)| in_language(g.language.as_deref())) {
@@ -106,6 +109,8 @@ mod tests {
         assert_eq!(keys("eng", answers.clone()), ["apple:us:3", "apple:de:6", "gbooks:a", "gbooks:c", "hardcover", "wookieepedia"]);
         // a book in another language: never a summary in English
         assert_eq!(keys("fra", answers), ["apple:fr:5", "apple:de:6", "bnf:ark:/12148/cb1", "bnf:1", "gbooks:b"]);
+        let italian = json!({ "catalogue": { "catalogue": "sbn", "editions": [{ "id": "UBO3843412", "summary": long }] } });
+        assert_eq!(keys("ita", italian), ["sbn:UBO3843412"]);
         assert_eq!(keys("eng", json!({ "hardcover": { "error": "HTTP 500", "description": long } })), [""; 0]);
     }
 }

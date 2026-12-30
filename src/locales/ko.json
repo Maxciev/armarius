@@ -704,6 +704,8 @@
       "googleBooks": "Google Books",
       "bnf": "BnF",
       "bnfOldest": "BnF(가장 오래된 판)",
+      "catalogue": "{{name}}",
+      "catalogueOldest": "{{name}}(가장 오래된 판)",
       "bnfOriginalTitle": "원제 “{{title}}”의 번역본.",
       "fromTitle": "제목에서 읽음",
       "wookSummary": "Wookieepedia(출판사 소개글)",
