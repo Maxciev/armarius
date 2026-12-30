@@ -19,12 +19,12 @@
 //! (240) or, in older records, that of the work the book holds (700, `$t`). There is no summary: the
 //! records only link to the publishers' texts, whose terms are not said: they are not asked for.
 
-use super::catalogue::{Editions, Field, both_lengths, isbns, most_said, sub, subs};
+use super::catalogue::{Editions, Field, both_lengths, each_title, isbns, most_said, sub, subs};
 use super::collect::{Net, Service, before, encode, norm, part_number, person, same_person};
+use super::marc21::{Record, answer, name, part, quoted, tidy};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
-use unicode_normalization::UnicodeNormalization;
 
 const SRU: &str = "https://services.dnb.de/sru/dnb";
 /// How many records are read for one question, the newest first: they say the series best.
@@ -33,35 +33,11 @@ const MOST: usize = 50;
 const OLDEST: usize = 20;
 const OLDEST_FIRST: &str = " sortby jhr/sort.ascending";
 
-/// Words in quotation marks, as the service wants them: without the signs of its own language.
-fn quoted(text: &str) -> String {
-    let plain: String = text.nfc().map(|c| if matches!(c, '"' | '\\' | '*' | '?') { ' ' } else { c }).collect();
-    plain.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 fn sru_url(query: &str, most: usize) -> String {
     format!("{SRU}?version=1.1&operation=searchRetrieve&recordSchema=MARC21-xml&maximumRecords={most}&query={}", encode(query))
 }
 
 // ---------------------------------------------------------------- A record
-
-/// A text as it is read: without the signs around the article that is not sorted by, nor the space
-/// they leave after an Italian or a French one ("L' amica geniale").
-fn tidy(text: &str) -> String {
-    static ELIDED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b([LlDd]['’]) ").expect("regex"));
-    let plain: String = text.nfc().filter(|c| !c.is_control()).collect();
-    let plain = plain.split_whitespace().collect::<Vec<_>>().join(" ");
-    ELIDED.replace_all(&plain, "$1").trim_end_matches([',', ';', ':', '/', '=']).trim_end().to_string()
-}
-
-/// "Rothfuss, Patrick" → "Patrick Rothfuss".
-fn name(field: &Field) -> Option<String> {
-    let written = tidy(sub(field, 'a')?);
-    Some(match written.split_once(", ") {
-        Some((last, first)) => format!("{first} {last}"),
-        None => written,
-    })
-}
 
 /// "1. Tag", "Bd. 1", "[Band] 1", "Teil II" → the number. "Bd. 1/2" is two volumes: none.
 fn figure(text: &str) -> Option<String> {
@@ -72,19 +48,6 @@ fn figure(text: &str) -> Option<String> {
         return None;
     }
     FIGURE.find(text).map(|m| m.as_str().replace(',', ".")).or_else(|| part_number(&format!("vol {}", &ROMAN.captures(text.trim())?[1])).map(|n| n.to_string()))
-}
-
-/// The title of a part of a whole and its number: the fields after the whole's name. None for a
-/// book that is no such part, or something that goes with it ("Teil 1. Die Gefährten. Begleitbuch").
-fn part(head: &Field) -> Option<(String, Option<String>)> {
-    let at = head.iter().rposition(|(code, _)| *code == 'p')?;
-    if head[at..].iter().any(|(code, _)| *code == 'n') {
-        return None;
-    }
-    // ("Die Herren von Winterfell / [aus dem Amerikan. von …]", "Rubinrot : mit Bonusszene")
-    let title = head[at].1.split(" / ").next().and_then(|t| t.split(" : ").next()).map(tidy)?;
-    let number = head[..at].iter().rev().find(|(code, _)| *code == 'n').and_then(|(_, n)| figure(n));
-    Some((title, number)).filter(|(title, _)| !title.is_empty())
 }
 
 /// The year of a record (its field 008), unless the date printed says it is a guess ("[2009 ?]").
@@ -102,19 +65,10 @@ fn year(coded: Option<&str>, printed: Option<&str>) -> Option<String> {
 }
 
 /// A record read into the facts Armarius uses, in the shape of the BnF's; None without a title.
-fn read(record: roxmltree::Node) -> Option<Value> {
+fn read(record: &Record) -> Option<Value> {
     static TRANSLATED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bübers|\bübertr|\baus (?:dem|d\.) \p{L}+|\bdt\. von\b").expect("regex"));
-    let of = |kind: &'static str| record.children().filter(move |n| n.tag_name().name() == kind);
-    let control = |tag: &'static str| of("controlfield").find(|n| n.attribute("tag") == Some(tag)).and_then(|n| n.text());
-    let leader = of("leader").next().and_then(|n| n.text()).unwrap_or("");
-    let fields: Vec<(&str, Field)> = of("datafield")
-        .map(|node| {
-            let subfields = node.children().filter(|n| n.tag_name().name() == "subfield");
-            (node.attribute("tag").unwrap_or(""), subfields.filter_map(|n| Some((n.attribute("code")?.chars().next()?, n.text().unwrap_or("").trim().to_string()))).collect())
-        })
-        .collect();
-    let all = |tag: &'static str| fields.iter().filter(move |(t, _)| *t == tag).map(|(_, f)| f);
-    let first = |tag: &'static str| all(tag).next();
+    let all = |tag: &'static str| record.all(tag);
+    let first = |tag: &'static str| record.first(tag);
     let head = first("245")?;
     let whole = tidy(sub(head, 'a')?);
     let printed = all("264").find_map(|f| sub(f, 'c'));
@@ -138,7 +92,7 @@ fn read(record: roxmltree::Node) -> Option<Value> {
     let mut series: Vec<Value> =
         all("800").filter_map(|f| Some(json!({ "name": tidy(sub(f, 't')?), "number": sub(f, 'v').and_then(figure), "by": name(f).into_iter().collect::<Vec<_>>() }))).collect();
     let has_part = head.iter().any(|(code, _)| *code == 'p');
-    let part = part(head);
+    let part = part(head, figure);
     let title = match &part {
         Some((title, number)) => {
             series.push(json!({ "name": whole, "number": number, "by": authors }));
@@ -157,16 +111,16 @@ fn read(record: roxmltree::Node) -> Option<Value> {
     let original: Vec<&String> = works.iter().filter(|t| translated && works.len() == 1 && norm(t) != norm(&title)).collect();
     let content: Vec<&str> = all("336").flat_map(|f| subs(f, 'b')).collect();
     Some(json!({
-        "id": control("001"),
+        "id": record.control("001"),
         "title": title,
         "subtitle": sub(head, 'b').map(tidy),
         // printed or electronic text: not a recording, a film, nor what goes with a book
-        "text": leader.get(6..8) == Some("am") && (content.is_empty() || content.contains(&"txt")) && (part.is_some() || !has_part),
+        "text": record.leader.get(6..8) == Some("am") && (content.is_empty() || content.contains(&"txt")) && (part.is_some() || !has_part),
         "isbns": isbns(all("020")),
         "authors": authors,
         "translators": translators,
         "translated": translated,
-        "year": year(control("008"), printed),
+        "year": year(record.control("008"), printed),
         "publisher": all("264").find_map(|f| sub(f, 'b')).map(tidy),
         "language": language,
         "original_language": original_language,
@@ -175,15 +129,6 @@ fn read(record: roxmltree::Node) -> Option<Value> {
         "collections": all("490").chain(all("830")).filter_map(|f| sub(f, 'a')).map(tidy).collect::<Vec<_>>(),
         "summary": null,
     }))
-}
-
-/// How many records an answer counts, and those it gives.
-fn parse(xml: &str) -> Result<(usize, Vec<Value>), String> {
-    let doc = roxmltree::Document::parse(xml).map_err(|e| e.to_string())?;
-    let count = doc.descendants().find(|n| n.tag_name().name() == "numberOfRecords").and_then(|n| n.text()).and_then(|n| n.trim().parse().ok());
-    // (what it refuses comes without a count, as a page of excuses does)
-    let count = count.ok_or("no answer to the question")?;
-    Ok((count, doc.descendants().filter(|n| n.tag_name().name() == "record" && n.attribute("type") == Some("Bibliographic")).filter_map(read).collect()))
 }
 
 // ---------------------------------------------------------------- The book
@@ -254,20 +199,6 @@ fn weighed(mut editions: Vec<Value>, authors: &[String]) -> Value {
     json!({ "series": series, "original_title": original, "editions": editions })
 }
 
-/// The titles to look for: "Eragon - Der Auftrag des Ältesten" is filed as "Der Auftrag des
-/// Ältesten", of the whole "Eragon". What follows the dash or the colon goes first; when it is a
-/// subtitle ("Der Schwarm - Roman"), no book has it as its title.
-fn each_title(titles: &[String]) -> Vec<String> {
-    let after = |title: &String| [" - ", " \u{2013} ", ": "].iter().filter_map(|sign| title.rsplit_once(sign)).map(|(_, rest)| rest.trim().to_string()).min_by_key(String::len);
-    let mut out: Vec<String> = Vec::new();
-    for title in titles.iter().filter_map(after).filter(|rest| rest.chars().count() >= 3 && !words(rest).is_empty()).chain(titles.iter().cloned()) {
-        if !out.contains(&title) {
-            out.push(title);
-        }
-    }
-    out
-}
-
 /// The editions of the book in the catalogue, by its ISBNs, and by title and author, with the series
 /// and the original title they agree on.
 pub fn lookup(net: &Net, titles: &[String], authors: &[String], isbns: &[String]) -> Value {
@@ -275,7 +206,7 @@ pub fn lookup(net: &Net, titles: &[String], authors: &[String], isbns: &[String]
     let known: Vec<String> = isbns.iter().flat_map(|isbn| both_lengths(isbn)).collect();
     let mut editions = Editions { titles: &titles, authors, isbns: &known, same_author, found: Vec::new() };
     let mut asked = 0;
-    let ask = |query: &str, most: usize| net.get(Service::Dnb, &sru_url(query, most)).and_then(|bytes| parse(&String::from_utf8_lossy(&bytes)));
+    let ask = |query: &str, most: usize| net.get(Service::Dnb, &sru_url(query, most)).and_then(|bytes| answer(&String::from_utf8_lossy(&bytes), read));
     let last = authors.first().and_then(|a| a.split_whitespace().last()).map(quoted).unwrap_or_default();
     let by = if last.is_empty() { String::new() } else { format!(" and per=\"{last}\"") };
     let searched: Vec<String> = titles.iter().take(3).map(|title| quoted(&before(title, &[':', '(']))).filter(|title| !title.is_empty()).collect();
@@ -353,6 +284,10 @@ mod tests {
             records.len(),
             records.concat()
         )
+    }
+
+    fn parse(xml: &str) -> Result<(usize, Vec<Value>), String> {
+        super::answer(xml, read)
     }
 
     fn one(kind: &str, coded: &str, fields: &[(&str, &str)]) -> Value {
