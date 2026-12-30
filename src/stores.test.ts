@@ -41,7 +41,7 @@ describe("buyPlan", () => {
     expect(plan.policy?.id).toBe("tor");
     expect(plan.links.find((l) => l.id === "kobo")!.drm).toBe("free");
     expect(plan.links.find((l) => l.id === "amazon")!.delivery).toBe("file");
-    expect(appleLink("https://books.apple.com/us/book/id1", plan.policy).delivery).toBe("app");
+    expect(appleLink({ url: "https://books.apple.com/us/book/id1" }, "us", plan).delivery).toBe("app");
   });
 
   it("does not guess when the publisher is unknown", () => {
@@ -62,7 +62,7 @@ describe("buyPlan", () => {
     // (no program there: as before)
     expect(order("de")).toEqual(["kobo", "thalia", "buecher", "google", "amazon"]);
     const plan = buyPlan({ ...mort, language: "en" }, { preferred: "amazon" });
-    const withApple = sortLinks([...plan.links, appleLink("https://books.apple.com/x", null)], "apple");
+    const withApple = sortLinks([...plan.links, appleLink({ url: "https://books.apple.com/x" }, "us", plan)], "apple");
     expect(withApple[0].id).toBe("apple");
   });
 

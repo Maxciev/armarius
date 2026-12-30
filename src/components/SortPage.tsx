@@ -320,7 +320,7 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
         </p>
       ) : null}
       {lib ? (
-        <section className="panel sort-tasks" aria-label={t("sort.title")}>
+        <section className="panel working sort-tasks" aria-label={t("sort.title")}>
           {tasks.length ? (
             <ul>
               {tasks.map((task) => (
@@ -343,7 +343,7 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
         </div>
       )}
       {batches && batches.length > 0 ? (
-        <section className="panel" aria-labelledby="t-batches">
+        <section className="panel working" aria-labelledby="t-batches">
           <h2 id="t-batches">{t("sort.batches")}</h2>
           <ul className="batch-list">
             {batches.map((b) => (

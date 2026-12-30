@@ -92,7 +92,7 @@ export function Discover({ settings, words, onOpenAssistant, onOpenBook }: Props
     </button>
   );
   return (
-    <section className="panel discover" aria-labelledby="t-discover">
+    <section className="panel working discover" aria-labelledby="t-discover">
       <div className="panel-head">
         <h2 id="t-discover" ref={head} tabIndex={-1}>
           {t("discover.title")}

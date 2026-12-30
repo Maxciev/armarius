@@ -116,7 +116,7 @@ describe("the box “You might like”", () => {
     const { user, box } = await open(backend);
     const war = await row(box, WAR.title);
     await user.click(within(war).getByRole("button", { name: "Where to buy" }));
-    await waitFor(() => expect(backend.asked("apple_offer")).toEqual([{ title: WAR.title, authors: ["Maren Oduya"], storefront: "fr" }]));
+    await waitFor(() => expect(backend.asked("apple_offer")).toEqual(["fr", "us"].map((storefront) => ({ title: WAR.title, authors: ["Maren Oduya"], storefront }))));
     const stores = [...war.querySelectorAll(".store-name")].map((store) => store.textContent);
     // (the language is French; Cultura pays Armarius)
     expect(stores).toEqual(["Cultura", "Kobo", "Fnac", "Leslibraires.fr", "Google Play Books", "Amazon Kindle"]);
@@ -186,7 +186,34 @@ describe("the box “You might like”", () => {
     await row(box, "Found Last");
     expect(war.isConnected && war.querySelector(".store-name") === store).toBe(true);
     expect(document.activeElement).toBe(within(war).getByRole("button", { name: "Close" }));
-    expect(backend.asked("apple_offer").length).toBe(1);
+    expect(backend.asked("apple_offer").length).toBe(2);
+  });
+
+  it("offers Apple’s store of the book’s language, then the American one, each with its price", async () => {
+    const offers: Record<string, unknown> = {
+      fr: { store: "apple", title: WAR.title, url: "https://books.apple.com/fr/book/id1", formattedPrice: "9,99 €" },
+      us: { store: "apple", title: WAR.title, url: "https://books.apple.com/us/book/id1", formattedPrice: "$11.99" },
+    };
+    const backend = backendWith().answer("apple_offer", (args) => offers[String(args?.storefront)]);
+    const { user, box } = await open(backend);
+    const war = await row(box, WAR.title);
+    await user.click(within(war).getByRole("button", { name: "Where to buy" }));
+    await waitFor(() => expect(war.textContent).not.toContain("Looking on Apple Books"));
+    const apple = [...war.querySelectorAll(".store")].map((store) => store.textContent).filter((text) => text?.includes("Apple"));
+    expect(apple).toEqual([expect.stringMatching(/^Apple Books \(FR\).*9,99 €/), expect.stringMatching(/^Apple Books \(US\).*\$11\.99/)]);
+  });
+
+  it("offers the American store alone when the other does not have the book, or does not answer", async () => {
+    const backend = backendWith().answer("apple_offer", (args) => {
+      if (args?.storefront !== "us") throw new Error("no answer");
+      return { store: "apple", title: WAR.title, url: "https://books.apple.com/us/book/id1", formattedPrice: null };
+    });
+    const { user, box } = await open(backend);
+    const war = await row(box, WAR.title);
+    await user.click(within(war).getByRole("button", { name: "Where to buy" }));
+    await waitFor(() => expect(war.textContent).not.toContain("Looking on Apple Books"));
+    const names = [...war.querySelectorAll(".store-name")].map((store) => store.textContent);
+    expect(names.filter((name) => name?.includes("Apple"))).toEqual(["Apple Books (US)"]);
   });
 
   it("writes a year before our era whole", async () => {
@@ -245,7 +272,7 @@ describe("“Where to buy” of a missing volume", () => {
     const { user } = await open(backend);
     const line = (await screen.findByText("The Old Lantern")).closest("li")!;
     await user.click(within(line).getByRole("button", { name: "Where to buy" }));
-    await waitFor(() => expect(backend.asked("apple_offer").length).toBe(1));
+    await waitFor(() => expect(backend.asked("apple_offer").length).toBeGreaterThan(0));
     const asked = backend.asked("apple_offer")[0] as { title: string; authors: string[] };
     expect(asked.title).toBe("The Old Lantern");
     expect(asked.authors).toContain(series.authors[0]);

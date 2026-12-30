@@ -6567,6 +6567,42 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was looked for ag
 
 **Not tried**: a screen reader; Windows' contrast themes; a Mac; Linux; the application's own window.
 
+### The working pages, lot F of the design audit (2026-12-30)
+
+The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was measured again on `main` (`ad7560ea`) before the documents were written; "before" and "after" are the preview on the same 1,704 books and the same made-up e-reader, in light and in English, at the same moment of the page (its books to refresh come some two seconds after the rest, and push the table down).
+
+| | Before | After |
+| --- | --- | --- |
+| Missing books: volumes whole in sight, 1,280 by 900 | 3 | 6 |
+| The same, 1,920 by 1,080 | 6 | 16 |
+| E-reader: where the table begins, 1,280 by 900 | 959 px | 668 px |
+| The same, 1,920 by 1,080 | 939 px | 668 px |
+| E-reader: rows of the table whole in sight, 900 and 1,080 px high | 0, 3 | 6, 10 |
+| To organize: where the first pair begins, 1,280 by 900 | 654 px | 574 px |
+| To organize: books of a pair whole in sight, 1,280 by 900 and 1,920 by 1,080 | 0, 2 | 2, 4 |
+| Longest line of a paragraph at 1,280 px: Missing books, E-reader, To organize | 136, 145, 140 characters | 80, 85, 77 |
+| The same at 1,920 px | 162, 206, 243 | 80, 85, 77 |
+| Panels one in the other: the three pages, and where to buy open | 2, 2, 2, 3 | 1, 1, 1, 1 |
+
+- **One level of panel (F1).** The panels of these pages (`.panel.working`) are closer, and nothing in them has a ground or an edge of its own: the note on Hardcover, where to buy, the two books of a pair, the books found in others, a batch's summary, the comparison with the library. The book kept of a pair is told by its round and by a ring on its cover. Missing series stand in two columns where the page is wide.
+- **The panels' titles are at 16 px, not 14.** The audit asked for the text's size. At 14 px, "Duplicates" could not be told from "Same file" under it (tried in the preview).
+- **A length for running text (F2).** One named value, `--measure`, for every paragraph of a page: 64 times the width of a "0", 77 to 85 letters in the pages measured, a little over the 75 asked for. A message's ground still goes across the page. The lines that say an item's facts (authors, series, size) are not paragraphs and are not held to it.
+- **What asks first (F3)** is a component, `Asks.tsx`: a reader that does not answer, a brand or an owner to say, books to refresh, a firmware to install, a phone taken for a reader. Marked alike, a line each, with its button at the end; nothing at all when nothing is asked. The path, the room, the counts and an up-to-date firmware are one list under it. "Books to refresh" was a panel of its own, between the reader and its table.
+- **A book's page (F4).** "Edit" is with the other actions. From 1,400 px the page has two columns: the book as a title page reads, then its files and the other volumes of its series at the right, where nothing was.
+- **Signs (F5).** "Out, not in your library" and "Not out yet" beside the lists' titles, each with a sample of the edge. Series, Authors and Tags have the sign the menu gives them.
+
+**A name that was taken.** The panels were first called `.work`, which the column's lines of work in progress already were: their spacing was lent to the pages. The test of contrasts found it.
+
+**What no longer stood**: nothing; the table's place had grown worse than the 694 px of the report.
+
+**Tests**: `workingPages.test.tsx`, 12 tests; 11 fail on `main`, the twelfth holds that tables and lists keep the page's width.
+
+**Looked at** in the preview: light in English at 1,280 by 900 and 1,920 by 1,080, light oak in German at 1,280 by 820, 900 by 600 and 400 by 600, dark in German at 1,280 by 820 and 400 by 600. Nothing wider than the window.
+
+**Left**: in Settings, the text to copy for a theme is still a box in a panel. In a window of 400 px the e-reader's table begins at 1,091 px (1,354 before).
+
+**Not tried**: the application's window; a real e-reader; a Mac; Linux; a screen reader; Grimoire, which was not looked at.
+
 ### What moves under the hand, and the small window (2026-12-30)
 
 Lot D of [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding was measured on `main` at `2d407fef` before anything was changed, and again after, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars shown, in French, light. At 130 % the page has the window's size divided by 1.3, as the web view's own zoom does: 900 by 600 is 692 by 462.
@@ -6704,7 +6740,79 @@ The survey of the entry below found it: ten of the seventeen languages of the wi
 
 **Tests**: four more. Three fail on `main`: a text in Dutch taken for Spanish and one in Portuguese, the languages of the window, eight neighbours told as nothing. The fourth holds the lead: a text half in one language, half in another.
 
-**Not tried**: Armarius's own window; real books of a reader in these languages, and what Apple's American store, Google Books and Open Library then answer for them; Arabic on more than three articles and one old book; Persian, Urdu and Kurdish are told as nothing, not as themselves. The links to buy (`sources.ts`) still name the stores that sell little: a thing to look at apart.
+**Not tried**: Armarius's own window; real books of a reader in these languages, and what Apple's American store, Google Books and Open Library then answer for them; Arabic on more than three articles and one old book; Persian, Urdu and Kurdish are told as nothing, not as themselves.
+### Where to buy: two of Apple's stores, that of the book's language and the American one (2026-12-30)
+
+"Where to buy" asked one Apple store, that of the book's language, and offered it only when it had the book. For the seven languages whose store has next to nothing (the entry above), Apple Books was hardly ever there. The maintainer chose to offer both, for every language: the store of the language first, the American one as what is left when it has nothing.
+
+- `appleStorefronts` (`metadata/sources.ts`) gives one or two stores; `BuyPanel` asks them at once and shows each as it answers, "Apple Books (FR)" then "Apple Books (US)", with its price. A book in English, or of no known language, has the American one alone, as before, without its country. One store that does not answer takes nothing from the other.
+- **Two requests, not one**, when the panel of a book is opened. Organizing is as it was: there each store more is a request for every book.
+- **An Apple account buys in its own country's store alone** `[thought]`: hence the country in the name. The American offer serves whoever has an American account, or wants to know that the ebook exists.
+- **Tests**: three more, failing on `main`. Looked at in a browser with made-up offers: dark at 1,280 by 820 in French, light oak at 900 by 600 in English; at 400 wide, light, in German, nothing passes the edge, measured and not seen.
+- **Not tried**: Armarius's own window, with Apple's real answers.
+
+### Books in Spanish, asked of the Biblioteca Nacional de España (2026-12-30)
+
+The second of the three catalogues the survey named, the same day.
+
+- **The door** `[seen]`. `catalogo.bne.es/view/sru/34BNE_INST`, over https, without a key. **Its terms were not read**: the library's pages (`www.bne.es`, `datos.bne.es`, `bnelab.bne.es`) answer 403 to a program, and were not gone around. A search engine's extract says CC0, and that the origin of the records is to be named. A person has to read them before the version is published: M-ES1 in [CHECKLIST-1.0.md](CHECKLIST-1.0.md). The one rule seen is that of its `robots.txt`, which leaves this address open and asks for ten seconds between two requests.
+- **One question a book**, hence, with its ISBNs, its title and its author together, the oldest edition first, fifty at most. A book organized alone waits for nothing; in a batch, the other sources take most of the ten seconds. The question is a line of groups joined by "or": the service takes no "or" inside a group, and answers "Invalid query".
+- **When it does not answer**: eight seconds, then the book goes on with the other sources; five for the next one, until it answers again. "Too busy" is asked once more, after the time it says (two to twenty seconds).
+- **What was written.** `sorting/bne.rs`, and `sorting/marc21.rs`: the reader of MARC 21 that was in `dnb.rs`, for both. No text to translate.
+- **What tells a series there.** The line of the title page (490) holds the author's series and the publisher's collection alike ("Canción de hielo y fuego 1", "Austral 572"). It is believed when another field files it under the author, when a note names it ("Trilogía del Baztán 1", "Primera parte de la…"), or when two publishers give the same name and number; never when the library files it as a collection.
+- **An author with two family names** is filed under the first: "Eva García Sáenz de Urturi" is "García Sáenz, Eva". Both the second and the last word of such a name are asked.
+
+**Tried on 29 real books in Spanish** (18 by authors who write in Spanish, 11 translations; 21 are volumes of a series; 14 with an ISBN), the program of before and this one, one after the other, against the real sources. The list and the answers are in `D:/Armarius/work/spanish-trial`.
+
+| | Before | With the BNE |
+|---|--:|--:|
+| A series and its number, of the 21 volumes of a series | 0 | 17 |
+| The first title, of the 11 translations | 0 | 11 |
+| No summary | 1 | 1 |
+| Date where there was none | | 1 |
+| Date put right | | 0 |
+| Books the catalogue knows | | 28, and one it did not answer |
+| Time a book, on average | 10.9 s | 13.5 s, of which the BNE 2.0 (3.4 at most when it answered, 9.4 when it did not) |
+
+- The four without: *Limpieza de sangre*, for which the BNE did not answer this time (it gave "Las aventuras del capitán Alatriste", 2, in another run); *La sombra del viento* and *El alquimista impaciente*, whose series it names without a number; *Reina roja*, which one publisher alone puts in a "Universo Reina roja", without a number.
+- **It goes silent at times**: twice in 80 questions by the program, three books in all. Two of the three, asked again later, had their answers in 1.6 to 2.4 s.
+- Dates: *El capitán Alatriste*, 1996. *Los juegos del hambre* goes from September to October 2008, by ISFDB, which knows the book once asked under its first title. Not put right, for the oldest date said wins: *Patria* (2014, for 2016) and *El silencio de la ciudad blanca* (2013, for 2016), both from Open Library, where the BNE has the year.
+- "The hunger games" is written "Hunger games" there.
+- **Fault the trial showed, put right, with its test**: *Nada* in the series "Austral", 572, a collection of two houses that the library files as "Colección austral (1987)". A number of three figures that nothing else confirms is no longer a volume's.
+- Twenty-two harder ones, of the catalogue alone (second volumes, a title with its series, titles without their accents, a book that does not exist): eleven series, their eleven numbers right; twelve first titles; nothing wrong seen. *Don Quijote de la Mancha* is not found: 1,855 editions, the first fifty of the 17th and 18th centuries, under other titles.
+
+**Nothing changed for the others** `[measured]`: the catalogue alone, by the program of before and this one, on the 48 books in German, the 25 in Italian and the 15 in French and English of the trials before: the same answers, to the letter.
+
+**Not tried**: Armarius's own window; a reader's library of books in Spanish; a day when the BNE refuses every question; books published in Latin America alone; what the ten seconds cost on hundreds of books (the time above is that of 29 in a row).
+
+### Books in German, asked of the Deutsche Nationalbibliothek (2026-12-30)
+
+The first of the three catalogues the survey named, the same day.
+
+- **The door** `[read]`. `services.dnb.de/sru/dnb`, over https: "free of charge and without registration", the records under CC0. No limit of speed is written. `[measured]` It answers "too many requests" now and then: seen twice in some 300 questions, once to the first one after minutes of silence; the next one had its answer. Every source has two tries more, 2 then 5 seconds later: no book of the trials was left without an answer.
+- **What was written.** `sorting/dnb.rs`, which asks and reads MARC 21, and its line in the table. `most_said` and `both_lengths`, written for Italy, went to `catalogue.rs` for both. Titles are compared with "ß" read as "ss" ("Der Prozeß", "Der Prozess"). No text to translate.
+- **What tells a series there.** The DNB files a series under its author's name (field 800), or the book as a part of a whole (245); a publisher's collection is under no one's (830: "dtv 8637", "Piper 6767") and is not read as a series. Left out by their name: collected works ("Gesammelte Werke", "Stockholmer Gesamtausgabe"). "Harry Potter" and "Die Harry-Potter-Serie" are one series, under the name most editions write.
+- **One question a book** when that is enough: the ISBN and the title go together. A classic with more than fifty editions costs a second one, for the oldest. A title written after its series ("Eragon - Der Auftrag des Ältesten") is looked for alone first.
+- **No summary is taken**: the records link to the publishers' texts, whose terms the DNB does not say.
+
+**Tried on 26 real books in German** (classics, novels, translations, volumes of series; half with an ISBN), the program of before and this one, one after the other, against the real sources. The list and the answers are in `D:/Armarius/work/german-trial`.
+
+| | Before | With the DNB |
+|---|--:|--:|
+| A series and its number, of the 17 volumes of a series | 0 | 12 |
+| The first title, of the 10 translations | 0 | 9 |
+| Date put right | | 3 |
+| Books the catalogue knows | | 26 |
+| Time a book, on average | 6.0 and 6.9 s (two runs) | 7.4 s, of which the DNB 1.1 (5.0 at most) |
+
+- The five series it does not give: the Discworld (*Gevatter Tod*), *Die Zwerge*, *Die Elfen*, *Erbarmen*, *Der Wüstenplanet*. The records name none, or the series has the very name of the book, which is not believed.
+- The dates: *Der nasse Fisch* 2007, for 2008, by its oldest edition; *Harry Potter und der Stein der Weisen* 1997, for 2021, and *Das Lied der Dunkelheit* 2008, for 2009, by ISFDB, which knew them once asked under their first title.
+- **Faults the trial showed, put right, each with its test**: *Das Parfum* dated 1984 by a printing of Larousse, in France (an edition printed abroad after 1950 dates nothing); *Die Verwandlung* taken for a translation, for one record "from the German into German"; "L' amica geniale", with its space.
+- Twenty-two harder ones, of the catalogue alone: second volumes, titles with their series, a book that does not exist. No series nor first title seen wrong. *Winnetou I* would be dated 2025 there, when no other source gives a date: the old editions are filed otherwise.
+
+**Nothing changed for the others** `[measured]`: the catalogue alone, by the two programs, on the 25 books in Italian and the 15 in French and English: the same answers.
+
+**Not tried**: Armarius's own window; a whole library of books in German; a day when the DNB refuses every try (the book then keeps what the other sources say, as with the others); electronic books that were never printed, but by the code that asks for them.
 
 ### Books in Italian, asked of OPAC SBN; and which catalogue for the sixteen other languages (2026-12-30)
 

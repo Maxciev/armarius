@@ -37,7 +37,7 @@ Agreed with the maintainer before the first capture.
 | 5. Errors prevented | 3 | Removal names the book and says where its files go; an entry that is off says why. |
 | 6. Seen rather than remembered | 3 | Shortcuts shown in the menus. The palette knows pages, not actions. |
 | 7. Efficient for the one who knows | 3 | The wall by the arrows, the menu, Ctrl+K. |
-| 8. Sober | 3 | Covers lead. The working pages are sparse and boxed (lot F). |
+| 8. Sober | 3 | Covers lead. The working pages are sparse and boxed (lot F, done since). |
 | 9. Getting out of an error | 2 | The form says nothing of what is wrong (A2). |
 | 10. Help | 2 | The shortcuts are listed in one place, at the foot of Settings › About. |
 | **Total** | **26 of 40** | |
@@ -177,6 +177,16 @@ Small, and mostly in the sheets.
 | F3 | P2 | **The e-reader's panel**: six lines in five looks; a firmware to update and a phone taken for a reader weigh the same as the path. `[seen on the captures]` | What asks for a gesture first and marked; the rest in one look. |
 | F4 | P3 | The book's page at 1,440 px and more: the right half is empty and "Modifier" is alone in its far corner; "Fichiers" and "Résumé" are smaller than what they head. | "Modifier" with the other actions. |
 | F5 | P3 | Missing books: the number's square is brown for "Nouveautés" and green for "À paraître", unexplained. Series, Authors and Tags share one card: only the title says which page it is. | A legend; a sign of its own for each page. |
+
+**Done on 2026-12-30** (the figures are in the [journal](JOURNAL.md), "The working pages"). Every finding still stood on `main`; the e-reader's table began lower than written, at 959 px.
+
+- F1: no box in a panel on Missing books, To organize and E-reader, nor in where to buy and the books found in others. At 1,280 by 900: 6 missing volumes in sight for 3, 6 rows of the e-reader's table for 0, one pair of duplicates whole for none.
+- F2: running text stops at 64 zeros' width, 77 to 85 characters, for 145 at 1,280 px and 243 at 1,920. Tables, lists and the wall keep the page's width.
+- F3: what asks for a gesture comes first, a line each, all marked alike; the rest is one list.
+- F4: "Edit" is under "Send to…"; "Files" and "Summary" are at 14 px in the full ink; from 1,400 px the files and the series stand at the right.
+- F5: each list says what its edge means, in the 17 languages; Series, Authors and Tags bear the menu's sign, on the title and on each card.
+- **Not as written**: the titles of these panels are at 16 px, not at the text's 14, where they could not be told from the titles inside them. In Settings, the text to copy for a theme is still a box in a panel.
+- Not tried: the real window, a real e-reader, a Mac, Linux, Grimoire.
 
 ### Lot G. The first look, the palette, the help
 

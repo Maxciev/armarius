@@ -168,7 +168,7 @@ export function ReaderBooks({ root, readerName, books, writable, busy, onAdded, 
   };
 
   return (
-    <section className="panel reader-books" aria-labelledby="t-reader-books">
+    <section className="panel working reader-books" aria-labelledby="t-reader-books">
       <div className="section-head">
         <h2 id="t-reader-books">{t("readerBooks.title")}</h2>
         <div className="chips" role="radiogroup" aria-label={t("sort.filterLabel")}>

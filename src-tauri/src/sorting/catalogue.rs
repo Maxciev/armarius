@@ -1,6 +1,6 @@
 //! The national catalogues, each asked about the books in its own language.
 //!
-//! A catalogue is a module (`bnf`, `sbn`) that gives `lookup`, and one line of `CATALOGUES`: the
+//! A catalogue is a module (`bnf`, `sbn`, `dnb`, `bne`) that gives `lookup`, and one line of `CATALOGUES`: the
 //! collection (`collect`), the check of an assistant's suggestions (`discover`), the arbitration and
 //! the warnings all read that table. The language a book is in chooses its catalogue; a language
 //! without one asks none.
@@ -10,8 +10,9 @@
 //! all: under one of its titles, by one of its authors.
 
 use super::collect::{Net, before, norm};
-use super::{Message, bnf, sbn};
+use super::{Message, bne, bnf, dnb, sbn};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 
 /// How a catalogue is asked: the titles to search, the authors, the book's ISBNs.
 pub type Lookup = fn(&Net, &[String], &[String], &[String]) -> Value;
@@ -29,9 +30,11 @@ pub struct Catalogue {
     pub lookup: Lookup,
 }
 
-pub static CATALOGUES: [Catalogue; 2] = [
+pub static CATALOGUES: [Catalogue; 4] = [
     Catalogue { id: "bnf", name: "BnF", language: "fra", summaries_first: true, lookup: bnf::lookup },
     Catalogue { id: "sbn", name: "OPAC SBN", language: "ita", summaries_first: false, lookup: sbn::lookup },
+    Catalogue { id: "dnb", name: "DNB", language: "deu", summaries_first: false, lookup: dnb::lookup },
+    Catalogue { id: "bne", name: "BNE", language: "spa", summaries_first: false, lookup: bne::lookup },
 ];
 
 /// The catalogue asked about a book in this language.
@@ -100,14 +103,14 @@ impl Editions<'_> {
     }
 
     fn same_title(&self, e: &Value) -> bool {
-        let t = norm(e["title"].as_str().unwrap_or(""));
-        self.titles.iter().any(|v| norm(v) == t || norm(&before(v, &[':', '('])) == t)
+        let t = spelled(e["title"].as_str().unwrap_or(""));
+        self.titles.iter().any(|v| spelled(v) == t || spelled(&before(v, &[':', '('])) == t)
     }
 
     /// The same title, or one held in ours ("Skyward 1 - Vers les étoiles" holds "Vers les étoiles").
     fn related(&self, e: &Value) -> bool {
-        let t = norm(e["title"].as_str().unwrap_or(""));
-        t.chars().count() >= 3 && self.titles.iter().any(|v| norm(v).contains(&t))
+        let t = spelled(e["title"].as_str().unwrap_or(""));
+        t.chars().count() >= 3 && self.titles.iter().any(|v| spelled(v).contains(&t))
     }
 
     /// The edition with the very ISBN of the book first ("mine"); the others from the oldest.
@@ -117,7 +120,54 @@ impl Editions<'_> {
     }
 }
 
-// ---------------------------------------------------------------- UNIMARC, the libraries' own format
+/// A title to compare: German wrote "Schneewittchen muß sterben" until 1996, "muss" since.
+fn spelled(title: &str) -> String {
+    norm(&title.replace('ß', "ss"))
+}
+
+/// The titles to look for: "Eragon - Der Auftrag des Ältesten" is filed as "Der Auftrag des
+/// Ältesten", of the whole "Eragon". What follows the dash or the colon goes first; when it is a
+/// subtitle ("Der Schwarm - Roman"), no book has it as its title.
+pub(super) fn each_title(titles: &[String]) -> Vec<String> {
+    let after = |title: &String| [" - ", " \u{2013} ", ": "].iter().filter_map(|sign| title.rsplit_once(sign)).map(|(_, rest)| rest.trim().to_string()).min_by_key(String::len);
+    let mut out: Vec<String> = Vec::new();
+    for title in titles.iter().filter_map(after).filter(|rest| rest.chars().count() >= 3 && rest.chars().any(char::is_alphanumeric)).chain(titles.iter().cloned()) {
+        if !out.contains(&title) {
+            out.push(title);
+        }
+    }
+    out
+}
+
+/// What most say: the first of those said most often.
+pub(super) fn most_said<'a>(said: impl Iterator<Item = &'a str>, same: impl Fn(&str) -> String) -> Option<(&'a str, usize)> {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    let mut at: HashMap<String, usize> = HashMap::new();
+    for one in said {
+        let n = *at.entry(same(one)).or_insert_with(|| {
+            counts.push((one, 0));
+            counts.len() - 1
+        });
+        counts[n].1 += 1;
+    }
+    counts.into_iter().rev().max_by_key(|(_, count)| *count)
+}
+
+/// An ISBN in its other length too: the catalogue holds the one its book has printed.
+pub(super) fn both_lengths(isbn: &str) -> Vec<String> {
+    let mut out = vec![isbn.to_string()];
+    if let Some(nine) = isbn.strip_prefix("978").filter(|rest| rest.len() == 10).and_then(|rest| rest.get(..9)) {
+        let sum: u32 = nine.chars().filter_map(|c| c.to_digit(10)).zip((2..=10).rev()).map(|(d, weight)| d * weight).sum();
+        let check = match (11 - sum % 11) % 11 {
+            10 => "X".to_string(),
+            n => n.to_string(),
+        };
+        out.push(format!("{nine}{check}"));
+    }
+    out
+}
+
+// ---------------------------------------------------------------- MARC, the libraries' own format
 
 /// A field: its subfields in order.
 pub(super) type Field = Vec<(char, String)>;
@@ -139,7 +189,7 @@ pub(super) fn name(field: &Field) -> Option<String> {
     })
 }
 
-/// The people of `fields` who have one of these roles (UNIMARC's: 070 author, 730 translator, 440
+/// The people of `fields` who have one of these roles (UNIMARC's, as the year's field below: 070 author, 730 translator, 440
 /// illustrator); one without any is an author.
 pub(super) fn people<'a>(fields: impl Iterator<Item = &'a Field>, roles: &[&str]) -> Vec<String> {
     fields

@@ -64,6 +64,7 @@
 }
 .overlap-text {
   display: grid;
+  max-width: var(--measure);
   gap: var(--space-2);
   min-width: 0;
 }
@@ -87,9 +88,8 @@
   display: flex;
   gap: var(--space-6);
   align-items: flex-start;
-  padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-l);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
 }
 
 /* ---------- A book's page, over the page it was opened from ---------- */

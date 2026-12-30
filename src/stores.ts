@@ -41,6 +41,8 @@ export interface StoreLink {
   drm: Drm;
   /** The link pays Armarius a commission; the panel must say so. */
   affiliate: boolean;
+  /** Its price, as the store writes it: Apple Books alone gives one. */
+  price?: string | null;
 }
 
 /** Kobo store paths (country/language) by book language. */
@@ -113,7 +115,7 @@ export interface BookToBuy {
 export interface BuyPlan {
   links: StoreLink[];
   policy: PublisherPolicy | null;
-  appleStorefront: string;
+  appleStorefronts: string[];
 }
 
 export interface BuyOptions {
@@ -190,7 +192,7 @@ export function buyPlan(book: BookToBuy, options: BuyOptions = {}): BuyPlan {
   }
   // Apple Books has no web search: its link comes from its search API (appleLink), with the price.
 
-  return { links: sortLinks(links, options.preferred), policy, appleStorefront: plan.appleStorefront };
+  return { links: sortLinks(links, options.preferred), policy, appleStorefronts: plan.appleStorefronts };
 }
 
 /** Preferred store first (the user's own choice), then the links that pay Armarius, then the stores that deliver a file. */
@@ -200,6 +202,8 @@ export function sortLinks(links: StoreLink[], preferred?: string | null): StoreL
 }
 
 /** The Apple Books entry, built from the offer its search API returned. Apple never hands out the file. */
-export function appleLink(url: string, policy: PublisherPolicy | null): StoreLink {
-  return { id: "apple", name: STORE_NAMES.apple, url, delivery: "app", drm: policy?.drm ?? "unknown", affiliate: false };
+export function appleLink(offer: { url: string; formattedPrice?: string | null }, storefront: string, plan: Pick<BuyPlan, "policy" | "appleStorefronts">): StoreLink {
+  // The country is said where two stores are asked: an Apple account buys in its own alone.
+  const name = plan.appleStorefronts.length > 1 ? `${STORE_NAMES.apple} (${storefront.toUpperCase()})` : STORE_NAMES.apple;
+  return { id: "apple", name, url: offer.url, delivery: "app", drm: plan.policy?.drm ?? "unknown", affiliate: false, price: offer.formattedPrice };
 }

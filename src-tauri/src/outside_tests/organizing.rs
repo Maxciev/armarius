@@ -70,8 +70,52 @@ fn said(address: &str, cover: &[u8]) -> (u16, Vec<u8>) {
 <mxc:datafield tag="700" ind1=" " ind2="|"><mxc:subfield code="a">Lestrade</mxc:subfield><mxc:subfield code="b">Anne</mxc:subfield><mxc:subfield code="4">070</mxc:subfield></mxc:datafield>
 </mxc:record></srw:recordData></srw:record></srw:records></srw:searchRetrieveResponse>"#,
         ),
+        // Germany's: one book, two editions
+        "services.dnb.de/sru/dnb" => page(&dnb(&["2004", "1983"])),
+        // Spain's: the same, by two publishers
+        "catalogo.bne.es/view/sru/34BNE_INST" => page(&bne(&[("1985", "Destino"), ("2009", "Alamut")])),
         _ => (404, NOTHING.into()),
     }
+}
+
+/// The records of the Deutsche Nationalbibliothek of a book, one for each of these years.
+fn dnb(years: &[&str]) -> String {
+    let record = |year: &&str| {
+        format!(
+            r#"<record><recordData><record xmlns="http://www.loc.gov/MARC21/slim" type="Bibliographic"><leader>00000nam a2200000 c 4500</leader>
+<controlfield tag="001">{year}</controlfield><controlfield tag="008">080502s{year}    gw ||||| |||| 00||||ger  </controlfield>
+<datafield tag="041" ind1=" " ind2=" "><subfield code="a">ger</subfield></datafield>
+<datafield tag="100" ind1="1" ind2=" "><subfield code="a">Lestrade, Anna</subfield><subfield code="4">aut</subfield></datafield>
+<datafield tag="245" ind1="1" ind2="0"><subfield code="a">Der Leuchtturm im Sand</subfield><subfield code="b">Roman</subfield></datafield>
+<datafield tag="800" ind1="1" ind2=" "><subfield code="a">Lestrade, Anna</subfield><subfield code="t">Die Hüter des Salzes</subfield><subfield code="v">2. Band</subfield></datafield>
+</record></recordData></record>"#
+        )
+    };
+    let records: String = years.iter().map(record).collect();
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><numberOfRecords>{}</numberOfRecords><records>{records}</records></searchRetrieveResponse>"#,
+        years.len()
+    )
+}
+
+/// The records of the Biblioteca Nacional de España of a book, one for each year and publisher.
+fn bne(editions: &[(&str, &str)]) -> String {
+    let record = |(year, house): &(&str, &str)| {
+        format!(
+            r#"<record><recordSchema>marcxml</recordSchema><recordData><record xmlns="http://www.loc.gov/MARC21/slim"><leader>00000nam a2200000 c 4500</leader>
+<controlfield tag="001">{year}</controlfield><controlfield tag="008">130124s{year}    sp     | |||| 00| 1 spa  </controlfield>
+<datafield ind1="1" ind2=" " tag="100"><subfield code="a">Lestrade, Anna</subfield></datafield>
+<datafield ind1="0" ind2="3" tag="245"><subfield code="a">El faro de las arenas</subfield><subfield code="c">Anna Lestrade</subfield></datafield>
+<datafield ind1=" " ind2=" " tag="260"><subfield code="a">Madrid</subfield><subfield code="b">{house}</subfield><subfield code="c">{year}</subfield></datafield>
+<datafield ind1="0" ind2=" " tag="490"><subfield code="a">Los guardianes de la sal</subfield><subfield code="v">2</subfield></datafield>
+</record></recordData></record>"#
+        )
+    };
+    let records: String = editions.iter().map(record).collect();
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><numberOfRecords>{}</numberOfRecords><records>{records}</records></searchRetrieveResponse>"#,
+        editions.len()
+    )
 }
 
 /// What the catalogue of Italy's libraries has of these terms: one book, two editions.
@@ -156,10 +200,10 @@ fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     found
 }
 
-/// A book in Italian asks Italy's catalogue, and no other book does; the general sources are asked
-/// of it as before.
+/// A book in Italian asks Italy's catalogue, one in German Germany's, one in Spanish Spain's, and no
+/// other book does; the general sources are asked of them as before.
 #[test]
-fn a_book_in_italian_is_asked_of_italy_s_catalogue() {
+fn a_book_is_asked_of_the_catalogue_of_its_language() {
     use crate::sorting::collect::{Net, collect_book};
     use crate::sorting::evidence::{Evidence, Override};
     use crate::sorting::{SortConfig, arbitrate, isfdb::Authors};
@@ -186,11 +230,37 @@ fn a_book_in_italian_is_asked_of_italy_s_catalogue() {
     assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, d.proposed.pubdate.as_deref()), (Some("I guardiani del sale"), Some(2.0), Some("1981-01-01")));
     let named = |code: &str| vec![Message::new(code).with("name", "OPAC SBN")];
     assert_eq!((&d.sources["series"], &d.sources["pubdate"]), (&named("catalogue"), &named("catalogueOldest")));
-    // no other language asks it
-    for (language, first) in [("fra", "BnF"), ("eng", "ISFDB"), ("spa", "ISFDB"), ("deu", "ISFDB")] {
+    // in German: one question for its ISBN and for its title and author, among the books on paper
+    let (found, names) = of("Der Leuchtturm im Sand", "Anna Lestrade", "deu");
+    assert_eq!(names, ["DNB", "ISFDB", "Apple Books", "Open Library", "Google Books", "Hardcover"]);
+    let german = || asked.lock().unwrap().iter().filter_map(|a| a.strip_prefix("services.dnb.de/sru/dnb?")).filter_map(|a| Some(a.split_once("&query=")?.1.to_string())).collect::<Vec<_>>();
+    assert_eq!(german(), ["%28num%3D9788804668237%29%20or%20%28tit%3D%22Der%20Leuchtturm%20im%20Sand%22%20and%20per%3D%22Lestrade%22%20and%20spr%3Dger%20and%20mat%3Dbooks%29"]);
+    let evidence: Evidence = serde_json::from_value(found).unwrap();
+    let d = arbitrate(&evidence, &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+    assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, d.proposed.pubdate.as_deref()), (Some("Die Hüter des Salzes"), Some(2.0), Some("1983-01-01")));
+    let named = |code: &str| vec![Message::new(code).with("name", "DNB")];
+    assert_eq!((&d.sources["series"], &d.sources["pubdate"]), (&named("catalogue"), &named("catalogueOldest")));
+    // in Spanish: one question too, with each of the names the author may be filed under
+    let (found, names) = of("El faro de las arenas", "Anna Lestrade", "spa");
+    assert_eq!(names, ["BNE", "ISFDB", "Apple Books", "Open Library", "Google Books", "Hardcover"]);
+    let spanish =
+        || asked.lock().unwrap().iter().filter_map(|a| a.strip_prefix("catalogo.bne.es/view/sru/34BNE_INST?")).filter_map(|a| Some(a.split_once("&query=")?.1.to_string())).collect::<Vec<_>>();
+    assert_eq!(
+        spanish(),
+        [
+            "%28alma.isbn%3D9788804668237%29%20or%20%28alma.isbn%3D8804668237%29%20or%20%28alma.title%3D%3D%22El%20faro%20de%20las%20arenas%22%20and%20alma.creator%3D%22Lestrade%22%20and%20alma.language%3Dspa%20and%20alma.mms_material_type%3DBK%29%20sortBy%20alma.main_pub_date%2Fsort.ascending"
+        ]
+    );
+    let evidence: Evidence = serde_json::from_value(found).unwrap();
+    let d = arbitrate(&evidence, &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+    assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, d.proposed.pubdate.as_deref()), (Some("Los guardianes de la sal"), Some(2.0), Some("1985-01-01")));
+    let named = |code: &str| vec![Message::new(code).with("name", "BNE")];
+    assert_eq!((&d.sources["series"], &d.sources["pubdate"]), (&named("catalogue"), &named("catalogueOldest")));
+    // no other language asks them
+    for (language, first) in [("fra", "BnF"), ("eng", "ISFDB"), ("por", "ISFDB"), ("nld", "ISFDB")] {
         assert_eq!(of("Il faro delle sabbie", "Anna Lestrade", language).1[0], first, "{language}");
     }
-    assert_eq!(catalogue().len(), 2);
+    assert_eq!((catalogue().len(), german().len(), spanish().len()), (2, 1, 1));
 }
 
 #[test]
@@ -262,6 +332,8 @@ fn a_batch_goes_from_the_sources_to_the_cards_and_back() {
         // the national catalogue of France about the book in French alone, Wikipedia in English about the other
         ("catalogue.bnf.fr/api/SRU", 1),
         ("opac.sbn.it", 0),
+        ("services.dnb.de", 0),
+        ("catalogo.bne.es", 0),
         ("en.wikipedia.org/w/api.php", 1),
         // no key, no question
         ("api.hardcover.app", 0),

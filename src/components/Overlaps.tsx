@@ -136,7 +136,7 @@ export function Overlaps({ lib, events, onRead, onOpenBook, onRemoved, duplicate
   );
 
   return (
-    <section className="panel" aria-labelledby="t-overlaps">
+    <section className="panel working" aria-labelledby="t-overlaps">
       <div className="section-head">
         <h2 id="t-overlaps">{t("overlap.title")}</h2>
         {shown.length ? <span className="muted small">{t("overlap.count", { count: shown.length, n: nf.format(shown.length) })}</span> : null}
