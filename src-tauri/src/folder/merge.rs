@@ -1847,7 +1847,12 @@ mod tests {
                     }
                     [first, second].into_iter().for_each(|id| drop(marks::set_read(library, data, id, false, None, NOW, &mut ways).unwrap()));
                 }
-                Kind::Rated => [first, second].into_iter().for_each(|id| drop(marks::rate(library, data, id, Some(4.5), NOW, &mut ways).unwrap())),
+                // (and put on a shelf, as readings brought in are)
+                Kind::Rated => {
+                    [first, second].into_iter().for_each(|id| drop(marks::rate(library, data, id, Some(4.5), NOW, &mut ways).unwrap()));
+                    shelves::put(library, data, &to_read, &[first, second], true, NOW).unwrap();
+                    ways.push(undo::Way::Shelf { shelf: to_read.clone(), name: "To read".into(), books: shelves::hand_books(library, &to_read).unwrap(), on: true });
+                }
                 // (calibre's column, made a field first: the gesture's first step)
                 _ => {
                     let column = fields::Column { label: "#bought".into(), name: "Bought".into(), kind: fields::Kind::Text, choices: vec![], stars: false };
@@ -1916,6 +1921,42 @@ mod tests {
             running.into_iter().flat_map(|one| one.join().unwrap()).collect()
         });
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    /// Found by the reader of #347: what the killed turn wrote beside the journal is not there (an
+    /// earlier version, a cut of the power). With the other key, a mark that turn had changed cannot be
+    /// known: it is said, not passed over; one it had not come to is as the journal says.
+    #[test]
+    fn a_mark_killed_and_not_written_down_is_said() {
+        for back in [true, false] {
+            for at in 1.. {
+                let (place, first, second) = two_morts(&format!("mark-not-said-{back}"));
+                let mut ways = Vec::new();
+                for id in [first, second] {
+                    marks::rate(&place.library, &place.data, id, Some(4.5), 1_795_500_000, &mut ways).unwrap();
+                }
+                noted(&place, Kind::Rated, ways);
+                if !back {
+                    assert!(turn(&place, true).left.is_empty());
+                }
+                if !killed_at(&place, back, at) {
+                    assert!(at > 6, "{at} steps to be cut at");
+                    break;
+                }
+                for found in walk(&place.data).into_iter().filter(|path| path.extension().is_some_and(|extension| extension == "doing")) {
+                    fs::remove_file(found).unwrap();
+                }
+                let left = turn(&place, !back).left;
+                let rating = |id: i64| Card::read(&place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder)).unwrap().rating;
+                let wrong = [first, second].into_iter().filter(|id| rating(*id) != back.then_some(4.5)).count();
+                assert_eq!((left.len(), left.iter().all(|left| left.error.code == "changedSince")), (wrong, true), "back: {back}, cut at {at}");
+            }
+        }
+    }
+
+    fn walk(dir: &Path) -> Vec<PathBuf> {
+        let found = fs::read_dir(dir).into_iter().flatten().flatten().map(|entry| entry.path());
+        found.flat_map(|path| if path.is_dir() { walk(&path) } else { vec![path] }).collect()
     }
 
     /// A cover of the reserve deleted, then taken back or done again by a program killed at any step;

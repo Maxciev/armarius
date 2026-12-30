@@ -613,8 +613,8 @@ impl Doing {
         Doing { path, back, known }
     }
 
-    /// The step is about to be turned; `way` is how it is turned the other way. (Not written: a
-    /// kill just then leaves the step as it did before there was such a file.)
+    /// The step is about to be turned; `way` is how it is turned the other way. (Not written: after a
+    /// kill just then the step is not known for turned, and says "changed since".)
     fn note(&self, step: usize, way: &Way) {
         use std::io::Write;
         let Ok(mut line) = serde_json::to_vec(&Planned { step, back: self.back, way: way.clone() }) else { return };
@@ -1252,6 +1252,29 @@ fn version_already(library: &Path, data: &Path, book: &str, file: &str, kept: [&
     Ok(Some((planned.clone(), vec![Effect::Changed(Box::new(index::refresh(library, data, at.id, &location.folder)?))], vec![])))
 }
 
+/// Whether this mark of reading, value or version is still as the gesture left it. Not one of them, or
+/// not to be read: no.
+fn is_as_left(library: &Path, data: &Path, way: &Way) -> bool {
+    let as_left = || -> AppResult<bool> {
+        Ok(match way {
+            Way::Reading { id, book, person, seen: then, .. } => {
+                let open = Held::of(Open::book(library, data, *id)?.1, library, person.as_deref())?;
+                open.book().id == *book && seen(open.card()) == *then
+            }
+            Way::Values { id, book, seen: then, .. } => {
+                let open = Open::book(library, data, *id)?.1;
+                open.card.id == *book && seen(&open.card) == *then
+            }
+            Way::Together { book, file, seen: then, .. } => match index::by_card_id(data, book)? {
+                Some(at) => letters_of(&fs::read(library.join(at.folder).join(file))?) == *then,
+                None => false,
+            },
+            _ => false,
+        })
+    };
+    as_left().unwrap_or(false)
+}
+
 /// Whether the library has this field now: one taken away is kept, and is not one of them.
 fn is_field(library: &Path, id: &str) -> AppResult<bool> {
     Ok(fields::list(library)?.iter().any(|field| field.id == id))
@@ -1351,8 +1374,9 @@ fn ended(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, c
         {
             continue;
         }
-        // (nor a mark, a value or a version the killed turn had not come to)
-        if matches!(entry.steps[at].way, Way::Reading { .. } | Way::Values { .. } | Way::Together { .. }) && !doing.known.contains_key(&at) {
+        // (nor a mark, a value or a version the killed turn had not come to. Not written down, and no
+        // longer as left: that turn did it, or something since; it is asked, refused, and so said)
+        if !doing.known.contains_key(&at) && is_as_left(library, data, &entry.steps[at].way) {
             continue;
         }
         match turn_step(library, data, &entry.steps, at, false, back, Turning { in_turn: true, cut: true, doing: Some((doing, at)) }, now, bins) {
@@ -1435,13 +1459,17 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             for uuid in books {
                 match ids.get(uuid) {
                     Some(id) if there.contains(uuid) != target => moved.push(*id),
+                    // (the turn that was killed did it)
+                    Some(_) if turning.cut => {}
                     Some(_) => left.push(LeftAlone { title: name.clone(), error: AppError::new("changedSince", name) }),
                     None => left.push(LeftAlone { title: name.clone(), error: AppError::new("bookNotInLibrary", name) }),
                 }
             }
+            super::cut_point();
             if !moved.is_empty() {
                 shelves::put(library, data, shelf, &moved, target, now)?;
             }
+            super::cut_point();
             Ok((way.clone(), vec![Effect::Shelf], left))
         }
         Way::Values { id, book, title: _, back: were, seen, kept } => {
