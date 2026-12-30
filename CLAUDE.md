@@ -14,7 +14,7 @@ The audit and the journal are long (3,500 and 4,100 lines). **Read the sections 
 ## Before the first change
 
 - `git fetch origin`, then `git merge origin/main`. Never a rebase, never a forced push. A worktree is often cut from a `main` that is days old.
-- A new worktree has no `node_modules` and nothing built: `pnpm install --frozen-lockfile`. The first Rust build takes several minutes.
+- A new worktree has no `node_modules` and nothing built: `pnpm install --frozen-lockfile`. The first Rust build takes some ten minutes: six for the tests, four for the examples.
 
 ## One branch, one pull request, merged by the session
 
@@ -57,6 +57,7 @@ The workflow (`.github/workflows/ci.yml`) runs, in this order: `pnpm format:chec
 - The pictures of a pull request come from a made-up library: `public/dev/` (not in git) holds real covers.
 - Large made-up data goes in a nested folder or the session's scratch folder, never in a new folder at the top of a disk. The made-up libraries the runs use are kept from one session to the next: ask before deleting any.
 - `.gstack/` and `.claude/launch.json` are not ignored by git: remove them before committing.
+- **The Rust build folder is emptied once the pull request is merged**: `cargo clean -p armarius` in `src-tauri`. It removes what was built from Armarius's own code (8 GB of the 10 a full build weighs) and keeps the crates Armarius uses, which the next session to work there does not build again. Nothing else ever removes these folders: on 2026-12-30 they held 673 GB in 29 checkouts. Only in the session's own worktree: in another's, a build may be running.
 
 ## The documents, at the end
 
