@@ -220,6 +220,13 @@ export function lookAtWords(given) {
       return document.body;
     };
 
+    /** Whether `plain` holds these words, and not the end of a longer one ("con Hardcover:"). */
+    const holdsWhole = (plain, piece) => {
+      const latin = /\p{Script=Latin}/u;
+      for (let at = plain.indexOf(piece); at >= 0; at = plain.indexOf(piece, at + 1)) if (!latin.test(plain[at - 1] ?? "") && !latin.test(plain[at + piece.length] ?? "")) return true;
+      return false;
+    };
+
     const words = (text, element, attribute = null) => {
       const plain = text.replace(/\s+/g, " ").trim();
       if (!plain) return;
@@ -227,7 +234,7 @@ export function lookAtWords(given) {
       if (!left || isData(plain)) return;
       if (left.whole.has(plain)) say("english", element, plain, attribute ?? "");
       else {
-        const piece = left.within.find((p) => plain.includes(p));
+        const piece = left.within.find((p) => holdsWhole(plain, p));
         if (piece) say("english", element, plain, `${attribute ? `${attribute}, ` : ""}“${piece}”`);
       }
     };
@@ -579,6 +586,8 @@ export const madeUpFaults = [
 const NOTHING_WRONG = [
   { lang: "en", html: `<button>Praunralais Jaucherdint</button><p style="width: 120px">Praunralais Jaucherdint</p>` },
   { lang: "ar", html: `<button>مكتبة</button><p>مكتبة Kindle</p>` },
+  // (a string of the interface that begins inside a longer word: "on Hardcover:" in "con Hardcover:")
+  { lang: "de", html: `<p>PraunRead the folder again</p>` },
 ];
 
 // ---------------------------------------------------------------- A made-up public/dev

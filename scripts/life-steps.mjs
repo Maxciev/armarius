@@ -285,9 +285,12 @@ export async function lifeSteps(kit) {
 
     let part = await readingsPart();
     const ticked = () => page.eval(`[...document.querySelectorAll('${part} .readings-list li')].map((li) => (li.querySelector("input").checked ? "+ " : "- ") + li.textContent)`);
+    // (as long as the sending below is waited for: 30 s was passed once, on a computer that was compiling)
+    const asked = Date.now();
     await press(`${part} button`, "readings.hardcoverOpen");
-    if (!(await until(`document.querySelectorAll('${part} .readings-list input:checked').length === 2`, 30_000)))
+    if (!(await until(`document.querySelectorAll('${part} .readings-list input:checked').length === 2`, 60_000)))
       throw new Error(`the two books are not proposed: ${await page.eval(`document.querySelector('${part}')?.textContent`)}`);
+    const waited = Date.now() - asked;
     await page.eval(`(document.querySelector('${part} .readings-list').scrollIntoView({ block: "center" }), 0)`);
     await picture("life-hardcover-brought");
     await page.clickOn(`${part} button.primary`);
@@ -325,7 +328,7 @@ export async function lifeSteps(kit) {
     await settingsPart("sources");
     await page.eval(`${W}.invoke("set_hardcover_token", { token: null }).then(() => 0)`);
     await toLibrary();
-    return `${list_.length} books proposed to Hardcover, ${sent} writings`;
+    return `the shelves read in ${(waited / 1000).toFixed(1)} s; ${list_.length} books proposed to Hardcover, ${sent} writings`;
   });
 
   await step(
