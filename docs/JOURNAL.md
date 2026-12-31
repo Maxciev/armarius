@@ -6860,6 +6860,51 @@ What the entry above left undone. `pages`, `first`, `look` and `words` (in the w
 
 **Not tried**: `pages` whole on a library with text (its steps `text-*` ran alone with `add`); the other themes, sizes and languages; a Mac and Linux, which these runs do not drive.
 
+### The whole run in the window, six themes and 17 languages, every picture looked at (2026-12-31)
+
+Lines C7, C15 and C9 of the check-list. The application looked at is `main` at `8db0f2fe`, a release build with an identifier, a port and a folder of its own, on copies of the made-up library of 1,000 books; a Kobo made from a folder, stand-ins for the sources, the mail, Google, Microsoft and Hardcover; no e-reader plugged in. Everything is in `D:/Armarius/work/c7-tournee/`: a folder a pass (`<theme>-<size>`: pictures, `run.md`, plates of four), what was seen in `regards/`, the words in `words/out`, `words2/out` and `words3/out`.
+
+**`window-run pages`**, 88 steps a pass `[seen]`. A picture was looked at by an agent (Opus) on a plate of four, and opened at its own size before a fault was written.
+
+| Theme | Size | Steps | Pictures | Ended | Errors in the page | Faults of its own |
+|---|---|--:|--:|---|---|---|
+| light | 1,280 × 820 | 88 | 188 | well | none | alignments of a few points; the bottom message over buttons |
+| light | 900 × 600 | 88 | 188 + 19 | in two | none | the message over buttons; the reader's title reduced to "…"; the reduced menu |
+| dark | 1,280 × 820 | 88 | 185 + 19 | in two (Node) | none | dark swatches without a ring; the message over two buttons |
+| dark | 900 × 600 | 88 | 197 | well | none | "Remove" turned off, still a bright pink (a doubt) |
+| light oak | 1,280 × 820 | 88 | 187 | well | the paginator | a book without a cover lost in the wood (4.0:1) |
+| light oak | 900 × 600 | 88 | 196 | well | none | the line pointed at in a menu, a brown block |
+| The Grid | 1,280 × 820 | 88 | 188 | well | the paginator | the lines through words and buttons (C24); a first cover cut at its left |
+| The Grid | 900 × 600 | 88 | 196 | well | none | the same; the hexagon wider than its box in the reduced menu |
+| light terminal | 1,280 × 820 | 88 | 188 | well | none | cards lost in the paper's bands (C25); "À qui ?" cut |
+| light terminal | 900 × 600 | 88 | 197 | well | none | "Envoyer sur …" without the e-reader's name; a column without its year |
+| Grimoire | 1,280 × 820 | 88 | 187 | well | the paginator | quiet buttons without an edge (C26); the moon behind the second row's titles |
+| Grimoire | 900 × 600 | 88 | 196 | well | the paginator | the same; the filter chosen not told apart |
+| the text of the books (`text-*`), in six: light, oak, The Grid at 1,280; dark, light terminal, Grimoire at 900 | | 6 | 8 each | well | none | the word found, 2.8 to 3.1:1 |
+| light | 400 × 600 | 35 | 81 + 28 | stopped at `shelf` | none | the link of a message out of sight; labels cut in "Modify 5 books"; the bar of "To organize" 16 px under the menu; the reader's buttons on three lines |
+
+The faults every theme has are not repeated: the system's blue on a progress bar and on the cross of a search box, the word found in the reader (3.1:1), the icon of the shelf a book is dragged over (1.1 to 1.8:1), a scroll bar in a message that has a link. "Errors in the page" leaves out "the people", which the step that loses the list of people on purpose makes the page write. "In two" is a pass stopped by its script and taken up again from the step that failed.
+
+**What `pages` did not reach, and does now**: the offer to take a cover's empty margins away. Its step, `cover-margins` (`scripts/cover-steps.mjs`), makes a cover on a white page and stops at the offer. The search in the whole text (`text-*`) needs a library whose books hold a text: it passes on one made for it, in a pass of its own.
+
+**What was wrong in the scripts, and is put right**: passes stopped on faults of the run, not of Armarius, most of them on a computer at 90% and more. A press now waits until its target stands still and nothing covers it (`life-rated`, `cover-margins`); the merge has 90 s instead of 30 (it ended just after 30 `[measured]`), the shelves of Hardcover 60; `discover-added` waits for the book on the wall; the grouping of the wall is found in the "⋯" that holds the order too (The Grid at 900 by 600); `fields-table` holds at 400 by 600, where the table shows two columns by design, and `fields-removed` too. **At 400 by 600 the run does not go to its end**: 35 steps of 88 (every page, the grouping, the fields, the reader, "To organize"), then `shelf` looks for the shelf in a menu that is closed there, under "Menu" at the foot of the window, and what follows drags onto it. It is the way of the script, not a fault of the window; the steps after it (the drags, the mail, the merge, sharing, Discover) were not seen at that width. **One stop is not explained**: Node itself ended with the code 0xC0000409 at `served-guard`, once, in dark at 1,280 by 820, with nothing said; the step passed in every other pass.
+
+**A fault of the reader, put right** `[seen]`: "Cannot destructure property 'style' of 'e' as it is null", in four passes. foliate-js draws the page again (a window resized, a setting changed) while the frame of the next chapter holds no document yet. `src/pageRedrawn.test.ts` gives the same error on the code before; `paginator.js` now waits for the chapter, whose own opening draws it.
+
+**`window-run words`** `[seen]`: 347 states in 17 languages, at both sizes, 93 of them opened again in each; 7,021 s with 4 workers, 1,364 lines listed, 34 states not reached. Run again on the corrected code for the 67 states that hold the reader, the e-readers, the batches, the wall and "To organize" (51, then 16): two are left not reached, "Organize these books" just after an addition and "Install and restart", which closes the page. Of what it lists:
+
+- **Left in English: nothing.** What it names is the run's own (fields called "Pages" and "Shelves") and the request for a theme, written for an assistant. A false find was put right in the tool: "on Hardcover:" inside "con Hardcover:".
+- **Cut, for real**: one, the list of an e-reader's family ("Another e-reader, or a USB disk"), in 13 languages, at both sizes. 1,232 "over" are the boxes of links that touch in a line of words, nothing drawn over anything.
+- Pictures read by an agent, 122 or 123 a language at 900 by 600: German, Russian, Arabic, Hebrew, Japanese.
+
+**Put right in the languages**: the reader addressed two ways in one language (German, Italian, Dutch, Hebrew), with a test for nine languages; an e-reader with three names in Russian and two in Arabic, a source and a member with two in Japanese, a theme with two in German; a right side said left in Arabic and Hebrew: 183 strings (Japanese 42, Dutch 35, Hebrew 33, German 26, Russian 20, Italian 15, Arabic 12).
+
+**Four search fields out of six** (the menu's first) let the system's spelling checker underline a name in red `[seen]`: put right, with a test that reads every field.
+
+**What was seen and is not put right here** is in the check-list: C22 (the drawing, common to every theme), C23 (the languages), and three choices for the maintainer, C24 (The Grid's lines behind words), C25 (the light terminal's cards), C26 (Grimoire's buttons). Nothing met takes a book, a word or an action away for good; the nearest is the link of a message out of sight at 400 by 600.
+
+**Not tried**: the corrections above were not seen in the release window, only in the preview (`words2`, `words3`) and by their tests: the passes ran on the build without them. Neither the eleven other languages nor the 1,280 by 820 pictures of the five were read by eye. `mail-*`, `sharp-*` and `sign-in*` of `words` are photographed from the top of their page and do not show the state they name. Neon City, Omarchy, the dark terminal and the other bookcases were not run. No real account, no real e-reader, no Mac, no Linux. No reader of Arabic, Hebrew, Japanese or Russian read what was changed.
+
 ### The design of the window, audited (2026-12-28 to 30)
 
 Asked by the maintainer: an audit of the design of the application, step by step, each step read by them before the next. Nothing of the application was changed. The page is [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 48 findings in eight lots, each with its correction and what was seen, measured or only thought.

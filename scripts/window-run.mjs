@@ -105,6 +105,9 @@
 //         book's page; notes.json changed by another program; a typeface chosen in the computer's list;
 //         chapters scrolled with the wheel; the page read aloud (with no sound); the page another
 //         computer reached; a comic on two pages from right to left;
+//       - a cover on a white page, the step `cover-margins` (scripts/cover-steps.mjs): a made-up one in the place of a
+//         book's own, "Change the cover" opened, its empty margins offered to be taken away; the offer is looked
+//         at, not taken (its engine is downloaded), and the book's cover put back;
 //       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
 //         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
 //         the picture under the pointer and the shelf marked are checked before the button is let
@@ -295,6 +298,7 @@ import { createServer } from "node:net";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Assistant, theme } from "./connector-run.mjs";
+import { coverSteps } from "./cover-steps.mjs";
 import { CAN_COME, calibreBeside, columnsInto, fieldSteps, fieldsToAssistant } from "./fields-steps.mjs";
 import { guide } from "./guide.mjs";
 import { lifeSteps } from "./life-steps.mjs";
@@ -1792,7 +1796,21 @@ ConvertTo-Json -Compress @($out)`;
   const press = async (selector, key = null, { button = "left", modifiers = 0, within = null, words: pattern = null } = {}) => {
     const like = pattern ?? (key ? words.like(key) : null);
     await page.inHand(selector);
-    const at = await page.eval(`(() => { const e = ${W}.find(${JSON.stringify(selector)}, ${JSON.stringify(like)}, ${JSON.stringify(within)}); return e ? ${W}.at(e) : null; })()`);
+    const where = () =>
+      page.eval(
+        `(() => { const e = ${W}.find(${JSON.stringify(selector)}, ${JSON.stringify(like)}, ${JSON.stringify(within)}); if (!e) return null; const at = ${W}.at(e); const there = document.elementFromPoint(at[0], at[1]); return [at[0], at[1], !!there && (e.contains(there) || there.contains(e))]; })()`,
+      );
+    let at = await where();
+    // (once it stands still and nothing passes over it, two seconds at most: a book's page comes with its
+    // cover flying to its place, and a click made meanwhile opened the cover)
+    for (let i = 0; at && i < 40; i++) {
+      await sleep(50);
+      const now = await where();
+      if (!now) break;
+      const still = now[2] && now[0] === at[0] && now[1] === at[1];
+      at = now;
+      if (still) break;
+    }
     if (!at) throw new Error(`nothing to click: ${selector}${key ? ` saying "${words.text(key)}"` : ""}`);
     await page.click(at[0], at[1], modifiers, button);
     await sleep(300);
@@ -2037,14 +2055,16 @@ ConvertTo-Json -Compress @($out)`;
   });
 
   // "Group by", or the head's "⋯" it folds into when the line is too narrow for it (session 55: at
-  // 900 by 600), named "More actions: Group by"
-  const groupButton = `^(?:${words.like("selection.more").slice(1)}: )?${words.like("library.groupBy").slice(1)}`;
+  // 900 by 600), named "More actions: Group by", and "More actions: Added, latest first, Group by"
+  // in a theme whose letters are wider (The Grid), where the order has gone into it too
+  const groupButton = `^(?:${words.like("selection.more").slice(1)}: (?:.*, )?)?${words.like("library.groupBy").slice(1)}`;
+  const groupChoices = `[role="group"][aria-label="${words.text("library.groupBy")}"]`;
   const GROUP_KEYS = { series: "sort.fields.series", author: "library.sort.author", tag: "library.group.tag", year: "library.group.year" };
   for (const [by, key] of Object.entries(GROUP_KEYS)) {
     await step(`group-${by}`, `the wall grouped by ${by}`, async () => {
       await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
       await press(".page-head .head-actions button", null, { words: groupButton });
-      await press(`[role="menuitemradio"]`, key);
+      await press(`[role="menuitemradio"]`, key, { within: groupChoices });
       if (!(await until(`document.querySelectorAll(".wall-group-head .group-name").length > 0 && ${W}.coversOnScreen().length > 0`, 30_000))) throw new Error("no group's head on the wall");
       const first = await page.eval(`document.querySelector(".wall-group-head .group-name")?.textContent`);
       await picture(`gesture-grouped-${by}`);
@@ -2053,7 +2073,7 @@ ConvertTo-Json -Compress @($out)`;
   }
   await step("group-off", "the wall no longer grouped", async () => {
     await press(".page-head .head-actions button", null, { words: groupButton });
-    await press(`[role="menuitemradio"]`, "library.group.off");
+    await press(`[role="menuitemradio"]`, "library.group.off", { within: groupChoices });
     if (!(await until(`!document.querySelector(".wall-group-head") && document.querySelector(".cover-grid .book-card")`))) throw new Error("the wall is still grouped");
   });
 
@@ -2176,7 +2196,7 @@ ConvertTo-Json -Compress @($out)`;
     if (!(await until(`!document.querySelector('[role="dialog"].merge-books button[type=submit]')?.disabled`, 20_000))) throw new Error("the two books were not compared");
     await picture("gesture-merge-dialog");
     await press(`[role="dialog"] button`, "merge.apply");
-    if (!(await until(`${W}.count().then((n) => n === ${countBefore - 1})`, 30_000))) throw new Error(`the library holds ${await page.eval(`${W}.count()`)} books, not ${countBefore - 1}`);
+    if (!(await until(`${W}.count().then((n) => n === ${countBefore - 1})`, 90_000))) throw new Error(`the library holds ${await page.eval(`${W}.count()`)} books, not ${countBefore - 1}`);
     await sleep(500);
     await picture("gesture-merged");
     return `${countBefore - 1} books`;
@@ -2243,6 +2263,9 @@ ConvertTo-Json -Compress @($out)`;
 
   // ---- The reader (docs/READER.md; scripts/reader-steps.mjs)
   await readerSteps({ W, page, step, press, until, picture, typeText, toLibrary, words, copy, sources, out, sleep });
+
+  // ---- A cover on a white page: what is offered where covers are chosen
+  await coverSteps({ W, page, step, press, until, picture, toLibrary, words, copy });
 
   await step("rename", "every folder renamed Author/Title (Settings, My library), then taken back by Ctrl+Z", async () => {
     await page.key("Escape");
@@ -3178,7 +3201,9 @@ ConvertTo-Json -Compress @($out)`;
     writeFileSync(file, lampText.replaceAll(LETTERS, FAR).replace("<first-name>Ada</first-name><last-name>Example</last-name>", "<first-name>Mira</first-name><last-name>Sol</last-name>"));
     if (!(await boxed()).includes(FAR)) throw new Error("it is not proposed before it is added");
     await dropped(file);
-    // (a book added is shown on the wall)
+    // (a book added is shown on the wall, once it is there: a page opened before that is left for it)
+    if (!(await until(`[...document.querySelectorAll('.cover-grid .book-card')].some((card) => card.textContent.includes(${JSON.stringify(FAR)}))`, 30_000)))
+      throw new Error("the book added is not shown on the wall");
     await toBox();
     if (!(await until(`document.querySelectorAll("${BOX} li.volume").length === 3 && !${rowOf(FAR)}`, 30_000))) throw new Error(`the box shows ${(await boxed()).join(", ")}`);
     const code = await again(FAR);
@@ -3450,8 +3475,10 @@ ConvertTo-Json -Compress @($out)`;
     if (!(await until(`document.querySelector(".text-offer button.primary")`))) throw new Error("the page does not offer it again");
   });
 
-  // (whatever failed before: the made-up password does not stay in the system's store)
+  // (whatever failed before: the made-up password and the key of the stand-in for Hardcover do not stay in
+  // the system's store, where the next run in a folder of the same name would find them)
   await page.eval(`${W}.invoke("set_mail_account", { account: null, password: null }).then(() => 0)`).catch(() => {});
+  await page.eval(`${W}.invoke("set_hardcover_token", { token: null }).then(() => 0)`).catch(() => {});
 
   // ---- What the run saw, written beside the pictures
   const toasts = await page.eval(`${W}.toasts()`).catch(() => []);

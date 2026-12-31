@@ -210,7 +210,13 @@ export async function fieldSteps(kit) {
     for (const label of labels.slice(2)) if (!MADE.some(({ name }) => name === label)) await tick(label, false);
     for (const { name } of MADE) if (!(await tick(name, true))) throw new Error(`“${name}” is not among the columns`);
     await page.clickOn(".table-columns summary");
-    if (!(await until(`${W}.find(".book-table-head button", "^Page count")`))) throw new Error("the column “Page count” is not in the table's head");
+    if (!(await until(`${W}.find(".book-table-head button", "^Page count")`))) {
+      // (the narrowest window shows the title and the authors alone: the columns that do not fit stay chosen, and say so in the list)
+      const away = await page.eval(`[...document.querySelectorAll(".table-columns-list .table-column-away")].map((l) => l.textContent.trim())`);
+      if (!away.includes("Page count")) throw new Error("the column “Page count” is not in the table's head");
+      await picture("fields-table");
+      return "too narrow for a column more: it is told apart in the list";
+    }
     await press(".book-table-head button", null, { words: "^Page count" });
     const first = (text) => `document.querySelector(".book-table .book-table-row")?.textContent.includes(${JSON.stringify(text)})`;
     // (the books without a number are last, whichever the way: the first press puts one first)
@@ -265,9 +271,11 @@ export async function fieldSteps(kit) {
     const held = await line(book);
     if (held[idOf("Page count")] !== 320) throw new Error("the value left the book's card with the field");
     await toLibrary0();
-    if (await page.eval(`!!${W}.find(".book-table-head button", "^Page count")`)) throw new Error("the column of the field removed is still shown");
+    // (its column in the table's head, or, where the window has no room for it, kept in the list of the columns)
+    const column = `(${W}.find(".book-table-head button", "^Page count") || [...document.querySelectorAll(".table-columns-list .table-column-away")].some((l) => l.textContent.trim() === "Page count"))`;
+    if (await page.eval(`!!${column}`)) throw new Error("the column of the field removed is still shown");
     await undoKey();
-    if (!(await until(`${W}.find(".book-table-head button", "^Page count")`, 15_000))) throw new Error("Ctrl+Z did not give the column back");
+    if (!(await until(column, 15_000))) throw new Error("Ctrl+Z did not give the column back");
     if ((await fields()).length !== MADE.length) throw new Error("Ctrl+Z did not give the field back");
     return asked.replace(/\s+/g, " ").trim();
   });

@@ -2607,7 +2607,7 @@ For the notes, the README and the guide's page "What has been tried", which is s
 
 **The window and the assistant**
 
-- **X29** The light terminal and Grimoire were not gone through picture by picture. → C15
+- **X29** The light terminal and Grimoire were not gone through picture by picture. → C15 (*done, 2026-12-31*)
 - **X30** The narrow window, the grouped wall, the menu in the Omarchy theme, under a hand. → F7 to F9
 - **X31** The changes of the design audit were seen in a browser on made-up books, not all in Armarius's own window. [later] → N4 to N8, N11, O8
 - **X32** A screen reader and Windows' contrast themes were tried on 2026-12-28, before the names, the order of the keys and the outlines changed. [later] → O12
@@ -2657,7 +2657,7 @@ From the journal since 0.9.3, not to be announced:
 
 | Line | Today |
 |---|---|
-| the run passes whole in three themes and two sizes | held for 0.9.3 (75h's eight runs); **to run again** on the frozen commit (C7) |
+| the run passes whole in three themes and two sizes | **holds** at `8db0f2fe` (C7, 2026-12-31: six themes, two sizes); what is merged after it is for the session of the freeze to pass again |
 | every budget holds on Windows at 100,000 books, and at 10,000 in the workflow on the Mac and on Linux | held for 0.9.3; **to measure again** (C8, C10, and the ceiling passed once on the Mac: C11). Two lines were settled by the maintainer: the first reading is counted to the wall shown (A2), and 47 s more after an update is accepted (A3) |
 | on each of the three systems someone other than the maintainer has installed it, used it a week and updated it | **holds** on Windows and on the Mac (B3, B4); on Linux it does not, and **the maintainer lifted it**: Linux goes out as a trial, and it is written (B5) |
 | five testers at least have written back, each of their faults that loses, hides or misnames a book closed with its test | two have; **lifted by the maintainer**, and to be written (B1) |

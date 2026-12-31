@@ -315,7 +315,7 @@ export function SortCollect({ lib, toOrganize, initial, onBack }: Props) {
         <h2 id="t-collect-pick">{t("collect.pick")}</h2>
         <label className="search reader-search">
           <span className="sr-only">{t("search.label")}</span>
-          <input type="search" dir="auto" placeholder={t("collect.search")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+          <input type="search" spellCheck={false} dir="auto" placeholder={t("collect.search")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         </label>
         <div className="folder-actions">
           <button type="button" className="chip" aria-pressed={todoOnly} onClick={() => setTodoOnly((on) => !on)}>

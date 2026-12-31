@@ -915,7 +915,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
           <p className="muted small">{t("reader.compareHint")}</p>
           <label className="search reader-search">
             <span className="sr-only">{t("search.label")}</span>
-            <input type="search" dir="auto" list="reader-names" placeholder={t("reader.comparePlaceholder")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+            <input type="search" spellCheck={false} dir="auto" list="reader-names" placeholder={t("reader.comparePlaceholder")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
             <datalist id="reader-names">
               {(names.typed === typed ? names.authors : []).map((a) => (
                 <option key={`a-${a}`} value={a} />
