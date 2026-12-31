@@ -271,9 +271,11 @@ export async function fieldSteps(kit) {
     const held = await line(book);
     if (held[idOf("Page count")] !== 320) throw new Error("the value left the book's card with the field");
     await toLibrary0();
-    if (await page.eval(`!!${W}.find(".book-table-head button", "^Page count")`)) throw new Error("the column of the field removed is still shown");
+    // (its column in the table's head, or, where the window has no room for it, kept in the list of the columns)
+    const column = `(${W}.find(".book-table-head button", "^Page count") || [...document.querySelectorAll(".table-columns-list .table-column-away")].some((l) => l.textContent.trim() === "Page count"))`;
+    if (await page.eval(`!!${column}`)) throw new Error("the column of the field removed is still shown");
     await undoKey();
-    if (!(await until(`${W}.find(".book-table-head button", "^Page count")`, 15_000))) throw new Error("Ctrl+Z did not give the column back");
+    if (!(await until(column, 15_000))) throw new Error("Ctrl+Z did not give the column back");
     if ((await fields()).length !== MADE.length) throw new Error("Ctrl+Z did not give the field back");
     return asked.replace(/\s+/g, " ").trim();
   });
