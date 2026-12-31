@@ -2,7 +2,7 @@
 
 The programs that keep a library of e-books, ranked by how much they are used, with what each does better than Armarius and what Armarius does that they do not. What Armarius does today is in the [README](../README.md); what it will do is in the [roadmap](ROADMAP.md).
 
-Made on 2026-12-28, against Armarius 0.9.3 (built, not yet published).
+Made on 2026-12-28, against Armarius 0.9.3 (published on 2026-12-22; this page said "not yet" until 2026-12-31).
 
 ## How this was checked
 
@@ -38,7 +38,7 @@ calibre first, as the only one whose users are counted, and far ahead; the other
 | 12 | **Citadel** | desktop manager | 1,341 stars | 0.9.2, 2026-12-28 (its website still offers 0.7.1) | MIT |
 | — | **Alfa eBooks Manager** | desktop manager, Windows, paid | no public figure; sold since 2007 | 10 | proprietary, 29.95 to 69.95 $ once |
 | — | **Adobe Digital Editions** | reader for borrowed books | no public figure | — | proprietary, free |
-| — | **Armarius** | desktop manager | 0 stars; early access, not announced | 0.9.3, not published | GPL v3 |
+| — | **Armarius** | desktop manager | 0 stars; early access, not announced | 0.9.3, 2026-12-22 | GPL v3 |
 
 Three things the table shows:
 
