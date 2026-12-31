@@ -11,6 +11,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runCopy } from "./run-copy.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { BEGINNINGS, SIZES, englishLeft, flat, gathered, libraryWords, lookAtWords, madeUpEpub, menuOf, page as sign, part, press, reported, typed, wall } from "./words.mjs";
 
@@ -332,8 +333,11 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
 }
 
 /** The tour in WebView2, through its debugging port: `window-run.mjs look`. */
-export async function lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, sleep, app, port }) {
+export async function lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, read, sleep, app, port }) {
   const out = resolve(options.out ?? join(options.work, "look"));
+  // (what an earlier run wrote is not written over)
+  if (existsSync(join(out, "look.md"))) throw new Error(`${out} holds a run already: give --out <a new folder>`);
+  const made = runCopy(out, { read, keep: options.keep });
   const place = copyLibrary(libraryPlace(options.from ?? options.work, 1000).base, out);
   const sources = await sourcesStandIn();
   // (the colours as the styles say them, and not through this screen's profile: WebKit's pictures are so)
@@ -355,13 +359,16 @@ export async function lookInWebView2(options, { start, stop, untilLoaded, librar
       await untilLoaded(page);
     },
   };
+  let looked;
   try {
     await untilLoaded(page);
-    return await tour(driven, options, { out, place, sources, sleep, errors: s.errors });
+    looked = await tour(driven, options, { out, place, sources, sleep, errors: s.errors });
   } finally {
     sources.close();
     await stop(s);
   }
+  if (!looked.lost.length) made.ended();
+  return looked;
 }
 
 /** Keeps these in the page's storage (null: taken out of it). */

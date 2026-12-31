@@ -26,6 +26,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
+import { runCopy } from "./run-copy.mjs";
 
 export const SIZES = [
   [1280, 820],
@@ -1534,9 +1535,11 @@ const IN_THE_WINDOW =
  * (`place`), one start; at each size, each language chosen as a person chooses it, then every page,
  * menu and dialog that changes nothing.
  */
-export async function wordsInWindow(options, { start, stop, untilLoaded, sizeWindow, sleep, root, app, port, from }) {
+export async function wordsInWindow(options, { start, stop, untilLoaded, sizeWindow, sleep, root, app, port, from, readOnly }) {
   const out = resolve(options.out ?? join(options.work, "words-window"));
-  if (existsSync(join(out, "library"))) throw new Error(`${out} is there already: the run makes its copy of the library in a new folder`);
+  // (what an earlier run wrote is not written over)
+  if (existsSync(join(out, "words.md"))) throw new Error(`${out} holds a run already: give --out <a new folder>`);
+  const made = runCopy(out, { read: readOnly, keep: options.keep });
   mkdirSync(out, { recursive: true });
   const place = { library: join(out, "library"), data: join(out, "data"), webview: join(out, "webview") };
   cpSync(from.library, place.library, { recursive: true });
@@ -1611,6 +1614,7 @@ export async function wordsInWindow(options, { start, stop, untilLoaded, sizeWin
   writeFileSync(join(out, "words.md"), report);
   console.log(report.split("\n").slice(0, 60).join("\n"));
   console.log(`written: ${join(out, "words.md")}`);
+  if (!lost.length) made.ended();
 }
 
 /** The run's page: how much was looked at, what is wrong by kind, each thing with its languages. */
