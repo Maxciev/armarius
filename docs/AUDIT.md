@@ -3952,7 +3952,7 @@ The rules, beside those of `CLAUDE.md`:
 | NW2 | Sharing, in the window (**done on 2026-12-28**) | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | NW3 | The library in a browser (**done**, 2026-12-29) | `served/pages.rs`, `served/read/`, `build.rs` (the words), `src/locales/` (a block `served`) | NW1 |
 | NW4 | KOReader's progress (**done**, 2026-12-29) | `served/kosync.rs`, `device/shelf.rs` (the road a reading takes), `Cargo.toml` | NW1 |
-| NW5 | A Kobo's own sync (**done**, 2026-12-29, a trial: no Kobo has done it yet) | `served/kobo.rs`, `device/kobo_sync.rs` (its settings file), `device/shelf.rs`, `commands/served.rs`, `KoboSync.tsx` in Settings › E-readers, `src/locales/` | NW1, NW2 |
+| NW5 | A Kobo's own sync (**done**, 2026-12-29, a trial: the first real Kobo asked, on 2026-12-31, failed, for a reason not found yet) | `served/kobo.rs`, `device/kobo_sync.rs` (its settings file), `device/shelf.rs`, `commands/served.rs`, `KoboSync.tsx` in Settings › E-readers, `src/locales/` | NW1, NW2 |
 | NW6 | The network, joined, tried, and said (**done**, 2026-12-29, with callers played by a script) | a new `scripts/served-run.mjs`, `window-run.mjs`, what the others left apart, `README.md` ("Privacy"), the documents | NW2 to NW5 |
 | NWR | The server reviewed (not Opus: the model that audits) (**done**, 2026-12-29) | this page, NETWORK.md, the journal and the check-list; no code | NW6 |
 | NWR's findings | What the review found and a session can put right (**done**, 2026-12-29) | `served/`, `device/shelf.rs`, `settings.rs`, `Sharing.tsx`, `src/locales/`, `scripts/risk.mjs` | NWR |

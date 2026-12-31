@@ -10,7 +10,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 
 - **La 0.9.3 est la seule version publiée** (22 décembre). `main` a reçu depuis plus de 220 pull requests (156 à 378) et porte encore le numéro 0.9.3.
 - **Google a validé la connexion** le 31 décembre : plus rien n'attend de ce côté.
-- **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation »), et une session cherche pourquoi.
+- **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation ») : la cause n'est pas trouvée, et le second essai dira où la Kobo s'arrête.
 - **Huit sessions tournent depuis le 31 décembre** pour les lignes [S] (séance 12). La première a fini : les pages de confidentialité du site nomment les quatre bibliothèques nationales (M-IT1, M-DE1, M-ES2, M-PL1, cochées ; en ligne quand vous envoyez le site). Ce qu'elles mesurent vaut pour le commit où elles le font : la 1.0 n'est pas gelée, et le choix A9 n'est pas fait.
 - **Ce qui retient la 1.0**, d'après « la 1.0 est publiée quand » (audit) : la tournée entière (C7, en cours), chaque budget (C8, en cours), le guide en ligne pour la 1.0 (K1, K3, en cours), ce qui n'a pas été essayé écrit là où un utilisateur le lit (C17, C18 : le brouillon est prêt dans l'audit, le reste le jour du gel). Les testeurs (deux ont répondu) et Linux (« à l'essai ») ne la retiennent plus : le mainteneur l'a dit le 28 décembre.
 
@@ -235,16 +235,20 @@ Préparez la copie comme dit plus haut. **Vérifiez à chaque lancement que le m
 
 Sur la copie d'essai, sauf N6, qui ne fait que regarder. Rien n'est envoyé à la Kobo ni retiré d'elle dans cette séance.
 
-- [ ] **F23 [M]** **La synchronisation propre du Kobo : essayée le 31 décembre, échec.** Une session (« retours-kobo ») cherche la cause et récrira cette ligne pour qu'un seul nouvel essai suffise.
-  1. **Tout de suite**, si ce n'est pas fait : rebranchez la Kobo, Paramètres › « Liseuses », « Synchronisation par Wi-Fi avec Armarius (un essai) » : « Désactiver ». Tant que c'est activé, la Kobo ne se synchronise plus avec la boutique Kobo.
-  2. Débranchez, et sur la Kobo touchez « Synchroniser » : la boutique répond de nouveau.
-  3. Dites à la session ce que la Kobo a montré au moment de l'échec (la phrase, et à quel moment), et ce que disait « Venus aujourd'hui » dans Paramètres › « Partage ».
-  4. Le nouvel essai attend la réponse de la session.
-  - **Bon si :** la boutique Kobo répond après « Désactiver ».
+- [ ] **F23 [M]** **La synchronisation propre du Kobo, second essai.** Le premier, le 31 décembre sur `2428f6f`, a dit « échec de synchronisation » : la Kobo n'a jamais reçu la liste de ses livres, et rien ne disait où elle s'est arrêtée (journal, « A real Kobo failed to sync »). La cause n'est pas trouvée ; Armarius écrit maintenant ce que la Kobo a demandé en dernier, et un seul essai doit suffire. Notez ce que disent les étapes 3 à 7.
+  1. **Tout de suite**, si ce n'est pas fait : rebranchez la Kobo, Paramètres › « Liseuses », « Synchronisation par Wi-Fi avec Armarius (un essai) » : « Désactiver ». Tant que c'est activé, la Kobo ne se synchronise plus avec la boutique Kobo. Débranchez, « Synchroniser » sur la Kobo : la boutique répond de nouveau.
+  2. **Le nouvel essai demande un build plus récent que `2428f6f`** : « refais le build d'essai ». De préférence une fois les surlignages de la Kobo sauvegardés.
+  3. Sur la Kobo, la version de son logiciel (ses Paramètres, « Informations sur l'appareil »).
+  4. Mettez en pause le VPN de l'ordinateur. Le partage activé pour « Les appareils du réseau de la maison », prenez un téléphone sur **le même Wi-Fi que la Kobo** et ouvrez l'adresse que donne Paramètres › « Partage » : le mot de passe est-il demandé ? S'il ne l'est pas, arrêtez là et dites-le : c'est le réseau, et la Kobo échouerait aussi.
+  5. Branchez la Kobo : « Configurer… », une petite étagère, « Activer ». Éjectez, débranchez, « Synchroniser » sur la Kobo : l'heure, la phrase exacte qu'elle montre, et celle d'avant.
+  6. Paramètres › « Partage », « Venus aujourd'hui » : la Kobo y est-elle, avec combien de demandes ?
+  7. **Laissez Armarius ouvert deux minutes de plus**, puis « Messages » › « Copier le journal des fautes », collé dans la session, que l'essai ait réussi ou non (M-NWR7 s'y lit aussi).
+  8. Rebranchez, « Désactiver », et vérifiez que la boutique Kobo répond.
+  - **Bon si :** les livres et leurs couvertures arrivent ; un surlignage fait avant y est encore ; un livre lu quelques pages, synchronisé, a sa part lue sur sa fiche ; un livre retiré de l'étagère disparaît de la Kobo.
 - [ ] **M-NWR7 [M]** **Ce que la Kobo envoie à Armarius, et un autre réseau.** Au moment du nouvel essai de F23.
-  1. Pendant la synchronisation, savoir si le jeton du compte Kobo passe en clair vers Armarius. La session « retours-kobo » dira comment le lire sans outil d'écoute ; sinon Wireshark sur cet ordinateur, filtre sur le port du partage.
+  1. Rien de plus à faire que l'étape 7 de F23 : si la Kobo envoie le jeton de son compte, le journal des fautes a la ligne « a Kobo sends this computer the word of its account at its maker's ». Un autre serveur dit que des Kobo l'envoient. Sans cette ligne, on sait seulement qu'il n'est pas dans l'en-tête `Authorization` : il peut être ailleurs dans ce qu'elle envoie, et le README ne se juge pas là-dessus.
   2. Le portable, le partage activé, sur un autre réseau que celui de la maison (le partage de connexion d'un téléphone) : depuis ce téléphone, ouvrez l'adresse que donne Paramètres › « Partage ».
-  - **Bon si :** à l'étape 1 le jeton n'y est pas (sinon le README, qui dit « Your Kobo account stays between the Kobo and its maker », est à corriger) ; à l'étape 2, notez si la page répond : c'est ce que le pare-feu laisse passer hors de la maison.
+  - **Bon si :** à l'étape 1 la ligne n'y est pas (si elle y est, le README, qui dit « Your Kobo account stays between the Kobo and its maker », est à corriger) ; à l'étape 2, notez si la page répond : c'est ce que le pare-feu laisse passer hors de la maison.
 - [ ] **O9 [M]** **Un livre ajouté depuis la Kobo reste sur la Kobo.** Sur la copie, avec un livre que vous avez ailleurs.
   1. Ouvrez la Kobo dans l'Explorateur, et glissez un de ses fichiers de livre dans la fenêtre d'Armarius.
   2. Lisez le rapport de l'ajout, puis regardez la Kobo dans l'Explorateur.
@@ -436,7 +440,7 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 
 Lancées le 31 décembre, sur Opus, une pull request chacune. Chacune coche sa ligne en disant ce qu'elle a vu, et sur quel commit.
 
-- [ ] **B2 [S]** Chaque retour donné par le mainteneur est déposé dans `docs/testers/` par la session qui le reçoit, puis traité (le test qui échoue d'abord). *Session « retours-kobo » : les retours du 31 décembre, et l'échec de F23.*
+- [x] **B2 [S]** Chaque retour donné par le mainteneur est déposé dans `docs/testers/` par la session qui le reçoit, puis traité (le test qui échoue d'abord). Fait pour les retours reçus au 31 décembre : ceux de ce jour-là ([testers/2026-12-31.md](testers/2026-12-31.md)) et, relus dans le journal, ceux donnés depuis le 22 ([testers/README.md](testers/README.md)), chacun avec sa pull request et son test. Deux fautes corrigées n'ont pas de test : l'identifiant de Google dans un build (#213), le dessin de la fenêtre à côté d'une autre sous Omarchy (#244). Vu sur `cb7bd419`. La règle vaut pour chaque retour à venir ; F23 garde l'échec de la Kobo ouvert.
 - [ ] **C7 [S]** `window-run pages` en entier : clair, sombre, chêne clair, La Grille, à 1 280 × 820 et 900 × 600, les pages nouvelles comprises. *Session « tournee-fenetre ».*
 - [ ] **C9 [S]** `window-run words` : les 17 langues page par page, mots nouveaux compris. *Session « tournee-fenetre ».*
 - [ ] **C15 [S]** Terminal clair et Grimoire regardés image par image. *Session « tournee-fenetre ».*
