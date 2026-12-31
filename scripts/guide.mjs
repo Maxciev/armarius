@@ -443,6 +443,9 @@ export async function guide(options, tools) {
         await page.clickOn(".proposed .proposed-folder");
         await until(`document.querySelector(".folder-plan")`, "no plan");
         await onlyOurs(page);
+        // (in the longer languages the two buttons are under the window's edge)
+        await page.eval(`(() => { const e = document.querySelector(".chooser .folder-actions"); e.style.scrollMarginBottom = "24px"; e.scrollIntoView({ block: "end" }); return 0; })()`);
+        await sleep(300);
         await picture("calibre-plan", [".proposed", ".folder-plan", ".chooser .folder-actions"]);
         note(`plan: ${await page.eval(`document.querySelector(".folder-plan").innerText.replace(/\\s*\\n+\\s*/g, " | ")`)}`);
         await press(".folder-actions button.primary", "welcome.use");
