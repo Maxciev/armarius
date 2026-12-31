@@ -35,6 +35,15 @@ export async function lifeSteps(kit) {
   const list = () => page.eval(`${W}.invoke("shelves").then((all) => all.find((s) => s.id === "to-read")?.books ?? null)`);
   const listed = (ids) => until(`${W}.invoke("shelves").then((all) => JSON.stringify(all.find((s) => s.id === "to-read")?.books) === ${JSON.stringify(JSON.stringify(ids))})`, 15_000);
 
+  /** Books to bring in, none read nor begun: one that is not on "To read" yet, and others, those that are on it first. */
+  const toBring = async () => {
+    const there = (await list()) ?? [];
+    const some = await fresh(8);
+    const wanted = some.find((id) => !there.includes(id));
+    if (!wanted) throw new Error(`all of ${some} are on “To read”`);
+    return { wanted, others: some.filter((id) => id !== wanted).sort((a, b) => there.includes(b) - there.includes(a)) };
+  };
+
   const settingsPart = async (name) => {
     await page.clickOn(".sidebar .settings-entry");
     if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
@@ -203,9 +212,12 @@ export async function lifeSteps(kit) {
   await step("life-brought", "a made-up Goodreads export chosen in Settings: read with its day, being read, to read, set aside; brought in, then taken back by Ctrl+Z", async () => {
     await toLibrary();
     await clearSaid();
-    const ids = await fresh(4);
-    const books = await page.eval(`${W}.lines(${JSON.stringify(ids)})`);
     const before = await list();
+    // (the one read leaves "To read" when a step before put it there; the one to read comes last)
+    const { wanted, others } = await toBring();
+    const [read, begun, aside] = others;
+    const ids = [read, begun, wanted, aside];
+    const books = await page.eval(`${W}.lines(${JSON.stringify(ids)})`);
     const cell = (text) => `"${String(text).replaceAll('"', '""')}"`;
     const row = (at, rating, day, shelf, review = "") => {
       const { title, authors } = cardOf(books[at]);
@@ -232,11 +244,11 @@ export async function lifeSteps(kit) {
     await page.eval(`(document.querySelector('${part} .readings-list').scrollIntoView({ block: "center" }), 0)`);
     await picture("life-brought");
     await page.clickOn(`${part} button.primary`);
-    const [read, begun, wanted, aside] = ids;
     await says(read, `l.read === "read" && l.rating === 8 && l.finished === "2024-08-02"`);
     await says(begun, `l.read === "reading"`);
     await says(aside, `l.read === "aside"`);
-    if (!(await listed([...(before ?? []), wanted]))) throw new Error(`“To read” holds ${await list()}`);
+    const after = [...(before ?? []).filter((id) => id !== read), wanted];
+    if (!(await listed(after))) throw new Error(`“To read” holds ${await list()}, not ${after} (before: ${before}; read: ${read})`);
     const card = cardOf(await line(read));
     if (JSON.stringify(card.finished) !== '["2024-08-02"]' || card.reading?.source !== "Goodreads") throw new Error(`the card: ${JSON.stringify({ finished: card.finished, reading: card.reading })}`);
     await undoKey();
@@ -244,14 +256,15 @@ export async function lifeSteps(kit) {
     if (!(await until(`${W}.invoke("shelves").then((all) => JSON.stringify(all.find((s) => s.id === "to-read")?.books ?? []) === ${JSON.stringify(JSON.stringify(before ?? []))})`, 15_000)))
       throw new Error(`Ctrl+Z left “To read” with ${await list()}, not ${before}`);
     await toLibrary();
-    return "4 books";
+    return `4 books; “To read”: ${before ?? "none"}, then ${after}, then as it was`;
   });
 
   await step("life-hardcover", "a key pasted in Settings; the shelves of a stand-in for Hardcover brought in; what is read here told there, once, then the key removed", async () => {
     await toLibrary();
     await clearSaid();
     // two books that are there, and one that is known there and on no shelf
-    const [read, wanted, told] = await fresh(3);
+    const { wanted, others } = await toBring();
+    const [read, told] = others;
     const [readCard, wantedCard, toldLine] = [cardOf(await line(read)), cardOf(await line(wanted)), await line(told)];
     hardcover.put({ title: readCard.title, author: readCard.authors[0], status: 3, rating: 4, finished: ["2024-08-02"] });
     const there = hardcover.put({ title: wantedCard.title, author: wantedCard.authors[0], status: 1 });
