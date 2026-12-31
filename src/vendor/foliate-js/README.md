@@ -29,7 +29,7 @@ Each is marked `Armarius:` in the code.
    (`sandbox="allow-same-origin"`), except on WebKit, where the engine needs `allow-scripts` for
    its own events; there, the Content Security Policy of the application blocks a book's scripts.
 3. `paginator.js`: setting the styles of a book closed in the meantime, or measuring its page, no
-   longer fails.
+   longer fails; nor does drawing it again while its next chapter is still being opened.
 4. `mobi.js`: a page of a MOBI, and of an AZW3, passes by `transformTarget` as an EPUB's does, for
    its scripts to be taken out (until 2026-12-21 only the Content Security Policy held them).
 5. `search.js`: a word typed with straight quotes is found as a book prints it (`’`); a whole word is

@@ -753,6 +753,8 @@ export class Paginator extends HTMLElement {
     }
     render() {
         if (!this.#view) return
+        // Armarius: a chapter still being opened holds nothing yet: it is drawn once it is there
+        if (!this.#view.document?.body) return
         this.#view.render(this.#beforeRender({
             vertical: this.#vertical,
             rtl: this.#rtl,
