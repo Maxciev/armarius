@@ -36,7 +36,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, mpsc};
 use std::time::{Duration, Instant};
 
@@ -146,10 +146,10 @@ struct Shared {
     kobo: Mutex<kobo::Kept>,
     /// What those that sync asked before their books.
     kobo_trails: Mutex<kobo::Trails>,
-    /// A question too long to be read was refused, and the journal says so: once, whoever asks. (It is
-    /// refused before anybody knows who asks: a Kobo whose maker's mark is too long looks as one that
-    /// stopped by itself.)
-    too_long: AtomicBool,
+    /// The refusals of a question that could not be read (too long, malformed) the journal says: each
+    /// once, whoever asks. (They come before anybody knows who asks: a Kobo whose maker's mark is too
+    /// long looks as one that stopped by itself.)
+    unread: Mutex<BTreeSet<u16>>,
     told: Mutex<Telling>,
     /// Held from a state read until the window is told it: told in another order, the window would
     /// keep the older one.
@@ -215,8 +215,12 @@ impl Shared {
             return Err(Some(Response::says(401, "This e-reader does not sync with Armarius.")));
         }
         let Some((key, synced)) = known else { return Err(None) };
-        if kobo::brings(request) {
-            http::read_body(stream, request)?;
+        if kobo::brings(request)
+            && let Err(refused) = http::read_body(stream, request)
+        {
+            // (408: it did not say the whole of it, and is hung up on)
+            lock(&self.kobo_trails).heard(&key, request, refused.as_ref().map_or(408, |refused| refused.status));
+            return Err(refused);
         }
         let caller = kobo::Caller { key: &key, synced: &synced, at: format!("http://{reached}") };
         let answer = kobo::answer(self, request, &caller);
@@ -492,7 +496,14 @@ fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr, place: &Plac
             let answered = shared.answer(&mut stream, &mut request, from, reached);
             (request, answered)
         }
-        Err(refused) => (Request::default(), Err(refused)),
+        Err(refused) => {
+            if let Some(status) = refused.as_ref().map(|refused| refused.status)
+                && lock(&shared.unread).insert(status)
+            {
+                faults::note("served", &format!("a question that could not be read was refused: {status}"));
+            }
+            (Request::default(), Err(refused))
+        }
     };
     let whole = request.method != "HEAD";
     match answered {
@@ -507,9 +518,6 @@ fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr, place: &Plac
             give(answer, &mut stream, whole);
         }
         Err(Some(refused)) => {
-            if refused.status == 431 && !shared.too_long.swap(true, Ordering::Relaxed) {
-                faults::note("served", "a question too long to be read was refused");
-            }
             let news = lock(&shared.waits).is_news();
             if news {
                 shared.tell_soon();
@@ -555,7 +563,7 @@ impl Server {
             kosync: Mutex::default(),
             kobo: Mutex::default(),
             kobo_trails: Mutex::default(),
-            too_long: AtomicBool::default(),
+            unread: Mutex::default(),
             told: Mutex::default(),
             telling: Mutex::default(),
             tell: Box::new(tell),

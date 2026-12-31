@@ -23,6 +23,8 @@ fn main() {
     let port = args.next().unwrap_or_else(|| "0".into());
     assert!(library.join(folder::MARKER_FILE).is_file(), "{} is no library of Armarius's", library.display());
     std::fs::create_dir_all(&data).expect("the data folder");
+    // (what goes wrong is written there, as the application does)
+    armarius_lib::faults::start(&data);
     let config = serde_json::json!({ "calibreLibrary": "", "importedAt": 0, "libraryFolder": library });
     std::fs::write(data.join("config.json"), config.to_string()).expect("the configuration");
     index::scan(&library, &data, |_, _| {}).expect("the index");

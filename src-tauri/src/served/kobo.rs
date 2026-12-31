@@ -22,7 +22,7 @@ use crate::{bookfile, durable, faults};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fs::{self, File};
 use std::io::ErrorKind;
 use std::net::IpAddr;
@@ -48,10 +48,11 @@ const FIRST_KOBO: &str = "2010-01-01T00:00:00Z";
 const MADE: usize = 50;
 const MADE_BYTES: u64 = 500 << 20;
 
-/// How long a Kobo has to ask for its books once it began: it does within some seconds. And the calls
-/// before them that are remembered.
-const BEGINS: Duration = Duration::from_millis(if cfg!(test) { 400 } else { 120_000 });
-const REMEMBERED: usize = 25;
+/// How long a Kobo has to ask for its books once it began: it does within some seconds. And the
+/// letters of what it asked that are kept, the last ones: a line of the journal is cut at 500
+/// (`faults::DETAIL`), and the call it stopped at is the one to read.
+const BEGINS: Duration = Duration::from_secs(120);
+const REMEMBERED: usize = 380;
 
 const GIVEN_DIR: &str = "kobo-given";
 const FILES_DIR: &str = "kobo-files";
@@ -236,12 +237,22 @@ fn print_of(parts: &[&str]) -> String {
 /// first, and gives all up at one it does not like: it says "failed" and not why, and nothing here
 /// would say it either. So a sync that never reached the books is written in the journal, with what
 /// it asked and what it was answered.
-#[derive(Default)]
-pub struct Trails(HashMap<String, Trail>);
+pub struct Trails {
+    of: HashMap<String, Trail>,
+    pub begins: Duration,
+}
+
+impl Default for Trails {
+    fn default() -> Trails {
+        Trails { of: HashMap::new(), begins: BEGINS }
+    }
+}
 
 #[derive(Default)]
 struct Trail {
-    asked: Vec<String>,
+    asked: VecDeque<String>,
+    /// How many calls came before those kept.
+    before: usize,
     /// When it began; None once it has its books, or once it was written.
     since: Option<Instant>,
     /// Somebody waits to see whether it gets there.
@@ -251,51 +262,71 @@ struct Trail {
 }
 
 impl Trails {
-    /// A call of this Kobo's was answered.
+    /// A call of this Kobo's was answered, or refused.
     pub fn heard(&mut self, key: &str, request: &Request, status: u16) {
         let parts = request.parts();
-        let trail = self.0.entry(key.into()).or_default();
+        let trail = self.of.entry(key.into()).or_default();
         let what = parts.get(2..).unwrap_or_default();
-        if what == ["v1", "initialization"] {
-            (trail.since, trail.asked) = (Some(Instant::now()), Vec::new());
+        if matches!(what, ["v1", "affiliate" | "initialization"]) {
+            // (one that begins again before it was written goes on: both times are read)
+            if trail.since.is_none() {
+                (trail.asked, trail.before) = (VecDeque::new(), 0);
+            }
+            trail.since = Some(Instant::now());
         }
         if trail.since.is_none() {
             return;
         }
         if what == ["v1", "library", "sync"] && status == 200 {
             trail.since = None;
-        } else if trail.asked.len() < REMEMBERED {
-            trail.asked.push(format!("{}{} {status}", if request.method == "GET" { String::new() } else { format!("{} ", request.method) }, sort_of(what)));
+            return;
+        }
+        trail.asked.push_back(format!("{}{} {status}", if request.method == "GET" { String::new() } else { format!("{} ", request.method) }, sort_of(what)));
+        while trail.asked.len() > 1 && trail.asked.iter().map(|call| call.chars().count() + 2).sum::<usize>() > REMEMBERED {
+            trail.asked.pop_front();
+            trail.before += 1;
         }
     }
 
     /// A Kobo that began and that nobody waits for yet: whoever asks this does.
     fn to_watch(&mut self) -> Option<String> {
-        let (key, trail) = self.0.iter_mut().find(|(_, trail)| trail.since.is_some() && !trail.watched)?;
+        let (key, trail) = self.of.iter_mut().find(|(_, trail)| trail.since.is_some() && !trail.watched)?;
         trail.watched = true;
         Some(key.clone())
     }
 
     /// How long this one still has; None when there is nothing more to wait for: it has its books, or
-    /// it stopped, and what is to be written of it is given.
+    /// it stopped, and the line to be written of it is given.
     fn left(&mut self, key: &str) -> (Option<Duration>, Option<String>) {
-        let Some(trail) = self.0.get_mut(key) else { return (None, None) };
-        let left = trail.since.map(|since| BEGINS.saturating_sub(since.elapsed()));
+        let Some(trail) = self.of.get_mut(key) else { return (None, None) };
+        let left = trail.since.map(|since| self.begins.saturating_sub(since.elapsed()));
         if let Some(left) = left.filter(|left| !left.is_zero()) {
             return (Some(left), None);
         }
         (trail.watched, trail.since) = (false, None);
-        let asked = trail.asked.join(", ");
+        let before = if trail.before > 0 { format!("{} calls, then ", trail.before) } else { String::new() };
+        let asked = format!("{before}{}", trail.asked.make_contiguous().join(", "));
         if left.is_none() || trail.written == asked {
             return (None, None);
         }
         trail.written.clone_from(&asked);
-        (None, Some(asked))
+        // (what is seen, no more: whether it said "failed" is on its screen alone)
+        (None, Some(format!("a Kobo called and got no list of books in the two minutes after. It asked: {asked}")))
+    }
+
+    /// The line written of the only Kobo there is, were its time over now.
+    #[cfg(test)]
+    pub fn over(&mut self) -> Option<String> {
+        let begins = std::mem::replace(&mut self.begins, Duration::ZERO);
+        let key = self.of.keys().next().cloned()?;
+        let line = self.left(&key).1;
+        self.begins = begins;
+        line
     }
 
     #[cfg(test)]
-    pub fn written(&self) -> Vec<&str> {
-        self.0.values().map(|trail| trail.written.as_str()).filter(|written| !written.is_empty()).collect()
+    pub fn was_written(&self) -> bool {
+        self.of.values().any(|trail| !trail.written.is_empty())
     }
 }
 
@@ -314,8 +345,8 @@ pub fn watch(shared: &Arc<Shared>) {
             let Some(shared) = shared.upgrade() else { return };
             let (left, stopped) = lock(&shared.kobo_trails).left(&watched);
             drop(shared);
-            if let Some(asked) = stopped {
-                faults::note("served", &format!("a Kobo began to sync and did not get its books. It asked: {asked}"));
+            if let Some(line) = stopped {
+                faults::note("served", &line);
             }
             let Some(left) = left else { return };
             std::thread::sleep(left);

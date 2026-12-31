@@ -195,48 +195,65 @@ fn what_real_ones_ask_before_their_books_is_answered() {
 fn one_that_stops_before_its_books_leaves_what_it_asked() {
     let house = house("kobo-stops", 1);
     let kobo = kobo(&house, None);
-    let written = || house.server.shared.kobo_trails.lock().unwrap().written().iter().map(ToString::to_string).collect::<Vec<_>>();
-    let wait = |until: &dyn Fn() -> bool| {
-        (0..100).any(|_| {
-            until() || {
-                std::thread::sleep(Duration::from_millis(50));
-                false
-            }
-        })
-    };
-    // one that has its books leaves nothing
+    let over = || house.server.shared.kobo_trails.lock().unwrap().over();
+    let line = |asked: &str| Some(format!("a Kobo called and got no list of books in the two minutes after. It asked: {asked}"));
+    // one that has its books leaves nothing, whatever it says after them
     kobo.ask(&house, "GET", "/v1/initialization", "", "");
     assert_eq!(kobo.ask(&house, "GET", "/v1/library/sync", "", "").status, 200);
-    std::thread::sleep(Duration::from_millis(900));
-    assert_eq!(written(), Vec::<String>::new());
+    kobo.ask(&house, "GET", "/v1/deals", "", "");
+    assert_eq!(over(), None);
 
-    let stops = || {
-        kobo.ask(&house, "GET", "/v1/initialization?SerialNumber=N123", "", "");
-        kobo.ask(&house, "GET", &format!("/v1/library/{}/state", id(0)), "", "");
-        kobo.ask(&house, "POST", "/v1/user/add-device", "", "{\"UserKey\":\"abc\"}");
-    };
-    stops();
-    assert!(wait(&|| !written().is_empty()));
-    // neither the book, nor the token, nor the number of the reader
-    assert_eq!(written(), ["v1/initialization 200, v1/library/…/state 200, POST v1/user/add-device 200"]);
-    // and a sync refused, its library being away, says so
+    // neither the book, nor the token, nor the number of the reader is written
+    kobo.ask(&house, "GET", "/v1/initialization?SerialNumber=N123", "", "");
+    kobo.ask(&house, "GET", &format!("/v1/library/{}/state", id(0)), "", "");
+    kobo.ask(&house, "POST", "/v1/user/add-device", "", "{\"UserKey\":\"abc\"}");
+    assert_eq!(over(), line("v1/initialization 200, v1/library/…/state 200, POST v1/user/add-device 200"));
+    assert_eq!(over(), None, "written once");
+
+    // one that stops at the very first call, and one that brings more than is read
+    kobo.ask(&house, "GET", "/v1/affiliate?PlatformID=0", "", "");
+    assert_eq!(over(), line("v1/affiliate 200"));
+    kobo.ask(&house, "GET", "/v1/initialization", "", "");
+    assert_eq!(kobo.ask(&house, "POST", "/v1/user/add-device", "", &"a".repeat(70_000)).status, 413);
+    assert_eq!(over(), line("v1/initialization 200, POST v1/user/add-device 413"));
+
+    // a sync refused, its library being away, after more calls than a line holds: the last is there
     fs::rename(&house.library, house.root.join("away")).unwrap();
     kobo.ask(&house, "GET", "/v1/initialization", "", "");
+    for _ in 0..30 {
+        kobo.ask(&house, "POST", "/v1/analytics/event", "", "");
+    }
     assert_eq!(kobo.ask(&house, "GET", "/v1/library/sync", "", "").status, 503);
-    assert!(wait(&|| written() == ["v1/initialization 200, v1/library/sync 503"]), "{:?}", written());
+    let long = over().unwrap();
+    assert!(long.contains(" calls, then POST v1/analytics/event 200, ") && long.ends_with(", v1/library/sync 503"), "{long}");
+    assert!(long.chars().count() < crate::faults::DETAIL, "{long}");
     fs::rename(house.root.join("away"), &house.library).unwrap();
+}
+
+#[test]
+fn a_kobo_that_stopped_is_waited_for_then_written() {
+    let house = house("kobo-waited", 1);
+    let kobo = kobo(&house, None);
+    house.server.shared.kobo_trails.lock().unwrap().begins = Duration::from_millis(100);
+    kobo.ask(&house, "GET", "/v1/initialization", "", "");
+    let written = (0..200).any(|_| {
+        std::thread::sleep(Duration::from_millis(50));
+        house.server.shared.kobo_trails.lock().unwrap().was_written()
+    });
+    assert!(written);
 }
 
 /// Its maker's mark comes in a header: past what is read, the refusal is written, for nothing else
 /// tells it from a Kobo that stopped by itself.
 #[test]
-fn a_mark_too_long_to_be_read_is_written() {
+fn a_question_that_cannot_be_read_is_written() {
     let house = house("kobo-long", 1);
     let kobo = kobo(&house, None);
-    let sync = |letters: usize| kobo.ask(&house, "GET", "/v1/library/sync", &format!("{TOKEN}: {}\r\n", "e".repeat(letters)), "").status;
-    let written = || house.server.shared.too_long.load(Ordering::Relaxed);
-    assert_eq!((sync(12_000), written()), (200, false));
-    assert_eq!((sync(20_000), written()), (431, true));
+    let sync = |header: &str| kobo.ask(&house, "GET", "/v1/library/sync", header, "").status;
+    let written = || house.server.shared.unread.lock().unwrap().iter().copied().collect::<Vec<_>>();
+    assert_eq!((sync(&format!("{TOKEN}: {}\r\n", "e".repeat(12_000))), written()), (200, vec![]));
+    assert_eq!((sync(&format!("{TOKEN}: {}\r\n", "e".repeat(20_000))), written()), (431, vec![431]));
+    assert_eq!((sync("Transfer-Encoding: chunked\r\n"), written()), (411, vec![411, 431]));
 }
 
 /// One never paired, or put back to its first state, asks to be before it asks for its books.
