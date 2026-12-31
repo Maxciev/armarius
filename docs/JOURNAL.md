@@ -6660,6 +6660,19 @@ Asked by the maintainer: the list of what is left to try by hand before 1.0, amo
 
 **Not done**: no build was made, and none was started: whether the one above has the real identifier was not looked at, and a build that has it opens the maintainer's own library. The fourteen lines say what must be seen from what each entry says it did; none was tried by this session. The lines of blocks D to N were not written again. Left out on purpose: what the entries say of a Mac, of Linux, of a phone and of the languages nobody has read, which blocks I, J, M and B already hold. The audit and the roadmap have no line for this and gain none.
 
+### The notes of 1.0, drafted before the freeze (2026-12-31)
+
+Asked by the session that keeps the check-list: the long part of lines C16 to C19, which does not depend on the freeze. Documents only; what was looked up is worth for `main` at `8db0f2fe`, against the tag `v0.9.3` (`60204011`): 223 pull requests.
+
+- **How** `[seen]`: the 204 entries written here since the tag were read whole by six agents, each a sixth, and every one that a user can see was looked up in the code of both versions. About a dozen of their answers, those a user would be hurt by if wrong, were read again in the code by this session: all exact. The labels quoted in the notes and in the card were compared by a script with `en.json` and `fr.json`: two were not the window's and were put right ("Look for the series online", "Champs à vous"), and "intégrale" became "omnibus", the window's word.
+- **What is written**, in the audit ("The notes of version 1.0"): 70 lines (49 of what is new, 15 faults of 0.9.3 put right, 6 to know after the update), each marked when it belongs to the six fields (A9) or was merged after `cdd9a5f` without being of them; the card, eight lines in English and in French; 34 lines of what was not tried, each with the lines of the check-list that close it; the README's passage; what was left out.
+- **Withdrawn**: the eleven lines of the draft of 2026-12-22, all published with 0.9.3; from its list of what was not tried, two that are closed (the update, and a week of use, on someone else's Mac). **Not announced**: the line for Armarius on a phone (no such application), putting two folders of a book together (built, then taken out), TasteDive (not built), three themes that are in the tests only, and what was overtaken since its own entry (ISFDB refusing, Google limited to testers, the names the window no longer uses).
+- **Found on the way**: if A9 is answered no, much that is not of the six fields is missing from `before-the-six-fields` too: 16 lines of the 49 and 3 of the 15, among them the four catalogues, ISFDB's file and the repairs of Ctrl+Z.
+- **What the documents said and was no longer true.** The roadmap, the audit and MARKET.md: 0.9.3 "to be published". The README, ten statements: Linux a trial since 0.9.2 (never published; 0.9.3); the cover engine on Windows only (the three systems); ISFDB's file not online (it is, since 2026-12-29); four themes ready made (five); the connector tried with a client of our own only (Claude Code and Claude Desktop); the updates "switched on with the first published release"; a shared shelf giving its name only (its books too); nothing of what a search from another device can tell (what was read, the stars, your own fields); Claude Desktop's file "opened" (dragged into its settings); "written to by mail" (e-mail).
+- **The ceiling "opening" passed once, with no code changed** `[measured]`: 0.512 ms for 0.500 in the run of the push ([53001300584](https://github.com/Maxciev/armarius/actions/runs/53001300584)), 0.246 ms in the run of the pull request, on the same commit, which changes documents only. The 26 other runs read that day gave 0.148 to 0.440 ms. A slow moment of GitHub's machine; the ceiling was not raised, and its cause was not looked for further.
+
+**Not done**: nothing was started, and no page was looked at in the window; the lines say what the code does. No line was read by a user, nor the French card by anyone but this session. The figures of C7 to C15 are not there, since the commit they belong to does not exist yet. `src/whatIsNew.json`, the version number, the website and its guide were not touched. The roadmap's "Version 1.0" and "After 1.0" wait for the publication.
+
 ### The work folders: 549 GB, most of it copies the runs left (2026-12-31)
 
 Asked by the maintainer a day after the build folders: what is too much on D:, and whether the way of working now keeps the disk.
@@ -7167,6 +7180,14 @@ Lines M-IT1, M-DE1, M-ES2 and M-PL1 of the check-list. The code of `main` at `8d
 **Checked**: the website's build (161 pages) and `seo-check.mjs` ("Nothing to put right."); the hosts in each of the seven pages built; no other page has a new mark in `lastmod.json`. Looked at in a browser, in dark: French at 1,024 wide, German at 400.
 
 **Not done**: the website is not sent, this is the maintainer's (L4): online that day, the seven pages name OPAC SBN and not yet the three others. What leaves was read in the code, not watched on the network. The German, Spanish, Italian, Portuguese and Chinese sentences were read by nobody who speaks them. Nobody has read the BNE's terms (M-ES1): if they forbid this use, its line leaves the seven pages with it.
+
+### "Organize books in my library" no longer says that the sources are searched in English (2026-12-31)
+
+Seen while the website's privacy pages were written (above). The sentence at the head of the page (`collect.limits`) said that the sources are searched in English "for now", and that Hardcover is asked only when a key is saved. `[seen]` In `collect.rs`, Apple Books, Google Books and Open Library are asked for the editions in the book's language, and five languages have their national catalogue; Hardcover is also reached by signing in, without a key.
+
+It now says, in the 17 languages: "Each book is searched for in its own language. Some languages have fewer sources, and get fewer answers. Hardcover is asked only when it is connected in Settings." It names no language, so that a catalogue more does not make it untrue. No key and no code changed.
+
+**Checked**: the tests of the languages (97), Prettier. Looked at in a browser: English in dark at 1,024 by 768, German in light at 400 by 600. **Not tried**: the built application, the light oak bookcase. No test holds the sentence itself. The 15 languages other than English and French were read by no native speaker.
 
 ### Books in Polish, asked of the Biblioteka Narodowa (2026-12-30)
 

@@ -8,7 +8,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 
 ## Où on en est
 
-- **La 0.9.3 est publiée** depuis le 22 décembre 2026 (15 h 03 UTC), pour Windows, le Mac (les deux processeurs) et Linux (AppImage et `.deb`). La feuille de route et l'audit disent encore « à publier ».
+- **La 0.9.3 est publiée** depuis le 22 décembre 2026 (15 h 03 UTC), pour Windows, le Mac (les deux processeurs) et Linux (AppImage et `.deb`). La feuille de route et l'audit le disent aussi depuis le 31 décembre (C19).
 - **`main` n'est plus la 0.9.3** : plus de 80 pull requests fusionnées depuis le tag (156 à 239), dont le courrier, la connexion Google et Microsoft, le connecteur, « Vous aimerez peut-être », les CBR, « Couverture plus nette » sur une couverture dans une page ou entre deux bandes, la fenêtre qui se rouvre à sa place.
 - **Entré le 28 décembre** : Babelio (241), le guide et la confidentialité ouverts en espagnol et en allemand (242), la fenêtre à sa place sous Omarchy et les huit thèmes à la première question (244). Encore ouverte et qui ajoute quelque chose : 243, le fichier à lire choisi sur la page du livre.
 - **Le guide est en ligne**, « Written for Armarius 0.9.3 » ; rien sur le courrier ni sur l'assistant.
@@ -85,10 +85,11 @@ Les sept lignes de « la 1.0 est publiée quand » (audit), aujourd'hui :
 
 ### Écrire (la session de version, 76)
 
-- [ ] **C16 [S]** Le numéro 1.0 et « Quoi de neuf », anglais et français, vérifiés contre le journal.
-- [ ] **C17 [S]** Le README : ce qu'est la 1.0 et sur quoi elle a été essayée.
-- [ ] **C18 [S]** « Ce qui n'a pas été essayé », dans les notes, le README et le guide.
-- [ ] **C19 [S]** La feuille de route et l'audit remis à jour.
+- [ ] **C16 [S]** Le numéro 1.0 et « Quoi de neuf », anglais et français, vérifiés contre le journal. **Prêt** (31 décembre, sur `main` à `8db0f2fe`) : dans l'audit, « The notes of version 1.0 », ce qui est nouveau depuis la 0.9.3 (49 lignes), les fautes de la 0.9.3 corrigées (15), ce qu'il faut savoir après la mise à jour (6), et les huit lignes de la carte en anglais et en français ; ce qui dépend de A9 y est marqué. **Reste au jour du gel** : relire ce qui est entré depuis `8db0f2fe`, appliquer A9, le numéro, et coller la carte dans `src/whatIsNew.json`.
+- [ ] **C17 [S]** Le README : ce qu'est la 1.0 et sur quoi elle a été essayée. **Prêt** : le passage, dans l'audit, « The README's passage » ; et dix phrases du README qui étaient fausses de `main` sont corrigées. **Reste au jour du gel** : y mettre la date et la liste relue, le coller à la place de la ligne « Early access » (C20), et retirer les quatre « not in a published version yet ».
+- [ ] **C18 [S]** « Ce qui n'a pas été essayé », dans les notes, le README et le guide. **Prêt** : la liste, dans l'audit, « What was not tried » : 34 lignes, chacune suivie des lignes d'ici qui la ferment. **Reste au jour du gel** : retirer celles dont toutes les lignes sont cochées, puis la porter dans les notes, le README et la page du guide « Ce qui a été essayé » (K3), qui date encore du 21 décembre.
+- [ ] **C19 [S]** La feuille de route et l'audit remis à jour. **Fait le 31 décembre** : la 0.9.3 y est dite publiée le 22 décembre, et ce qui a été essayé ou tranché depuis n'y est plus à faire ; MARKET.md de même. **Attend la publication** : « Version 1.0 » de la feuille de route passe au journal, « After 1.0 » devient « Now ».
+- [ ] **C20 [M]** **À décider.** Le README cesse-t-il de dire « Early access » (accès anticipé) le jour où la 1.0 sort ? **Recommandé :** oui pour Windows et le Mac, où quelqu'un d'autre que vous l'a utilisée une semaine ; Linux reste « à l'essai ». Ce que cela coûte : la 1.0 sort avec deux testeurs, et le passage le dit juste en dessous. **Si oui :** la session du gel colle le passage de C17 tel quel. **Si non :** elle garde la ligne « Early access » au-dessus et retire une phrase du passage.
 
 ## D. À la main sous Windows, sur l'installateur de la candidate
 
