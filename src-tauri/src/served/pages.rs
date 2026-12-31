@@ -237,10 +237,10 @@ fn home(shared: &Shared, request: &Request, words: &Words) -> AppResult<Response
     covers(shared, request, words, &question, (words.say("nav.library"), &head, &format!("/?by={by}")), "served.web.empty")
 }
 
-/// What the window's search box finds, the best answers first.
+/// What the window's search box finds, the best answers first, but for what no page shows.
 fn search(shared: &Shared, request: &Request, words: &Words) -> AppResult<Response> {
     let Some(asked) = super::opds::searched(request) else { return Ok(sentence(words, 400, "library.noMatch")) };
-    let question = Question { query: asked.into(), order: "author".into(), relevance: true, ..Default::default() };
+    let question = Question { query: asked.into(), order: "author".into(), relevance: true, of_the_house: true, ..Default::default() };
     let head = format!("<h1>{}</h1>\n", words.text("search.label"));
     covers(shared, request, words, &question, (asked, &head, &format!("/search?q={}", percent_encode(asked))), "library.noMatch")
 }

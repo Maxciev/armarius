@@ -266,6 +266,8 @@
     "connectorBadArgument": "Asistanın isteği doğru değildi: {{detail}}",
     "connectorEnough": "Asistan bir sınıra ulaştı: {{detail}}",
     "servedPortTaken": "Bu bilgisayardaki başka bir program bu bağlantı noktasını zaten kullanıyor. Ayarlar › Paylaşım bölümünde başka bir tane seçin.",
+    "servedOtherNetwork": "Paylaşım duraklatıldı: bu bilgisayar, paylaşıma izin vermediğiniz başka bir ağda.",
+    "servedNoNetwork": "Paylaşım duraklatıldı: Armarius burada bir ev ağı tanımıyor. Bu bilgisayar sizin ağınıza döndüğünde paylaşım kendiliğinden sürer.",
     "servedNoPassword": "Paylaşım için bir parola gerekir: Ayarlar › Paylaşım bölümünde seçin.",
     "servedPasswordShort": "Bu parola çok kısa: en az {{detail}} karakterlik bir parola seçin.",
     "servedPasswordCommon": "Bu parola, herkesin ilk deneyeceği parolalardan biri: başka bir tane seçin.",
@@ -1274,6 +1276,7 @@
     "on": "Kitaplığımı paylaş",
     "passwordFirst": "Önce aşağıda bir parola seçin.",
     "notListening": "Paylaşım açık, ama hiçbir cihaz ona ulaşamıyor. Kapatıp yeniden açın.",
+    "here": "Bu ağda da paylaş",
     "notRead": "Paylaşımın durumu okunamadı.",
     "passwordHint": "Her cihazın bunu vermesi gerekir. Başka hiçbir yerde kullanmadığınız bir parola seçin. En az {{least}} karakter.",
     "vault": "Sisteminizin güvenli deposunda saklanır; depo onu şifreler.",
@@ -1287,7 +1290,7 @@
     },
     "reachHints": {
       "computer": "Bu bilgisayardaki bir okuma uygulaması için.",
-      "network": "İlk seferde sisteminiz Armarius’un güvenlik duvarından geçmesine izin verilip verilmeyeceğini sorabilir. Özel ağlar için izin verin, ortak ağlar için vermeyin."
+      "network": "İlk seferde sisteminiz Armarius’un güvenlik duvarından geçmesine izin verilip verilmeyeceğini sorabilir. Özel ağlar için izin verin, ortak ağlar için vermeyin. Armarius, paylaşımı açtığınızda bu bilgisayarın bulunduğu ağda paylaşır. Başka her ağda, siz izin verene kadar paylaşım duraklatılır. İzin verdiğiniz ağları unutmak için paylaşımı kapatıp yeniden açın."
     },
     "badPort": "Bağlantı noktası {{least}} ile {{most}} arasında bir sayıdır.",
     "portHint": "Yalnızca başka bir program bunu zaten kullanıyorsa değiştirin.",

@@ -3299,6 +3299,8 @@ pub fn run() {
             #[cfg(desktop)]
             commands::served::served_state,
             #[cfg(desktop)]
+            commands::served::served_here,
+            #[cfg(desktop)]
             commands::served::reader_sync
         ]))
         .build(context)

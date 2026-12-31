@@ -39,11 +39,16 @@ pub(crate) fn start(app: &AppHandle) {
     let handle = app.clone();
     drop(tauri::async_runtime::spawn(in_turn(data_dir(app), move |data| {
         if settings::load_file(data).served.on {
-            let current = settings::load(data);
-            server_of(&handle, &handle.state::<ServedHeld>(), data).follow(&current.served, current.served_password.as_deref());
+            follow(server_of(&handle, &handle.state::<ServedHeld>(), data), &settings::load(data));
         }
         Ok(())
     })));
+}
+
+/// The server as the settings now say.
+fn follow(server: &Server, current: &settings::Settings) {
+    server.allow(&current.served_networks);
+    server.follow(&current.served, current.served_password.as_deref());
 }
 
 /// At its end.
@@ -55,7 +60,9 @@ pub(crate) fn stop(app: &AppHandle) {
 
 /// Saves what is given, to whom, and the password (`null` keeps the one saved, an empty one removes
 /// it), then opens or closes the port. Turned off, it is closed before anything else, whatever
-/// becomes of the settings' file. `servedNoPassword`: turned on without one, nothing being changed.
+/// becomes of the settings' file. Turned on for the house's network, or that reach chosen while it is
+/// on, it is given on the network this computer is then on, and on no other (`served_here` adds one).
+/// `servedNoPassword`: turned on without one, nothing being changed.
 #[tauri::command]
 pub async fn set_served(app: AppHandle, served: settings::Served, password: Option<String>) -> AppResult<settings::PublicSettings> {
     in_turn(data_dir(&app), move |data| {
@@ -64,9 +71,27 @@ pub async fn set_served(app: AppHandle, served: settings::Served, password: Opti
         if !served.on {
             server.stop();
         }
-        let current = settings::set_served(data, served, password)?;
-        server.follow(&current.served, current.served_password.as_deref());
+        let begins = served.on_a_network() && !settings::load_file(data).served.on_a_network();
+        let mut current = settings::set_served(data, served, password)?;
+        if begins {
+            current = settings::set_served_network(data, server.network_here(), false)?;
+        }
+        follow(server, &current);
         Ok(settings::public(&current))
+    })
+    .await
+}
+
+/// The library given on the network this computer is on now, too: the user says so in the window.
+/// `servedNoNetwork`: Armarius recognises none.
+#[tauri::command]
+pub async fn served_here(app: AppHandle) -> AppResult<ServedState> {
+    in_turn(data_dir(&app), move |data| {
+        let held = app.state::<ServedHeld>();
+        let server = server_of(&app, &held, data);
+        let here = server.network_here().ok_or_else(|| AppError::new("servedNoNetwork", ""))?;
+        follow(server, &settings::set_served_network(data, Some(here), true)?);
+        Ok(server.state())
     })
     .await
 }

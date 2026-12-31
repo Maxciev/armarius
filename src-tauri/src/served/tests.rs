@@ -109,7 +109,7 @@ fn made(name: &str, books: usize) -> (PathBuf, PathBuf, PathBuf) {
 }
 
 fn on() -> Served {
-    Served { on: true, ..Default::default() }
+    Served { on: true, armarius: true, ..Default::default() }
 }
 
 fn house(name: &str, books: usize) -> House {
@@ -581,6 +581,125 @@ fn a_search_asks_what_the_window_asks() {
     assert_eq!(search("\"<&'").len(), search("\"<&'").len());
 }
 
+/// The review of 2026-12-29, finding 9: what no page shows of a card is not found either.
+#[test]
+fn a_search_does_not_say_what_no_page_shows() {
+    use crate::folder::fields::{self, Kind};
+    let house = house("their-own", 20);
+    let shelf = fields::create(&house.library, "Lent to", Kind::Text, None, 0).unwrap().pop().unwrap().id;
+    let dir = house.library.join("Author 007/Book");
+    let mut card = Card::read(&dir).unwrap();
+    card.reading = Some(crate::folder::card::Reading { status: "read".into(), ..Default::default() });
+    card.rating = Some(5.0);
+    card.organized = Some("2026-11-02T10:00:00Z".into());
+    card.added = Some("2019-05-06T10:00:00Z".into());
+    card.fields.insert(shelf, serde_json::json!("Rosalind Quill"));
+    card.write(&dir).unwrap();
+    index::scan(&house.library, &house.data, |_, _| {}).unwrap();
+
+    let window = |words: &str| {
+        let question = find::Question { query: words.into(), order: "title".into(), ..Default::default() };
+        find::ask(&house.data, Some(&house.library), &question, 0).unwrap().ids.len()
+    };
+    for asked in
+        ["read:yes", "rating:5", "organized:yes", "added:2019", "\"lent to\":quill", "#\"lent to\":quill", "quill", "rosalind quill", "\"rosalind quill\"", "quil", "rosalindquill", "Book quill"]
+    {
+        let words = crate::oauth::percent_encode(asked);
+        assert_eq!(to_the_end(&house, &format!("/opds/search?q={words}")).len(), 0, "{asked}");
+        assert_eq!(all_covers(&house, &format!("/search?q={words}")).len(), 0, "{asked}");
+    }
+    // (the window's own box finds them)
+    for asked in ["read:yes", "rating:5", "organized:yes", "added:2019", "quill", "rosalind quill"] {
+        assert_eq!(window(asked), 1, "{asked}");
+    }
+    // left out, they say nothing by what is missing either, and the rest is found as before
+    for (asked, found) in [("-quill", 20), ("-read:yes", 20), ("-rating:5", 20), ("Book 007", 1), ("-title:007", 19), ("format:epub", 20)] {
+        assert_eq!(to_the_end(&house, &format!("/opds/search?q={}", crate::oauth::percent_encode(asked))).len(), found, "{asked}");
+    }
+}
+
+/// A network with this print, where this computer has this address.
+fn network(id: &str, last: u8) -> house::Network {
+    house::Network { id: id.into(), address: Ipv4Addr::new(192, 168, 1, last) }
+}
+
+/// The review of 2026-12-29, finding 2: the library is given on the networks the user said, and the
+/// port is closed on any other.
+#[test]
+fn it_listens_only_on_the_networks_the_user_said() {
+    let (root, _, data) = made("networks", 1);
+    let here = Arc::new(Mutex::new(vec![network("home", 20)]));
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let (now, hears) = (here.clone(), told.clone());
+    // (on this computer alone: a test opens no port on a network)
+    let of = Around { networks: Box::new(move || lock(&now).clone()), at: Ipv4Addr::LOCALHOST };
+    let server = Server::around(&data, None, of, move |said| {
+        if let Told::State(state) = said {
+            lock(&hears).push((state.listening, state.failed));
+        }
+    });
+    let state = || (server.state().listening, server.state().failed);
+    let becomes = |wanted: (bool, Option<&'static str>)| {
+        for _ in 0..500 {
+            if state() == wanted {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("{wanted:?} was waited for: {:?}", state());
+    };
+    let on = Served { reach: Reach::Network, port: 0, ..on() };
+
+    // no network said yet (settings of an earlier version): it waits for the user's word
+    server.follow(&on, Some(PASSWORD));
+    assert_eq!(state(), (false, Some("servedOtherNetwork")));
+    assert_eq!((server.network_here().as_deref(), server.for_a_reader()), (Some("home"), None));
+    server.allow(&["home".into()]);
+    server.follow(&on, Some(PASSWORD));
+    assert_eq!(state(), (true, None));
+    let at = lock(&server.shared.listens).unwrap();
+    drop(TcpStream::connect(at).unwrap());
+
+    // the computer is taken to a café, whose addresses are the same: closed, and the window told
+    *lock(&here) = vec![network("café", 20)];
+    becomes((false, Some("servedOtherNetwork")));
+    assert!(TcpStream::connect_timeout(&at, Duration::from_secs(3)).is_err(), "the port is still open");
+    assert_eq!(server.state().addresses.len(), 0);
+    // no network at all, then home again: open, without a word from the user
+    lock(&here).clear();
+    becomes((false, Some("servedNoNetwork")));
+    *lock(&here) = vec![network("home", 21)];
+    becomes((true, None));
+    std::thread::sleep(LOOKS * 4);
+    let said = lock(&told).clone();
+    assert_eq!(said[said.len() - 3..], [(false, Some("servedOtherNetwork")), (false, Some("servedNoNetwork")), (true, None)], "told once each");
+
+    // on two networks at once, only what reached this computer by the one said is answered
+    *lock(&here) = vec![network("home", 21), house::Network { id: "work".into(), address: Ipv4Addr::new(10, 0, 0, 7) }];
+    std::thread::sleep(LOOKS * 4);
+    assert_eq!(state(), (true, None));
+    let given = |at: &str, reached: [u8; 4]| server.shared.is_given_at(at.parse().unwrap(), IpAddr::V4(reached.into()));
+    for (reached, answered) in [([192, 168, 1, 21], true), ([127, 0, 0, 1], true), ([10, 0, 0, 7], false), ([192, 168, 1, 20], false), ([10, 5, 0, 2], false)] {
+        assert_eq!(given("0.0.0.0:8380", reached), answered, "{reached:?}");
+    }
+    assert_eq!(server.shared.addresses("0.0.0.0:8380".parse().unwrap()), ["http://192.168.1.21:8380"]);
+
+    // this computer only: the networks count for nothing
+    lock(&here).clear();
+    server.follow(&Served { reach: Reach::Computer, ..on.clone() }, Some(PASSWORD));
+    assert_eq!(state(), (true, None));
+    std::thread::sleep(LOOKS * 4);
+    assert_eq!(state(), (true, None));
+    // turned off, nobody looks any more, and nothing is opened again
+    server.follow(&on, Some(PASSWORD));
+    server.stop();
+    *lock(&here) = vec![network("home", 20)];
+    std::thread::sleep(LOOKS * 4);
+    assert_eq!((state(), server.shared.watched.load(Ordering::Relaxed)), ((false, None), false));
+    index::close(&data);
+    let _ = fs::remove_dir_all(root);
+}
+
 #[test]
 fn a_file_is_given_whole_and_by_parts() {
     let house = house("files", 1);
@@ -729,7 +848,7 @@ fn turned_off_it_is_closed_at_once() {
     let mut piece = [0u8; 1024];
     takes.read_exact(&mut piece).unwrap();
     for _ in 0..200 {
-        if lock(&lock(&house.server.open).as_ref().unwrap().connections).open.len() == 2 {
+        if lock(&lock(&house.server.shared.open).as_ref().unwrap().connections).open.len() == 2 {
             break;
         }
         std::thread::sleep(Duration::from_millis(10));
@@ -851,8 +970,8 @@ fn what_keeps_it_from_listening_is_said() {
     }
     // the settings' own: this computer only, or the house (said, not listened at, in a test)
     let server = Server::new(&data, None, |_| {});
-    assert_eq!(server.place(&on()).unwrap().to_string(), "127.0.0.1:8380");
-    assert_eq!(server.place(&Served { reach: Reach::Network, port: 9000, ..on() }).unwrap().to_string(), "0.0.0.0:9000");
+    assert_eq!(server.shared.place(&on()).unwrap().to_string(), "127.0.0.1:8380");
+    assert_eq!(server.shared.place(&Served { reach: Reach::Network, port: 9000, ..on() }).unwrap().to_string(), "0.0.0.0:9000");
     index::close(&data);
     let _ = fs::remove_dir_all(root);
 }
@@ -973,7 +1092,7 @@ fn many_callers_at_once_are_all_answered() {
     });
     // and each gives its place back
     let begun = Instant::now();
-    let open = || lock(&lock(&house.server.open).as_ref().unwrap().connections).open.len();
+    let open = || lock(&lock(&house.server.shared.open).as_ref().unwrap().connections).open.len();
     while open() > 0 && begun.elapsed() < Duration::from_secs(10) {
         std::thread::sleep(Duration::from_millis(10));
     }

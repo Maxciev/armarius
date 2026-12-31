@@ -54,9 +54,9 @@ Taken by the main session on 2026-12-28.
 
 1. **Off until turned on**, in a part of Settings of its own ("Sharing"). The README's "Privacy" says what is given, to whom and when.
 2. **One server, in the Rust** (`src-tauri/src/served/`), reading as the window reads. It lives while Armarius is open, and the window says so: a library on a computer that sleeps is not there.
-3. **Two reaches**: this computer only (`127.0.0.1`), or the house's network. The first time the second is chosen, the system may ask to let Armarius through its firewall: the window says it before.
+3. **Two reaches**: this computer only (`127.0.0.1`), or the house's network: the one this computer is on when the sharing is turned on, and those the user adds; on any other the port is closed (since 2026-12-31, below). The first time the second is chosen, the system may ask to let Armarius through its firewall: the window says it before.
 4. **A password, always**, even for this computer only: a page of the Web must not be able to read the library through the browser. It is the user's to choose, kept in the secure store, and asked the web's plain way (HTTP Basic), which every reading application knows. Ten wrong passwords from one address, and that address waits a minute.
-5. **Plain HTTP**, and it is said: on the house's network a certificate nobody trusts would stop most reading applications. Whoever is on that network can read what passes. It is not for the internet, and the window says that too; nothing here opens a port on the router.
+5. **Plain HTTP**, and it is said: on the house's network a certificate nobody trusts would stop most reading applications. Whoever is on that network can read what passes. It is not for the internet, and the window says that too; nothing here opens a port on the router. **HTTPS was asked for on 2026-12-31 and is kept for the phone**: no authority vouches for an address of a house, so a browser would warn and most reading applications would refuse `[thought]`, and it does not close the port at the café. An Armarius on a phone has none of this against it: it can take the computer's own certificate from a QR code the window shows, and trust that one alone.
 6. **A call is answered only for a name of this computer** (its addresses, its name, `localhost`): a page of the Web that points a name of its own at this computer is refused.
 7. **The server writes nothing in the library**, with one exception: what a reader says of a reading, by the road the cable takes (`sync_reading`). No call adds, changes or removes a book. No path of the disk ever goes out; a file is found by the card.
 8. **No crate: HTTP is written on `std::net`** (`served/http.rs`), as the sign-in's is. `tiny_http` was thought of, and read on 2026-12-28 (0.12.0 and 0.12.2): its licences would do (MIT or Apache-2.0, three small crates with it), but a caller has no time limit and its connection cannot be reached to set one, the size of a question has none either and it is read before any password, connections have no ceiling and those open go on once the server is stopped. Two faults of 2026 (CVE-2026-66753, CVE-2026-66752) are in every version before 0.12.2, published this very day.
@@ -103,7 +103,8 @@ PublicSettings gains   served: Served,  hasServedPassword: boolean
 
 ServedState {
   listening: boolean
-  failed: string | null       a code: "servedPortTaken", "servedNoPassword", "servedFailed"
+  failed: string | null       a code: "servedPortTaken", "servedNoPassword", "servedFailed",
+                              "servedOtherNetwork", "servedNoNetwork"
   addresses: string[]         "http://192.168.1.20:8380", the one to give first
   today: ServedCaller[]
   waited: string[]            the addresses that gave ten wrong passwords in the last day
@@ -114,6 +115,7 @@ ServedCaller { address: string, what: "catalogue" | "pages" | "koreader" | "kobo
 
 - `set_served(served: Served, password: string | null) -> PublicSettings`. `password: null` keeps the one saved. Turning it on without a password is `servedNoPassword`; one of fewer than eight characters is `servedPasswordShort`, one that anybody would try first `servedPasswordCommon`.
 - `served_state() -> ServedState`, and the event `served-state` when it changes (five seconds apart at most while calls come); the event `readers-changed` when a Kobo has synced (the window asks `readers_known` again).
+- `served_here() -> ServedState`: given on the network this computer is on now, too. `servedNoNetwork` when none is recognised.
 - The port is 8380 until the user names another. The day's callers are kept in memory, not on the disk.
 - `ARMARIUS_SERVE_AT=127.0.0.1:<port>`, for the tests and the runs: the server listens there and nowhere else, whatever the settings say.
 
@@ -185,7 +187,7 @@ By NW5, on 2026-12-29. The contract's types, command and errors are as written a
 By EV6, on 2026-12-29: **another Armarius** (`served/sync.rs`; the asking side is `taking.rs`).
 
 ```
-Served and SERVED_THINGS gain   armarius: boolean          true until turned off
+Served and SERVED_THINGS gain   armarius: boolean          false until turned on (since 2026-12-31)
 ServedCaller.what gains         "armarius"
 
 GET /sync                 { format: 1, library, name, books, shelves: [{ id, name, kind?, books }] }
@@ -233,6 +235,21 @@ By the session that put NWR's findings right, on 2026-12-29. The numbers are the
 - **Said in the window**: a Kobo's address is not changed by a new password (10); a user name is no lock (14).
 - **Highlights** (7): 304 for all, as before. The review proposed to ask the password of an address no Kobo called from; a Kobo that opens a book after Armarius was started again, before it syncs, would then be refused, and nobody knows what it does with its highlights when it is. So only the answer that told a book of the library from another is kept to where a Kobo called from.
 - **Left as they are**: a count for all addresses together (3), since holding a wrong answer back does not slow whoever does not wait for it, and takes a place from the others; the name "Armarius" said to a caller without a password (6), which reading applications show their user; that a Kobo syncs here (6), said by the 304 above.
+
+By the session of 2026-12-31: findings 2 and 9, as the maintainer answered, and the phone's part off.
+
+- **The networks the user said** (2; `served/house.rs`): a network is known by its box, a print of the gateway's hardware address and of its IP address, kept in `settings.json` (`servedNetworks`, twenty at most) and never sent to the window. The sharing turned on for the house's network keeps the one this computer is on then, and forgets the others; "Share on this network too" adds one. Of two networks at once, the one kept is the one whose address the window gives first (192.168, then 10, then the rest).
+- **On any other, the port is closed**: looked at every ten seconds, and the window told (`servedOtherNetwork`; `servedNoNetwork` when no box is recognised). Back on a network said, it opens again by itself.
+- **On two networks at once, one said and one not**, the port is open on every network card (`0.0.0.0`), and a connection that reached this computer by another address than its own on the network said is closed before a byte of it is read. A program that looks for open ports there sees one that hangs up.
+- **What is no longer reached**: a private network laid over the Web's (Tailscale's 100.64, a VPN) has no box with a hardware address, so the library is not given on it. A house without a box (two computers and a cable) neither.
+- **For ten seconds at most, and the time a silent box takes, the last look still holds**: a computer that wakes on another network with the very address it had at home answers there until the next look, the password still asked. With another address, nothing is answered.
+- **Two networks at once on Linux and on a Mac** `[thought]`: what is looked at is the address reached, not the card the call came by; a neighbour on the network not said who sends to the home address through this computer may reach the port, and meets the password.
+- **A box that does not answer is waited for** when the sharing is turned on and at the start of Armarius with it on; the small settings saved meanwhile wait too.
+- **What it does not hold against**: someone who gives their box the hardware address and the IP address of the user's. On one's own network the password still passes unencrypted (decision 5).
+- **Settings of an earlier version**, the sharing on for the house's network: no network was said, so it is paused until the user allows it.
+- **How each system says it**: Windows by its own calls (`GetAdaptersAddresses`, the neighbour asked anew unless it was just heard from); a Mac by `netstat` and `arp`; Linux by `/proc/net`. A byte is sent to the box on the last two, so that they ask its hardware address.
+- **A search from the house finds nothing by what no page shows** (9): `read:`, `rating:`, `organized:` and `added:` are words like others there, and no word finds a book by a field of one's own. The review had seen the fields by their name only; they were found by a word typed alone too.
+- **`armarius` is off until turned on**, there being no Armarius for a phone. Whoever saved a setting of the sharing before keeps theirs.
 
 By the maintainer's first trial, on 2026-12-31: a real Kobo asked to sync said "failed" ([testers/2026-12-31.md](testers/2026-12-31.md)). **Its cause is not known.** What was read since, in the reports of those whose servers real Kobos called:
 

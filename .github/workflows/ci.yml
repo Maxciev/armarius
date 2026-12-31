@@ -184,7 +184,9 @@ jobs:
   # that `checks` does not already take, and its timings are not taken while other steps run.
   budgets:
     runs-on: windows-latest
-    timeout-minutes: 30
+    # (a change of the crates' features builds nearly all of them again: 23 minutes, seen on
+    # 2026-12-31, and cut at 30 the run never keeps its cache, so that the next is as slow)
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
 

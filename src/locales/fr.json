@@ -276,6 +276,8 @@
     "connectorBadArgument": "La demande de l’assistant n’était pas correcte : {{detail}}",
     "connectorEnough": "L’assistant a atteint une limite : {{detail}}",
     "servedPortTaken": "Un autre programme de cet ordinateur utilise déjà ce port. Choisissez-en un autre dans Paramètres › Partage.",
+    "servedOtherNetwork": "Le partage est en pause : cet ordinateur est sur un autre réseau, où vous ne l’avez pas autorisé.",
+    "servedNoNetwork": "Le partage est en pause : Armarius ne reconnaît pas de réseau de maison ici. Il reprendra de lui-même quand cet ordinateur sera de retour sur le vôtre.",
     "servedNoPassword": "Le partage a besoin d’un mot de passe : choisissez-en un dans Paramètres › Partage.",
     "servedPasswordShort": "Ce mot de passe est trop court : choisissez-en un d’au moins {{detail}} caractères.",
     "servedPasswordCommon": "Ce mot de passe est l’un des premiers que l’on essaierait : choisissez-en un autre.",
@@ -1329,6 +1331,7 @@
     "on": "Partager ma bibliothèque",
     "passwordFirst": "Choisissez d’abord un mot de passe, ci-dessous.",
     "notListening": "Le partage est activé, mais aucun appareil ne peut l’atteindre. Désactivez-le, puis activez-le de nouveau.",
+    "here": "Partager aussi sur ce réseau",
     "notRead": "L’état du partage n’a pas pu être lu.",
     "passwordHint": "Chaque appareil doit le donner. Choisissez-en un que vous n’utilisez nulle part ailleurs. Au moins {{least}} caractères.",
     "vault": "Il est gardé dans le coffre de votre système, qui le chiffre.",
@@ -1342,7 +1345,7 @@
     },
     "reachHints": {
       "computer": "Pour une application de lecture sur ce même ordinateur.",
-      "network": "La première fois, votre système peut demander s’il faut laisser Armarius passer son pare-feu. Acceptez pour les réseaux privés, pas pour les réseaux publics."
+      "network": "La première fois, votre système peut demander s’il faut laisser Armarius passer son pare-feu. Acceptez pour les réseaux privés, pas pour les réseaux publics. Armarius partage sur le réseau où se trouve cet ordinateur quand vous activez le partage. Sur tout autre, le partage est en pause jusqu’à ce que vous l’autorisiez. Pour oublier les réseaux autorisés, désactivez le partage, puis activez-le de nouveau."
     },
     "badPort": "Un port est un nombre de {{least}} à {{most}}.",
     "portHint": "À changer seulement si un autre programme utilise déjà celui-ci.",

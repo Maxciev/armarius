@@ -57,8 +57,8 @@ pub fn answer(shared: &Shared, request: &Request) -> AppResult<Response> {
         ["shelves", id] => shelf(shared, request, page, id),
         ["search"] => {
             let Some(words) = searched(request) else { return Ok(Response::says(400, "This search is too long.")) };
-            // (what the window's box asks, the best answers first)
-            let question = Question { query: words.into(), order: "author".into(), relevance: true, ..Default::default() };
+            // (what the window's box asks, the best answers first, but for what no feed shows)
+            let question = Question { query: words.into(), order: "author".into(), relevance: true, of_the_house: true, ..Default::default() };
             books(shared, page, &format!("Search: {words}"), &format!("/opds/search?q={}", percent_encode(words)), question)
         }
         ["opensearch.xml"] => Ok(described(request)),

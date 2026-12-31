@@ -266,6 +266,8 @@
     "connectorBadArgument": "The assistant’s request was not valid: {{detail}}",
     "connectorEnough": "The assistant has reached a limit: {{detail}}",
     "servedPortTaken": "Another program on this computer already uses this port. Choose another one in Settings › Sharing.",
+    "servedOtherNetwork": "Sharing is paused: this computer is on another network, where you have not allowed it.",
+    "servedNoNetwork": "Sharing is paused: Armarius does not recognize a home network here. It resumes by itself when this computer is back on yours.",
     "servedNoPassword": "Sharing needs a password: choose one in Settings › Sharing.",
     "servedPasswordShort": "This password is too short: choose one of at least {{detail}} characters.",
     "servedPasswordCommon": "This password is one of the first anyone would try: choose another.",
@@ -1274,6 +1276,7 @@
     "on": "Share my library",
     "passwordFirst": "Choose a password first, below.",
     "notListening": "Sharing is on, but no device can reach it. Turn it off, then on again.",
+    "here": "Share on this network too",
     "notRead": "The state of sharing could not be read.",
     "passwordHint": "Every device will ask for it. Choose one you use nowhere else. Use at least {{least}} characters.",
     "vault": "It is kept in your system’s secure store, which encrypts it.",
@@ -1287,7 +1290,7 @@
     },
     "reachHints": {
       "computer": "For a reading application on this same computer.",
-      "network": "The first time, your system may ask whether to let Armarius through its firewall. Say yes for private networks, not for public ones."
+      "network": "The first time, your system may ask whether to let Armarius through its firewall. Say yes for private networks, not for public ones. Armarius shares on the network this computer is on when you turn sharing on. On any other, sharing is paused until you allow it. To forget the networks you allowed, turn sharing off, then on again."
     },
     "badPort": "A port is a number from {{least}} to {{most}}.",
     "portHint": "Change it only if another program already uses this one.",
