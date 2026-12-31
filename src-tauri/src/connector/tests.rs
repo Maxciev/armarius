@@ -8,6 +8,7 @@ mod limits;
 mod opening;
 mod ordering;
 mod organizing;
+mod own_fields;
 mod trying;
 
 use super::door::{Knocked, Name, knock};
@@ -25,7 +26,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
 use tokio_util::sync::CancellationToken;
 
 fn everything_on() -> ConnectorSettings {
-    ConnectorSettings { on: true, areas: ConnectorAreas { library: true, first_lines: true, organize: true, themes: true, layout: true, discover: true } }
+    ConnectorSettings { on: true, areas: ConnectorAreas { library: true, first_lines: true, fields: true, organize: true, themes: true, layout: true, discover: true } }
 }
 
 /// A library of the tests' own in a temporary folder, removed at the end.

@@ -2868,7 +2868,8 @@ ConvertTo-Json -Compress @($out)`;
     await page.clickOn(".connector-switch input");
     if (!(await until(`${W}.invoke("connector_state").then((s) => s.listening)`))) throw new Error("nothing listens once it is turned on");
     const { on, areas } = await connectorNow();
-    if (!on || !areas.library || !areas.firstLines || areas.organize || areas.discover || areas.themes || areas.layout) throw new Error(`turned on, it allows ${JSON.stringify(areas)}`);
+    if (!on || !areas.library || !areas.firstLines || areas.fields || areas.organize || areas.discover || areas.themes || areas.layout)
+      throw new Error(`turned on, it allows ${JSON.stringify(areas)}`);
     if (!(await until(`document.querySelector(".connector-copy pre")?.textContent.includes("--mcp")`, 5000))) throw new Error("what to give Claude Desktop is not shown");
     await picture("connector-on");
     const given = JSON.parse(await page.eval(`document.querySelector(".connector-copy pre").textContent`)).mcpServers.armarius;
