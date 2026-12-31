@@ -99,11 +99,12 @@ describe("a plural form that is not always one", () => {
 
 describe("the reader is addressed one way in a language", () => {
   // German said "Neu in deinen Reihen" among "Ihre Reihen", Dutch "uw" in 34 strings among 256 "je",
-  // Italian "voi" and "Lei" in 15 among "tu": each language keeps to one
+  // Italian "voi" and "Lei" in 15 among "tu", Hebrew one person in 32 among several: each language keeps to one
   it.each([
     ["de", "dein\\p{L}*|dich|dir|du"],
     ["es", "tú|tus?|ti|contigo"],
     ["fr", "tu|toi|tes|ta|ton"],
+    ["he", "שלך|משלך|אותך|לך|בקשתך|הגעת|סיימת|התחברת|שתבחר|תן|הנח|גרור"],
     ["it", "voi|vostr[aeio]|potete|dovete|avete|riprovate|tornate|accedete|scrivete|acceda|aggiunga|crei|faccia"],
     ["nl", "u|uw|uwe|uzelf"],
     ["ru", "ты|тебя|тебе|тво\\p{L}+"],
