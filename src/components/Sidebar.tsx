@@ -43,6 +43,7 @@ function SearchBox({ typed, searchRef, label, placeholder, onFocus }: { typed: T
       <input
         ref={searchRef}
         type="search"
+        spellCheck={false}
         dir="auto"
         placeholder={placeholder}
         aria-keyshortcuts={onMac() ? "Meta+F /" : "Control+F /"}

@@ -70,7 +70,9 @@ export function PickList({
   return (
     <section>
       <h2 dir="auto">{label}</h2>
-      {counts.length > 10 ? <input type="search" dir="auto" value={typed} placeholder={placeholder} aria-label={placeholder} onChange={(e) => setTyped(e.currentTarget.value)} /> : null}
+      {counts.length > 10 ? (
+        <input type="search" spellCheck={false} dir="auto" value={typed} placeholder={placeholder} aria-label={placeholder} onChange={(e) => setTyped(e.currentTarget.value)} />
+      ) : null}
       <div className="filter-list">
         {rows.map((row) => (
           <label key={row.value} className="filter-row">
