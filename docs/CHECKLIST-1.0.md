@@ -124,7 +124,12 @@ Avec le build d'essai, sur votre vraie bibliothèque. Les lignes N2 à F11 ne ch
   2. Donnez le fichier. Lisez ce qu'Armarius propose **avant** d'accepter : les jours de fin, les livres abandonnés, les demi-étoiles.
   3. Acceptez, regardez deux fiches, puis Ctrl+Z.
   - **Bon si :** le chemin est juste, les propositions aussi, et Ctrl+Z remet les fiches comme avant.
-- [ ] **F26 [M]** **Hardcover pour de vrai, avec votre clé.**
+- [ ] **F25b [M]** **Se reconnecter à Hardcover, pour ouvrir vos étagères.** Demande un build plus récent que `2428f6f` : il lui faut la pull request 388 du 31 décembre.
+  1. Paramètres › « Sources », partie « Hardcover » : « Se connecter à Hardcover » (à côté de votre nom si vous êtes déjà connecté).
+  2. Dans le navigateur, la page de Hardcover montre cinq droits : acceptez, puis revenez à Armarius.
+  3. Paramètres › « Ma bibliothèque ».
+  - **Bon si :** dans « Sources », il ne reste que votre nom et « Se déconnecter », sans champ pour une clé (une clé déjà enregistrée reste dite, avec « Retirer ») ; dans « Ma bibliothèque », « Lire mes étagères Hardcover » est proposé. Personne n'a encore fait de vraie connexion avec ces droits.
+- [ ] **F26 [M]** **Hardcover pour de vrai**, après F25b, ou avec une clé personnelle.
   1. Paramètres › « Ma bibliothèque » › « Lire mes étagères Hardcover » : lisez ce qui est proposé, acceptez, puis Ctrl+Z.
   2. « Envoyer à Hardcover… » : **décochez tout sauf un ou deux livres**, dont un marqué lu ici sans jour de fin. Envoyez. (Ctrl+Z ne reprend pas un envoi.)
   3. Sur le site de Hardcover, ouvrez ces deux livres : l'état, la note, le jour de fin.
@@ -381,7 +386,7 @@ Avec le build d'essai et Claude Desktop. Paramètres › « Assistant », « Lai
 - [ ] **F24 [M]** **Remercier ISFDB.** Le premier point est bon (31 décembre) ; **pour vérifier que c'est bien notre fichier qui est lu** : `%APPDATA%\app.armarius\isfdb\series-v1-2026-12-26.db` (51 Mo, arrivé le 31 décembre à 09 h 15) est le fichier fait de la sauvegarde d'ISFDB du 26 décembre et téléchargé d'armarius.app ; le code ne demande plus aucune page à isfdb.org, et sans ce fichier une proposition dit « ISFDB n'a pas répondu ». Reste :
   1. Écrire à ISFDB pour les remercier, et leur demander si la mention de Paramètres › « À propos » leur convient. Ne pas leur demander d'exception à leur contrôle anti-robots.
   - **Bon si :** le message est parti. La tâche planifiée « Armarius : refaire le fichier ISFDB » refait le fichier le 1er de chaque mois, et c'est vous qui envoyez `releases/isfdb/`, `v1.json` en dernier.
-- [ ] **F25 [M]** **Les droits d'Armarius chez Hardcover.**
+- [x] **F25 [M]** **Les droits d'Armarius chez Hardcover.** Fait le 31 décembre : la page d'accord de Hardcover, ouverte par vous, montre les cinq droits demandés, `read:library` et `write:library` compris, sous le nom « Armarius ». Une session les a ajoutés à `SCOPE` (pull request 388) ; reste à se reconnecter une fois (F25b).
   1. Dans l'inscription d'Armarius chez Hardcover (celle du 27 novembre, au nom d'« Armarium »), ajoutez les droits `read:library` et `write:library`.
   2. Dites-le à une session : elle les ajoute alors à `SCOPE` (`src-tauri/src/hardcover_auth.rs`). **Dans cet ordre seulement** : demandés avant d'être accordés, ils casseraient la connexion de tout le monde.
   - **Bon si :** les deux droits paraissent dans l'inscription. D'ici là, seule une clé personnelle ouvre les étagères (F26).
