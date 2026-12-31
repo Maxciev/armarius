@@ -241,9 +241,9 @@ Sur la copie d'essai, sauf N6, qui ne fait que regarder. Rien n'est envoyé à l
   8. Rebranchez, « Désactiver », et vérifiez que la boutique Kobo répond.
   - **Bon si :** les livres et leurs couvertures arrivent ; un surlignage fait avant y est encore ; un livre lu quelques pages, synchronisé, a sa part lue sur sa fiche ; un livre retiré de l'étagère disparaît de la Kobo.
 - [ ] **M-NWR7 [M]** **Ce que la Kobo envoie à Armarius, et un autre réseau.** Au moment du nouvel essai de F23.
-  1. Rien de plus à faire que l'étape 7 de F23 : si la Kobo envoie le jeton de son compte, le journal des fautes a la ligne « a Kobo sends this computer the word of its account at its maker's ». Sans cette ligne, et la Kobo venue (étape 6), elle ne l'envoie pas. Un autre serveur dit que des Kobo l'envoient.
+  1. Rien de plus à faire que l'étape 7 de F23 : si la Kobo envoie le jeton de son compte, le journal des fautes a la ligne « a Kobo sends this computer the word of its account at its maker's ». Un autre serveur dit que des Kobo l'envoient. Sans cette ligne, on sait seulement qu'il n'est pas dans l'en-tête `Authorization` : il peut être ailleurs dans ce qu'elle envoie, et le README ne se juge pas là-dessus.
   2. Le portable, le partage activé, sur un autre réseau que celui de la maison (le partage de connexion d'un téléphone) : depuis ce téléphone, ouvrez l'adresse que donne Paramètres › « Partage ».
-  - **Bon si :** à l'étape 1 la ligne n'y est pas (sinon le README, qui dit « Your Kobo account stays between the Kobo and its maker », est à corriger) ; à l'étape 2, notez si la page répond : c'est ce que le pare-feu laisse passer hors de la maison.
+  - **Bon si :** à l'étape 1 la ligne n'y est pas (si elle y est, le README, qui dit « Your Kobo account stays between the Kobo and its maker », est à corriger) ; à l'étape 2, notez si la page répond : c'est ce que le pare-feu laisse passer hors de la maison.
 - [ ] **O9 [M]** **Un livre ajouté depuis la Kobo reste sur la Kobo.** Sur la copie, avec un livre que vous avez ailleurs.
   1. Ouvrez la Kobo dans l'Explorateur, et glissez un de ses fichiers de livre dans la fenêtre d'Armarius.
   2. Lisez le rapport de l'ajout, puis regardez la Kobo dans l'Explorateur.
