@@ -140,7 +140,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 ### The design audit of 2026-12-30
 
-[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. All eight are done, and their leftovers but one (Omarchy's line under a title, which waits for the maintainer); what waits is in [CHECKLIST-1.0.md](CHECKLIST-1.0.md), section N.
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md): eight lots, the maintainer's answers in it. All eight are done, and their leftovers; what waits is in [CHECKLIST-1.0.md](CHECKLIST-1.0.md), section N.
 
 ### Before it is called 1.0
 

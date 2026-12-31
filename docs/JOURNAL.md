@@ -6754,7 +6754,7 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `m
 
 **`window-run.mjs time`** gives, with each page opened, the frames of the half second after it, and times the bar, a dialog and a message, come and gone. `--only-pages` times only these.
 
-**Tests**: `movement.test.tsx` (new, 16), which reads the style in force with lot E's tool: 10 fail on `main`'s code, the six others hold what must not break (nothing plays with less movement, nothing is left behind). Two of `systemAsks.test.tsx` were written again for the new rules.
+**Tests**: `movement.test.tsx` (new, 16), which sixteen of them fail on the code before, and the one of Omarchy's line. with lot E's tool: 10 fail on `main`'s code, the six others hold what must not break (nothing plays with less movement, nothing is left behind). Two of `systemAsks.test.tsx` were written again for the new rules.
 
 **Looked at** in the preview: light, dark, oak, The Grid and Neon City, over 1,280 by 820, 900 by 600 and 400 by 600, not every theme at every size; in English, and in German for four of them; by the mouse and by Enter.
 
@@ -6781,11 +6781,11 @@ What the eight lots of [DESIGN-AUDIT.md](DESIGN-AUDIT.md) named and did not fix.
 - **The contrast on oak** is that of the darkest hundredth of the pixels behind the words, at three heights of the wall. The 4.29 written by lot E is the title's figure in the first column, in the upright's shadow; the names were lower. On a light bookcase of wood or metal they take the title's ink, and that shadow goes from 0.44 to 0.30. Birch and aluminium: 5.20 at the least. **Cherry**: names 4.65, but titles 4.21 (3.98 before), already in black. Left.
 - **A loop met on the way.** With the view folded, the head is 8 px lower; in Ukrainian at 400 by 600 that took the scroll bar away, the 12 px given back unfolded the head, the bar came back, and React stopped the page. The room is now held until more than a scroll bar's width is gained (`settledRoom`).
 - **axe 4.14.1** on the reader, a book open, at 1,280 and 400 px: no violation; with the landmark taken away again, `region` on the strip.
-- **Omarchy's line under a title (lot B) is not changed.** Over the wall, 437 of 462 lines are cut at 13 px. At 12 px, or at 13 px with letters closer by 0.045em, 185 of 480 (the rows drawn on the way are not quite the same from one run to the next). Pictures of both were sent to the maintainer.
+- **Omarchy's line under a title (lot B)**: two ways were shown to the maintainer in pictures, 12 px, or 13 px with the letters closer by 0.045em; the second was chosen. The same 480 lines of the preview's wall, 1,280 px, French and German: 455 cut before, 185 after. At 900 px, 8 of 280 for 14; at 400 px, 14 of 144 for 17. It is asked for by `shape.size: small`, which Omarchy's dress alone has, so a theme's file that asks for small letters gets it too. Not in Arabic, whose letters join: 455, as before.
 
 **Held by** tests that read the style in force or the page drawn; sixteen of them fail on the code before. The window's first file: 532.92 kB.
 
-**Looked at**: light, dark and light oak, The Grid and Omarchy, in English and German, for the form, the head and its "⋯", Settings and the selection bar, mostly at 400 by 600; the wall in light oak at the three sizes; Settings at 1,280 by 820 and 900 by 600.
+**Looked at**: Omarchy's wall in French and Japanese at 1,280 by 820 and in German at 400 by 600; light, dark and light oak, The Grid and Omarchy, in English and German, for the form, the head and its "⋯", Settings and the selection bar, mostly at 400 by 600; the wall in light oak at the three sizes; Settings at 1,280 by 820 and 900 by 600.
 
 **A test of the connector that failed once on GitHub**, on this very commit, whose other run was green: an assistant's order of sixty books went past the 25 seconds a call may last. In that run no test ended for 31 seconds. Each book proposed is written down to the disk, 61 files for the call: 1.6 s on this computer. Tried here with each writing held 0.43 s: the same refusal at 25.0 s; with the limit of the tests at 120 s, the call ends in 28.6 s and the test passes. The limit an assistant meets is still 25 seconds.
 

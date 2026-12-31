@@ -42,6 +42,11 @@
 :root[data-shape-size="small"] body {
   font-size: var(--text-s);
 }
+/* (the line under a cover's title is short and holds a name and a year: its letters stand closer, so
+   that fewer are cut. Those of Arabic join, and are left) */
+:root[data-shape-size="small"]:not(:lang(ar)) .book-card .book-sub {
+  letter-spacing: -0.045em;
+}
 :root[data-panels-title="ruled"] :is(h2, h3) {
   letter-spacing: normal;
 }
