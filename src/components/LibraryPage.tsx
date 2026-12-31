@@ -323,15 +323,35 @@ function GroupMenu({ library }: { library: LibraryPageState }) {
   );
 }
 
-/** The "⋯" of a head without the room for all its controls: "Group by", and the order when `withOrder`. Pressed while the wall is grouped. */
-function MoreMenu({ library, withOrder, withRelevance }: OrderProps & { withOrder: boolean }) {
+/** The covers or the table, as the "⋯" has it where the head has no room for the two buttons. */
+function ViewChoices({ library: { asTable, showAs }, close }: { library: LibraryPageState; close: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div role="group" aria-label={t("library.viewLabel")}>
+      {[false, true].map((table) => (
+        <MenuChoice
+          key={String(table)}
+          checked={asTable === table}
+          label={t(table ? "library.viewTable" : "library.viewWall")}
+          onChoose={() => {
+            showAs(table);
+            close();
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** The "⋯" of a head without the room for all its controls: "Group by", the order when `withOrder`, the view when `withView`. Pressed while the wall is grouped. */
+function MoreMenu({ library, withView, withOrder, withRelevance }: OrderProps & { withView: boolean; withOrder: boolean }) {
   const { t } = useTranslation();
   const { asTable, groupBy } = library;
   const group = useGroupSaid(groupBy);
   const order = useOrderSaid({ library, withRelevance });
   return (
     <HeadMenu
-      name={`${t("selection.more")}: ${withOrder ? `${order.name}, ` : ""}${group}`}
+      name={`${t("selection.more")}: ${withView ? `${t("library.viewLabel")}, ` : ""}${withOrder ? `${order.name}, ` : ""}${group}`}
       shown="⋯"
       pressed={!!groupBy && !asTable}
       part="more"
@@ -339,6 +359,13 @@ function MoreMenu({ library, withOrder, withRelevance }: OrderProps & { withOrde
     >
       {(close) => (
         <>
+          {withView ? (
+            <>
+              <h3 aria-hidden="true">{t("library.viewLabel")}</h3>
+              <ViewChoices library={library} close={close} />
+              <hr />
+            </>
+          ) : null}
           {withOrder ? (
             <>
               <OrderChoices library={library} withRelevance={withRelevance} close={close} />
@@ -394,9 +421,9 @@ function LibraryHead({ library, withRelevance, notes, set, filters, onAdd, canAd
       {set}
       {bare ? null : (
         <div className="head-actions" ref={actions} data-wrap={wrapped || undefined}>
-          <ViewChips library={library} />
+          {fold < 3 ? <ViewChips library={library} /> : null}
           {fold < 2 ? <OrderMenu library={library} withRelevance={withRelevance} /> : null}
-          {fold ? <MoreMenu library={library} withOrder={fold === 2} withRelevance={withRelevance} /> : <GroupMenu library={library} />}
+          {fold ? <MoreMenu library={library} withView={fold === 3} withOrder={fold >= 2} withRelevance={withRelevance} /> : <GroupMenu library={library} />}
           <div data-part="filters">{filters}</div>
         </div>
       )}

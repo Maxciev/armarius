@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useInsertionEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { useLatest } from "./latest";
+import { mayLeaveForm } from "./leavingForm";
 import type { LibraryView } from "./types";
 import { KeptPlace } from "./bookList";
 import { stopOf, type Shown } from "./stop";
@@ -57,16 +58,25 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
   // where the page comes back to, once it is drawn
   const scrollTo = useRef<number | null>(null);
   const [moves, setMoves] = useState(0);
-  /** Goes to a page of the library; a book being read stays in its tab. */
+  /**
+   * Goes to a page of the library; a book being read stays in its tab. A book's form with something
+   * typed in it is not left before the user agrees (`leavingForm.ts`): `refused` when they do not.
+   */
   const setView = useCallback(
-    (next: SetStateAction<View>) => {
+    (next: SetStateAction<View>, refused?: () => void) => {
       const from = live.current.view;
       const to = typeof next === "function" ? next(from) : next;
-      // (the page already shown is shown from its top, and is no new stop)
-      if (viewKey(to) !== viewKey(from)) trail.visit({ ...here(), view: to, scroll: 0, book: null });
-      kept.bringBack(null);
-      setViewOnly(to);
-      showTab(null);
+      const another = viewKey(to) !== viewKey(from);
+      const go = () => {
+        // (the page already shown is shown from its top, and is no new stop)
+        if (another) trail.visit({ ...here(), view: to, scroll: 0, book: null });
+        kept.bringBack(null);
+        setViewOnly(to);
+        showTab(null);
+      };
+      const may = another && from.kind === "book" ? mayLeaveForm() : true;
+      if (may === true) go();
+      else void may.then((yes) => (yes ? go() : refused?.()));
     },
     [showTab, trail, here, kept, setViewOnly],
   );
@@ -164,18 +174,26 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
   // Words typed, or put in the box by a tip: the next words are answered by relevance again once
   // the box is emptied, and words typed on a page that lists no books of the search lead to one that does.
   // (set below, once the window is drawn: no word is typed before)
-  const typedNow = useRef<(value: string) => void>(() => {});
+  const typedNow = useRef<(value: string, before: string) => void>(() => {});
   useEffect(() => {
-    typedNow.current = (value: string) => {
+    typedNow.current = (value: string, before: string) => {
       if (!value.trim()) setByRelevance(true);
       const shown = live.current.view;
       if (shown.kind === "serie" || shown.kind === "book" || shown.kind === "shelf" || shown.kind === "shelves" || shown.kind === "userShelf" || shown.kind === "text")
-        setView({ kind: shown.kind === "shelf" && shown.by === "author" ? "authors" : "library" });
+        // (a book's form kept: the box holds again what it held)
+        setView({ kind: shown.kind === "shelf" && shown.by === "author" ? "authors" : "library" }, () => setQuery(before));
     };
-  }, [setView, setByRelevance]);
-  useEffect(() => typed.listen((value, how) => how === "typed" && typedNow.current(value)), [typed]);
+  }, [setView, setByRelevance, setQuery]);
+  useEffect(() => {
+    let before = typed.get();
+    return typed.listen((value, how) => {
+      const was = before;
+      before = value;
+      if (how === "typed") typedNow.current(value, was);
+    });
+  }, [typed]);
   const onSearch = (value: string) => {
-    typedNow.current(value);
+    typedNow.current(value, typed.get());
     setQuery(value);
   };
 

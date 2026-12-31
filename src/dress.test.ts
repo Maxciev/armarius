@@ -3,7 +3,7 @@ import { ATTRIBUTES, DRESSES, LISTS, NUMBERS, SETS, asWritten, attributesOf, dra
 import { READY_MADE_FILES } from "./readyMade";
 import { attribute, DRAWN } from "./testing/drawn";
 import { MADE } from "./testing/madeThemes";
-import { stylesheet } from "./testing/stylesheet";
+import { rulesOf, stylesheet } from "./testing/stylesheet";
 import { barOf, contrast, drawnMarks, mix, readThemeFile, themeVars, type ThemeFile } from "./themes";
 
 type Tree = Record<string, unknown>;
@@ -190,6 +190,20 @@ describe("the stylesheet of a drawing", () => {
     const elsewhere = /^data-(?:corners-shape|buttons-corners|window-bar)=/;
     expect(all.map(({ name }) => name).filter((name) => !drawn.has(name) && !elsewhere.test(name))).toEqual([]);
     expect([...drawn].filter((one) => !/^data-(?:drawn|apart)=/.test(one) && !all.some(({ name }) => name === one))).toEqual([]);
+  });
+
+  it("draws the line under a cover's title closer where the window's letters are a size smaller, but in Arabic", () => {
+    // (Omarchy's letters are all of one width: at 13 px nearly every line was cut on the wall. The
+    // maintainer's choice, 31 December 2026: 13 px kept, the letters closer)
+    const closer = rulesOf(stylesheet()).filter((rule) => /\.book-sub\b/.test(rule.selector) && "letter-spacing" in rule.decls);
+    expect(closer.map((rule) => [rule.selector, rule.decls["letter-spacing"], rule.media ?? null])).toEqual([[':root[data-shape-size="small"]:not(:lang(ar)) .book-card .book-sub', "-0.045em", null]]);
+    // Omarchy asks for it, no other dress does, and the line keeps the size it has everywhere
+    expect(DRESSES.filter((dress) => attributesOf(SETS[dress], dress, { own: false, light: true }).shapeSize === "small")).toEqual(["tiles"]);
+    expect(
+      rulesOf(stylesheet())
+        .filter((rule) => /\.book-sub$/.test(rule.selector) && "font-size" in rule.decls)
+        .map((rule) => [rule.selector, rule.decls["font-size"]]),
+    ).toEqual([[".book-sub", "var(--text-s)"]]);
   });
 
   it("names no dress", () => {
