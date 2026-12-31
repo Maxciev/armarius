@@ -104,7 +104,7 @@ describe("the reader is addressed one way in a language", () => {
     ["de", "dein\\p{L}*|dich|dir|du"],
     ["es", "tú|tus?|ti|contigo"],
     ["fr", "tu|toi|tes|ta|ton"],
-    ["it", "voi|vostr[aeio]|potete|dovete|avete|riprovate|tornate|accedete|scrivete|aggiunga|crei|faccia"],
+    ["it", "voi|vostr[aeio]|potete|dovete|avete|riprovate|tornate|accedete|scrivete|acceda|aggiunga|crei|faccia"],
     ["nl", "u|uw|uwe|uzelf"],
     ["ru", "ты|тебя|тебе|тво\\p{L}+"],
     ["tr", "sen|senin|sana|seni"],

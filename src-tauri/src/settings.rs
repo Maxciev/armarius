@@ -89,6 +89,8 @@ pub struct ConnectorAreas {
     pub library: bool,
     /// Read a book's first lines (title page, copyright page).
     pub first_lines: bool,
+    /// Read what the user's own fields hold (docs/OWN-FIELDS.md), with a book's card.
+    pub fields: bool,
     /// Propose in "To organize".
     pub organize: bool,
     /// Try a theme.
@@ -103,7 +105,7 @@ pub struct ConnectorAreas {
 /// the user says so.
 impl Default for ConnectorAreas {
     fn default() -> Self {
-        ConnectorAreas { library: true, first_lines: true, organize: false, themes: false, layout: false, discover: false }
+        ConnectorAreas { library: true, first_lines: true, fields: false, organize: false, themes: false, layout: false, discover: false }
     }
 }
 
@@ -763,14 +765,24 @@ mod tests {
             let settings = Settings { hardcover_session: session, hardcover_token: key.map(str::to_string), ..Default::default() };
             saved_shelves_token(&settings, 4_000).map_err(|error| error.code)
         };
-        let all = "read:catalog read:me:content offline_access read:library write:library";
+        // what was asked until 2026-12-31: those who signed in then still have it
+        let before = "read:catalog read:me:content offline_access";
         // a sign-in without the leave gives way to a personal key, and is told apart from no key at all
-        assert_eq!(with(Some(session(Some(all))), Some("Bearer key")).as_deref(), Ok("hc_at_1"));
-        for without in [None, Some(hardcover_auth::SCOPE)] {
+        assert_eq!(with(Some(session(Some(hardcover_auth::SCOPE))), Some("Bearer key")).as_deref(), Ok("hc_at_1"));
+        assert_eq!(with(Some(session(Some(hardcover_auth::SCOPE))), None).as_deref(), Ok("hc_at_1"));
+        for without in [None, Some(before)] {
             assert_eq!(with(Some(session(without)), Some("Bearer key")).as_deref(), Ok("key"));
             assert_eq!(with(Some(session(without)), None), Err("hardcoverNoLeave"));
         }
         assert_eq!(with(None, None), Err("hardcoverNotSignedIn"));
+        // Settings offers the shelves to the one, and to sign in once more to the other
+        let shown = |scope: &str| {
+            let shown = public(&Settings { hardcover_session: Some(session(Some(scope))), ..Default::default() });
+            (shown.hardcover_signed_in, shown.hardcover_shelves)
+        };
+        if env_token().is_none() {
+            assert_eq!((shown(hardcover_auth::SCOPE), shown(before)), ((true, true), (true, false)));
+        }
         // the key just pasted is the one checked, though the catalogue is asked with the connection
         let both = Settings { hardcover_session: Some(session(None)), hardcover_token: Some("Bearer key".into()), ..Default::default() };
         assert_eq!((hardcover_key(&both).as_deref(), saved_hardcover_token(&both, 4_000).as_deref()), (Some("key"), Some("hc_at_1")));
@@ -996,14 +1008,17 @@ mod tests {
     #[test]
     fn the_connector_is_off_until_it_is_turned_on_and_reads_only_then() {
         let data = folder("connector");
-        let off = serde_json::json!({ "on": false, "areas": { "library": true, "firstLines": true, "organize": false, "themes": false, "layout": false, "discover": false } });
+        let off = serde_json::json!({ "on": false, "areas": { "library": true, "firstLines": true, "fields": false, "organize": false, "themes": false, "layout": false, "discover": false } });
         let shown = || serde_json::to_value(public(&load_file(&data))).unwrap()["connector"].clone();
         // no settings, those of an earlier version, and a file that says half of it
         assert_eq!(shown(), off);
         fs::write(path(&data), r#"{"watchFrequency": "daily"}"#).unwrap();
         assert_eq!(shown(), off);
         fs::write(path(&data), r#"{"connector": {"on": true, "areas": {"firstLines": false}}}"#).unwrap();
-        assert_eq!(shown(), serde_json::json!({ "on": true, "areas": { "library": true, "firstLines": false, "organize": false, "themes": false, "layout": false, "discover": false } }));
+        assert_eq!(
+            shown(),
+            serde_json::json!({ "on": true, "areas": { "library": true, "firstLines": false, "fields": false, "organize": false, "themes": false, "layout": false, "discover": false } })
+        );
         let _ = fs::remove_dir_all(&data);
     }
 
