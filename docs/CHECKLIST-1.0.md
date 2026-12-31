@@ -11,7 +11,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 - **La 0.9.3 est la seule version publiée** (22 décembre). `main` a reçu depuis plus de 220 pull requests (156 à 378) et porte encore le numéro 0.9.3.
 - **Google a validé la connexion** le 31 décembre : plus rien n'attend de ce côté.
 - **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) ; **F23 a échoué** (« échec de synchronisation »), et une session cherche pourquoi.
-- **Huit sessions tournent depuis le 31 décembre** pour les lignes [S] (séance 12). Ce qu'elles mesurent vaut pour le commit où elles le font : la 1.0 n'est pas gelée, et le choix A9 n'est pas fait.
+- **Huit sessions tournent depuis le 31 décembre** pour les lignes [S] (séance 12). La première a fini : les pages de confidentialité du site nomment les quatre bibliothèques nationales (M-IT1, M-DE1, M-ES2, M-PL1, cochées ; en ligne quand vous envoyez le site). Ce qu'elles mesurent vaut pour le commit où elles le font : la 1.0 n'est pas gelée, et le choix A9 n'est pas fait.
 - **Ce qui retient la 1.0**, d'après « la 1.0 est publiée quand » (audit) : la tournée entière (C7, en cours), chaque budget (C8, en cours), le guide en ligne pour la 1.0 (K1, K3, en cours), ce qui n'a pas été essayé écrit là où un utilisateur le lit (C17, C18, le jour du gel). Les testeurs (deux ont répondu) et Linux (« à l'essai ») ne la retiennent plus : le mainteneur l'a dit le 28 décembre.
 
 ## Avant de commencer
@@ -384,7 +384,7 @@ Avec le build d'essai et Claude Desktop. Paramètres › « Assistant », « Lai
   - **Bon si :** rien n'interdit à un programme de les lire. Sinon, dites-le à une session.
 - [ ] **M-ES1 [M]** **Les conditions de la Biblioteca Nacional de España. Avant de publier.**
   1. Ouvrez <https://bne.es/en/profiles/librarians/record-supply> et l'« aviso legal » du site (ses pages refusent les programmes : aucune session ne les a lues).
-  - **Bon si :** l'usage des notices par un programme est permis (un moteur de recherche en dit : licence CC0, avec la demande de citer l'origine). Si c'est interdit : une session retire la ligne `bne` de `CATALOGUES` (`src-tauri/src/sorting/catalogue.rs`).
+  - **Bon si :** l'usage des notices par un programme est permis (un moteur de recherche en dit : licence CC0, avec la demande de citer l'origine). Si c'est interdit : une session retire la ligne `bne` de `CATALOGUES` (`src-tauri/src/sorting/catalogue.rs`), et sa ligne des sept pages de confidentialité du site.
 - [ ] **M-EV4 [M]** **Un téléphone Android pour les essais ?** Rien à essayer encore (aucune application n'existe). Dites seulement si vous avez un téléphone ou une tablette Android, et lequel (64 bits, Android 7 ou plus récent) : M-EV5 en dépend.
 
 ## 11. Le jour de la candidate, puis de la publication
@@ -443,10 +443,6 @@ Lancées le 31 décembre, sur Opus, une pull request chacune. Chacune coche sa l
 - [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur. *Session « site-guide-1-0 », de même.*
 - [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre, le jour où sort la version qui le porte (pas avant : la 0.9.3 garde les anciens mots). Dans `guide/en.json` : « Validate this book » devient « Accept this book », « Write 1 validated book » « Write 1 accepted book », « Take 1 book back » « Undo for 1 book », et la phrase qui dit que la fenêtre appelle le fichier une « card » s'en va. Images anglaises à refaire : `calibre-plan`, `first-welcome`, `first-written`, `reader-menu`, `reader-page` (guide) ; `cover`, `devices`, `missing`, `organize`, `settings` (pages). *Session « site-guide-1-0 », de même.*
 - [ ] **K10 [S]** Les deux polices chinoises du lecteur (思源宋体, 霞鹜文楷) sur le site, le jour où sort la version qui les porte : la page du lecteur en chinois dit encore que les polices fournies sont occidentales (`pages/zh-Hans.json`). *Session « site-guide-1-0 », de même.*
-- [ ] **M-IT1 [S]** Les pages de confidentialité du site nomment OPAC SBN, interrogé pour les livres en italien seulement : il reçoit le titre, le nom de famille de l'auteur et l'ISBN, **sans chiffrement**. *Fait dans le dépôt du site (sa pull request 20) ; la session « site-confidentialite » le vérifie et coche.*
-- [ ] **M-DE1 [S]** Les pages de confidentialité du site nomment la Deutsche Nationalbibliothek (services.dnb.de), interrogée pour les livres en allemand seulement : le titre, le nom de famille de l'auteur et l'ISBN, par une liaison chiffrée. *Session « site-confidentialite ».*
-- [ ] **M-ES2 [S]** Les pages de confidentialité du site nomment la Biblioteca Nacional de España (catalogo.bne.es), interrogée pour les livres en espagnol seulement : le titre, un ou deux noms de l'auteur et l'ISBN, par une liaison chiffrée. *Session « site-confidentialite ».*
-- [ ] **M-PL1 [S]** Les pages de confidentialité du site nomment la Biblioteka Narodowa (data.bn.org.pl), interrogée pour les livres en polonais seulement : le titre, le nom de famille de l'auteur et, quand le titre ne suffit pas, l'ISBN, par une liaison chiffrée. *Session « site-confidentialite ».*
 
 ## 13. Ce que font les testeurs
 
