@@ -2438,7 +2438,7 @@ When "Version 1.0 is published when" holds, and on the maintainer's word. The RE
 
 **At home, and on several computers**
 
-- **W21 [six] (off)** "Sharing" (Settings › Sharing): while Armarius is open, the other devices of your home find your books, behind a password of eight characters at least: a reading application by a catalogue (OPDS), a browser, which also reads the books, and KOReader, which finds the page reached on another device. For your home, never for the internet: nothing is encrypted.
+- **W21 [six] (off)** "Sharing" (Settings › Sharing): while Armarius is open, the other devices of your home find your books, behind a password of eight characters at least: a reading application by a catalogue (OPDS), a browser, which also reads the books, and KOReader, which finds the page reached on another device. For your home, never for the internet: nothing is encrypted. It is given on the network where you turned it on, and paused on any other until you allow it there.
 - **W22 [six] (off)** "Wi-Fi sync with Armarius (a trial)", for a Kobo: its "Sync" button brings a shelf or the whole library. While it is set so, the Kobo no longer syncs with Kobo's shop, and it may lose highlights made on it: save them first.
 - **W23 [six]** "People" (Settings › People): several people share one library, each with their reading marks, stars, "To read" and goals. No password: whoever is at the window can switch. Nothing changes until a second person is added.
 - **W24 [six]** A library in a synced folder: a book read further on another computer opens there, says on which computer, and offers "Back to where I was".
@@ -2541,7 +2541,7 @@ Eight lines, in English and in French, under the key `"1.0.0"` (`src/whatIsNew.t
 
 #### What depends on line A9
 
-A9 asks whether 1.0 leaves from `main`, with the six fields begun on 2026-12-28 in the evening. It is the maintainer's, and is not answered. In the lists above:
+A9 asks whether 1.0 leaves from `main`, with the six fields begun on 2026-12-28 in the evening. **The maintainer answered yes on 2026-12-31**: the lists stand. In them:
 
 | Field | Lines | On at first? |
 |---|---|---|
@@ -2641,7 +2641,7 @@ Lines of the draft of 2026-12-22 withdrawn: **its eleven lines**, because 0.9.3 
 
 From the journal since 0.9.3, not to be announced:
 
-- **There, but of no use to anyone yet**: "Your books, for Armarius on a phone" in Settings › Sharing (no phone application exists; M-EV6 asks whether it should be off).
+- **There, but of no use to anyone yet**: "Your books, for Armarius on a phone" in Settings › Sharing (no phone application exists; off until turned on, since 2026-12-31).
 - **Built, then taken out**: putting together two folders of one book; the password asked for a Kobo's highlights.
 - **Tried and not built**: TasteDive as a second source for "You might like"; the connector over HTTP.
 - **In the tests only**: the themes Herbarium, Poster and Grand Hotel.

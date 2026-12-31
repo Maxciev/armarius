@@ -1,0 +1,127 @@
+# Check-list avant la version 1.0 : ce qui est fait
+
+Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette page le 31 décembre 2026 pour qu'elle ne tienne plus que ce qui reste. Elles sont ici mot pour mot, sous leurs blocs d'origine : les autres documents les citent par leur identifiant (E5, K5, M-EV2…). Une ligne cochée depuis dans la check-list vient ici au ménage suivant.
+
+## Dit par le mainteneur le 27 décembre 2026
+
+- **La 1.0 sort directement depuis `main`**, sans 0.9.4, avec tout ce qui y est entré et rien de plus.
+- **Elle attend la validation de Google** pour la connexion. **Obtenue le 31 décembre** (K5).
+- **Le connecteur est dans la 1.0.**
+- **Grimoire reste dans la 1.0** tel qu'il est.
+- **Les titres de la bibliothèque restent sous la couverture.** À essayer plus tard : des titres sur une jolie étiquette pour le meuble en bois ou en métal, le seul thème où la question se pose.
+- **Les retours des testeurs arrivent par WhatsApp** ; le mainteneur les donne à la session au fur et à mesure.
+- **Deux testeurs ont répondu.** Quelqu'un d'autre que le mainteneur l'a utilisée une semaine et mise à jour sous Windows et sur un Mac ; personne sous Linux. Aucune faute qui perd, cache ou nomme mal un livre depuis le 22 décembre.
+
+**« Publier ainsi », le 28 décembre** : la 1.0 sort avec deux testeurs et Linux « à l'essai », les deux écrits là où un utilisateur le lit. La session a lu dans les mêmes mots l'accord sur A2 et A3, proposés dans le même message. Cela ne lance pas la publication : elle attend Google (sa validation est venue le 31 décembre), les relectures et les essais ci-dessous, et le tag reste au mainteneur.
+
+## A. À décider
+
+- [x] **A1 [M]** Le connecteur est dans la 1.0 : oui.
+- [x] **A2 [M]** Le budget de la première lecture est « le mur affiché » (2,4 min pour 100 000 livres) ; les notes disent que toutes les couvertures demandent 7,0 min, en fond.
+- [x] **A3 [M]** La lecture après une mise à jour dépasse la première de 47 s à 100 000 livres (1,1 fois) : accepté, et dit dans les notes.
+- [x] **A4 [M]** Les titres restent sous la couverture. L'étiquette sur le meuble en bois : un essai, après la 1.0.
+- [x] **A5 [M]** GMX et WEB.DE : une phrase sous le mot de passe quand l'un des deux est choisi, avec le lien vers leur page. Oui, fait le 28 décembre, dans les 17 langues. Pas essayé avec un vrai compte GMX.
+- [x] **A6 [M]** Le Bridge de Proton : à revoir après la 1.0. D'ici là il reste refusé, et la page du guide le dit (K1).
+- [x] **A7 [M]** HTTP sur l'ordinateur pour le connecteur (C11) : on ne fait rien pour le moment ; le pont `mcpo` est dit dans le guide.
+- [x] **A8 [M]** Grimoire reste dans la 1.0 tel qu'il est.
+- [x] **A9 [M]** La 1.0 sort depuis `main`, avec les six chantiers commencés le 28 décembre au soir ([AFTER-1.0.md](AFTER-1.0.md)) : oui, le 31 décembre. Les lignes C7 à C19 mesurent `main`, au commit gelé après les relectures. Les essais à la main des six chantiers (F10 à F27, le bloc M) se font avant le tag, ou sont écrits « non essayés » dans les notes. La branche `before-the-six-fields` (`cdd9a5f`) ne sert plus à la 1.0.
+
+## B. Testeurs et critères de publication
+
+- [x] **B1 [M]** La 1.0 sort avec deux testeurs, et l'écrit (C17, C18).
+- [x] **B3 [M]** Windows : utilisée une semaine et mise à jour par quelqu'un d'autre.
+- [x] **B4 [M]** Mac : de même.
+- [x] **B5 [M]** Linux sort « à l'essai », et c'est écrit (C17, C18). Les essais du bloc J ne retiennent plus la 1.0.
+- [x] **B6 [M]** Aucune faute qui perd, cache ou nomme mal un livre depuis le 22 décembre.
+
+## C. Ce qu'une session vérifie
+
+- [x] **C1 [S]** Une revue avant le gel de tout le code écrit depuis la 0.9.3 : ce que la fenêtre a le droit de faire, le code, chaque image de la tournée. **Fait le 28 décembre** : la fenêtre n'a rien reçu de trop, mais le code a des défauts à fermer avant la 1.0 (l'audit, « Review of 2026-12-28 », sessions R1 à R4) ; les images de la tournée n'ont pas été regardées ici, elles restent à C7 et C15.
+- [x] **C2 [S]** La revue du courrier et de la connexion (M1 à M6), jamais relus : `mail.rs`, la connexion Google et Microsoft, les permissions dans le coffre du système. **Fait le 28 décembre** : le courrier et la connexion tiennent ; un seul défaut, des adresses de courrier écrites dans le journal des pannes (session R5).
+- [x] **C3 [S]** Les outils du connecteur changés après leur revue : une série sans numéro (217), les étiquettes d'un assistant (224), le résumé ou l'ISBN retiré (226), les suites de « Vous aimerez peut-être » (225). **Fait le 28 décembre** : rien à fermer, tout passe par « Valider » et se reprend.
+- [x] **C4 [S]** Babelio (241, fusionné le 28 décembre) : il écrit dans les fiches et interroge la BnF. **Fait le 28 décembre** : l'annulation reprend tout, mais une ligne douteuse peut cocher un livre, une note ou un « lu » qui n'est pas le bon (session R5).
+- [x] **C5 [M]** L'alerte de GitHub sur le « client secret » de Google a sa réponse.
+- [x] **C6 [S]** Les licences : on ne fait rien pour le moment. La CI refuse déjà toute pull request dont `LICENCES.txt` n'est pas à jour ou dont une licence ne va pas avec la GPL (`licences.mjs --check`). La session de version verra le fichier dans l'installateur et l'application du Mac de la candidate, et l'ouvrir depuis Réglages › À propos.
+
+## D. À la main sous Windows, sur l'installateur de la candidate
+
+- [x] **D8 [M]** Le livre inventé écrit sur la Kobo par la session 68 : retiré.
+
+## E. « Fait ou dit non fait » avant la 1.0
+
+- [x] **E1 [M]** La coupure pour de vrai : essayée, concluante, aucune erreur ; le fichier d'origine est resté à sa place (28 décembre).
+- [x] **E2 [M]** Un disque sans corbeille ; une clé USB avec « déplacer ». **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **E4 [M]** Un index et un lot laissés par la 0.4.0 : clos, plus aucune installation de la 0.4.0 n'existe.
+- [x] **E5 [M]** Le Narrateur sur cinq pages ; le thème de contraste de Windows.
+- [x] **E6 [M]** Alt+Gauche, les boutons latéraux de la souris, la touche de menu.
+- [x] **E7 [M]** Le dossier surveillé : corbeille, dossier sorti puis revenu, réseau, disque débranché.
+- [x] **E8 [M]** Un livre converti, lu sur une vraie liseuse.
+
+## F. Entré depuis la 0.9.3, vu par les tests seulement
+
+- [x] **F1 [M]** « Couverture plus nette » sur une couverture entre deux bandes blanches.
+- [x] **F2 [M]** … sur une couverture trouvée en ligne dans une page blanche ; « Arrêter ».
+- [x] **F3 [M]** Un CBR lu dans la fenêtre, puis converti en CBZ ; un vrai CBR en RAR 5.
+- [x] **F4 [M]** Le PDF d'une bande dessinée fait CBZ, lu sur une liseuse. **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F5 [M]** La fenêtre qui se rouvre à sa place, avec deux écrans.
+- [x] **F6 [M]** Babelio (fusionné le 28 décembre) : votre fichier, ce qu'il propose, puis Ctrl+Z. **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F7 [M]** Le mur groupé par auteur, série et étiquette dans la vraie fenêtre : les petits groupes à la suite sur une étagère, le défilement d'une grande bibliothèque, les flèches du clavier. **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F8 [M]** La colonne du menu dans la vraie fenêtre, thème Omarchy : sa largeur ne change plus quand une couverture est améliorée depuis « À organiser » ; vos étagères au nom long sur deux lignes. **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F9 [M]** La fenêtre réduite à la main jusqu'à son plus petit, 400 par 300 points (elle s'arrêtait à 900 par 600) : le mur sur une seule colonne de couvertures, le tableau, la page d'un livre, un livre lu, « À organiser », les Paramètres ; fermée petite, elle se rouvre petite ; ouverte pour la première fois (un dossier de données neuf), elle fait toujours 900 par 600 au moins. Vu dans Edge seulement (journal, « The window made as small as one column of covers »). **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F10 [M]** Les champs à soi, à votre main (la tournée les essaie déjà sur une bibliothèque inventée, colonnes écrites par calibre comprises) : Paramètres › Ma bibliothèque, un champ de chaque sorte ; un livre rempli, puis plusieurs à la fois ; la colonne dans le tableau, le tri, les filtres ; un champ retiré, puis Ctrl+Z ; les colonnes de calibre sur une copie (avec D5) : chaque sorte de colonne, une à plusieurs valeurs, une note, Ctrl+Z, puis la copie rouverte dans calibre. **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F12 [M]** Une bibliothèque qui a des champs, ouverte par une 0.9.3 : les valeurs sont encore là après la modification d'un livre. **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F13 [M]** « Livres manquants » dans la vraie fenêtre, après « Vérifier cette série » : The Chronicles of the Black Company est comparée à sa propre liste Hardcover et « They Cry » (tome 12) manque ; Darkblade et Knights of Bretonnia n'ont plus de manquants (leurs omnibus sont rangés dans « Warhammer Chronicles ») ; The Long Price Quartet montre les tomes 3 et 4. Vu sur une copie de l'index, avec l'outil de vérification seulement (journal, « The right list of a series, and the books that hold several volumes »). **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F14 [M]** Le texte de toute la bibliothèque (« Dans le texte ») : l'index fait sur votre vraie bibliothèque. Combien de temps, combien de place, et la fenêtre reste-t-elle vive pendant ce temps, sur le portable et sur batterie ? Mesuré sur des livres inventés seulement : 37 Mo pour 100 Mo de texte, 10 000 livres en 3 min 24 ; aucun PDF parmi eux. **Essayé par le mainteneur le 31 décembre 2026 : bon.**
+- [x] **F16 [M]** Un assistant connecté peut lire ce que contiennent vos champs à soi, une fois allumé un interrupteur de Paramètres › Assistant, éteint d'origine : oui, le 31 décembre. Fait le même jour, dans les 17 langues (« Lire ce que contiennent vos propres champs ») : éteint, aucune valeur n'est dans une réponse ; allumé, `book_get` les donne, dites « écrites par d'autres ». Vu par les tests et dans l'aperçu, sur une branche partie de `8db0f2f` ; pas par un vrai assistant (F28).
+
+## G. Les livres envoyés par courrier
+
+- [x] **G1 [M]** Un vrai compte avec un mot de passe d'application : « Essayer », le message reçu.
+- [x] **G2 [M]** Un vrai Kindle, l'adresse approuvée : un EPUB reçu, son titre, son auteur, sa couverture.
+- [x] **G3 [M]** L'adresse non approuvée chez Amazon : ce qu'Amazon écrit.
+- [x] **G4 [M]** Un fournisseur qui refuse : les mots affichés sont justes.
+- [x] **G6 [M]** Connecté chez Google : un livre reçu sur le Kindle.
+- [x] **G7 [M]** Connecté chez Microsoft, adresse Outlook.com : un livre reçu.
+
+## H. Le connecteur (essayé sur le build de `c5e540d` ; le build d'essai est depuis le 31 décembre celui de `2428f6f`, dans `armarius-with-connector-next`)
+
+- [x] **H1 [M]** Claude Desktop : Armarius s'ouvre à la première question, pas avant.
+- [x] **H8 [M]** « À organiser » mesuré avec un vrai assistant.
+
+## I. Le Mac
+
+- [x] **I1 [T]** L'image disque ouverte sur un Mac : macOS nomme Alder'Hand.
+- [x] **I2 [T]** La mise à jour vue sur un Mac.
+
+## J. Linux
+
+- [x] **J5 [M]** Sous Omarchy, avec une AppImage qui contient la 250 (`d615be4`) : la fenêtre dans un tiers d'écran, puis dans une place basse ; la bibliothèque, la page d'un livre, le lecteur, les réglages. Tout fonctionne (journal, « Seen on Omarchy: the small tiles »).
+
+## K. Le site et le reste
+
+- [x] **K5 [M]** La validation de Google : demandée le 27 décembre, **obtenue le 31** pour `gmail.send`. Le 28, Google a envoyé sa liste de contrôle, et l'examen ne reprend qu'une fois ce mail répondu. **Fait le 29** par le mainteneur : le site envoyé à son hébergeur (la page de confidentialité dit que l'envoi par courrier fait partie de la 1.0), puis le mail répondu (`docs/MAIL.md`, « Google's checklist »). Le 31, la console dit « In production », et le mainteneur s'est connecté sans l'écran « Google hasn't verified this app ». À ne pas changer sans une nouvelle demande : le nom, le logo, les adresses et le domaine de l'écran de Google, les permissions (`docs/MAIL.md`, « Google's review has passed »).
+- [x] **K8 [S]** **Fait le 31 décembre.** Après la réponse de Google (K5) : « mail » devient « e-mail » dans l'anglais de la fenêtre (« By mail », « Send by mail to… », « mail address »), comme sur le site. Pas avant : le texte envoyé à Google cite « Send by mail to my Kindle », et la vidéo le montre.
+- [x] **K9 [M]** (fait le 31 décembre, à la demande du mainteneur ; journal, « The work folders ») Les dossiers de build Rust (`src-tauri/target`) que le ménage du 30 décembre a laissés, à vider ou à garder (journal, « The Rust build folders ») : ceux des quatre sessions alors en cours (`nw1-server-rust` 112 Go, `of1-fields-rust` 42 Go, `suspicious-haibt` 31 Go, `tx2-text-window` 24 Go), à vider par `cargo clean -p armarius` une fois leur pull request fusionnée ; `angry-dubinsky` et `vigilant-meitner` (62 Go à eux deux), compilés le 30 au matin sans session connue ; `D:\Armarius\work\night\src` (47 Go), dont le dossier `release` sert à préparer le build d'essai suivant ; `D:\Armarius\work\s41` (7 Go). Ce qu'ils sont devenus : ceux des sessions sont partis avec leurs dossiers de travail, une fois les sessions archivées ; celui du build d'essai garde son `release` (4 Go) et perd son `debug` (42 Go) ; ceux de `work\s41`, `work\s40` et `work\s34` sont supprimés.
+- [x] **K14 [M]** **Oui, dit le 31 décembre** : au rangement, Armarius demandera Wikidata en ligne pour un livre qui n'est pas en anglais et qu'aucune autre source n'a mis dans une série. Après la 1.0, et sans fichier de Wikidata ni de Wikipédia sur armarius.app. Une session l'écrira (feuille de route, « Missing books, buying, organizing ») : la règle qui écarte les collections d'éditeur (5 séries fausses sur 18 à l'essai), et son essai sur de vrais livres en portugais ; le titre original n'est pas pris à Wikidata (11 donnés par lui seul, 11 faux). (Journal, « Wikidata and Wikipedia as a file on armarius.app ».)
+
+## M. Les six chantiers
+
+- [x] **M-NWR1 [S]** (fait le 29 décembre ; docs/NETWORK.md, « By the session that put NWR's findings right ») Le serveur du partage relu (NWR, 29 décembre ; l'audit, « Review of 2026-12-29, on the home server », constat 1). À corriger avant d'offrir le partage : l'adresse d'un Kobo, une fois acceptée, fait oublier les mauvais mots de passe de celui qui l'envoie (mesuré : 270 mauvais mots de passe en 0,3 s, aucune attente). Compter à part les mauvais mots de passe et les mauvaises adresses de Kobo ; le test : neuf mauvais mots de passe, l'adresse d'un Kobo, deux autres, et le second attend.
+- [x] **M-NWR2 [M]** (décidé le 31 décembre : oui ; écrit le même jour, docs/NETWORK.md, « By the session of 2026-12-31 ») (NWR, constat 2) Le partage n'est donné que sur le réseau où il a été allumé ; ailleurs il est en pause, et la fenêtre propose « Partager aussi sur ce réseau ». HTTPS, demandé le même jour, est gardé pour l'application du téléphone (docs/NETWORK.md, décision 5).
+- [x] **M-NWR3 [S]** (fait le 29 décembre ; docs/NETWORK.md, « By the session that put NWR's findings right ») (NWR, constat 12) À corriger avant d'offrir le partage : l'adresse d'un Kobo peut marquer « lu », au jour qu'elle dit, n'importe quel livre de son étagère, et rien ne le reprend (ni Ctrl+Z, ni `history/`). Mesuré sur trois livres inventés. Garder la fiche d'avant dans `history/` pour une lecture venue du réseau, et montrer dans « Qui s'est connecté aujourd'hui » combien de fiches chaque appelant a écrites.
+- [x] **M-NWR4 [S]** (fait le 29 décembre ; docs/NETWORK.md, « By the session that put NWR's findings right ») (NWR, constat 15) À corriger avant d'offrir le partage : `scripts/risk.mjs` ne nomme ni `src-tauri/src/served/` ni `src-tauri/src/commands/served.rs`. Un changement de « qui reçoit une réponse » ou de « quel fichier est donné » se fusionne sans être relu par un autre. Ajouter la zone.
+- [x] **M-NWR5 [M]** (décidé le 31 décembre : oui ; écrit le même jour) (NWR, constat 9) Une recherche venue du réseau ne trouve plus rien par ce qu'aucune page ne montre : lu, note, organisé, ajouté, et les mots de vos champs à vous (ces derniers étaient trouvés même tapés seuls, ce que la relecture n'avait pas vu).
+- [x] **M-NWR6 [S]** (fait le 29 décembre ; docs/NETWORK.md, « By the session that put NWR's findings right ») (NWR) Les constats de poids faible, à peser par la session qui tient le serveur, sans retenir le partage : 3 et 4 (l'attente ne vaut que par adresse, « password » est accepté, personne n'est prévenu des essais), 5 (64 connexions muettes tiennent leur adresse dehors), 6 et 7 (ce qui est dit sans mot de passe ; l'adresse des surlignages dit si un livre est dans la bibliothèque), 8 (une recherche sans longueur), 10 (l'adresse d'un Kobo survit au changement de mot de passe), 13 (des fichiers récrits en entier à chaque appel, jusqu'à 20 Mo), 14 (un nom d'utilisateur de KOReader ne protège rien : le dire).
+- [x] **M-EV2 [M]** (décidé le 30 décembre : corriger maintenant, puis relire) Les personnes d'une bibliothèque, côté Rust (EV2, [PR 323](https://github.com/Maxciev/armarius/pull/323)). La septième relecture dit `PASS`. Rien n'en est visible : la fenêtre des personnes est EV3.
+- [x] **M-EV6 [M]** (décidé le 31 décembre : oui, pas d'application pour téléphone pour le moment, à prévoir ensuite ; écrit le même jour) « Vos livres, pour Armarius sur un téléphone » est éteint d'origine. Qui a déjà enregistré un réglage du partage garde le sien. À rallumer d'origine le jour où une application existe (M-EV4).
+- [x] **M-IT1 [S]** Avant la prochaine version publiée : les pages de confidentialité du site (dépôt `armarius-site`, toutes les langues) nomment OPAC SBN, le catalogue des bibliothèques d'Italie, interrogé pour les livres en italien seulement : il reçoit le titre, le nom de famille de l'auteur et l'ISBN, **sans chiffrement**, le protocole des bibliothèques n'en ayant pas. **Fait** : `armarius-site`, pull request 20 (30 décembre). Relu le 31 décembre dans les sept langues, contre le code de `main` à `8db0f2fe` : l'hôte, les deux ports, ce qui part et l'absence de chiffrement y sont. Déjà en ligne ce jour-là, dans les sept langues.
+- [x] **M-DE1 [S]** Avant la prochaine version publiée, avec M-IT1 : les pages de confidentialité du site nomment aussi la Deutsche Nationalbibliothek (services.dnb.de), interrogée pour les livres en allemand seulement : elle reçoit le titre, le nom de famille de l'auteur et l'ISBN, par une liaison chiffrée. **Fait le 31 décembre** : `armarius-site`, pull request 22, dans les sept langues, d'après le code de `main` à `8db0f2fe` (`dnb.rs`). En ligne avec L4.
+- [x] **M-ES2 [S]** Avant la prochaine version publiée, avec M-IT1 et M-DE1 : les pages de confidentialité du site nomment aussi la Biblioteca Nacional de España (catalogo.bne.es), interrogée pour les livres en espagnol seulement : elle reçoit le titre, un ou deux noms de l'auteur et l'ISBN, par une liaison chiffrée. **Fait le 31 décembre** : `armarius-site`, pull request 22, dans les sept langues, d'après le code de `main` à `8db0f2fe` (`bne.rs`) ; si M-ES1 fait retirer la BNE, sa ligne est à ôter des sept pages. En ligne avec L4.
+- [x] **M-PL1 [S]** Avant la prochaine version publiée, avec M-IT1 : les pages de confidentialité du site nomment aussi la Biblioteka Narodowa (data.bn.org.pl), interrogée pour les livres en polonais seulement : elle reçoit le titre, le nom de famille de l'auteur et, quand le titre ne suffit pas, l'ISBN, par une liaison chiffrée. **Fait le 31 décembre** : `armarius-site`, pull request 22, dans les sept langues, d'après le code de `main` à `8db0f2fe` (`bn_pl.rs`). En ligne avec L4.
+
+## N. L'audit du design (30 décembre)
+
+- [x] **N1 [S]** Les lots A (le formulaire et la sortie du lecteur au clavier), C (titres longs et grands nombres) et E (dettes d'accessibilité), lancés le 30 décembre : une session par lot, qui regarde d'abord si chaque constat tient encore sur `main`. A est fait le 30 décembre. C aussi, et C8 (la couverture entière du mur) avec le lot B. E est fait le 30 décembre ; reste à l'essayer avec un lecteur d'écran et avec les thèmes de contraste de Windows. D (ce qui bouge sous la main, la petite fenêtre) est fait le 30 décembre ; reste à l'essayer dans la vraie fenêtre (N5). G (le premier regard, la palette, l'aide) est fait le 30 décembre ; reste à l'essayer dans la vraie fenêtre (N7). **Clos le 31 décembre 2026 : les cinq lots sont faits ; ce qui reste à voir dans la vraie fenêtre est aux lignes O12 (lot E), N5 (lot D) et N7 (lot G).**
+- [x] **N3 [S]** La couverture qui voyage vers la fiche (H4) : chronométrée le 30 décembre dans la fenêtre de publication, dix départs de chaque côté. Le titre est dessiné à 39,7 ms, pour 41,1 ms avant : elle reste.
+- [x] **N9 [M]** Omarchy, la ligne sous le titre d'une couverture : votre choix du 31 décembre, sur images, est de garder 13 px en resserrant les lettres. C'est fait : 185 lignes coupées sur 480 dans l'aperçu, pour 455.
+- [x] **N10 [S]** Les autres restes des lots : faits le 31 décembre (le formulaire d'un livre, les poignées du tableau, la petite fenêtre, le chêne clair, le texte à copier, la barre de sélection). Vus dans l'aperçu seulement.
