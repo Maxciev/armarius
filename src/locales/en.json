@@ -1536,7 +1536,7 @@
   },
   "collect": {
     "title": "Organize books in my library",
-    "limits": "For now the sources are searched in English: books in other languages get fewer answers. Hardcover is asked only when a key is saved in Settings.",
+    "limits": "Each book is searched for in its own language. Some languages have fewer sources, and get fewer answers. Hardcover is asked only when it is connected in Settings.",
     "needLibrary": "To organize books in your library, first create your Armarius library.",
     "name": "Name of this batch",
     "defaultName": "Batch of {{date}}",

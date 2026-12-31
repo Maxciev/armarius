@@ -1605,7 +1605,7 @@
   },
   "collect": {
     "title": "Organizar livros da minha biblioteca",
-    "limits": "Por enquanto, as fontes são consultadas em inglês: livros em outros idiomas recebem menos respostas. O Hardcover só é consultado quando há uma chave salva nas configurações.",
+    "limits": "Cada livro é buscado no seu próprio idioma. Alguns idiomas têm menos fontes e recebem menos respostas. O Hardcover só é consultado quando está conectado nas Configurações.",
     "needLibrary": "Para organizar livros da sua biblioteca, crie primeiro sua biblioteca do Armarius.",
     "name": "Nome deste lote",
     "defaultName": "Lote de {{date}}",

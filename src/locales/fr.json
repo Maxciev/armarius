@@ -1605,7 +1605,7 @@
   },
   "collect": {
     "title": "Organiser des livres de ma bibliothèque",
-    "limits": "Pour l’instant les sources sont interrogées en anglais : les livres dans d’autres langues reçoivent moins de réponses. Hardcover n’est interrogé que si une clé est enregistrée dans les Paramètres.",
+    "limits": "Chaque livre est cherché dans sa propre langue. Certaines langues ont moins de sources, et reçoivent moins de réponses. Hardcover n’est interrogé que s’il est connecté dans les Paramètres.",
     "needLibrary": "Pour organiser des livres de votre bibliothèque, créez d’abord votre bibliothèque Armarius.",
     "name": "Nom de ce lot",
     "defaultName": "Lot du {{date}}",

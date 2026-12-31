@@ -1536,7 +1536,7 @@
   },
   "collect": {
     "title": "Kitaplığımdaki kitapları düzenle",
-    "limits": "Şimdilik kaynaklarda İngilizce arama yapılıyor: Başka dillerdeki kitaplar için daha az yanıt gelir. Hardcover’a yalnızca Ayarlar’da bir anahtar kayıtlıysa sorulur.",
+    "limits": "Her kitap kendi dilinde aranır. Bazı diller için daha az kaynak vardır, bu yüzden daha az yanıt gelir. Hardcover’a yalnızca Ayarlar’da bağlıysa sorulur.",
     "needLibrary": "Kitaplığınızdaki kitapları düzenlemek için önce Armarius kitaplığınızı oluşturun.",
     "name": "Bu paketin adı",
     "defaultName": "{{date}} tarihli paket",

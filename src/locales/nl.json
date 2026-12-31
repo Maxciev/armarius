@@ -1536,7 +1536,7 @@
   },
   "collect": {
     "title": "Boeken uit mijn bibliotheek ordenen",
-    "limits": "Voorlopig worden de bronnen in het Engels doorzocht: boeken in andere talen krijgen minder antwoorden. Hardcover wordt alleen geraadpleegd als er in Instellingen een sleutel is opgeslagen.",
+    "limits": "Elk boek wordt in zijn eigen taal gezocht. Voor sommige talen zijn er minder bronnen en dus minder antwoorden. Hardcover wordt alleen geraadpleegd als het in Instellingen is gekoppeld.",
     "needLibrary": "Maak eerst je Armarius-bibliotheek aan om boeken uit je bibliotheek te ordenen.",
     "name": "Naam van deze batch",
     "defaultName": "Batch van {{date}}",
