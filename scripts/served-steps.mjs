@@ -62,8 +62,14 @@ async function played(kit) {
   /** The card of a line of the window's. */
   const cardAt = (line) => [...folders].find(([, folder]) => folder === join(copy.library, line.path))?.[0];
 
+  // (once a library had several people, `life-people`, a name nobody there has writes on no card:
+  // the KOReaders are then the first person's, by their name)
+  const people = join(copy.library, ".armarius", "people.json");
+  const first = existsSync(people) ? JSON.parse(readFileSync(people, "utf8")).people.find((person) => person.id === "first")?.name : null;
+
   const world = {
     server,
+    ...(first ? { user: first } : {}),
     password: PASSWORD,
     fileOf: (address) => {
       const [, , id, format] = address.split("/");
