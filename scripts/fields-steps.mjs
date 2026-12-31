@@ -210,7 +210,13 @@ export async function fieldSteps(kit) {
     for (const label of labels.slice(2)) if (!MADE.some(({ name }) => name === label)) await tick(label, false);
     for (const { name } of MADE) if (!(await tick(name, true))) throw new Error(`“${name}” is not among the columns`);
     await page.clickOn(".table-columns summary");
-    if (!(await until(`${W}.find(".book-table-head button", "^Page count")`))) throw new Error("the column “Page count” is not in the table's head");
+    if (!(await until(`${W}.find(".book-table-head button", "^Page count")`))) {
+      // (the narrowest window shows the title and the authors alone: the columns that do not fit stay chosen, and say so in the list)
+      const away = await page.eval(`[...document.querySelectorAll(".table-columns-list .table-column-away")].map((l) => l.textContent.trim())`);
+      if (!away.includes("Page count")) throw new Error("the column “Page count” is not in the table's head");
+      await picture("fields-table");
+      return "too narrow for a column more: it is told apart in the list";
+    }
     await press(".book-table-head button", null, { words: "^Page count" });
     const first = (text) => `document.querySelector(".book-table .book-table-row")?.textContent.includes(${JSON.stringify(text)})`;
     // (the books without a number are last, whichever the way: the first press puts one first)
