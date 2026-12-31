@@ -306,6 +306,8 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
             await more();
           } catch (error) {
             lost.push(`${name} (${theme}, ${lang}, ${size.join("x")}): ${error.message.slice(0, 200)}`);
+            // (said at once too: the list is written at the end, which a browser that went away does not reach)
+            console.log(`not opened: ${lost.at(-1)}`);
             await page.picture(join(folder, `${name}-LOST.png`)).catch(() => {});
           }
         };

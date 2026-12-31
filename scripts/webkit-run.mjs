@@ -279,13 +279,18 @@ async function startWindow(options, place, env) {
       await sleep(500);
     },
     // The driver answers before it has ended Armarius. Stopped at once, it left it there one time in
-    // fifteen, its window open and nobody to close it: the Armarius started next found it, handed it
+    // thirty, its window open and nobody to close it: the Armarius started next found it, handed it
     // what it was started with and ended, as a second one does, and its window was waited for in vain
-    // for five minutes. So the driver goes once Armarius has.
+    // for five minutes. So the driver goes once Armarius has; and it is waited for in its turn, or the
+    // next one finds its port taken.
     stop: async () => {
       await driver.close();
       const ended = await gone(pid);
-      child.kill();
+      if (child.exitCode === null && child.signalCode === null) {
+        const over = new Promise((done) => child.once("exit", done));
+        child.kill();
+        await over;
+      }
       children.delete(child);
       if (ended) return;
       process.kill(pid, "SIGKILL");
