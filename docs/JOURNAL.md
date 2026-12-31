@@ -6787,6 +6787,8 @@ What the eight lots of [DESIGN-AUDIT.md](DESIGN-AUDIT.md) named and did not fix.
 
 **Looked at**: light, dark and light oak, The Grid and Omarchy, in English and German, for the form, the head and its "⋯", Settings and the selection bar, mostly at 400 by 600; the wall in light oak at the three sizes; Settings at 1,280 by 820 and 900 by 600.
 
+**A test of the connector that failed once on GitHub**, on this very commit, whose other run was green: an assistant's order of sixty books went past the 25 seconds a call may last. In that run no test ended for 31 seconds. Each book proposed is written down to the disk, 61 files for the call: 1.6 s on this computer. Tried here with each writing held 0.43 s: the same refusal at 25.0 s; with the limit of the tests at 120 s, the call ends in 28.6 s and the test passes. The limit an assistant meets is still 25 seconds.
+
 **Seen, and left**: the dialog that edits several books takes 1 for a first number that is none, without a word (`EditDialog.tsx`).
 
 **Not tried**: Armarius's own window, WebKit (Mac, Linux), a screen reader, a real finger.
