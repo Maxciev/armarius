@@ -6645,6 +6645,37 @@ Asked by the maintainer a day after the build folders: what is too much on D:, a
 
 **Not done**: the runs still leave their copy, and it is the rule that asks the session to remove it. A run that removes its own copy when it ends well is a change to `window-run.mjs`, not made here. **Not touched**: the sessions' temporary folders on C: (25.8 GB, of which one output of a background command, 5.2 GB); seven worktrees of agents, from 2026-12-04 to 12-29; 437 local branches, 412 of them merged. **Not tried**: a start of the window on one of the 18 sets left, to see that it still opens.
 
+### A run removes its own copy of the library (2026-12-31)
+
+What the entry above left undone. `pages`, `first`, `look` and `words` (in the window) of `window-run.mjs` now remove the copy of the made-up library they worked on, when they ended well. `--keep` leaves it. A run that did not end well leaves it too, and says where.
+
+- **What is removed** is decided in one place, `scripts/run-copy.mjs`: folders named in advance (`library`, `data`, `webview`; of `first`, `sources`, `calibre`, `loose`, `empty`), right inside the run's own folder, that were not there when the run began. The pictures, the tables and the logs stay. Its 13 tests try what it must never name: a folder in the libraries that are only read, or one that holds them, a disk's root, a path in place of a name, a link to the library where the copy should be or inside it.
+- **Refused before anything is copied**: a run whose folder is in `--from`, or that finds a folder of a copy there already. Tried: `pages`, `first` and `look` with their folder in `s26/w`, `words` with a disk's root. `look` and `words` still refuse the folder of an earlier run: they know it by its table, as its library is gone.
+- **"Did not end well"** is a step that failed, an error, or a page `look` or `words` did not reach (`look` and `words` still end with the code 0 then, as before).
+
+**In the window** `[measured]`, one release build, `s26/w` at 1,000 books, no e-reader plugged in; sizes added up, in MB:
+
+| Run | Ended | In its folder after | Of which the copy |
+|---|---|--:|--:|
+| `pages`, 28 steps (`--only`) | well | 90.6 (86 pictures, `run.md`, the 3 files of `inbox`) | 0 |
+| `pages --keep`, four steps | well | 861.9 | 828.9 |
+| `pages`, every step | failed at `fields-conflict` | 900.2 | 851.7 |
+| `first` | failed | 428.5 | 424.6 |
+| `look`, two pages, one theme, one size | well | 1.0 | 0 |
+| `words`, two pages, two languages, one size | well | 2.8 | 0 |
+
+`s26/w/1000/library` before and after: 3,202 files, the newest of 2026-12-20 10:36:46 UTC.
+
+**Three things the runs found, not put right here** (two are the script waiting for what the application no longer does):
+
+- `pages`, `fields-conflict`: the step waits for "Two versions of the list of your fields", and since `91c31c81` the two are put together without asking `[seen]`. Skipped alone, the steps after it fail: it also puts the wall back.
+- `pages`, `life-brought`: "To read" holds two books where the step expects another list. The cause was not looked for.
+- `first` cannot end well: it waits for the question of the theme and for the end's message at once, and since `3e6064e6` the question comes once the message is closed `[seen]` (`App.tsx`).
+
+**Not tried**: `pages` whole, for these reasons: the steps after `life-brought` (mail, the connector, sharing, "You might like") did not run with the removal at their end. `first` ending well: what it left was removed afterwards by the same function, which kept its 10 pictures and its table (3.9 MB). One `pages --keep` stopped after 8 s with the code 127 and no word, just after the copy; the same command then ran to its end, and the cause is not known. A run killed that way says nothing of its copy, but its first line names the folder.
+
+**Left as they were**: `taking-run.mjs`, which empties its folder at its next start; `guide` and `adopt`, which make their own books; `webkit-run.mjs`, which runs on GitHub's machines. No hard links to `s26/w`: a write in place would reach the library itself.
+
 ### The design of the window, audited (2026-12-28 to 30)
 
 Asked by the maintainer: an audit of the design of the application, step by step, each step read by them before the next. Nothing of the application was changed. The page is [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 48 findings in eight lots, each with its correction and what was seen, measured or only thought.

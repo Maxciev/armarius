@@ -70,11 +70,11 @@
 //       text" at each start, from its last key to the books found drawn. Compare the other figures
 //       only with a run that had --text too: the index is open.
 //
-//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>] [--only <step,…>] [--theme <t>] [--size <w>x<h>]
+//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>] [--only <step,…>] [--theme <t>] [--size <w>x<h>] [--keep]
 //       What a person does at each release, in the application built for release (session 40).
 //       The made-up library <from>/<books> (as `prepare` makes it: library/ and measure/data/) is
 //       first copied into <work>/pages-<date>/, with its data folder and a new WebView2 folder:
-//       <from> is only read, and the copy is kept. Twelve of its folders are renamed "Title (900+n)",
+//       <from> is only read, and the copy is removed at the end (see "What a run leaves"). Twelve of its folders are renamed "Title (900+n)",
 //       as calibre names them, for the renaming. Then, one after the other, each with its picture
 //       (PNG, in <out>, by default the copy's folder):
 //       - every page opened (the wall, a cover's menu, the palette, the table, a book, home, series,
@@ -176,7 +176,7 @@
 //       at the first opening, <runs> times: from the click on "Use this folder", the time to the
 //       first book drawn and to the end (session N3 of the audit). See `adopt` below.
 //
-//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--calibre <library>] [--out <folder>]
+//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--calibre <library>] [--out <folder>] [--keep]
 //       The first minute (session 52 of the audit), as on a computer that never had Armarius: an
 //       empty data folder each time, three starts. From the made-up library <from>/1000/library
 //       (only read), a calibre library and a folder of loose book files of <books> books are made
@@ -255,11 +255,11 @@
 //       everything again), so that a run after a correction only looks. Written to <out>/words.md
 //       and words.json. See scripts/words.mjs.
 //
-//   node scripts/window-run.mjs words --work <folder> --from <libraries> [--out <folder>] [--langs ar,he] [--pictures ar,he]
+//   node scripts/window-run.mjs words --work <folder> --from <libraries> [--out <folder>] [--langs ar,he] [--pictures ar,he] [--keep]
 //       The same look in the application's own window, on a copy of <from>/1000: each language
 //       chosen in Settings › Language, then every page, menu and dialog that changes nothing.
 //
-//   node scripts/window-run.mjs look --work <folder> [--from <libraries>] [--out <folder>] [--themes light,dark,oak] [--theme-files <a theme's file>,…] [--sizes 1280x820,900x600] [--langs en] [--only <states>]
+//   node scripts/window-run.mjs look --work <folder> [--from <libraries>] [--out <folder>] [--themes light,dark,oak] [--theme-files <a theme's file>,…] [--sizes 1280x820,900x600] [--langs en] [--only <states>] [--keep]
 //       The pictures WebKit's are put beside (session 69): the pages, the menus and a book being read,
 //       each at that size at one pixel to one, whatever the screen, on a copy of <from>/1000. The same
 //       tour as `scripts/webkit-run.mjs look` takes on Linux: a picture has the same name in both.
@@ -274,8 +274,18 @@
 // start to the first window), given by --app.
 //
 // While it runs, the window must stay on the screen, uncovered: a hidden WebView2 slows its
-// frames down. Use nothing else on the computer, as for any measure. The libraries and the work
-// folder are not removed: remove <work> when done.
+// frames down. Use nothing else on the computer, as for any measure.
+//
+// What a run leaves. `pages`, `first`, `look` and `words` (in the window) work on a copy of a made-up
+// library, 0.7 GB at 1,000 books, and remove it when they ended well: the folders `library`, `data`
+// and `webview` of the run's own folder (of `first`: `sources`, `calibre`, `loose` and `empty`, the
+// folders it made and what each start left). The pictures, the tables, the logs and everything else
+// stay. With --keep the copy stays. It stays too when the run did not end well (a step that failed, an
+// error, a page `look` or `words` did not reach), and the run says where it is, to be looked at. Only
+// what the run made in its own folder is ever removed (scripts/run-copy.mjs): a run whose folder is in
+// <from>, or that finds a folder of the copy there already, stops before it copies anything.
+// `prepare`, `time`, `memory`, `drag`, `sharp`, `adopt` and `guide` remove no library: what they made
+// or were given in <work> stays, to be removed when done.
 
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -292,6 +302,7 @@ import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { readerSteps } from "./reader-steps.mjs";
+import { COPIED_FIRST, runCopy } from "./run-copy.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { hardcoverStandIn } from "./hardcover-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
@@ -312,7 +323,16 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "text" || key === "only-pages" || (key === "themes" && (rest[i + 1] ?? "--").startsWith("--")))
+    if (
+      key === "small-covers" ||
+      key === "home" ||
+      key === "no-sharp" ||
+      key === "gc" ||
+      key === "text" ||
+      key === "only-pages" ||
+      key === "keep" ||
+      (key === "themes" && (rest[i + 1] ?? "--").startsWith("--"))
+    )
       options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
@@ -363,6 +383,9 @@ function libraryPlace(work, books) {
   const base = join(resolve(work), String(books));
   return { base, library: join(base, "library"), measure: join(base, "measure"), data: join(base, "measure", "data"), webview: join(base, "webview") };
 }
+
+/** What a run that makes a copy only reads: the made-up library, and every one beside it when --from names them. */
+const onlyRead = (options, books) => [libraryPlace(options.from ?? options.work, books).base, ...(options.from ? [resolve(options.from)] : [])];
 
 function prepare(options) {
   if (!options.work) usage("--work is needed");
@@ -1600,6 +1623,7 @@ async function pages(options) {
   // The copy: the library, its data folder (the index, the thumbnails) and a new folder for
   // WebView2. The made-up library is only read; everything the gestures change is the copy's.
   const copy = { library: join(out, "library"), data: join(out, "data"), webview: join(out, "webview") };
+  const made = runCopy(out, { read: onlyRead(options, books), keep: options.keep });
   console.log(`copying ${from.library} into ${out}…`);
   mkdirSync(out, { recursive: true });
   cpSync(from.library, copy.library, { recursive: true });
@@ -3445,6 +3469,7 @@ ConvertTo-Json -Compress @($out)`;
     console.error(`\nThe run FAILED at "${failed.name}": ${failed.error}`);
     process.exit(1);
   }
+  made.ended();
 }
 
 // ---------------------------------------------------------------- A folder taken in
@@ -3677,6 +3702,7 @@ async function first(options) {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
   const out = resolve(options.out ?? join(options.work, `first-${stamp}`));
   if (existsSync(out)) usage(`${out} is there already`);
+  const copies = runCopy(out, { copied: COPIED_FIRST, read: [...onlyRead(options, 1000), ...(options.calibre ? [resolve(options.calibre)] : [])], keep: options.keep });
   mkdirSync(out, { recursive: true });
   const sources = { calibre: join(out, "sources", "Calibre Library"), loose: join(out, "sources", "loose"), empty: join(out, "sources", "empty") };
   console.log(`making a calibre library and a folder of loose files from ${made}…`);
@@ -3818,6 +3844,7 @@ async function first(options) {
   writeFileSync(join(out, "first.md"), `${lines.join("\n")}\n`);
   console.log(`written: ${join(out, "first.md")}`);
   if (failed) process.exit(1);
+  copies.ended();
 }
 
 // ---------------------------------------------------------------- The system's own mouse
@@ -4402,7 +4429,7 @@ else if (command === "drag") await drag(options);
 else if (command === "sharp") await sharpCheck(options);
 else if (command === "look") {
   if (!options.work) usage("--work is needed");
-  await lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, sleep, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232) });
+  await lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, read: onlyRead(options, 1000), sleep, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232) });
 } else if (command === "guide") {
   if (!options.work || !["en", "fr", "de", "es"].includes(options.lang)) usage("--work and --lang en, fr, de or es are needed");
   NETWORK = false;
@@ -4429,6 +4456,17 @@ else if (command === "look") {
     NETWORK = false;
     const from = libraryPlace(options.from ?? options.work, 1000);
     if (!existsSync(join(from.data, "config.json"))) usage(`no data folder for 1000 books in ${options.from ?? options.work}: run "prepare --books 1000" first`);
-    await wordsInWindow(options, { start, stop, untilLoaded, sizeWindow, sleep, root: ROOT, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232), from });
+    await wordsInWindow(options, {
+      start,
+      stop,
+      untilLoaded,
+      sizeWindow,
+      sleep,
+      root: ROOT,
+      app: resolve(options.app ?? DEFAULT_APP),
+      port: Number(options.port ?? 9232),
+      from,
+      readOnly: onlyRead(options, 1000),
+    });
   }
 } else usage();

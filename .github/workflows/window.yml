@@ -38,6 +38,7 @@ on:
       - "scripts/webkit-run.mjs"
       - "scripts/safari-session.mjs"
       - "scripts/look.mjs"
+      - "scripts/run-copy.mjs"
       - "scripts/words.mjs"
       - "scripts/hostile*"
       - "scripts/sources-stand-in.mjs"
