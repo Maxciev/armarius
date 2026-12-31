@@ -76,6 +76,7 @@ A session that needs a decision, a password, a device in someone's hands or a tr
 **A line left to the maintainer is answered in one word.** The maintainer's time is what the work waits for most: on 2026-12-31 the check-list held 79 open lines of theirs, against 26 of a session's.
 
 - **A choice** starts with "**À décider.**" (the check-list is in French) and holds, in this order: the question, asked so that yes or no answers it; "**Recommandé :**", what the session would do and the one reason that weighs most, with what it costs; "**Si oui :**", what happens next and who does it; "**Si non :**" where that is not plain. A recommendation is the session's own and decides nothing: nothing is built on it before the maintainer's word.
-- **A trial** says where to go, what to do and what must be seen, so that "good" answers it, or what was seen instead.
+- **A trial** says where to go, what to do and what must be seen, so that "good" answers it, or what was seen instead: numbered steps, then "**Bon si :**". It goes in the sitting it belongs to (the same place, the same device), not at the end of the page.
+- The page holds what is left. The lines ticked are moved, word for word, to [docs/CHECKLIST-1.0-FAIT.md](docs/CHECKLIST-1.0-FAIT.md) when the page is tidied; an identifier found nowhere in the page is looked for there.
 - A line the maintainer cannot answer without reading another document first is not ready: what they need from that document is in the line.
 - `node scripts/scorecard.mjs` counts what waits and names the open choices; its test refuses a choice that lacks what is recommended or what a yes sets off.
