@@ -6881,7 +6881,7 @@ Lines C7, C15 and C9 of the check-list. The application looked at is `main` at `
 | Grimoire | 1,280 × 820 | 88 | 187 | well | the paginator | quiet buttons without an edge (C26); the moon behind the second row's titles |
 | Grimoire | 900 × 600 | 88 | 196 | well | the paginator | the same; the filter chosen not told apart |
 | the text of the books (`text-*`), in six: light, oak, The Grid at 1,280; dark, light terminal, Grimoire at 900 | | 6 | 8 each | well | none | the word found, 2.8 to 3.1:1 |
-| light | 400 × 600 | 35 | 81 + 28 | stopped at `shelf` | none | the link of a message out of sight; labels cut in "Modify 5 books" |
+| light | 400 × 600 | 35 | 81 + 28 | stopped at `shelf` | none | the link of a message out of sight; labels cut in "Modify 5 books"; the bar of "To organize" 16 px under the menu; the reader's buttons on three lines |
 
 The faults every theme has are not repeated: the system's blue on a progress bar and on the cross of a search box, the word found in the reader (3.1:1), the icon of the shelf a book is dragged over (1.1 to 1.8:1), a scroll bar in a message that has a link. "Errors in the page" leaves out "the people", which the step that loses the list of people on purpose makes the page write. "In two" is a pass stopped by its script and taken up again from the step that failed.
 
