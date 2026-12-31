@@ -3915,6 +3915,46 @@ From the review of the two tools of "You might like" (AUDIT.md):
 
 **Not tried**: in the application's window; the new sentence read by a speaker of the 15 languages other than English and French.
 
+### TasteDive tried as a second source for "You might like", and not built (2026-12-31)
+
+Asked by the maintainer: TasteDive has an API that gives books like the ones it is given (`https://tastedive.com/read/api`). Could it fill "You might like" from a button of the window, with no assistant? It was tried with a key the maintainer asked for that day, on made-up lists of well-known titles, never a library. Nothing of the repository changed.
+
+**What the service is** `[seen]`
+
+- TasteDive is Qloo's since 2019. Its page calls this API "legacy", kept "until full migration occurs", with no date.
+- A key is needed, whatever the page says of a few requests without one; 300 requests an hour a key, ten books a request.
+- A proposal is a name written as Goodreads writes it ("The Fall of Hyperion (Hyperion Cantos, #2)"). With `info=1`, 66 of 100 had a description and 65 an address at Wikipedia. **No author, no ISBN, no language**, and a name is the one the book has in English.
+- Its terms (read that day) say nothing of the API, forbid taking data out and copying any part of the service without Qloo's written word, and do not say whether a key may be shipped in an application.
+
+**The API does not answer as its page says** `[seen]`
+
+- The page's own example (`music:x, movie:y`, a space after the comma) answers 400. `book:a,book:b` passes.
+- A colon inside a title answers 400: it is the operator.
+- Without `slimit=1`, "dune" brought three matches, one of them "Everything, Everything".
+- Cloudflare stands before it: curl under its own name, and Node's `fetch` named `Armarius/1.0 (+https://armarius.app)`, got its page of refusal (403). curl with that same name passed. Why one passes and not the other was not looked for.
+
+**A title in the user's language** `[measured]`: 14 titles a language, each asked alone, under the title it has in that language; "right" is the right work named in the answer, read by eye.
+
+| Language | Right book | Another book, with no word | Error 500 |
+|---|---|---|---|
+| English | 13 | 0 | 0 |
+| German | 10 | 1 | 3 |
+| Spanish | 8 | 5 | 1 |
+| French | 7 | 5 | 2 |
+| Italian | 3 | 5 | 6 |
+
+The fourteenth English title has a colon (400). Of the 56 that are not English: 28 right, 16 another book, 12 errors. The other book is the fault that counts: "Le Nom du vent" is answered as "The Round House", "La Vérité sur l'affaire Harry Quebert" as "The True Story of the 3 Little Pigs", "Harry Potter e la pietra filosofale" as the second volume; a made-up title of no book at all is answered as a real one. The proposals then come from a book the user does not have, and the answer cannot be told from a right one: a French title rightly answered is in English too, and no author comes to compare.
+
+**What it proposes** `[measured]`: five shelves of four or five books it knows (science fiction, European novels, crime, recent novels, and four asked in French), twenty proposals each.
+
+- They are sensible: Le Guin, Bester and Haldeman for science fiction; Saramago, Kundera and Bulgakov for the European novels.
+- 24 of the 100 are of a series or by an author of the shelf itself: 11 of 20 for science fiction, 10 of 20 for crime, 3 in the three others.
+- Open Library, asked by the title alone since there is no author, gave the right book for 90, another for 9 ("The Pigeon", Süskind's, came back as a picture book), none for 1.
+
+**Decided**: not built. For a library in English it would give fair lists; for the libraries Armarius is used with, about half of the books it would start from are not known or are taken for others, and nothing in the answer says which. What an assistant proposes through `discover_propose` comes with its authors, a reason and the books it comes from, in the user's language. The key stays the maintainer's; the two questions put to Qloo in the form (one key shipped or one a user, and what must be said of TasteDive) got no answer, the key being given at once.
+
+**Not tried**: a real library; Armarius's own check of a proposal (Open Library alone stood for it); the Rust client against Cloudflare; titles asked under their original or English name when the card has one, which would do better and was not measured; the newer API of Qloo, which is sold to companies.
+
 ### An assistant takes away a summary or an ISBN of another book (2026-12-26)
 
 Asked after the tags: on the maintainer's library an assistant found that "Steel Blood" has a summary and identifiers that are another book's, and had no way to say so but in a note.
