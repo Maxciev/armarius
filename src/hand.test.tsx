@@ -13,7 +13,7 @@ import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { engine, layPage, resetEngine, viewOf } from "./testing/foliate";
 import { MARGIN_LAYOUT } from "./readingPage";
 import { AGENTS, onAgent, swipe, tap, windowOf } from "./testing/phone";
-import { rulesOf, stylesheet } from "./testing/stylesheet";
+import { inForce, rulesOf, stylesheet, weightOf } from "./testing/stylesheet";
 
 vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);
 
@@ -71,6 +71,37 @@ describe("the menu of a window in a hand", () => {
     expect(nav.className).not.toContain("typing");
     expect(document.activeElement).not.toBe(box);
     expect(document.querySelectorAll(".book-card")).toHaveLength(1);
+  });
+
+  it("keeps its room under the page in every theme, those whose page is a window of its own included", async () => {
+    await open();
+    const app = document.querySelector(".app")!;
+    const root = document.documentElement;
+    // (these two set the page's four margins at once: The Grid's selection bar went 30 pixels under the menu)
+    for (const [bar, room] of [
+      [null, /^var\(--hand-bar\)$/],
+      ["strip", /^calc\(var\(--hand-bar\) \+ /],
+      ["bar", /^calc\(var\(--hand-bar\) \+ /],
+    ] as const) {
+      if (bar) {
+        root.dataset.windowLayout = "apart";
+        root.dataset.windowBar = bar;
+      }
+      try {
+        expect(inForce(app, ["padding", "padding-block", "padding-block-end"]), String(bar)).toMatch(room);
+        // (and what a short window says weighs no more)
+        const hand = rulesOf(stylesheet()).filter((rule) => rule.decls["padding-block-end"]?.includes("--hand-bar") && app.matches(rule.selector));
+        const most = hand
+          .map((rule) => weightOf(rule.selector)[1])
+          .sort()
+          .pop()!;
+        for (const rule of rulesOf(stylesheet()))
+          if (rule.media?.includes("max-height") && rule.decls.padding && app.matches(rule.selector)) expect(weightOf(rule.selector)[1], rule.selector).toBeLessThanOrEqual(most);
+      } finally {
+        delete root.dataset.windowLayout;
+        delete root.dataset.windowBar;
+      }
+    }
   });
 
   it("says that a finger presses there, which the stylesheet answers with 44 pixels", async () => {

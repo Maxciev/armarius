@@ -230,6 +230,20 @@ Left as decided: Enter on a cover plays the same 150 ms as the mouse (the sheet 
 - None of it plays when the system asks for less movement.
 - Not tried: a Mac, Linux, a screen at 60 Hz, 100,000 books.
 
+### Leftovers of the lots
+
+What the lots named under "Left" and did not fix.
+
+**Done on 2026-12-31**, all seven (the [journal](JOURNAL.md), "The leftovers of the design audit"). All seven still stood on `main` at `2924486f`.
+
+1. **Lot A, the edit form.** A number of the series or of the cycle that is none is said beside its box, and nothing is sent. The menu and the search box ask before what was typed is lost. The five stars stay in the form at 400 px (52 px past it in Russian, 0 now). axe reports nothing in the reader at 1,280 and 400 px: the strip of the tabs is a landmark.
+2. **Lot C, the columns' handles**: 3.17 to 1 at the least in every theme, for 1.26.
+3. **Lot D, the small window.** At 400 by 600 and 130 %, the controls hold on one row (head 180 px high, now 118 to 126): the view goes in the "⋯" last. "Continue" says less where it has no room: the title moves by 0 px in the 17 languages, for 50 in ten of them.
+4. **Lot E, light oak**: the series' names are at 5.25 to 1 at the least (3.28), the titles at 4.62 (4.29). **Left**: in the light cherry bookcase the titles are at 4.21, already in black; its shelves' shadow would have to be lighter.
+5. **Lot F**: the text to copy for a theme stands between two lines, on the panel's ground.
+6. **Lot H, the selection bar**: 30 px above the menu in The Grid, for 30 under it; Omarchy had the same fault (32 under, 28 above now).
+7. **Lot B, Omarchy's line under a title**: 13 px kept, its letters closer (-0.045em). On the preview's wall 185 of 480 lines are cut, for 455. Not in Arabic, whose letters join: its lines are cut as before.
+
 ## Decided by the maintainer (29 December 2026)
 
 1. The wall shows its covers whole (C8).
@@ -250,9 +264,13 @@ On pictures of each choice, today and changed (the change injected in the previe
 6. 13 px for the smallest running text (B6).
 7. **C6**: every author is shown on the book's page.
 
+## Decided by the maintainer (31 December 2026)
+
+On pictures of today's line and of two others: under a cover, in Omarchy, 13 px with the letters closer, and not 12 px (leftover 7).
+
 ## Open, for the maintainer
 
-Nothing: the six questions of the report were answered on 30 December.
+Nothing. The six questions of the report were answered on 30 December, the leftover of lot B on 31 December.
 
 ## Not tried
 

@@ -93,6 +93,15 @@ function shownPercent(container: HTMLElement): string {
   return container.querySelector(".reading-layer:not([data-away]) .reading-percent")?.textContent ?? "";
 }
 
+describe("the strip of the books open", () => {
+  it("is a landmark of its own, as the rest of the window is", async () => {
+    const { tablist } = await reading();
+    const strip = screen.getByRole("navigation", { name: "Open books" });
+    expect(strip.contains(tablist)).toBe(true);
+    expect(strip.className).toBe("tabs");
+  });
+});
+
 describe("a book left for the library", () => {
   it("is shown again at its page in the click itself, nothing read nor laid out again; meanwhile it hears no key", async () => {
     const { backend, user, container, tablist } = await reading();

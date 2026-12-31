@@ -693,6 +693,22 @@ describe("every word readable", () => {
     expect(letterOn("#2263a0")).toBe("#ffffff");
   });
 
+  it("draws the handle of a table's column at 3 to 1 on its head, in every theme", () => {
+    // (it was a line of the theme: 1.26 in the light theme, 1.38 in the dark one)
+    const mark = RULES.find((r) => r.selector === ".col-resize::after" && !r.media)!.decls.background;
+    const head = declsOf(".book-table-head").background;
+    const white: Rgba = [255, 255, 255, 1];
+    expect(
+      THEMES.map((theme) => {
+        const panel = theme.skin ? inherit(theme.root, PANEL) : theme.root;
+        const ground = seen(head, panel, seen("var(--surface)", panel, white));
+        return { name: theme.name, r: ratio(seen(mark, panel, ground), ground) };
+      })
+        .filter((x) => x.r < 3)
+        .map((x) => `${x.name} ${x.r.toFixed(2)}`),
+    ).toEqual([]);
+  }, 30_000);
+
   it("gives the column's small words 4.5 to 1 on its colour", () => {
     const low = THEMES.map((t) => ({ name: t.name, r: ratio(colour(t.root["--sidebar-muted"] ?? t.root["--muted"], [0, 0, 0, 1])!, colour(t.root["--sidebar"], [0, 0, 0, 1])!) }))
       .filter((x) => x.r < 4.5)

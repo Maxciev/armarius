@@ -129,6 +129,15 @@
     var(--upright-front);
   box-shadow: 18px 0 28px -8px rgba(0, 0, 0, 0.44);
 }
+/* In a light bookcase the words stand in the shelf's shadow, and in the first column in the upright's
+   too: the series is written in the title's ink, and that shadow is lighter (measured in light oak,
+   the names were at 3.3 to 1 there, the titles at 4.3) */
+:root[data-theme="light"]:is([data-furniture="wood"], [data-furniture="metal"]) .cover-grid.shelves .book-sub {
+  color: var(--ink);
+}
+:root[data-theme="light"]:is([data-furniture="wood"], [data-furniture="metal"]) .cover-grid.shelves::before {
+  box-shadow: 18px 0 28px -8px rgba(0, 0, 0, 0.3);
+}
 /* the right upright: its inner face in the light, a crease at the back, then its front; its shadow
    falls outside the bookcase */
 :root[data-furniture="wood"] .cover-grid.shelves::after,
