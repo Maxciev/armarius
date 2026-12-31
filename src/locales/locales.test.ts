@@ -97,6 +97,24 @@ describe("a plural form that is not always one", () => {
   });
 });
 
+describe("the reader is addressed one way in a language", () => {
+  // German said "Neu in deinen Reihen" among "Ihre Reihen", Dutch "uw" in 34 strings among 256 "je",
+  // Italian "voi" and "Lei" in 15 among "tu": each language keeps to one
+  it.each([
+    ["de", "dein\\p{L}*|dich|dir|du"],
+    ["es", "tú|tus?|ti|contigo"],
+    ["fr", "tu|toi|tes|ta|ton"],
+    ["it", "voi|vostr[aeio]|potete|dovete|avete|riprovate|tornate|accedete|scrivete|aggiunga|crei|faccia"],
+    ["nl", "u|uw|uwe|uzelf"],
+    ["ru", "ты|тебя|тебе|тво\\p{L}+"],
+    ["tr", "sen|senin|sana|seni"],
+    ["uk", "ти|тебе|тобі|тво\\p{L}+"],
+  ])("in %s", (code, other) => {
+    const said = new RegExp(`(?<!\\p{L})(?:${other})(?!\\p{L})`, "iu");
+    expect(Object.entries(load(code)).filter(([, text]) => said.test(text))).toEqual([]);
+  });
+});
+
 describe("the words of a narrow button", () => {
   // "Reprendre la lecture (0 %)" went to a second line: the button beside "⋯" has room for some 21 letters
   it.each(readdirSync(DIR).filter((f) => f.endsWith(".json")))("takes a book up again in few words: %s", (file) => {
