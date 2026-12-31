@@ -12,7 +12,11 @@ jobs:
       matrix:
         include:
           - { wait: old, n: 1 }
-          - { wait: new, n: 2 }
+          - { wait: old, n: 2 }
+          - { wait: new, n: 3 }
+          - { wait: new, n: 4 }
+          - { wait: new, n: 5 }
+          - { wait: new, n: 6 }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -35,5 +39,5 @@ jobs:
           sudo cp "$RUNNER_TEMP/kept/tauri-driver" /usr/local/bin/
           mkdir -p src-tauri/target/release && cp "$RUNNER_TEMP/kept/Armarius" src-tauri/target/release/
           tar -C "$RUNNER_TEMP" -xf "$RUNNER_TEMP/kept/libraries.tar"
-          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs reopen --wait ${{ matrix.wait }} --times ${{ matrix.wait == 'old' && 60 || 150 }} \
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs reopen --wait ${{ matrix.wait }} --times 150 \
             --app src-tauri/target/release/Armarius --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/out" --work "$RUNNER_TEMP/work" 2>&1 | grep --line-buffered -vE '^the window:|WARNING|DRI3|dbus-daemon|^$'

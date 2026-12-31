@@ -291,7 +291,11 @@ async function startWindow(options, place, env) {
         return;
       }
       const ended = await gone(pid);
-      child.kill();
+      if (child.exitCode === null && child.signalCode === null) {
+        const over = new Promise((done) => child.once("exit", done));
+        child.kill();
+        await over;
+      }
       children.delete(child);
       if (ended) return;
       process.kill(pid, "SIGKILL");
@@ -942,7 +946,7 @@ async function reopen(options) {
       console.log(`HUNG ${n}: ${got ? got.message : "no window in 20 s"}; the one before, ${last}, ${before ? "was still there" : "had ended"}; the name of the one Armarius is held by ${owner || "nobody"}`);
       for (const child of children) child.kill();
       children.clear();
-      spawnSync("pkill", ["-9", "-f", "release/Armarius"]);
+      spawnSync("pkill", ["-9", "-x", "Armarius"]);
       spawnSync("pkill", ["-9", "WebKitWebDriver"]);
       last = 0;
       await sleep(1500);
