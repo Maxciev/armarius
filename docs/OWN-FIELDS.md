@@ -153,7 +153,9 @@ By OF1, on 2026-12-28. OF2 and OF3 read this.
 - **A conflict copy of `fields.json` has its own words** on the page of the folder: "The list of your own fields", and that the fields only the other version has are added whichever is kept.
 - **An assistant is told of the fields apart**: `layout_get` answers `fields: [{ column, name, kind }]`, and the `schema` names each by its column alone (`field:f-3a9c01de`). A field's name may come from a library made by somebody else, so it is said to be written by others; in the schema it would have passed for a word of Armarius's.
 - **`books_find` asks a field by its name** (`pages:>300`, `bought:paris`), as the search box does.
-- **`book_get` does not give the fields' values.** What is on a card is not given to an assistant until somebody chose that it is; nobody did for these. The maintainer's to say.
+- **`book_get` does not give the fields' values.** What is on a card is not given to an assistant until somebody chose that it is; nobody did for these. The maintainer's to say. *Said on 2026-12-31: yes, behind a switch of its own; see just below.*
+
+**Given to an assistant, once allowed** (2026-12-31): Settings › Assistant has a switch, "Read what your own fields hold", off until it is ticked. On, `book_get` gives `fields: [{ name, kind, value }]`, said to be written by others; off, nothing of what the fields hold is in any answer, though a search by a field still says which books match. The whole is in [CONNECTOR.md](CONNECTOR.md), "What the user's own fields hold".
 
 ## Tried, and not tried
 

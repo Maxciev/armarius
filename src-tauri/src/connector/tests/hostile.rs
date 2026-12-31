@@ -16,6 +16,9 @@ fn words(n: usize) -> String {
 /// copy of the first in another folder.
 fn hostile_library(name: &str) -> (Made, Vec<String>) {
     let made = made(name);
+    // (two fields of the user's own, as a library made by somebody else has them)
+    let field = |n: usize, kind| crate::folder::fields::create(&made.library, &format!("{n} {}", words(n)), kind, None, 0).unwrap().pop().unwrap().id;
+    let (own_text, own_list) = (field(1, crate::folder::fields::Kind::Text), field(2, crate::folder::fields::Kind::List));
     let ids: Vec<String> = (0..3).map(|n| format!("{HOSTILE} {n}")).collect();
     for (n, id) in ids.iter().chain([&ids[0]]).enumerate() {
         let dir = made.library.join("Ada Lune").join(format!("Hostile {n}"));
@@ -45,6 +48,7 @@ fn hostile_library(name: &str) -> (Made, Vec<String>) {
             description: Some(format!("<p>{one}</p>")),
             identifiers: map(one.clone()).into_iter().collect(),
             changed: map(one.clone()).into_iter().collect(),
+            fields: [(own_text.clone(), json!(one)), (own_list.clone(), json!([one, words(5)]))].into_iter().collect(),
             sources: [words(8), "title".into(), "series".into()].into_iter().map(|field| (field, vec![said.clone()])).collect(),
             files: vec![
                 BookFile { name: file, format: "TXT".into(), size: text.len() as u64, sha256: None, converted: None },
@@ -134,6 +138,8 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     for id in &ids {
         let card = every.call("book_get", json!({ "book": id }));
         assert!(card["identifiers"].as_array().unwrap().len() == 2 && card["sources"].as_array().unwrap().len() == 3, "{card}");
+        let own = card["fields"].as_array().unwrap();
+        assert!(own.len() == 2 && hostile(own[0]["name"].as_str().unwrap()) && hostile(own[0]["value"].as_str().unwrap()) && hostile(own[1]["value"][1].as_str().unwrap()), "{card}");
         assert!(every.call("book_first_lines", json!({ "book": id }))["lines"][0].as_str().unwrap().contains(HOSTILE));
     }
 
