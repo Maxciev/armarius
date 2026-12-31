@@ -12,6 +12,7 @@ use super::{Answer, Area};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::Card;
+use crate::folder::fields::{self, LIST_LENGTH, NAME_LENGTH, TEXT_LENGTH};
 use crate::folder::find::{self, Filters, GroupQuestion, Question};
 use crate::folder::index;
 use crate::sorting::collect::file_excerpt;
@@ -30,6 +31,8 @@ const SUMMARY: usize = 4_000;
 const TITLE: usize = 300;
 const NAME: usize = 150;
 const ITEMS: usize = 40;
+/// The room the user's own fields take in a book's details, their longest values cut to fit it.
+const FIELDS_ROOM: usize = 8_000;
 /// The first lines of a book: decision 7 of docs/CONNECTOR.md, not to be raised here.
 const FIRST_LINES: usize = 40;
 const FIRST_LINES_LONG: usize = 2_500;
@@ -72,12 +75,13 @@ pub static TOOLS: [Tool; 4] = [
     Tool {
         name: "book_get",
         title: "Read a book's details",
-        description: "Everything the library knows of one book: title, authors, series, cycle, tags, languages, dates, publisher, identifiers, summary, files, and where each value came from.",
+        description: "Everything the library knows of one book: title, authors, series, cycle, tags, languages, dates, publisher, identifiers, summary, files, and where each value came from. \
+                      `fields`: what the fields the user added hold for this book, by their names; not there while the user has not allowed it (Settings, Assistant).",
         area: Area::Library,
         effect: Effect::READS,
         takes: book_argument,
         required: &["book"],
-        ours: &["leftOut", "sameId.why"],
+        ours: &["leftOut", "sameId.why", "fields.kind"],
         run: book_get,
     },
     Tool {
@@ -306,15 +310,70 @@ fn book_get(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let (library, _, card) = book_of(shared, given)?;
     // (its stars are those of who is at the window, as `books_find` has them)
     let card = crate::folder::people::as_shown(&library, &shared.data, card)?;
-    let mut value = whole_card(&card);
+    let own = if shared.allowed(Area::Fields).is_ok() { own_fields(&library, &card) } else { None };
+    // (turned off while they were read: not given, as a tool's answer is not)
+    let own = own.filter(|_| shared.allowed(Area::Fields).is_ok());
+    let mut value = whole_card(&card, own);
     set(&mut value, "sameId", same_ids(&library, &shared.data, &[&card.id])?.remove(&card.id));
     Ok(Answer { value, summary: tidy(&card.title, TITLE), books: Some(1) })
+}
+
+/// What the user's own fields hold for this book, in their order: those the library has, and that
+/// are filled. A list that cannot be read is no reason to refuse the book: null, which `whole_card`
+/// says to be left out.
+fn own_fields(library: &Path, card: &Card) -> Option<Value> {
+    let known = match fields::list(library) {
+        Ok(known) => known,
+        Err(error) => {
+            crate::faults::note_error("connector", &error);
+            return Some(Value::Null);
+        }
+    };
+    let within = |longest: usize| -> Value {
+        let filled = known.iter().filter_map(|field| {
+            let value = field_value(card.fields.get(&field.id)?, longest)?;
+            Some(json!({ "name": tidy(&field.name, NAME_LENGTH), "kind": field.kind.name(), "value": value }))
+        });
+        filled.collect::<Vec<_>>().into()
+    };
+    let whole = within(TEXT_LENGTH);
+    Some([500, 100].into_iter().fold(whole, |given, longest| if length(&given) > FIELDS_ROOM { within(longest) } else { given }))
+}
+
+/// A field's value, of so many characters at most, a list as a text: what is cut ends with "…".
+/// None for what no field holds.
+fn field_value(value: &Value, longest: usize) -> Option<Value> {
+    match value {
+        Value::String(text) => Some(tidy_lines(text, longest)).filter(|text| !text.is_empty()).map(Value::from),
+        Value::Array(list) => {
+            let mut room = longest;
+            let mut given: Vec<String> = Vec::new();
+            let mut all = list.iter().filter_map(Value::as_str).map(|one| tidy(one, longest)).filter(|one| !one.is_empty());
+            for one in all.by_ref().take(LIST_LENGTH) {
+                // (one longer than all the room was cut to it, and is given so)
+                let long = one.chars().count().min(longest);
+                if long > room {
+                    given.push("…".into());
+                    return Some(given.into());
+                }
+                room -= long;
+                given.push(one);
+            }
+            if all.next().is_some() {
+                given.push("…".into());
+            }
+            Some(given).filter(|given| !given.is_empty()).map(Value::from)
+        }
+        Value::Number(_) | Value::Bool(_) => Some(value.clone()),
+        Value::Null | Value::Object(_) => None,
+    }
 }
 
 /// The card as `book.json` has it, less what is the computer's (the files' checksums, the calibre
 /// library it came from, the cover's file), where the reader is in it, and any field Armarius does
 /// not know. Each field is named here: one added to the card is not given until it is chosen.
-fn whole_card(card: &Card) -> Value {
+/// `own`: what `own_fields` says, when the user allows it.
+fn whole_card(card: &Card, own: Option<Value>) -> Value {
     let part = |of: &crate::folder::card::SeriesRef| {
         let mut out = json!({ "name": tidy(&of.name, TITLE) });
         set(&mut out, "index", of.index);
@@ -353,7 +412,15 @@ fn whole_card(card: &Card) -> Value {
     set(&mut out, "sources", few(listed(card.sources.iter().take(ITEMS).map(|(field, all)| (field, all.iter().take(ITEMS).map(said).collect::<Vec<_>>().into())), "field", "said")));
     set(&mut out, "changed", few(listed(card.changed.iter().take(ITEMS).map(|(field, when)| (field, tidy(when, 30).into())), "field", "when")));
     // a card of any size fits: what matters least is left out first, and said to be
-    fit(&mut out, &["changed", "sources", "files", "identifiers", "description", "tags"]);
+    let unread = own.as_ref().is_some_and(Value::is_null);
+    set(&mut out, "fields", own.filter(|own| !own.is_null()));
+    fit(&mut out, &["changed", "sources", "files", "identifiers", "description", "fields", "tags"]);
+    if unread {
+        match out.get_mut("leftOut").and_then(Value::as_array_mut) {
+            Some(left_out) => left_out.push("fields".into()),
+            None => out["leftOut"] = json!(["fields"]),
+        }
+    }
     out
 }
 
@@ -438,7 +505,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            whole_card(&card),
+            whole_card(&card, None),
             json!({
                 "id": "the-id", "title": "A title", "authors": ["Ada Lune"], "tags": [], "languages": [], "hasCover": true,
                 "series": { "name": "The Lanterns" }, "cycle": { "name": "The Estuary", "index": 2.5 }, "description": "One.\nTwo & three.",
@@ -463,9 +530,44 @@ mod tests {
             files: many(100).into_iter().map(|name| BookFile { name, ..Default::default() }).collect(),
             ..Default::default()
         };
-        let value = whole_card(&card);
+        let value = whole_card(&card, None);
         assert!(length(&value) <= LONGEST_ANSWER, "{}", length(&value));
         assert!(value["leftOut"].as_array().is_some_and(|fields| fields.contains(&"changed".into())), "{:?}", value["leftOut"]);
         assert_eq!(value["id"], "big");
+        // the user's own fields go before the tags only, and no answer is longer for them
+        let own = json!([{ "name": "Note", "kind": "text", "value": long }, { "name": "More", "kind": "text", "value": long }]);
+        let value = whole_card(&card, Some(own));
+        assert!(length(&value) <= LONGEST_ANSWER && value["leftOut"].as_array().unwrap().contains(&"fields".into()), "{:?}", value["leftOut"]);
+    }
+
+    #[test]
+    fn a_field_too_long_is_cut_where_it_is_seen() {
+        assert_eq!(field_value(&json!("one\n\ntwo three"), 7), Some(json!("one\ntwo…")));
+        assert_eq!(field_value(&json!(["one", " ", "two", "three"]), 7), Some(json!(["one", "two", "…"])));
+        assert_eq!(field_value(&json!((0..60).map(|n| n.to_string()).collect::<Vec<_>>()), 2_000).unwrap().as_array().unwrap().len(), LIST_LENGTH + 1);
+        assert_eq!((field_value(&json!(4.5), 7), field_value(&json!(false), 7)), (Some(json!(4.5)), Some(json!(false))));
+        for nothing in [json!(null), json!({ "a": 1 }), json!(" "), json!([])] {
+            assert_eq!(field_value(&nothing, 7), None, "{nothing}");
+        }
+    }
+
+    #[test]
+    fn fifty_long_fields_leave_room_for_the_book() {
+        let library = std::env::temp_dir().join(format!("armarius-connector-fifty-fields-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&library);
+        crate::folder::ensure_marker(&library, 0).unwrap();
+        let mut card = Card { id: "a".into(), title: "A".into(), description: Some("word ".repeat(700)), ..Default::default() };
+        for n in 0..fields::MOST_FIELDS {
+            let field = fields::create(&library, &format!("Field {n}"), fields::Kind::Text, None, 0).unwrap().pop().unwrap();
+            card.fields.insert(field.id, "word ".repeat(if n == 0 { 390 } else { 300 }).into());
+        }
+        let value = whole_card(&card, own_fields(&library, &card));
+        let given = value["fields"].as_array().unwrap();
+        assert!(given.len() == 50 && value.get("leftOut").is_none() && length(&value) <= LONGEST_ANSWER, "{value}");
+        assert!(given.iter().all(|field| field["value"].as_str().unwrap().ends_with('…')));
+        // one alone is given whole
+        card.fields.retain(|_, text| text.as_str().unwrap().len() > 1_600);
+        assert_eq!(own_fields(&library, &card).unwrap()[0]["value"], "word ".repeat(390).trim_end());
+        let _ = std::fs::remove_dir_all(&library);
     }
 }
