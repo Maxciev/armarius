@@ -4302,6 +4302,27 @@ The job `checks` came close to its limit of 45 minutes. On pull request 369 one 
 
 **Not tried**: the same on Linux and on the Mac, whose jobs still use the system's folder. On Linux the tests took 1,668 s on 2026-12-31, for a limit of 45 minutes too, and spend as large a part of it in `folder/merge.rs`; that the disk is the cause there is only `[thought]`.
 
+### On Linux, the Rust tests no longer wait for copies of memory (2026-12-31)
+
+The job `linux` has the same limit of 45 minutes, and came as close: 20 min 44 s to 38 min 42 s in the last five runs of `main` that passed (2026-12-30 and 31), of which the tests' step took 18 min 31 s to 37 min 2 s. The entry above thought of the disk, as on Windows. The disk it is, but not for the books.
+
+- **The cause, measured.** The tests that kill Armarius at each step of its writing end it with `abort`. On GitHub's Ubuntu the system then hands the memory of the killed program to `systemd-coredump`, which writes it on the disk, and the test waits. Each figure is one run (52966626847 and 52969099636), on machines of several kinds:
+
+| `folder::merge` alone (55 tests) | Time | Waiting for the disk |
+|---|--:|--:|
+| As it was | 1,735 and 2,078 s | 70 and 67% |
+| The writes not forced onto the disk (`eatmydata`) | 1,173 s | 73% |
+| The libraries on the runner's `/mnt` | 994 s | 61% |
+| The libraries in memory (`/dev/shm`) | 352 s | 26% |
+| **No copy of memory**, the libraries where they were | **52 s** | 1% |
+| No copy of memory, the libraries in memory | 69 s | 0% |
+
+- **What was changed**: a step before the tests, `sysctl -w kernel.core_pattern=/dev/null`. The programs are killed as before, at the same steps; no test and nothing of Armarius was touched.
+- **The whole suite**: 209, 225 and 290 s in three trials, for 1,668 s on `main` that morning (1,309 tests passed each time). In the job itself (run 52973912089): 200 s, the step 4 min 21 s, the job **6 min**.
+- **Tried and left out**: the libraries in memory as well (218 and 263 s: nothing more to gain), in memory alone (709, 862 and 992 s), on `/mnt` alone (1,791 s).
+
+**Not tried**: the Mac. On Windows, whether the system does something of the kind for each program killed was not looked at.
+
 ### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
 
 On a desktop that lays its windows out, the window is given any size since pull request 244. The pages were drawn for 900 by 600 and more. Each was looked at at 480, 600, 735 and 880 wide, in the light theme and in Omarchy's, some 120 states (the pages, the tabs of Settings, the first minute, the dialogs, the menus, the messages), then at 300 high. What broke, and what was done:
