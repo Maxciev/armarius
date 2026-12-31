@@ -158,6 +158,18 @@ export function endpointOf(reader) {
   return /^api_endpoint=(.*?)\r?$/m.exec(section)?.[1] ?? null;
 }
 
+/** What real ones ask before their books, in this order, as those whose servers they called wrote it
+ *  (docs/NETWORK.md, "By the maintainer's first trial"). They give the sync up at the first refused. */
+export const BEFORE_THE_BOOKS = [
+  ["GET", "/v1/user/profile"],
+  ["GET", "/v1/user/loyalty/benefits"],
+  ["GET", "/v1/products/books/subscriptions"],
+  ["GET", "/v1/deals"],
+  ["GET", "/v1/assets"],
+  ["POST", "/v1/analytics/gettests"],
+  ["POST", "/v1/user/add-device"],
+];
+
 /** One that asks what its settings file and the answers lead it to. */
 export class Kobo {
   constructor(reader) {
@@ -165,7 +177,8 @@ export class Kobo {
     must(at && /\/kobo\/armarius-[0-9a-f]{32}$/.test(at), "the settings file does not lead to Armarius", at);
     this.server = ofThisComputer(at);
     this.root = new URL(at).pathname;
-    this.mark = null;
+    // (the first sync here gives the mark of the last one at its maker's: 4,300 letters were seen)
+    this.mark = "e".repeat(4300);
     this.holds = new Map();
   }
 
@@ -173,7 +186,11 @@ export class Kobo {
   call(url, { method = "GET", headers = {}, body = null } = {}) {
     const { origin, pathname, search } = new URL(url, this.server);
     must(origin === this.server, "a Kobo is sent elsewhere", url);
-    return ask(this.server, pathname + search, { method, headers: { Host: new URL(this.server).hostname, "x-kobo-userkey": "me", ...headers }, body: body && JSON.stringify(body) });
+    return ask(this.server, pathname + search, {
+      method,
+      headers: { Host: new URL(this.server).hostname, Authorization: `Bearer ${"j".repeat(1800)}`, "x-kobo-userkey": "me", ...headers },
+      body: body && JSON.stringify(body),
+    });
   }
 
   async json(url, more) {
@@ -185,6 +202,10 @@ export class Kobo {
   /** What it asks first: where everything else is, and to be signed in. */
   async begin() {
     this.at = (await this.json(`${this.root}/v1/initialization`)).Resources;
+    for (const [method, path] of BEFORE_THE_BOOKS) {
+      const answer = await this.json(`${this.root}${path}`, method === "POST" ? { method, body: { UserKey: "me" } } : {});
+      if (path.endsWith("add-device")) must(answer.AccessToken, "a Kobo never paired is not given what signing in gives", answer);
+    }
     for (const what of ["device", "refresh"]) must((await this.json(`${this.root}/v1/auth/${what}`, { method: "POST", body: { UserKey: "me" } })).AccessToken, `v1/auth/${what} signs nobody in`);
   }
 
@@ -194,7 +215,7 @@ export class Kobo {
     for (let more = true; more; said.answers++) {
       must(said.answers < 1000, "the sync has no end");
       const answer = await this.call(`${this.at.library_sync}?Filter=ALL&DownloadUrlFilter=Generic,Android&PrioritizeRecentReads=true`, {
-        headers: this.mark ? { "x-kobo-synctoken": this.mark } : {},
+        headers: { "x-kobo-synctoken": this.mark },
       });
       must(answer.status === 200, "the sync was refused", `${answer.status} ${answer.text}`);
       for (const { NewEntitlement, ChangedEntitlement, ChangedProductMetadata, ChangedReadingState } of answer.json()) {

@@ -5828,6 +5828,23 @@ The website's guide has its pictures in German and Spanish since its lot D. They
 
 **Not tried**: the parts `calibre` and `reader` with this change here (the website's session ran them in both languages on 0.9.3); English; a real e-reader (none was plugged in). The German and the Spanish were read by nobody who speaks them.
 
+### The website made ready for 1.0: the guide played again in its window, and a page on e-mail (2026-12-31)
+
+Lines K1, K3, K4, K7 and K10 of the check-list. Everything is in one pull request of `armarius-site` ([23](https://github.com/Maxciev/armarius-site/pull/23)), **left open**: it describes a version nobody can download yet. The maintainer merges it, builds the site and sends it on the day 1.0 comes out (line K15). Looked at and pictured on `main` at `8db0f2fe`; 1.0 was not frozen that day.
+
+- **The guide is of 1.0, in the seven languages**, with two pages more: sending a book by e-mail, and reading a book. The first says what GMX and WEB.DE want before they let any application in, and that Proton's Bridge is refused for now.
+- **The gestures were played again** in a release window (`window-run guide`, its own identifier `app.armarius.guide`), in English, French, German and Spanish: 368 files, 23 scenes in light and dark, at two sizes. Two parts are new: `mail` (the account is tried against a stand-in on this computer, nothing leaves) and `read` (a highlight, a note, a bookmark, a search, the display).
+- **What the window had changed since 0.9.3 stopped the run six times** `[seen]`, and `scripts/guide.mjs` follows it now: the question of the theme comes once the library's message is closed; "Add books…" is beside the title; the E-reader page gives the reader's folder in a list, and the check that it is the run's own folder reads it there; a book's page takes a moment before "Read" can be pressed; the words to note are on the second page; in French, the two buttons of calibre's plan were under the window's edge.
+- **The site's pages** show the conversion, the covers and the reader of 1.0: 400 files from the preview, at two widths, and the parts of the home page. English says "Accept this book", "Write 1 accepted book" and "Undo for 1 book", and no more "card". The Chinese page of the reader names 思源宋体 and 霞鹜文楷.
+- **Two faults that would have been published** `[seen]`. The preview gave 0.9.0 as the version whatever was asked, and the theme The Grid writes it over the page: `devMock.ts` answers the version of the address now. And a browser that is only starting loses the size it is given: the dark pictures came out smaller than the light ones; `shoot.sh` looks at the size and takes nothing when it is wrong.
+- **Seen, and left**: in Neon City, the German menu cuts "Einstellungen" at its last letter, which goes to a second line; the picture of 0.9.3 had it on one. And a message at the bottom of the window has a small scrollbar with nothing to scroll. `[measured]` 87 px of text in a box of 83, at a density of 2, in French, German and Spanish. It is in the pictures `first-added` and `first-undo`.
+
+**The pictures most at risk** if the window changes before 1.0 is frozen: `first-added` and `first-undo` (that scrollbar); `reader-menu` and `mail-menu` (the whole menu of a book); `settings` (the list of the themes); `reader-page`, `devices` and `organize`.
+
+**Checked**: every picture looked at on sheets, in light and dark; the website's build (175 pages), `seo-check.mjs` with nothing to put right, and the 11,615 local addresses of its pages, which all lead to a file. The list of what 1.0 brings was compared with the notes of pull request 384: nothing in it says otherwise.
+
+**Not tried**: a real account at GMX, WEB.DE or Proton; a real e-reader (none was plugged in; the guide's is a folder); a cover before and after it is sharpened, for want of the engine, which is downloaded. The pages by subject show real covers, as the site's README has it; the guide's are made up. Italian, Portuguese and Chinese keep the English pictures. The German, Spanish, Italian, Portuguese and Chinese texts were read by nobody who speaks them. If 1.0 is cut from `before-the-six-fields` (line A9), the page on reading and the sentences on searching the text, fields of one's own and Sharing have to go: the pull request lists them.
+
 ### The sign-in to Hardcover opens the member's own shelves (2026-12-31)
 
 Line F25 of the check-list. Until then only a personal key opened them: the registration at Hardcover had neither `read:library` nor `write:library`, and asking for more than it has refuses the whole sign-in.
@@ -6068,6 +6085,24 @@ NWR's findings that a session can put right without a decision (the audit, "Revi
 **Left**: no count of wrong passwords for all addresses together; the name "Armarius" and "a Kobo syncs here", said without a password; undoing "Finished" does not put the book back on the shelf "To read", and a Kobo that says it again marks it again. Findings 2, 9 and 11 are the maintainer's.
 
 **Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
+
+### A real Kobo failed to sync (2026-12-31)
+
+The maintainer's first trial of "A Kobo's own sync" on their Kobo, by the build of `2428f6f`: "échec de synchronisation". **The cause is not found.** What is known, what was put right on the way, and what the next trial will say are below. Their returns of that day, and those the journal tells since 22 December, are in [testers/](testers/README.md) (line B2 of the check-list).
+
+- **What the computer kept** [seen], the Kobo not being plugged in: "Turn on" succeeded at 15:20:50 (the copy of the Kobo's settings file and `kobo-sync.json` are of that second), and no `v1/library/sync` was answered since: the first thing it does is to write the hour in `kobo-sync.json`, whose date has not moved, and the folder of what a Kobo was given is not there. The journal of faults has nothing of it. "Turn off" had not been pressed: the Kobo still named Armarius.
+- **So the Kobo stopped before its books, or never reached the computer.** Which of the two, nothing on the disk says: only "Who connected today", in the memory of the window that was open. The question was sent to the maintainer.
+- **What real Kobos ask was read** in the reports of six other servers, some of this month, and is in [NETWORK.md](NETWORK.md), "By the maintainer's first trial". The Kobo our tests played went from its first question to its books; a real one asks some ten things between, and gives all up at one it does not like.
+- **Played again with those calls**, the maker's account and a mark of 4,300 characters with them: it does not fail. In the tests, and from outside with the scripted Kobo of NW5 and NW6 on `serve_library` (a made-up library of 60 books, a data folder of its own, `127.0.0.1`): each call answered 200, the 60 books in one answer, one of them and its cover taken. The mark was made longer to see where it stops: 14,000 letters pass, 16,500 are refused (431).
+- **Put right: a Kobo never paired, or put back to its first state.** It asks `v1/user/add-device`, and got `{}`; it is given what signing in gives. The test failed before. That this is what stopped the maintainer's is `[thought]` unlikely: theirs has been in use for long, and others saw the call from new ones only.
+- **Put right: such a failure left no trace.** Two minutes after a Kobo called, if it got no list of books, the journal of faults has a line: the last things it asked, in order, and each answer's number (what does not fit is counted). No token, no number of the reader, no book. A question refused before it could be read (431 for its length, 411, 400) has a line too, once each time Armarius is open: a Kobo so refused looked as one that had stopped by itself. A Kobo that would call without syncing leaves the same line: it says what was asked, not that a sync failed.
+- **Ruled out** [seen]: Windows' firewall, which lets that very program in on private and public networks; the address, which is the house's although a VPN is on; the port, open on every network card.
+- **Left, in the order they are thought likely** `[thought]`: the computer's VPN, on during the trial or not, which can keep the house's devices away whatever the firewall says; the Kobo's Wi-Fi on another network than the computer's; the Kobo's software 6, on which other servers' users fail too, one of them for no reason found yet.
+- **The check-list's line F23** is written again for one trial to be enough.
+- **A Kobo sends its account's own word to the address it is given**, by one of those reports: the README says otherwise, and line M-NWR7 of the check-list is to see it on a real one. The first call that brings that word, told from those Armarius gives, has a line in the journal of faults, so that the next trial answers without a tool that listens to the network.
+- **Tests**: six in the Rust; the Kobo of `scripts/served-run.mjs` makes these calls too. The whole Rust, run while other sessions compiled (684 s): 1,334 passed and two failed for want of time (`each_refusal_of_gmail_is_told_for_what_it_is`, `a_silent_catalogue_is_left_and_a_cancel_is_heard`), in code not touched here; run alone three times, both pass.
+
+**Not tried**: a Kobo. The line in the journal was seen outside the tests too: written two minutes to the second after the scripted Kobo stopped, by `serve_library`, which now writes the journal of its data folder as the application does. The window was not run again. Nothing was called on the maintainer's Armarius, and nothing on the house's network.
 
 ### People, in the Rust (session EV2, 2026-12-29)
 
@@ -6388,6 +6423,48 @@ So the best explanation is a Mac too busy for the first start of Safari to hold 
 **And it happened by itself**, in the workflow "Window" run by hand on the branch (run 52593707089): Safari was refused after 30.0 s, gave a session in 5.2 s the second time, and the 295 pictures and the books passed. Without the second attempt this run was a fourth failure of the kind.
 
 **Not tried**: Safari held longer than two attempts (GitHub had no Mac to lend for it; the 300 programs show the same end).
+
+### The workflows before 1.0: the Mac's ceiling, Safari's three pages, the trial release (2026-12-31)
+
+The lines C10 to C13 of the check-list, read or run on GitHub's computers. The figures are those of the commits named, not of the one that will be tagged, which does not exist yet.
+
+**C11: the ceiling passed on the Mac on 2026-12-26 is GitHub's machine, not a slowing of the program.** Run 51933416380 (`07bb709`) had two measures above: `tags-page-word` (a page of tags, for a word) at 9.27 ms for 1.2 at most, and `groups-author` (the wall grouped by author) at 6.30 ms for 3.7. The same measures were read in the logs of every run of the Mac that got as far as the budgets from 2026-12-22 to 31, 80 of them `[measured]`:
+
+| | Usual (median) | Least | Most | Above its ceiling |
+|---|--:|--:|--:|--:|
+| `tags-page-word` | 0.43 ms | 0.18 | 10.2 | 17 runs of 80 |
+| `groups-author` | 1.13 ms | 0.66 | 6.30 | 1 of 80, that one |
+
+- **The same Rust gives both.** Six runs of 2026-12-28 have the same `src-tauri`, byte for byte (`cdd9a5f` to `94806f4`): 10.2, 0.47, 10.1, 7.93, 0.20 and 1.08 ms. Two of 2026-12-29 (`d060da1`, `ec1c600`): 9.04, then 0.21. No commit is where it begins to rise.
+- **The run just before that day's and those after**: 10.1 (`6158397`), 9.27 (`07bb709`), then 0.69, 0.22, 0.18, 0.96, 0.72, 0.21, 0.21, 0.27, 0.24 and 0.85.
+- **The slow ones gather near 10 ms**, whichever the measure. A page of tags sorts its few hundred names on several threads (`tag_list`, `find.rs`), and three cores lent to several can make one of them wait its turn: `[thought]`, not tried.
+- **What it costs**: 22 of the 80 runs had a measure above a ceiling, so `verdict` is red more than one time in four when a Mac is lent, with nothing wrong. The last eleven all held; two more the same day, `cb7bd419` (run 53006861748) failed on `tags-page-word` again, 2.72 ms, and `74eb21d9`, two merges later, held at 0.225. Nothing was changed here: the ceilings stay, and the check-list has a line for it (C21).
+
+**C12: "Window", and three pages of Safari.**
+
+- **The three pages.** On `main` (`8db0f2fe`, run 52979257175) the table and the dialog of several books were in Safari's pictures, in the three themes and at both sizes; the review's page never was: the tour took its picture while the stand-in was still asking its sources, half a second a book. The tour now waits for the review's list and for the table's rows, and asks, once the picture is taken, whether the page shown is the one it names (`shows`, `scripts/look.mjs`). A page not opened is also said in the log at once.
+- **Safari's picture could be one page behind** `[seen]`: with the light oak bookcase at 1,280 by 820, the picture named after the dialog of several books showed the wall without it, and the run said that everything had opened. On Linux the run already puts a mark in the page's corner and waits to see it; it now does the same in Safari. In the run after, a picture was behind six times, and waited for.
+- **Looked at** (run 53005297030, 320 pictures, "Not opened: none"): the table, the dialog of several books, the merge of two books and the review's page, in light, dark and the light oak bookcase, at 1,280 by 820 and 900 by 600: 24 pictures, whole and in their colours. The other 296 were not looked at one by one. Seen and left: a scroll bar in the message "There are things to settle in the library folder", whose three lines fit; "First pub-lished" cut in the table's head.
+- **Why `linux` failed at `0deda40e`** (run 52957982282, the step "Where the look is kept"; the same in 52571482222, 52593445243, 52747579728 and 52790896433). Not Armarius: the script. `tauri-driver` answers that the session is closed before it has ended Armarius; the script killed it a few milliseconds later, and now and then Armarius was left there, its window open. The next Armarius found it, handed it what it was started with and ended, as a second one does, and the driver waited five minutes for a window. Caught on a branch made for it, never merged (`claude/c12-reopen-trial`, run 53005945444) `[measured]`: 4 openings of 60 found the one before still there, 15 s after it was closed; the others had ended in 21 ms at most.
+- **Put right**: the driver is stopped once Armarius has ended. **The first version of it was wrong**: with the second of waiting taken away, one opening in 97 found the port of the driver before still taken (run 53009261202). The driver is now waited for too. On six computers, run 53015809500: stopped as before, 10 openings of 300 waited in vain, each behind an Armarius left there; as now, none of 600 `[measured]`.
+- **Safari's session lost once** on `main`, at `cb7bd419` (run 53006861870): after 27 pictures of the fifth series, nothing for nine minutes, then "invalid session id". That log does not say on which page; the next one will, by the line added above. Seen once, not looked into.
+
+**C13: the release workflow, by hand, on this session's branch** (`claude/c10-c13-workflows-0f5302` at `8db0f2fe`, all systems, run 52995130357). Every job passed, and nothing is signed with a true certificate or the updater's key:
+
+| | Size | Its signature |
+|---|--:|---|
+| Windows, the installer | 36.7 MB | none (`NotSigned`) |
+| Mac, the disk image, both processors | 83.7 MB | ad hoc, not notarized |
+| Mac, the file of the updater | 83.5 MB | the same application |
+| Linux, the AppImage | 124.6 MB | a key made there and thrown away, for the trial of the update |
+| Linux, the `.deb` | 49.3 MB | none |
+
+- **`LICENCES.txt` is in the installer**, read with 7-Zip (624 KB), with the licences of the engine that enlarges covers; and in the Mac's application, the AppImage and the `.deb` (612 KB: the lines end otherwise).
+- The AppImage started, and took an update; it started too on Fedora, openSUSE, Debian 12 and Debian 13; the Mac's application started.
+
+**C10: the state of `main` that day.** The CI on `e5dc53d0` (run 53014540628): `checks`, `budgets`, `linux` and `linux-budgets` pass. "Window" on the same commit (run 53014540678): its four jobs pass. "Mac": no computer had been lent for that commit yet; on `74eb21d9`, the merge just before it, its job `macos` passes, budgets included (run 53014120671), and the one before that failed on C11's ceiling alone (`cb7bd419`). Over the four weeks to that day `main` turned red 8 times (`node scripts/scorecard.mjs`, before `cb7bd419`): four on the Mac, three in `checks`, one on Linux. The line stays open: it is the commit to be tagged that counts.
+
+**Not tried**: the installer was not run (a build with the true identifier is not started by a session). The signing of Windows (Azure), Apple's certificate and the notarization (I9), and the updater's key: they need the maintainer's secrets, on a tag. The three pages in Safari with a real library: they are drawn with the interface's stand-in, there is no Armarius there. Why the driver leaves Armarius there one time in thirty and not each time.
 
 ### A book whose place leads nowhere opens at the part read (2026-12-29)
 

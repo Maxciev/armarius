@@ -22,12 +22,12 @@ use crate::{bookfile, durable, faults};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fs::{self, File};
 use std::io::ErrorKind;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// The books said in one answer at most (as the shop does), and the time taken to find them: past
@@ -47,6 +47,12 @@ const FIRST_KOBO: &str = "2010-01-01T00:00:00Z";
 /// The files made for the Kobos, kept so many and so much together.
 const MADE: usize = 50;
 const MADE_BYTES: u64 = 500 << 20;
+
+/// How long a Kobo has to ask for its books once it began: it does within some seconds. And the
+/// letters of what it asked that are kept, the last ones: a line of the journal is cut at 500
+/// (`faults::DETAIL`), and the call it stopped at is the one to read.
+const BEGINS: Duration = Duration::from_secs(120);
+const REMEMBERED: usize = 380;
 
 const GIVEN_DIR: &str = "kobo-given";
 const FILES_DIR: &str = "kobo-files";
@@ -79,7 +85,7 @@ pub fn asked(request: &Request) -> bool {
 /// Whether what comes with this call is looked at. (The rest is left unread: what the reader did all
 /// day, for its maker.)
 pub fn brings(request: &Request) -> bool {
-    matches!((request.method.as_str(), request.parts().as_slice()), ("PUT", [_, _, "v1", "library", _, "state"]) | ("POST", [_, _, "v1", "auth", _]))
+    matches!((request.method.as_str(), request.parts().as_slice()), ("PUT", [_, _, "v1", "library", _, "state"]) | ("POST", [_, _, "v1", "auth", _] | [_, _, "v1", "user", "add-device"]))
 }
 
 // ---------------------------------------------------------------- What a Kobo was given
@@ -225,6 +231,141 @@ fn print_of(parts: &[&str]) -> String {
     print.finalize().iter().take(16).map(|byte| format!("{byte:02x}")).collect()
 }
 
+// ---------------------------------------------------------------- A sync that stops before the books
+
+/// What a Kobo asked since it began, until it has its books. It asks some ten things of its maker's
+/// first, and gives all up at one it does not like: it says "failed" and not why, and nothing here
+/// would say it either. So a sync that never reached the books is written in the journal, with what
+/// it asked and what it was answered.
+pub struct Trails {
+    of: HashMap<String, Trail>,
+    pub begins: Duration,
+    /// One of them brought its maker's word, and the journal says so.
+    account: bool,
+}
+
+impl Default for Trails {
+    fn default() -> Trails {
+        Trails { of: HashMap::new(), begins: BEGINS, account: false }
+    }
+}
+
+#[derive(Default)]
+struct Trail {
+    asked: VecDeque<String>,
+    /// How many calls came before those kept.
+    before: usize,
+    /// When it began; None once it has its books, or once it was written.
+    since: Option<Instant>,
+    /// Somebody waits to see whether it gets there.
+    watched: bool,
+    /// What was written last: the same is not written again.
+    written: String,
+}
+
+impl Trails {
+    /// Whether this call is the first to bring the word of the account at its maker's: it goes over
+    /// the house's network in clear. (Those of `signed_in` are 32 letters without a dot.)
+    pub fn brings_an_account(&mut self, request: &Request) -> bool {
+        let theirs = request.header("authorization").and_then(|said| said.split_once(' ')).is_some_and(|(_, word)| word.len() != 32 || word.contains('.'));
+        theirs && !std::mem::replace(&mut self.account, true)
+    }
+
+    /// A call of this Kobo's was answered, or refused.
+    pub fn heard(&mut self, key: &str, request: &Request, status: u16) {
+        let parts = request.parts();
+        let trail = self.of.entry(key.into()).or_default();
+        let what = parts.get(2..).unwrap_or_default();
+        if matches!(what, ["v1", "affiliate" | "initialization"]) {
+            // (one that begins again before it was written goes on: both times are read)
+            if trail.since.is_none() {
+                (trail.asked, trail.before) = (VecDeque::new(), 0);
+            }
+            trail.since = Some(Instant::now());
+        }
+        if trail.since.is_none() {
+            return;
+        }
+        if what == ["v1", "library", "sync"] && status == 200 {
+            trail.since = None;
+            return;
+        }
+        trail.asked.push_back(format!("{}{} {status}", if request.method == "GET" { String::new() } else { format!("{} ", request.method) }, sort_of(what)));
+        while trail.asked.len() > 1 && trail.asked.iter().map(|call| call.chars().count() + 2).sum::<usize>() > REMEMBERED {
+            trail.asked.pop_front();
+            trail.before += 1;
+        }
+    }
+
+    /// A Kobo that began and that nobody waits for yet: whoever asks this does.
+    fn unwatched(&mut self) -> Option<String> {
+        let (key, trail) = self.of.iter_mut().find(|(_, trail)| trail.since.is_some() && !trail.watched)?;
+        trail.watched = true;
+        Some(key.clone())
+    }
+
+    /// How long this one still has; None when there is nothing more to wait for: it has its books, or
+    /// it stopped, and the line to be written of it is given.
+    fn left(&mut self, key: &str) -> (Option<Duration>, Option<String>) {
+        let Some(trail) = self.of.get_mut(key) else { return (None, None) };
+        let left = trail.since.map(|since| self.begins.saturating_sub(since.elapsed()));
+        if let Some(left) = left.filter(|left| !left.is_zero()) {
+            return (Some(left), None);
+        }
+        (trail.watched, trail.since) = (false, None);
+        let before = if trail.before > 0 { format!("{} calls, then ", trail.before) } else { String::new() };
+        let asked = format!("{before}{}", trail.asked.make_contiguous().join(", "));
+        if left.is_none() || trail.written == asked {
+            return (None, None);
+        }
+        trail.written.clone_from(&asked);
+        // (what is seen, no more: whether it said "failed" is on its screen alone)
+        (None, Some(format!("a Kobo called and got no list of books in the two minutes after. It asked: {asked}")))
+    }
+
+    /// The line written of the only Kobo there is, were its time over now.
+    #[cfg(test)]
+    pub fn over(&mut self) -> Option<String> {
+        let begins = std::mem::replace(&mut self.begins, Duration::ZERO);
+        let key = self.of.keys().next().cloned()?;
+        let line = self.left(&key).1;
+        self.begins = begins;
+        line
+    }
+
+    #[cfg(test)]
+    pub fn was_written(&self) -> bool {
+        self.of.values().any(|trail| !trail.written.is_empty())
+    }
+}
+
+/// What was asked, without what tells one book or one person from another.
+fn sort_of(parts: &[&str]) -> String {
+    let plain = |part: &&str| part.len() <= 24 && (matches!(*part, "v1" | "v2" | "v3") || part.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-'));
+    parts.iter().take(6).map(|part| if plain(part) { *part } else { "…" }).collect::<Vec<_>>().join("/")
+}
+
+/// Waits for the Kobo that just began, if one did, and writes in the journal that it stopped.
+pub fn watch(shared: &Arc<Shared>) {
+    let Some(key) = lock(&shared.kobo_trails).unwatched() else { return };
+    let (shared, watched) = (Arc::downgrade(shared), key.clone());
+    let begun = std::thread::Builder::new().name("served-kobo".into()).spawn(move || {
+        loop {
+            let Some(shared) = shared.upgrade() else { return };
+            let (left, stopped) = lock(&shared.kobo_trails).left(&watched);
+            drop(shared);
+            if let Some(line) = stopped {
+                faults::note("served", &line);
+            }
+            let Some(left) = left else { return };
+            std::thread::sleep(left);
+        }
+    });
+    if let Err(error) = begun {
+        faults::note("served", &format!("nobody waits for a Kobo, for want of a thread: {error}"));
+    }
+}
+
 // ---------------------------------------------------------------- The answers
 
 fn gives(value: &Value) -> Response {
@@ -247,7 +388,8 @@ pub fn answer(shared: &Shared, request: &Request, caller: &Caller) -> Response {
     let method = if request.method == "HEAD" { "GET" } else { request.method.as_str() };
     let answered = match (method, &parts[2..]) {
         ("GET", ["v1", "initialization"]) => Ok(gives(&json!({ "Resources": addresses(caller) })).with("x-kobo-apitoken", "e30=")),
-        ("POST", ["v1", "auth", "device" | "refresh"]) => Ok(signed_in(request)),
+        // (one never paired, or put back to its first state, asks to be before it asks for its books)
+        ("POST", ["v1", "auth", "device" | "refresh"] | ["v1", "user", "add-device"]) => Ok(signed_in(request)),
         ("GET", ["v1", "library", "sync"]) => what_is_new(shared, request, caller),
         ("GET", ["v1", "library", "tags"]) => Ok(gives(&json!([]))),
         // (the collections made on the Kobo stay there: their identity is all it waits for)
