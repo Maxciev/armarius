@@ -894,6 +894,7 @@ async function reopen(options) {
   const told = (program, args) => (spawnSync(program, args, { encoding: "utf8" }).stdout ?? "").trim();
   const waits = [];
   let hung = 0;
+  let stuck = 0;
   let last = 0;
   for (let n = 1; n <= Number(options.times); n++) {
     let page = null;
@@ -924,8 +925,21 @@ async function reopen(options) {
       const alive = running(page.pid);
       waits.push([closed, alive ? ">1000" : "<1000"]);
       if (alive) console.log(`opening ${n + 1} begins while ${page.pid} still runs`);
-    } else waits.push([closed, await page.gone()]);
+    } else {
+      const from = Date.now();
+      while (running(page.pid) && Date.now() - from < 15_000) await sleep(20);
+      if (running(page.pid)) {
+        stuck++;
+        console.log(`STUCK ${n}: ${page.pid} still runs 15 s after its session was closed (closing took ${closed} ms)`);
+        console.log(told("ps", ["-eo", "pid,ppid,stat,etimes,wchan:24,args"]).split("\n").filter((l) => /Armarius|WebKit|tauri-driver/.test(l) && !/webkit-run/.test(l)).join("\n"));
+        if (stuck <= 3) console.log(told("sudo", ["gdb", "-p", String(page.pid), "-batch", "-ex", "thread apply all bt 30"]).slice(-14_000));
+        spawnSync("kill", ["-9", String(page.pid)]);
+        await sleep(500);
+      }
+      waits.push([closed, Date.now() - from]);
+    }
   }
+  console.log(`stuck: ${stuck}`);
   console.log(`RESULT ${options.wait}: ${options.times} openings, ${hung} hung; [ms to close, ms more until it ended]: ${JSON.stringify(waits)}`);
 }
 
