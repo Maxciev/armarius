@@ -3915,6 +3915,46 @@ From the review of the two tools of "You might like" (AUDIT.md):
 
 **Not tried**: in the application's window; the new sentence read by a speaker of the 15 languages other than English and French.
 
+### TasteDive tried as a second source for "You might like", and not built (2026-12-31)
+
+Asked by the maintainer: TasteDive has an API that gives books like the ones it is given (`https://tastedive.com/read/api`). Could it fill "You might like" from a button of the window, with no assistant? It was tried with a key the maintainer asked for that day, on made-up lists of well-known titles, never a library. Nothing of the repository changed.
+
+**What the service is** `[seen]`
+
+- TasteDive is Qloo's since 2019. Its page calls this API "legacy", kept "until full migration occurs", with no date.
+- A key is needed, whatever the page says of a few requests without one; 300 requests an hour a key, ten books a request.
+- A proposal is a name written as Goodreads writes it ("The Fall of Hyperion (Hyperion Cantos, #2)"). With `info=1`, 66 of 100 had a description and 65 an address at Wikipedia. **No author, no ISBN, no language**, and a name is the one the book has in English.
+- Its terms (read that day) say nothing of the API, forbid taking data out and copying any part of the service without Qloo's written word, and do not say whether a key may be shipped in an application.
+
+**The API does not answer as its page says** `[seen]`
+
+- The page's own example (`music:x, movie:y`, a space after the comma) answers 400. `book:a,book:b` passes.
+- A colon inside a title answers 400: it is the operator.
+- Without `slimit=1`, "dune" brought three matches, one of them "Everything, Everything".
+- Cloudflare stands before it: curl under its own name, and Node's `fetch` named `Armarius/1.0 (+https://armarius.app)`, got its page of refusal (403). curl with that same name passed. Why one passes and not the other was not looked for.
+
+**A title in the user's language** `[measured]`: 14 titles a language, each asked alone, under the title it has in that language; "right" is the right work named in the answer, read by eye.
+
+| Language | Right book | Another book, with no word | Error 500 |
+|---|---|---|---|
+| English | 13 | 0 | 0 |
+| German | 10 | 1 | 3 |
+| Spanish | 8 | 5 | 1 |
+| French | 7 | 5 | 2 |
+| Italian | 3 | 5 | 6 |
+
+The fourteenth English title has a colon (400). Of the 56 that are not English: 28 right, 16 another book, 12 errors. The other book is the fault that counts: "Le Nom du vent" is answered as "The Round House", "La Vérité sur l'affaire Harry Quebert" as "The True Story of the 3 Little Pigs", "Harry Potter e la pietra filosofale" as the second volume; a made-up title of no book at all is answered as a real one. The proposals then come from a book the user does not have, and the answer cannot be told from a right one: a French title rightly answered is in English too, and no author comes to compare.
+
+**What it proposes** `[measured]`: five shelves of four or five books it knows (science fiction, European novels, crime, recent novels, and four asked in French), twenty proposals each.
+
+- They are sensible: Le Guin, Bester and Haldeman for science fiction; Saramago, Kundera and Bulgakov for the European novels.
+- 24 of the 100 are of a series or by an author of the shelf itself: 11 of 20 for science fiction, 10 of 20 for crime, 3 in the three others.
+- Open Library, asked by the title alone since there is no author, gave the right book for 90, another for 9 ("The Pigeon", Süskind's, came back as a picture book), none for 1.
+
+**Decided**: not built. For a library in English it would give fair lists; for the libraries Armarius is used with, about half of the books it would start from are not known or are taken for others, and nothing in the answer says which. What an assistant proposes through `discover_propose` comes with its authors, a reason and the books it comes from, in the user's language. The key stays the maintainer's; the two questions put to Qloo in the form (one key shipped or one a user, and what must be said of TasteDive) got no answer, the key being given at once.
+
+**Not tried**: a real library; Armarius's own check of a proposal (Open Library alone stood for it); the Rust client against Cloudflare; titles asked under their original or English name when the card has one, which would do better and was not measured; the newer API of Qloo, which is sold to companies.
+
 ### An assistant takes away a summary or an ISBN of another book (2026-12-26)
 
 Asked after the tags: on the maintainer's library an assistant found that "Steel Blood" has a summary and identifiers that are another book's, and had no way to say so but in a note.
@@ -5773,6 +5813,18 @@ The maintainer sent the site to its host, then answered Google's mail with the t
 
 **Met on the way: the host's key had changed.** FileZilla refused to connect to `ftp.cluster129.hosting.ovh.net` without a yes: "the server's host key does not match the cached key". OVH's status page has it, dated 2026-12-28, 20:25 UTC: "The SSH host keys of all Web Hosting clusters were renewed." The key before, `SHA256:xhieLpln…`, is the one another customer of that cluster wrote on OVH's forum on 2026-11-16 and the one Shodan saw on 2026-12-15; the one served since, asked four times from the maintainer's computer, is `SHA256:DTQYo+GOA5ncfUmCJVivj459wuB7bSFU66FLvYhys+I` (ed25519). OVH says that the keys changed and does not publish the new one: nobody outside the maintainer's network confirmed it. A tool that sends the site by itself would have stopped there too.
 
+### Google's review has passed, and the window says "e-mail" (2026-12-31)
+
+Google approved the sign-in for `gmail.send` on 2026-12-31, two days after its checklist was answered. The maintainer looked the same day: "Audience" says "In production", and a sign-in goes through without the screen "Google hasn't verified this app". What must not change without a new review is in `docs/MAIL.md` ("Google's review has passed"). Version 1.0 no longer waits for Google.
+
+**Line K8 of the check-list**, kept until then because the reason and the video sent to Google show the old words: "By mail", "Send by mail to…" and "mail address" are "By e-mail", "Send by e-mail to…" and "e-mail address" in `en.json`, 18 values. "Mail account", "mail provider" and "mail server" stay, as on the website. No key and none of the 16 other languages changed. The short message sent to oneself by "Try it" still ends with "by mail": it is in the Rust (`mail.rs`), in English for everyone.
+
+**The website** (`armarius-site`): the page on version 1.0 and the privacy page said, in seven languages, that Google's review was under way or awaited. They say that it has passed.
+
+**Checked**: the window's tests (1,739), types, lint, formats; the website's build and `seo-check.mjs` ("Nothing to put right."). Looked at in a browser: "By e-mail" in Settings, in light at 1,280 by 820 and 400 by 600, its form in dark at 900 by 600.
+
+**Not tried**: the light oak bookcase; `window-run words` in English; the menus and messages on screen (their words are in the tests); a sending after the review (the maintainer's pictures stop at the sign-in). The sentences of the website in German, Spanish, Italian, Portuguese and Chinese were read by nobody who speaks them.
+
 ### A second opinion on a series' list (2026-12-29)
 
 "Missing books" took Hardcover's word alone. ISFDB is now a second opinion on Hardcover's list, compared work by work. **While ISFDB refuses Armarius (since 2026-12-25), none of this shows in the application**: it answered 403 today as well, to `curl` and to the check itself, and nothing was done to get round it. Until it answers, The Long Price Quartet still shows volumes 3 and 4 missing, and Darkblade still stops at volume 3.
@@ -6539,6 +6591,16 @@ Asked by the maintainer: what Capy (capy.ai: one cloud machine for each agent's 
 **Not done.** The 72 other open lines of the maintainer are trials by hand and were left as they are: what each must show is in the audit or known to the maintainer, and a session that guessed it would have changed what they ask. The roadmap had no line for any of this and gains none.
 
 **Not tried.** The scorecard on another repository, or with `gh` signed out for real: "unavailable" is seen by its test only. A change taken back by hand under another title is not seen. Runs run again are counted on `main`, not on the pull requests. Past 1,000 pull requests or runs in the window it says "incomplete" and does not ask for the rest.
+### What was merged since 28 December and has no line to try it by hand (2026-12-31)
+
+Asked by the maintainer: the list of what is left to try by hand before 1.0, among what was not tried since the last changes. Read, on `main` at `a96f7b9`: the check-list, and the "Not tried" of each of the 123 entries of this journal written since 2026-12-28.
+
+- **What the check-list already asks** `[seen]`: 79 lines of the maintainer, 7 of them a choice. The trials of block D were said done on 2026-12-27, on the build of `c5e540d`; 135 pull requests were merged since that build.
+- **What it did not ask**: fourteen trials, now its block O. Most are of one kind: a change seen by its tests, or in the preview, that touches the user's files or what a reader does every day. Ctrl+Z on files (thirteen entries, the system's bin always a stand-in), a file held open by another program, a batch written over a card changed since, an edit made while a book is converted, the file to read chosen on a book's page, the search in a book, a note shown in its place, the boxes that complete themselves, a book added from an e-reader, "Where to buy" with Apple's real answers, one book of each of the four catalogues of 30 December, the Narrator again after lot E, the connector's new words read by a real assistant, the journal of faults copied.
+- **A build on the disk that nobody was told of here** `[seen]`: `D:\Armarius\work\night\armarius-with-connector-2924486\Armarius.exe`, of 2026-12-31 08:59, with a `commit.txt` that says `2924486f`. The folder the maintainer starts is still the build of `c5e540d`. Four pull requests were merged after `2924486f`; one of them changes the window (#369, the leftovers of the design audit).
+
+**Not done**: no build was made, and none was started: whether the one above has the real identifier was not looked at, and a build that has it opens the maintainer's own library. The fourteen lines say what must be seen from what each entry says it did; none was tried by this session. The lines of blocks D to N were not written again. Left out on purpose: what the entries say of a Mac, of Linux, of a phone and of the languages nobody has read, which blocks I, J, M and B already hold. The audit and the roadmap have no line for this and gain none.
+
 ### The work folders: 549 GB, most of it copies the runs left (2026-12-31)
 
 Asked by the maintainer a day after the build folders: what is too much on D:, and whether the way of working now keeps the disk.

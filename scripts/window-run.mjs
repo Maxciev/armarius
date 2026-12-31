@@ -2429,7 +2429,7 @@ ConvertTo-Json -Compress @($out)`;
     await page.clickOn(".sidebar .settings-entry");
     if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
     await press(".settings-parts button", "settings.parts.readers");
-    if (!(await until(`document.querySelector("#t-mail")`))) throw new Error("Settings › E-readers has no part “By mail”");
+    if (!(await until(`document.querySelector("#t-mail")`))) throw new Error("Settings › E-readers has no part “By e-mail”");
   };
   /** A book's file as the library holds it. */
   const keptFile = async (id, format) => {
@@ -2682,7 +2682,7 @@ ConvertTo-Json -Compress @($out)`;
     const said = Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{{${name}}}`, value), words.text(key));
     // (the marks that isolate a value in a text read from right to left are not the words')
     if (!(await until(`document.querySelector('${MAIL_PART}')?.textContent.replace(/[\\u2066-\\u2069]/g, "").includes(${JSON.stringify(said)})`, timeout)))
-      throw new Error(`“By mail” does not say “${said}”: ${await page.eval(`document.querySelector('${MAIL_PART}')?.innerText`)}`);
+      throw new Error(`“By e-mail” does not say “${said}”: ${await page.eval(`document.querySelector('${MAIL_PART}')?.innerText`)}`);
   };
   /** The address of the provider's page, as the window is given it: a run opens no browser. */
   let listened = false;

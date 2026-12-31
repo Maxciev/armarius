@@ -76,9 +76,9 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   "E-readers": [
     { name: "a reader's colour", find: () => screen.queryByRole("radiogroup", { name: "Kobo Clara" }) },
     { name: "whose reader it is", find: () => screen.queryByRole("textbox", { name: "Belongs to" }) },
-    { name: "a reader's mail address", find: () => screen.queryByRole("textbox", { name: "Mail address" }) },
+    { name: "a reader's e-mail address", find: () => screen.queryByRole("textbox", { name: "E-mail address" }) },
     { name: "a reader added by hand", find: () => screen.queryByRole("button", { name: "Add an e-reader by hand…" }) },
-    { name: "the mail account", find: () => screen.queryByRole("region", { name: "By mail" }) },
+    { name: "the mail account", find: () => screen.queryByRole("region", { name: "By e-mail" }) },
   ],
   People: [{ name: "someone added", find: () => screen.queryByRole("textbox", { name: "First name of who joins" }) }],
   Sources: [
@@ -193,7 +193,7 @@ describe("Settings, one part at a time", () => {
     await user.click(screen.getByRole("button", { name: "Privacy armarius.app/privacy" }));
     await waitFor(() => expect(opened()).toEqual([english]));
     await user.click(within(parts()).getByRole("button", { name: "E-readers" }));
-    const byMail = await screen.findByRole("region", { name: "By mail" });
+    const byMail = await screen.findByRole("region", { name: "By e-mail" });
     await within(byMail).findByRole("button", { name: "Sign in with Google" });
     await user.click(within(byMail).getByRole("button", { name: "Privacy" }));
     await waitFor(() => expect(opened()).toEqual([english, english]));
