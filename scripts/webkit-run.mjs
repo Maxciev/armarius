@@ -217,6 +217,7 @@ async function startWindow(options, place, env) {
   const driver = await Driver.open(server, { "tauri:options": { application: resolve(options.app) } });
   console.log(`the window: ${JSON.stringify(driver.capabilities)}`);
   const id = command("xdotool", ["search", "--onlyvisible", "--name", "^Armarius$"]).split("\n").at(-1);
+  const pid = Number(command("xdotool", ["getwindowpid", id]));
   let shown = [1280, 820];
   // (the window opens at a share of its screen, in the middle of it: here it is to fill the screen)
   command("xdotool", ["windowmove", id, "0", "0"]);
@@ -242,6 +243,7 @@ async function startWindow(options, place, env) {
       }
   };
   return {
+    pid,
     driver,
     screen,
     eval: (expression) => driver.eval(expression),
@@ -279,7 +281,29 @@ async function startWindow(options, place, env) {
       child.kill();
       children.delete(child);
     },
+    /**
+     * Waits, once stopped, until Armarius itself has ended (half a minute at most): it goes on for a
+     * moment after its window. One started meanwhile would find it there, hand it what it was
+     * started with and end, as a second Armarius does, and the driver would wait for a window for ever.
+     */
+    gone: async () => {
+      const from = Date.now();
+      while (running(pid)) {
+        if (Date.now() - from > 30_000) throw new Error(`Armarius (${pid}) still runs half a minute after its window was closed`);
+        await sleep(50);
+      }
+      return Date.now() - from;
+    },
   };
+}
+
+/** Whether this program still runs (one that ended and that nobody has asked about yet, a "zombie", does not). */
+function running(pid) {
+  try {
+    return !/^State:\s+[ZX]/m.test(readFileSync(`/proc/${pid}/status`, "utf8"));
+  } catch {
+    return false;
+  }
 }
 
 function needed(options, ...names) {
@@ -709,7 +733,7 @@ async function profile(options) {
       return kept;
     } finally {
       await page.stop();
-      await sleep(1000);
+      await page.gone();
     }
   };
   const first = await opened(async (page) => {
@@ -864,7 +888,48 @@ for (let i = 0; i < rest.length; i += 2) {
   if (!rest[i].startsWith("--") || rest[i + 1] === undefined) usage(`unexpected "${rest[i]}"`);
   options[rest[i].slice(2)] = rest[i + 1];
 }
-const runs = { look, hands, book, profile, page: safari, "stand-in": standIn };
+/** The trial (never merged): Armarius closed and opened again, `--times`, waited for as before (`--wait old`) or until it ended. */
+async function reopen(options) {
+  const { place } = places(options);
+  const told = (program, args) => (spawnSync(program, args, { encoding: "utf8" }).stdout ?? "").trim();
+  const waits = [];
+  let hung = 0;
+  let last = 0;
+  for (let n = 1; n <= Number(options.times); n++) {
+    let page = null;
+    const late = Symbol("late");
+    const got = await Promise.race([startWindow(options, place, {}), sleep(25_000).then(() => late)]).catch((error) => error);
+    if (got === late || got instanceof Error) {
+      hung++;
+      const owner = told("gdbus", ["call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus", "--method", "org.freedesktop.DBus.GetConnectionUnixProcessID", `${CONF.identifier}.SingleInstance`]);
+      console.log(`HUNG opening ${n}: ${got === late ? "no answer in 25 s" : got.message}; the one before was ${last}, ${running(last) ? "STILL RUNNING" : "ended"}; the name is owned by: ${owner || "nobody"}`);
+      console.log(told("ps", ["-eo", "pid,ppid,stat,etimes,wchan:24,args"]).split("\n").filter((l) => /Armarius|WebKit|tauri-driver/.test(l) && !/webkit-run/.test(l)).join("\n"));
+      for (const child of children) child.kill();
+      children.clear();
+      spawnSync("pkill", ["-9", "-f", "release/Armarius"]);
+      spawnSync("pkill", ["-9", "WebKitWebDriver"]);
+      await sleep(2000);
+      continue;
+    }
+    page = got;
+    last = page.pid;
+    await sleep(1200);
+    await page.eval(KEPT);
+    if (options.rest) await sleep(Number(options.rest));
+    const from = Date.now();
+    await page.stop();
+    const closed = Date.now() - from;
+    if (options.wait === "old") {
+      await sleep(1000);
+      const alive = running(page.pid);
+      waits.push([closed, alive ? ">1000" : "<1000"]);
+      if (alive) console.log(`opening ${n + 1} begins while ${page.pid} still runs`);
+    } else waits.push([closed, await page.gone()]);
+  }
+  console.log(`RESULT ${options.wait}: ${options.times} openings, ${hung} hung; [ms to close, ms more until it ended]: ${JSON.stringify(waits)}`);
+}
+
+const runs = { reopen, look, hands, book, profile, page: safari, "stand-in": standIn };
 if (!runs[what]) usage();
 await runs[what](options);
 process.exit(process.exitCode ?? 0);

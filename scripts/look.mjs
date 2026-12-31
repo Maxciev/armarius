@@ -31,12 +31,15 @@ const PANEL = `await __words.at("main.content .panel")`;
 /** The themes in small, whose materials come a moment later, the last one's last. */
 const SAMPLES = `await __words.at('.looks .theme-card:nth-last-of-type(2) .theme-sample > [style*="url("]')`;
 
+/** The review of a batch: its list of books, which comes once the sources have answered. */
+const REVIEWED = `await __words.at(".sort-queue .queue-item")`;
+
 /** What is looked at: a name, what opens it, whether it is taller than the window (`tall`), and what it leaves behind to put back (`after`). */
 const STATES = [
   { name: "wall", does: [wall, drawnAs(1)] },
   { name: "wall-menu", does: [wall, menuOf("[data-book] .cover")] },
   { name: "wall-chosen", does: begins("chosen") },
-  { name: "table", does: [wall, drawnAs(2)], after: [drawnAs(1)] },
+  { name: "table", does: [wall, drawnAs(2), `await __words.at(".book-table-row")`], after: [drawnAs(1)] },
   { name: "book", does: begins("book"), tall: true },
   { name: "edit-several", does: begins("edit-several") },
   { name: "merge", does: begins("merge") },
@@ -50,11 +53,12 @@ const STATES = [
   { name: "shelves", does: begins("shelves") },
   { name: "missing", does: [...begins("missing"), `await __words.at("main.content .watch-bar, main.content .panel")`] },
   { name: "organize", does: [sign("organize"), `await __words.at(".sort-tasks")`], tall: true },
-  // (the batch made at the start of the tour; the stand-in of a browser has one of its own)
+  // (the batch made at the start of the tour; the stand-in of a browser makes one of its own, half a
+  // second a book: it is waited for, else the picture is of the page that asks the sources)
   {
     name: "review",
-    does: [sign("organize"), `(await __words.at(".batch-row button")).click()`, `await __words.at(".sort-queue .queue-item")`],
-    stands: begins("batch"),
+    does: [sign("organize"), `(await __words.at(".batch-row button")).click()`, REVIEWED],
+    stands: [...begins("batch"), REVIEWED],
     tall: true,
   },
   { name: "reader", does: [...begins("reader"), PANEL], tall: true },
