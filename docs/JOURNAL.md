@@ -6676,6 +6676,45 @@ What the entry above left undone. `pages`, `first`, `look` and `words` (in the w
 
 **Left as they were**: `taking-run.mjs`, which empties its folder at its next start; `guide` and `adopt`, which make their own books; `webkit-run.mjs`, which runs on GitHub's machines. No hard links to `s26/w`: a write in place would reach the library itself.
 
+### `pages` and `first` end well again (2026-12-31)
+
+`pages` whole and `first` end well again on `main`, with the code 0, and remove their copy. Eight things the steps waited for were not so: three because the application changed since (`fields-conflict`, `first`, `text-opened`), five because an earlier step changes what a later one finds, which was tried alone. No fault of the application was found, and nothing of it was changed.
+
+| Step | It waited for | What the application does, and what the step checks now |
+|---|---|---|
+| `fields-conflict` | The question "Two versions of the list of your own fields" | Since `91c31c81` the two are put together without asking `[seen]`. Checked: the field only the other version had is there, none is lost, the copy has left the folder, the other version is in `.armarius/history/`, nothing is asked |
+| `life-brought` | The book brought in as read still on "To read" | A book read leaves that shelf (`edit.rs`, `bring_each`) `[seen]`. `[measured]`: the shelf held 1183 and 514, 514 was brought in as read, 239 as to be read: 1183 and 239, then 1183 and 514 again by Ctrl+Z. The step passed when it was run alone, with nothing on the shelf before it `[thought]` |
+| `first` | The theme's question while the books come, then the end's message | Since `3e6064e6` the message comes first, and the theme once it is closed `[seen]`. An empty folder has no message: the theme is asked at once. The run fails if both are ever shown at once |
+| `discover-proposed` | An author on the library's two newest books | One of them is now the comic `reader-comic` adds (`828ba863`), which has none, and a proposal without an author is refused before it is known to be owned. The step takes books that have one |
+| `text-*` | A library made with `--words` | It was looked for at the end, when the books the run added itself hold text: the steps began on a library that has none. Looked for at the start now |
+| `served-koreader` | The part read on the card, said by a KOReader named "Ada" | Once a library has had several people, a name nobody there has writes on no card (EVERYWHERE.md, the home server), and `life-people` comes before `[measured]`. The KOReaders take the first person's name |
+| `served-kobo` | The run's own Kobo | `mail-reader-page` had unplugged it, and nothing plugged it in again. The step does |
+| `text-opened`, `text-line` | A first tab named "Library" | Since `66bf423c` it has the name of the page it leads to. Taken by its place now |
+
+- **The wall and its order** are put back for the steps after the fields' by a step of its own, `fields-wall`, which `--skip` and `--only` do not take away once a step showed the table.
+- **`life-hardcover`** chose its books as `life-brought` did: it takes for "to be read" one that is not on the shelf yet.
+- **The clicks of `first`** are counted twice: to the wall, and to the theme chosen.
+
+**In the window** `[measured]`, one release build, `s26/w` at 1,000 books, no e-reader plugged in:
+
+| Run | Steps | Pictures | From the command to its end | Code | The copy |
+|---|--:|--:|--:|--:|---|
+| `pages`, every step | 87 | 189 | 11 min 56 s | 0 | removed |
+| `pages --only add,text-*`, on a library with text | 6 | 8 | 3 min 37 s | 0 | removed |
+| `first`, three folders | 3 | 14 | | 0 | removed |
+
+| `first`, 200 books | Clicks to the wall | With the theme | First book drawn | The end |
+|---|--:|--:|--:|--:|
+| calibre's library | 2 | 4 | 0.25 s | 0.92 s |
+| loose files | 2 | 4 | 0.21 s | 2.05 s |
+| an empty folder | 2 | 3 | | 0.09 s |
+
+**Seen, for whoever reads EVERYWHERE.md again**: it holds too once the second person was removed. Someone who tried a second person, then took them away, and whose KOReader has another name than theirs, has no part read on the cards any more. The page says so of several people, not of one who is alone again.
+
+**Seen, and not put right**: one `pages` stopped with the code 127 and no word, at the second its window started, as the one of the entry above; the same command then ran to its end. Windows kept no record of it. 127 is what Git Bash gives for a code it cannot tell: started from PowerShell the next one would say its own. The error of the reading page in the console ("Cannot destructure property 'style'", `paginator`), known since session C3, came in two of the eight runs of `pages`, the last whole one among them; no step fails on it.
+
+**Not tried**: `pages` whole on a library with text (its steps `text-*` ran alone with `add`); the other themes, sizes and languages; a Mac and Linux, which these runs do not drive.
+
 ### The design of the window, audited (2026-12-28 to 30)
 
 Asked by the maintainer: an audit of the design of the application, step by step, each step read by them before the next. Nothing of the application was changed. The page is [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 48 findings in eight lots, each with its correction and what was seen, measured or only thought.
