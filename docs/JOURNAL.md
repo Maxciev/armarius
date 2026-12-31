@@ -6591,6 +6591,16 @@ Asked by the maintainer: what Capy (capy.ai: one cloud machine for each agent's 
 **Not done.** The 72 other open lines of the maintainer are trials by hand and were left as they are: what each must show is in the audit or known to the maintainer, and a session that guessed it would have changed what they ask. The roadmap had no line for any of this and gains none.
 
 **Not tried.** The scorecard on another repository, or with `gh` signed out for real: "unavailable" is seen by its test only. A change taken back by hand under another title is not seen. Runs run again are counted on `main`, not on the pull requests. Past 1,000 pull requests or runs in the window it says "incomplete" and does not ask for the rest.
+### What was merged since 28 December and has no line to try it by hand (2026-12-31)
+
+Asked by the maintainer: the list of what is left to try by hand before 1.0, among what was not tried since the last changes. Read, on `main` at `a96f7b9`: the check-list, and the "Not tried" of each of the 123 entries of this journal written since 2026-12-28.
+
+- **What the check-list already asks** `[seen]`: 79 lines of the maintainer, 7 of them a choice. The trials of block D were said done on 2026-12-27, on the build of `c5e540d`; 135 pull requests were merged since that build.
+- **What it did not ask**: fourteen trials, now its block O. Most are of one kind: a change seen by its tests, or in the preview, that touches the user's files or what a reader does every day. Ctrl+Z on files (thirteen entries, the system's bin always a stand-in), a file held open by another program, a batch written over a card changed since, an edit made while a book is converted, the file to read chosen on a book's page, the search in a book, a note shown in its place, the boxes that complete themselves, a book added from an e-reader, "Where to buy" with Apple's real answers, one book of each of the four catalogues of 30 December, the Narrator again after lot E, the connector's new words read by a real assistant, the journal of faults copied.
+- **A build on the disk that nobody was told of here** `[seen]`: `D:\Armarius\work\night\armarius-with-connector-2924486\Armarius.exe`, of 2026-12-31 08:59, with a `commit.txt` that says `2924486f`. The folder the maintainer starts is still the build of `c5e540d`. Four pull requests were merged after `2924486f`; one of them changes the window (#369, the leftovers of the design audit).
+
+**Not done**: no build was made, and none was started: whether the one above has the real identifier was not looked at, and a build that has it opens the maintainer's own library. The fourteen lines say what must be seen from what each entry says it did; none was tried by this session. The lines of blocks D to N were not written again. Left out on purpose: what the entries say of a Mac, of Linux, of a phone and of the languages nobody has read, which blocks I, J, M and B already hold. The audit and the roadmap have no line for this and gain none.
+
 ### The work folders: 549 GB, most of it copies the runs left (2026-12-31)
 
 Asked by the maintainer a day after the build folders: what is too much on D:, and whether the way of working now keeps the disk.
