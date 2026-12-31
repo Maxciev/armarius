@@ -14,14 +14,14 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 ## Dit par le mainteneur le 27 décembre 2026
 
 - **La 1.0 sort directement depuis `main`**, sans 0.9.4, avec tout ce qui y est entré et rien de plus.
-- **Elle attend la validation de Google** pour la connexion.
+- **Elle attend la validation de Google** pour la connexion. **Obtenue le 31 décembre** (K5).
 - **Le connecteur est dans la 1.0.**
 - **Grimoire reste dans la 1.0** tel qu'il est.
 - **Les titres de la bibliothèque restent sous la couverture.** À essayer plus tard : des titres sur une jolie étiquette pour le meuble en bois ou en métal, le seul thème où la question se pose.
 - **Les retours des testeurs arrivent par WhatsApp** ; le mainteneur les donne à la session au fur et à mesure.
 - **Deux testeurs ont répondu.** Quelqu'un d'autre que le mainteneur l'a utilisée une semaine et mise à jour sous Windows et sur un Mac ; personne sous Linux. Aucune faute qui perd, cache ou nomme mal un livre depuis le 22 décembre.
 
-**« Publier ainsi », le 28 décembre** : la 1.0 sort avec deux testeurs et Linux « à l'essai », les deux écrits là où un utilisateur le lit. La session a lu dans les mêmes mots l'accord sur A2 et A3, proposés dans le même message. Cela ne lance pas la publication : elle attend Google, les relectures et les essais ci-dessous, et le tag reste au mainteneur.
+**« Publier ainsi », le 28 décembre** : la 1.0 sort avec deux testeurs et Linux « à l'essai », les deux écrits là où un utilisateur le lit. La session a lu dans les mêmes mots l'accord sur A2 et A3, proposés dans le même message. Cela ne lance pas la publication : elle attend Google (sa validation est venue le 31 décembre), les relectures et les essais ci-dessous, et le tag reste au mainteneur.
 
 ## A. À décider
 
@@ -197,10 +197,10 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **K2 [M]** La page du guide sur l'assistant, publiée après votre lecture (H9).
 - [ ] **K3 [S]** Le guide refait dans la fenêtre de la 1.0, en anglais, français et allemand.
 - [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur.
-- [ ] **K5 [M]** La validation de Google : en attente depuis le 27 décembre. Le 28, Google a envoyé sa liste de contrôle, et l'examen ne reprend qu'une fois ce mail répondu. **Fait le 29** par le mainteneur : le site envoyé à son hébergeur (la page de confidentialité dit que l'envoi par courrier fait partie de la 1.0), puis le mail répondu (`docs/MAIL.md`, « Google's checklist »). Reste la réponse de Google, par mail.
+- [x] **K5 [M]** La validation de Google : demandée le 27 décembre, **obtenue le 31** pour `gmail.send`. Le 28, Google a envoyé sa liste de contrôle, et l'examen ne reprend qu'une fois ce mail répondu. **Fait le 29** par le mainteneur : le site envoyé à son hébergeur (la page de confidentialité dit que l'envoi par courrier fait partie de la 1.0), puis le mail répondu (`docs/MAIL.md`, « Google's checklist »). Le 31, la console dit « In production », et le mainteneur s'est connecté sans l'écran « Google hasn't verified this app ». À ne pas changer sans une nouvelle demande : le nom, le logo, les adresses et le domaine de l'écran de Google, les permissions (`docs/MAIL.md`, « Google's review has passed »).
 - [ ] **K6 [M]** La marque déposée à l'INPI (ARMARIUS, classes 9 et 42).
 - [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre, le jour où sort la version qui le porte (pas avant : la 0.9.3 garde les anciens mots). Dans `guide/en.json` : « Validate this book » devient « Accept this book », « Write 1 validated book » « Write 1 accepted book », « Take 1 book back » « Undo for 1 book », et la phrase qui dit que la fenêtre appelle le fichier une « card » s'en va. Images anglaises à refaire : `calibre-plan`, `first-welcome`, `first-written`, `reader-menu`, `reader-page` (guide) ; `cover`, `devices`, `missing`, `organize`, `settings` (pages).
-- [ ] **K8 [S]** Après la réponse de Google (K5) : « mail » devient « e-mail » dans l'anglais de la fenêtre (« By mail », « Send by mail to… », « mail address »), comme sur le site. Pas avant : le texte envoyé à Google cite « Send by mail to my Kindle », et la vidéo le montre.
+- [x] **K8 [S]** **Fait le 31 décembre.** Après la réponse de Google (K5) : « mail » devient « e-mail » dans l'anglais de la fenêtre (« By mail », « Send by mail to… », « mail address »), comme sur le site. Pas avant : le texte envoyé à Google cite « Send by mail to my Kindle », et la vidéo le montre.
 - [ ] **K9 [M]** Les dossiers de build Rust (`src-tauri/target`) que le ménage du 30 décembre a laissés, à vider ou à garder (journal, « The Rust build folders ») : ceux des quatre sessions alors en cours (`nw1-server-rust` 112 Go, `of1-fields-rust` 42 Go, `suspicious-haibt` 31 Go, `tx2-text-window` 24 Go), à vider par `cargo clean -p armarius` une fois leur pull request fusionnée ; `angry-dubinsky` et `vigilant-meitner` (62 Go à eux deux), compilés le 30 au matin sans session connue ; `D:\Armarius\work\night\src` (47 Go), dont le dossier `release` sert à préparer le build d'essai suivant ; `D:\Armarius\work\s41` (7 Go).
 - [ ] **K10 [S]** Les deux polices chinoises du lecteur (思源宋体, 霞鹜文楷) sur le site, le jour où sort la version qui les porte : la page du lecteur en chinois dit encore que les polices fournies sont occidentales (`pages/zh-Hans.json`).
 - [ ] **K11 [T]** Un livre en chinois lu par quelqu'un qui lit le chinois : les deux polices, et les mots de la fenêtre et du site.

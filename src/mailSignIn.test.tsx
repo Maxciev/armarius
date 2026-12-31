@@ -36,7 +36,7 @@ function able(...at: MailSignIn[]): Backend {
 async function toReaders(user: UserEvent) {
   await user.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: /^Settings\b/ }));
   await user.click(within(await screen.findByRole("navigation", { name: "Settings" })).getByRole("button", { name: "E-readers" }));
-  await screen.findByRole("region", { name: "By mail" });
+  await screen.findByRole("region", { name: "By e-mail" });
 }
 
 async function open(backend: Backend) {
@@ -68,7 +68,7 @@ function browsing(backend: Backend) {
   return { with: (answer: unknown) => act(async () => back.with(answer)), failing: (error: unknown) => act(async () => back.failing(error)) };
 }
 
-const part = () => screen.getByRole("region", { name: "By mail" });
+const part = () => screen.getByRole("region", { name: "By e-mail" });
 const button = (name: string) => within(part()).queryByRole<HTMLButtonElement>("button", { name });
 const GOOGLE = "Sign in with Google";
 const MICROSOFT = "Sign in with Microsoft";
@@ -100,14 +100,14 @@ describe("the button that signs in", () => {
         .answer("device_profiles", () => []),
     );
     expect(button(GOOGLE)).toBeNull();
-    expect(within(part()).getByLabelText("Your mail address")).toBeTruthy();
+    expect(within(part()).getByLabelText("Your e-mail address")).toBeTruthy();
   });
 
   it("is there for the provider chosen, the password beside it for Gmail, and says what is given leave to", async () => {
     const { user } = await open(able());
     // (none chosen yet: each there is)
     expect([button(GOOGLE), button(MICROSOFT)].every(Boolean)).toBe(true);
-    await user.type(within(part()).getByLabelText("Your mail address"), "someone@gmail.com");
+    await user.type(within(part()).getByLabelText("Your e-mail address"), "someone@gmail.com");
     expect(button(GOOGLE)).toBeTruthy();
     expect(button(MICROSOFT)).toBeNull();
     expect(part().textContent).toMatch(/given permission to send from it, not to read your messages\./);
@@ -150,7 +150,7 @@ describe("the button that signs in", () => {
 
   it("Gmail with a password beside it is saved as it was, signed in nowhere", async () => {
     const { user, backend } = await open(able());
-    await user.type(within(part()).getByLabelText("Your mail address"), "someone@gmail.com");
+    await user.type(within(part()).getByLabelText("Your e-mail address"), "someone@gmail.com");
     await user.type(within(part()).getByLabelText("App password"), "made-up-word");
     await user.click(button("Save and try")!);
     const account = { ...signedInAt("google"), signIn: null };
@@ -201,7 +201,7 @@ describe("while the user is in their browser", () => {
     const backend = able();
     const browser = browsing(backend);
     const { user } = await open(backend);
-    await user.type(within(part()).getByLabelText("Your mail address"), "someone@gmail.com");
+    await user.type(within(part()).getByLabelText("Your e-mail address"), "someone@gmail.com");
     await user.click(button(GOOGLE)!);
     await user.click(button("Stop")!);
     expect(backend.asked("cancel_mail_sign_in")).toHaveLength(1);
@@ -209,7 +209,7 @@ describe("while the user is in their browser", () => {
     expect(button("Stopping…")!.disabled).toBe(true);
     await browser.with(null);
     expect(button(GOOGLE)).toBeTruthy();
-    expect(within(part()).getByLabelText<HTMLInputElement>("Your mail address").value).toBe("someone@gmail.com");
+    expect(within(part()).getByLabelText<HTMLInputElement>("Your e-mail address").value).toBe("someone@gmail.com");
     expect(said()).toEqual([]);
   });
 
@@ -264,7 +264,7 @@ describe("an account signed in to", () => {
     await user.click(button("Sign out")!);
     await waitFor(() => expect(backend.asked("set_mail_account")).toEqual([{ account: null, password: null }]));
     await waitFor(() => expect(button(name)).toBeTruthy());
-    expect(within(part()).getByLabelText<HTMLInputElement>("Your mail address").value).toBe("");
+    expect(within(part()).getByLabelText<HTMLInputElement>("Your e-mail address").value).toBe("");
   });
 
   it("at Microsoft with an address of another house: said under the account, and when tried", async () => {
@@ -309,7 +309,7 @@ describe("an account signed in to", () => {
     await user.click(within(screen.getByRole("navigation", { name: "Settings" })).getByRole("button", { name: "E-readers" }));
     expect(within(part()).getByRole("status").textContent).toBe("Signing out…");
     await act(async () => told());
-    expect(within(part()).getByLabelText<HTMLInputElement>("Your mail address").value).toBe("");
+    expect(within(part()).getByLabelText<HTMLInputElement>("Your e-mail address").value).toBe("");
     expect(backend.asked("set_mail_account")).toHaveLength(1);
     expect(said()).toEqual([]);
   });
@@ -393,18 +393,18 @@ describe("a leave the provider no longer takes", () => {
       await user.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: /^Library/ }));
       const cover = (await screen.findAllByRole("button", { name: /Book 001/ }))[0];
       await user.pointer({ keys: "[MouseRight]", target: cover });
-      await user.click(await screen.findByRole("menuitem", { name: /^Send by mail to/ }));
+      await user.click(await screen.findByRole("menuitem", { name: /^Send by e-mail to/ }));
     };
     await send();
     await saying(/no longer lets Armarius send/);
     await user.click(within(document.querySelector<HTMLElement>(".toast")!).getByRole("button", { name: "Settings › E-readers" }));
-    await screen.findByRole("region", { name: "By mail" });
+    await screen.findByRole("region", { name: "By e-mail" });
     expect(part().textContent).toMatch(/Microsoft no longer lets Armarius send from someone@outlook\.com\. Sign in again\./);
     expect(part().textContent).not.toMatch(/tick the box/);
     expect(button(MICROSOFT)).toBeTruthy();
     // known to be lost: the next sending leads there by itself
     await send();
-    expect(await screen.findByRole("region", { name: "By mail" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "By e-mail" })).toBeTruthy();
     expect(backend.asked("mail_send")).toHaveLength(1);
   });
 
@@ -428,14 +428,14 @@ describe("a leave the provider no longer takes", () => {
     const { user } = await open(backend);
     expect(part().textContent).toMatch(/Google no longer lets Armarius send/);
     await user.click(button("Sign out")!);
-    await waitFor(() => expect(within(part()).getByLabelText("Your mail address")).toBeTruthy());
+    await waitFor(() => expect(within(part()).getByLabelText("Your e-mail address")).toBeTruthy());
   });
 
   it("in a build that can no longer sign in there, gives the form", async () => {
     const backend = signedIn("google", able("microsoft"));
     backend.hasMailSession = false;
     await open(backend);
-    expect(within(part()).getByLabelText<HTMLInputElement>("Your mail address").value).toBe("someone@gmail.com");
+    expect(within(part()).getByLabelText<HTMLInputElement>("Your e-mail address").value).toBe("someone@gmail.com");
     expect(within(part()).getByLabelText("App password")).toBeTruthy();
     expect(button(GOOGLE)).toBeNull();
     // (a password is asked for again: it is a password's place that is said, no permission being kept)

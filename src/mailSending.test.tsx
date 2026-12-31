@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Books sent by mail (docs/MAIL.md): from the right-click menu, the bar of the books chosen, the
+// Books sent by e-mail (docs/MAIL.md): from the right-click menu, the bar of the books chosen, the
 // table and the book's page, to a reader that has an address and is not plugged in; one file from
 // its menu; what is asked, what is under way, what is said. Drawn whole on the stand-in for Tauri:
 // no mail leaves from a test, and every address is made up.
@@ -30,7 +30,7 @@ const KINDLE: KnownReader = {
   address: "someone@kindle.com",
   mailFormats: ["EPUB", "PDF"],
 };
-const TO_ADA = "Send by mail to Ada’s Kindle";
+const TO_ADA = "Send by e-mail to Ada’s Kindle";
 
 const KOBO: ReaderDevice = {
   root: "E:\\",
@@ -81,7 +81,7 @@ const openBook = async (user: User, title: string) => {
 };
 const books = (backend: Backend) => backend.asked("mail_send").map((asked) => asked.books);
 /** The line of the sending, at the bottom of the menu. */
-const line = () => screen.queryByText("Sending by mail")?.closest<HTMLElement>("li") ?? null;
+const line = () => screen.queryByText("Sending by e-mail")?.closest<HTMLElement>("li") ?? null;
 /** What was said, each message whole. */
 const said = () => [...document.querySelectorAll<HTMLElement>(".toast")];
 const saying = async (words: RegExp) => {
@@ -90,7 +90,7 @@ const saying = async (words: RegExp) => {
 };
 const report = (sent: number[], more: Partial<SendReport> = {}): SendReport => ({ sent, bytes: sent.length * 1e6, noFormat: [], converted: [], drawnPages: 0, failed: [], cancelled: false, ...more });
 
-describe("books sent by mail", () => {
+describe("books sent by e-mail", () => {
   it("one book from the right-click menu of the wall and of the table, several from the bar, one from its page", async () => {
     const { user, backend } = await open();
     await rightClick(user, cover("Book 004"));
@@ -141,7 +141,7 @@ describe("books sent by mail", () => {
       await user.click(within(row).getAllByRole("button").slice(-1)[0]);
       const found = within(await screen.findByRole("menu"))
         .getAllByRole("menuitem")
-        .filter((item) => /by mail/.test(item.textContent ?? ""));
+        .filter((item) => /by e-mail/.test(item.textContent ?? ""));
       return found;
     };
     expect((await mailed(/AZW3/)).length).toBe(0);
@@ -149,7 +149,7 @@ describe("books sent by mail", () => {
     expect((await mailed(/EPUB/)).map((i) => i.textContent)).toEqual([TO_ADA]);
     await user.keyboard("{Escape}");
     const pdf = await mailed(/PDF/);
-    expect(pdf.map((i) => i.textContent)).toEqual([TO_ADA, "Send by mail to Scribe"]);
+    expect(pdf.map((i) => i.textContent)).toEqual([TO_ADA, "Send by e-mail to Scribe"]);
     await user.click(pdf[1]);
     await waitFor(() => expect(backend.asked("mail_send")).toEqual([{ reader: "mail:1", books: [2], convert: false, convertPages: false, format: "PDF" }]));
     expect(backend.asked("mail_plans")).toEqual([{ reader: "mail:1", books: [2], format: "PDF" }]);
@@ -167,7 +167,7 @@ describe("books sent by mail", () => {
     await waitFor(() => expect(backend.asked("mail_send")).toEqual([{ reader: "kindle-1", books: [4], convert: true, convertPages: false, format: null }]));
   });
 
-  it("offers nothing by mail while no reader has an address, and a reader plugged in by its cable alone", async () => {
+  it("offers nothing by e-mail while no reader has an address, and a reader plugged in by its cable alone", async () => {
     const backend = library();
     backend.readers = [{ ...KINDLE, address: null, mailFormats: [] }];
     const { user } = await open(backend);
@@ -189,7 +189,7 @@ describe("books sent by mail", () => {
     await choose(user, "Book 001", "Book 002");
     await user.click(await within(bar()).findByRole("button", { name: "Send to …" }));
     const items = within(await screen.findByRole("menu")).getAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["Kobo Libra 2", "Ada’s KindleBy mail"]);
+    expect(items.map((i) => i.textContent)).toEqual(["Kobo Libra 2", "Ada’s KindleBy e-mail"]);
     await user.click(items[1]);
     await waitFor(() => expect(books(backend)).toEqual([[1, 2]]));
   });
@@ -200,7 +200,7 @@ describe("books sent by mail", () => {
     Object.defineProperty(HTMLElement.prototype, "offsetTop", {
       configurable: true,
       get(this: HTMLElement) {
-        return this.matches(".selection-bar > .toast-close") && /Mark as read|Send by mail to/.test(this.parentElement!.textContent ?? "") ? 5000 : 0;
+        return this.matches(".selection-bar > .toast-close") && /Mark as read|Send by e-mail to/.test(this.parentElement!.textContent ?? "") ? 5000 : 0;
       },
     });
     try {
@@ -210,7 +210,7 @@ describe("books sent by mail", () => {
       expect(within(bar()).queryByRole("button", { name: "Mark as read" })).toBeNull();
       await user.click(send);
       const items = within(await screen.findByRole("menu")).getAllByRole("menuitem");
-      expect(items.map((i) => i.textContent)).toEqual(["Ada’s KindleBy mail"]);
+      expect(items.map((i) => i.textContent)).toEqual(["Ada’s KindleBy e-mail"]);
       await user.click(items[0]);
       await waitFor(() => expect(books(backend)).toEqual([[1, 2]]));
     } finally {
@@ -219,7 +219,7 @@ describe("books sent by mail", () => {
   });
 });
 
-describe("a sending by mail under way, and how it ended", () => {
+describe("a sending by e-mail under way, and how it ended", () => {
   it("shows how far it is, the book converted, and stops before the next one", async () => {
     const backend = library().answer("mail_send", () => report([1], { cancelled: true }));
     const { user } = await open(backend);
@@ -235,10 +235,10 @@ describe("a sending by mail under way, and how it ended", () => {
     await waitFor(() => expect(backend.asked("cancel_mail_send")).toHaveLength(1));
     await act(ended);
     await waitFor(() => expect(line()).toBeNull());
-    await saying(/Stopped\. The books already sent by mail cannot be recalled\./);
+    await saying(/Stopped\. The books already sent by e-mail cannot be recalled\./);
     // the one that had left is said too, in the list of messages
     await user.click(screen.getByRole("button", { name: /^Messages/ }));
-    expect((await screen.findByRole("region", { name: "Messages" })).textContent).toMatch(/1 book sent by mail \(1 MB\)/);
+    expect((await screen.findByRole("region", { name: "Messages" })).textContent).toMatch(/1 book sent by e-mail \(1 MB\)/);
   });
 
   it("a second sending is refused in words while one is under way, and the first keeps its line", async () => {
@@ -251,7 +251,7 @@ describe("a sending by mail under way, and how it ended", () => {
     await send("Book 001");
     await waitFor(() => expect(line()).toBeTruthy());
     await send("Book 002");
-    await saying(/Sending by mail did not work\..*already in progress/);
+    await saying(/Sending by e-mail did not work\..*already in progress/);
     expect(line()).toBeTruthy();
     expect(books(backend)).toEqual([[1]]);
     await act(ended);
@@ -265,7 +265,7 @@ describe("a sending by mail under way, and how it ended", () => {
       await user.click(await screen.findByRole("menuitem", { name: TO_ADA }));
     };
     await send("Book 001");
-    const first = await saying(/1 book sent by mail.*Amazon delivers only what comes from an address you approved\./);
+    const first = await saying(/1 book sent by e-mail.*Amazon delivers only what comes from an address you approved\./);
     expect(
       said()
         .map((s) => s.textContent)
@@ -275,7 +275,7 @@ describe("a sending by mail under way, and how it ended", () => {
     await waitFor(() => expect(backend.asked("plugin:opener|open_url").map((a) => a.url)).toEqual([expect.stringMatching(/^https:\/\/www\.amazon\.com\//)]));
     await send("Book 002");
     await waitFor(() => expect(books(backend)).toEqual([[1], [2]]));
-    await waitFor(() => expect(said().filter((s) => /1 book sent by mail \(1 MB\)\.(?! Amazon)/.test(s.textContent ?? "")).length).toBeGreaterThan(0));
+    await waitFor(() => expect(said().filter((s) => /1 book sent by e-mail \(1 MB\)\.(?! Amazon)/.test(s.textContent ?? "")).length).toBeGreaterThan(0));
   });
 
   it("names the books not sent, each with its reason", async () => {
@@ -285,8 +285,8 @@ describe("a sending by mail under way, and how it ended", () => {
     const { user } = await open(backend);
     await choose(user, "Book 001", "Book 002", "Book 003");
     await user.click(await within(bar()).findByRole("button", { name: TO_ADA }));
-    const message = await saying(/Books not sent by mail: 2\./);
-    expect(message.textContent).toMatch(/Book 002.*at most 50 MB.*Book 003.*too large to be sent by mail: send it with the cable/);
+    const message = await saying(/Books not sent by e-mail: 2\./);
+    expect(message.textContent).toMatch(/Book 002.*at most 50 MB.*Book 003.*too large to be sent by e-mail: send it with the cable/);
   });
 
   // (the Rust side stops at a fault of the account: the books left all come back with it)
@@ -295,7 +295,7 @@ describe("a sending by mail under way, and how it ended", () => {
     const { user } = await open(library().answer("mail_send", () => report([1], { failed: left })));
     await choose(user, "Book 001", "Book 002", "Book 003");
     await user.click(await within(bar()).findByRole("button", { name: TO_ADA }));
-    const message = await saying(/Books not sent by mail: 2\./);
+    const message = await saying(/Books not sent by e-mail: 2\./);
     expect(message.textContent).toMatch(/“Book 002”, “Book 003” \(/);
     expect(message.textContent?.match(/refused this address or this password/g)).toHaveLength(1);
     expect(within(message).getByRole("button", { name: "Settings › E-readers" })).toBeTruthy();
@@ -310,12 +310,12 @@ describe("a sending by mail under way, and how it ended", () => {
     const { user } = await open(library().answer("mail_send", () => report([1], { failed })));
     await choose(user, "Book 001", "Book 002", "Book 003");
     await user.click(await within(bar()).findByRole("button", { name: TO_ADA }));
-    const message = await saying(/“Book 002” may have been sent by mail\./);
+    const message = await saying(/“Book 002” may have been sent by e-mail\./);
     expect(message.textContent).toMatch(/received the whole message but did not confirm it\. Look on the e-reader before sending the book again\./);
     expect(message.textContent).not.toMatch(/not sent|Book 003/);
     await user.click(screen.getByRole("button", { name: /^Messages/ }));
     const list = document.body.textContent ?? "";
-    expect(list).toMatch(/Books not sent by mail: 1\./);
+    expect(list).toMatch(/Books not sent by e-mail: 1\./);
     expect(list).toMatch(/Book 003” \(The mail server stopped answering/);
   });
 
@@ -328,10 +328,10 @@ describe("a sending by mail under way, and how it ended", () => {
     ["mailNoPassword", "", /The password of your mail account is not saved/, true],
     ["mailSignInLost", "", /no longer lets Armarius send: sign in again/, true],
     ["mailSignInUnavailable", "", /cannot sign in to this mail provider/, true],
-    ["mailNoAddress", "", /This e-reader has no mail address/, false],
+    ["mailNoAddress", "", /This e-reader has no e-mail address/, false],
     ["mailRecipientRefused", "", /refuses the e-reader’s address/, false],
-    ["mailTooLarge", "50000000", /too large to be sent by mail \(at most 50 MB\)/, false],
-    ["mailTooLarge", "", /too large to be sent by mail: send it with the cable/, false],
+    ["mailTooLarge", "50000000", /too large to be sent by e-mail \(at most 50 MB\)/, false],
+    ["mailTooLarge", "", /too large to be sent by e-mail: send it with the cable/, false],
     ["mailSilent", "", /stopped answering\. Try again/, false],
     ["mailFailed", "554 5.7.1 no", /refused the message: 554 5\.7\.1 no/, false],
     ["alreadyRunning", "", /already in progress/, false],
@@ -348,7 +348,7 @@ describe("a sending by mail under way, and how it ended", () => {
     expect(!!next).toBe(account);
     if (!next) return;
     await user.click(next);
-    expect(await screen.findByRole("heading", { name: "By mail" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "By e-mail" })).toBeTruthy();
   });
 
   it("with no account yet, leads to where it is set up, and asks nothing of the server", async () => {
@@ -358,7 +358,7 @@ describe("a sending by mail under way, and how it ended", () => {
     const { user } = await open(backend);
     await rightClick(user, cover("Book 004"));
     await user.click(await screen.findByRole("menuitem", { name: TO_ADA }));
-    const heading = await screen.findByRole("heading", { name: "By mail" });
+    const heading = await screen.findByRole("heading", { name: "By e-mail" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
     await saying(/No mail account is set up yet: add yours in Settings › E-readers\./);
     expect(backend.asked("mail_plans")).toEqual([]);

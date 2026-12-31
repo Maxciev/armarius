@@ -5753,6 +5753,18 @@ The maintainer sent the site to its host, then answered Google's mail with the t
 
 **Met on the way: the host's key had changed.** FileZilla refused to connect to `ftp.cluster129.hosting.ovh.net` without a yes: "the server's host key does not match the cached key". OVH's status page has it, dated 2026-12-28, 20:25 UTC: "The SSH host keys of all Web Hosting clusters were renewed." The key before, `SHA256:xhieLpln…`, is the one another customer of that cluster wrote on OVH's forum on 2026-11-16 and the one Shodan saw on 2026-12-15; the one served since, asked four times from the maintainer's computer, is `SHA256:DTQYo+GOA5ncfUmCJVivj459wuB7bSFU66FLvYhys+I` (ed25519). OVH says that the keys changed and does not publish the new one: nobody outside the maintainer's network confirmed it. A tool that sends the site by itself would have stopped there too.
 
+### Google's review has passed, and the window says "e-mail" (2026-12-31)
+
+Google approved the sign-in for `gmail.send` on 2026-12-31, two days after its checklist was answered. The maintainer looked the same day: "Audience" says "In production", and a sign-in goes through without the screen "Google hasn't verified this app". What must not change without a new review is in `docs/MAIL.md` ("Google's review has passed"). Version 1.0 no longer waits for Google.
+
+**Line K8 of the check-list**, kept until then because the reason and the video sent to Google show the old words: "By mail", "Send by mail to…" and "mail address" are "By e-mail", "Send by e-mail to…" and "e-mail address" in `en.json`, 18 values. "Mail account", "mail provider" and "mail server" stay, as on the website. No key and none of the 16 other languages changed. The short message sent to oneself by "Try it" still ends with "by mail": it is in the Rust (`mail.rs`), in English for everyone.
+
+**The website** (`armarius-site`): the page on version 1.0 and the privacy page said, in seven languages, that Google's review was under way or awaited. They say that it has passed.
+
+**Checked**: the window's tests (1,739), types, lint, formats; the website's build and `seo-check.mjs` ("Nothing to put right."). Looked at in a browser: "By e-mail" in Settings, in light at 1,280 by 820 and 400 by 600, its form in dark at 900 by 600.
+
+**Not tried**: the light oak bookcase; `window-run words` in English; the menus and messages on screen (their words are in the tests); a sending after the review (the maintainer's pictures stop at the sign-in). The sentences of the website in German, Spanish, Italian, Portuguese and Chinese were read by nobody who speaks them.
+
 ### A second opinion on a series' list (2026-12-29)
 
 "Missing books" took Hardcover's word alone. ISFDB is now a second opinion on Hardcover's list, compared work by work. **While ISFDB refuses Armarius (since 2026-12-25), none of this shows in the application**: it answered 403 today as well, to `curl` and to the check itself, and nothing was done to get round it. Until it answers, The Long Price Quartet still shows volumes 3 and 4 missing, and Darkblade still stops at volume 3.
