@@ -7168,6 +7168,14 @@ Lines M-IT1, M-DE1, M-ES2 and M-PL1 of the check-list. The code of `main` at `8d
 
 **Not done**: the website is not sent, this is the maintainer's (L4): online that day, the seven pages name OPAC SBN and not yet the three others. What leaves was read in the code, not watched on the network. The German, Spanish, Italian, Portuguese and Chinese sentences were read by nobody who speaks them. Nobody has read the BNE's terms (M-ES1): if they forbid this use, its line leaves the seven pages with it.
 
+### "Organize books in my library" no longer says that the sources are searched in English (2026-12-31)
+
+Seen while the website's privacy pages were written (above). The sentence at the head of the page (`collect.limits`) said that the sources are searched in English "for now", and that Hardcover is asked only when a key is saved. `[seen]` In `collect.rs`, Apple Books, Google Books and Open Library are asked for the editions in the book's language, and five languages have their national catalogue; Hardcover is also reached by signing in, without a key.
+
+It now says, in the 17 languages: "Each book is searched for in its own language. Some languages have fewer sources, and get fewer answers. Hardcover is asked only when it is connected in Settings." It names no language, so that a catalogue more does not make it untrue. No key and no code changed.
+
+**Checked**: the tests of the languages (97), Prettier. Looked at in a browser: English in dark at 1,024 by 768, German in light at 400 by 600. **Not tried**: the built application, the light oak bookcase. No test holds the sentence itself. The 15 languages other than English and French were read by no native speaker.
+
 ### Books in Polish, asked of the Biblioteka Narodowa (2026-12-30)
 
 The last of the three catalogues the survey named, the same day: the fifth in use. The other sources are all asked as before.

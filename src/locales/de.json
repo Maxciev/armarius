@@ -1533,7 +1533,7 @@
   },
   "collect": {
     "title": "Bücher meiner Bibliothek ordnen",
-    "limits": "Vorerst werden die Quellen auf Englisch durchsucht: Bücher in anderen Sprachen erhalten weniger Antworten. Hardcover wird nur gefragt, wenn in den Einstellungen ein Schlüssel gespeichert ist.",
+    "limits": "Jedes Buch wird in seiner eigenen Sprache gesucht. Für manche Sprachen gibt es weniger Quellen und daher weniger Antworten. Hardcover wird nur gefragt, wenn es in den Einstellungen verbunden ist.",
     "needLibrary": "Um Bücher Ihrer Bibliothek zu ordnen, legen Sie zuerst Ihre Armarius-Bibliothek an.",
     "name": "Name dieses Stapels",
     "defaultName": "Stapel vom {{date}}",
