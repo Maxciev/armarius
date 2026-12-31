@@ -250,6 +250,12 @@ jobs:
         with:
           workspaces: src-tauri
 
+      # Some tests kill Armarius at each step of its writing (`folder::cut_point`), again and again.
+      # Each time, the system wrote a copy of the killed program's memory on the disk, and
+      # the tests waited for it: 1,668 s in place of some 290 at most. Nobody reads these copies.
+      - name: No copy of a killed program's memory
+        run: sudo sysctl -w kernel.core_pattern=/dev/null
+
       - name: Rust, tests
         working-directory: src-tauri
         run: cargo test --lib --bins
