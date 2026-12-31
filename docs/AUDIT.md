@@ -2392,49 +2392,278 @@ When "Version 1.0 is published when" holds, and on the maintainer's word. The RE
 
 ### The notes of version 1.0
 
-For session 76, to check line by line against the journal before a word is published. In the words a user reads.
+*Written again on 2026-12-31, on `main` at `8db0f2fe` (the draft of 2026-12-22 compared with 0.9.0, and most of its lines went out with 0.9.3).* What follows compares with **0.9.3, the tag `v0.9.3` (`60204011`), published on 2026-12-22**. It is a draft: nothing of it is in `src/whatIsNew.json`, in the version number or on the website.
 
-**New since 0.9.0.**
+**How it was checked.** The 204 entries of the journal written since the tag were read one by one, by six readers who shared them; for each, the code of `8db0f2fe` was looked up (is it there, can it be reached from the window, is it on or off at first) and that of `v0.9.3` beside it (is it new, or the repair of something 0.9.3 never had). The names between quotation marks are those of `src/locales/en.json`. **Nothing was started nor looked at in the window for this**: a line says what the code does, and "What was not tried", below, says where nobody has seen it.
 
-- Armarius for Linux (an AppImage, a package for Debian and Ubuntu) and, on a Mac, the menu in your language, ⌘ in the shortcuts, covers enlarged by Armarius's own engine.
-- Four themes ready made, six woods for the bookcase from photographs of real planks, one button from light to dark.
-- An e-reader's books in a table: add to the library those it lacks, remove several at once.
-- Coming from calibre: its custom columns named; "You no longer need…" said only then.
-- The 17 languages gone through page by page. The guide, in English and French. "What is new", shown once after an update; the licences.
-- Less memory on a dense screen; a click made just after scrolling no longer lost.
-- A book that could not be taken in the first time (a file another program held) is taken in the next, and named until then (75a).
-- **A book you read asks nothing of the internet**: pictures its pages name elsewhere are not fetched (75b). A cover page made by calibre is shown whole.
-- A disk of your computer is no longer taken for a Kindle (75c).
-- A series can start at number 0; an edit made while another runs is not lost; a batch taken back leaves the cover as it was (75d).
-- The Grid: its dialogs, its table in a small window (75f). On a Mac, the Trash by its name (75g).
+**The marks.**
 
-**0.9.3 is tagged with 75i's fix** (section 75h, "Which commit to tag", settled on 2026-12-22): the fault 75h found was never published, so no note says it, and the line of 75c above holds. (Had `e3e86b8` been tagged, the version after it would have said: "A folder of your disk given a drive letter of its own (`subst`) and used as an e-reader no longer makes the whole disk one.")
+- **[six]**: belongs to one of the six fields of work begun on 2026-12-28 in the evening. In 1.0 only if line A9 of [the check-list](CHECKLIST-1.0.md) is answered yes.
+- **[later]**: not of the six, but merged after `cdd9a5f` (`before-the-six-fields`). In 1.0 if A9 is yes; if it is no, to be carried over one by one.
+- No mark: in 1.0 whatever A9 says.
+- **(off)**: there, but does nothing until the user turns it on. The notes say so each time.
 
-**What was not tried**, to say where a user reads it (the notes, the README, the guide's page):
+**What the session of the freeze has left to do here:** read `git log --first-parent 8db0f2fe..<the frozen commit>` and add or strike lines; apply A9; strike from "What was not tried" what was tried since (each line names those of the check-list that close it); put in the figures of C7 to C15; then the number, the card in `src/whatIsNew.json`, the README's passage, and in the README the four "not in a published version yet".
 
-- **Linux and the Mac**: built, started and measured on GitHub's computers; on a computer of one's own, only what the testers write. The update from one version to the next was made on Windows alone.
-- **E-readers**: one Kobo by its cable; MTP on an Android phone. No Kindle, no Boox, no Nook, no Supernote, no PocketBook was plugged in; "Eject" was pressed on Windows alone.
-- **Languages**: those no speaker has read (Settings › Language and opening says which).
-- **Libraries**: made-up ones to 100,000 books, and one real one.
-- **Memory**: the budget is 700 MB at rest, thirty seconds after a gesture (question 3), and holds; over it for a moment while a wall opens or scrolls, up to 767 MB measured on 0.9.3 in The Grid and 728 in the light oak bookcase.
-- **Themes**: the light terminal and Grimoire were not gone through picture by picture as the others were.
-- **Safari**: the table in light, the dialog of several books and the review's page were not seen there.
+#### What is new since 0.9.3
+
+**Reading**
+
+- **W1 [six]** Search in the book being read (Ctrl+F): every place, by chapter, with the words around it; accents never count. EPUB and the like, and PDF with text; not comics.
+- **W2 [six]** Highlights in five colours, notes, and bookmarks (Ctrl+B); Ctrl+Shift+N lists those of the book. They are kept in the book's own folder, and found again by their words in another file of the same book. On a PDF, a note goes with its page.
+- **W3 [six]** A click on a footnote's call shows the note beside it, with "Go to the note".
+- **W4 [six]** "Read aloud" (Ctrl+Shift+U): a voice of your computer reads, the sentence said is marked, the page follows. On Windows and the Mac, when the computer has a voice for the book's language; not on Linux.
+- **W5 [six]** Pages "Scrolled", text "Justified" or "Not justified", any typeface of your computer.
+- **W6 [six]** Comics, PDFs and books of fixed pages: one page or two, left to right or right to left, the whole page or its full width, up to four times larger. Kept for each book.
+- **W7 [six] (off)** "Define": the meanings of a selected word, from Wiktionary. Turned on in Settings › Sources, because the word is then sent to Wiktionary.
+- **W8** CBR comics open in the reader, and "Convert to CBZ" makes a CBZ of them, the CBR kept.
+- **W9** A PDF or a comic opens on light paper even when you read at night: its colours are no longer turned over. Night can still be chosen, and is remembered for them apart from the other books.
+- **W10** "File to read": for a book with several files, the one "Read" opens.
+- **W11 [later]** Two typefaces for books in Chinese, made for Simplified characters.
+- **W12 [later]** A book whose file was replaced by another edition opens at the part you had read, instead of "This book cannot be shown".
+- **W13 [later]** A comic whose pictures are named in capitals (`001.JPG`) opens with all its pages.
+
+**Finding, and what you note**
+
+- **W14 [six] (off)** "In the text" (Ctrl+Shift+F): words or a "phrase" looked for inside every book at once, without a connection; a place found opens the reader on it. It asks first to make an index, which takes room on this computer.
+- **W15 [six]** "Books found in others" names the parts two books share, and two books that hold the same text are listed in "Duplicates".
+- **W16 [six]** "Fields of your own" (Settings › My library): a text, a number, a date, yes or no, a list, a choice; for one book or several, as columns of the table, in the order, the filters and the search. calibre's custom columns can be brought in as such fields.
+
+**Your reading**
+
+- **W17 [six]** "My reading": the year month by month, the books finished in order, goals (books a year, minutes or pages a week), a list "To read" in your own order, "Set aside", the days a book was finished. A small card asks your rating when a book is finished; it can be turned off in Settings › Language and opening.
+- **W18** "Bring in what you read", from the file Babelio exports: Armarius finds your books in it and shows what it would mark; you tick; one Ctrl+Z takes it back.
+- **W19 [six]** The same from the files of Goodreads and The StoryGraph.
+- **W20 [six]** Hardcover, both ways: its shelves read, and yours sent, only what you tick. **It needs your personal Hardcover key**: signing in is not enough today (F25). What was sent to Hardcover is not taken back by Ctrl+Z.
+
+**At home, and on several computers**
+
+- **W21 [six] (off)** "Sharing" (Settings › Sharing): while Armarius is open, the other devices of your home find your books, behind a password of eight characters at least: a reading application by a catalogue (OPDS), a browser, which also reads the books, and KOReader, which finds the page reached on another device. For your home, never for the internet: nothing is encrypted.
+- **W22 [six] (off)** "Wi-Fi sync with Armarius (a trial)", for a Kobo: its "Sync" button brings a shelf or the whole library. While it is set so, the Kobo no longer syncs with Kobo's shop, and it may lose highlights made on it: save them first.
+- **W23 [six]** "People" (Settings › People): several people share one library, each with their reading marks, stars, "To read" and goals. No password: whoever is at the window can switch. Nothing changes until a second person is added.
+- **W24 [six]** A library in a synced folder: a book read further on another computer opens there, says on which computer, and offers "Back to where I was".
+- **W25 [six]** Two versions of a book's details left by a sync tool are put together when nothing is in doubt, with "Undo"; the others are asked about, as before.
+
+**Sending by e-mail**
+
+- **W26** "By e-mail" (Settings › E-readers): send a book to a Kindle or a PocketBook by its address, from your own mail account, with a password or by "Sign in" at Google or Microsoft. Armarius is given leave to send only; it does not read your messages. A book in a format the e-reader does not take by e-mail is converted first.
+
+**An assistant, if you use one**
+
+- **W27 (off)** Settings › Assistant: an AI assistant that runs on your computer (Claude Desktop, Claude Code and others) can read your library and answer about it. Once it is allowed, two things are on: reading the library, and reading a book's first lines. Proposing details in "To organize", books to read, a theme, another layout: each has its own switch, off. It proposes; you accept.
+- **W28 (off)** "You might like", at the foot of "Missing books": books you do not have, proposed by your assistant with its reasons. Without an assistant, it stays empty.
+
+**Organizing, and what is missing**
+
+- **W29 [later]** "To organize" asks the national catalogues of Germany, Spain, Italy and Poland about books in those languages: the series under its own name, its number, the original title. No account. Italy's catalogue is asked **without encryption**: the title, the author's family name and the ISBN can be read on the way.
+- **W30 [later]** Science fiction, fantasy and horror have ISFDB again: its site refuses every program since 2026-12-24, and Armarius now reads a file made from its public backup (24.9 MB downloaded, 50.9 MB on the disk), so that no title is sent to it.
+- **W31 [later]** "Missing books" compares a series with the right Hardcover list, and no longer says a volume is missing when you have it in an omnibus.
+- **W32 [later]** The language of a book is told from its text in the window's 17 languages (7 before).
+- **W33 [later]** The boxes you type in complete themselves with the names your library already has: authors, series, tags, publishers.
+- **W34** Two new alerts in "To organize", so that fewer books are "certain" on purpose: a book in another language than English no source has, and a number the book's own first pages contradict.
+- **W35** "Your rules for “To organize”" (Settings › My library): other names for a series, tags never replaced. The tags line says what is added and what is removed.
+- **W36** A book can be in a series without a number (an omnibus, a companion): 0.9.3 wrote 1. The books it numbered so are not put right by themselves: empty the number.
+
+**Covers**
+
+- **W37** "Sharpen this cover" also takes a cover out of the white page around it, or from between two white or black bands.
+- **W38 [later]** Covers are shown whole on the wall, no longer cut at their edges when their shape is another than 2 by 3. The rows are a little less regular.
+
+**The window**
+
+- **W39** It opens again where you left it, and can be made as small as 400 by 300 (900 by 600 before): one column of covers, and every page follows.
+- **W40** A theme "Omarchy"; a theme's own file can now change the drawing of the window, not its colours only; "Which theme?" shows the eight themes at the first start.
+- **W41** "My setup" (Settings › Look): the look, the columns, the themes and the wallpapers in one file, to save or to restore. No book and no key in it.
+- **W42** "Group by": small groups stand one after the other on the same shelf.
+- **W43 [later]** Ctrl+K also acts on a book (read, convert, send, edit…), "?" shows the shortcuts over any page, Ctrl+W closes the book being read.
+- **W44 [later]** Editing a book: "Save" stays in sight, what is wrong is said under its box, and leaving with something typed asks first.
+- **W45 [later]** Easier by the keyboard and to the eye: "Go to the page" at the first Tab, a visible outline on the search box, stronger contrast, no movement in the pages when the system asks for less. This is not a certificate of accessibility.
+- **W46 [later]** The pages "Missing books", "E-reader" and "To organize" show more at once; a book's cover travels from the wall to its page; many open books scroll in their tabs.
+- **W47 [later]** Plainer English: "Accept" for "Validate", "Undo" for "Take back", "error log" for "journal of faults".
+- **W48 [later]** The guide and the privacy page open in French, German, Spanish, Brazilian Portuguese, Simplified Chinese and Italian, in English otherwise.
+- **W49 [later]** "Where to buy" shows Apple Books of the book's language and of the United States, each with its price.
+
+#### Faults of 0.9.3 put right
+
+- **R1** Two books whose names begin alike were one file on an e-reader: the second sent replaced the first.
+- **R2** What you change in a book while it is converted is kept; it was lost.
+- **R3** A batch of "To organize" no longer puts an old value back over what you corrected since, and writes what the screen shows, the text just typed included.
+- **R4** "Undo" of a change leaves the reading mark and the stars given after it.
+- **R5** Books added from an e-reader the system takes for a disk of the computer (PocketBook, Vivlio, Bookeen, Boox, Supernote) stay on it; so do, on Linux, those of a disk mounted by hand. *A protection: no user reported it, and it was never seen on a real one.*
+- **R6** The question before adding a folder says whether its books will be moved or copied; it always said they would be removed from where they are.
+- **R7** A book renamed while it is converted for an e-reader is sent, under its new name.
+- **R8** Replacing a file whose name was not the book's own no longer leaves "(2)" in the new one's name.
+- **R9** The search for a series online no longer takes "Vol. 101" and "Vol. 102" for one work.
+- **R10** "Convert to CBZ" takes a PDF whose pages hold words over the picture: those pages are drawn. 0.9.3 refused it.
+- **R11** A library made by someone else can no longer make Armarius open or move a file outside the book's own folder. Two folders holding the same book are named in Settings; one was hidden without a word.
+- **R12** On Linux desktops that tile their windows, the picture is no longer squeezed and a click falls on its button.
+- **R13 [later]** Ctrl+Z and Ctrl+Shift+Z on files replaced, books removed and books merged: eleven entries of the journal, most met only when Armarius was stopped halfway. One line for all, without "always".
+- **R14 [later]** On Windows, a title changed while a file of the book is open in another program: the folder and the file take their new name later, and the change can be undone.
+- **R15 [later]** In "To organize", a message no longer covers "Accept this book".
+
+#### To know after the update
+
+- **U1** The first start reads the details of every book again to make its index (`SEARCH_VERSION` went from 4 to 7). On 0.9.3 with 100,000 made-up books, a reading after an update took 47 s more than a first one (A3); The index of 10,000 made-up books took 6.7 and 7.5 s on the maintainer's computer, busy, and 4.2 s on GitHub's. **C8 measures 100,000 again**.
+- **U2** On a library of 100,000 books read for the first time, the wall is there in 2.4 minutes and all the covers in 7.0, in the background (A2).
+- **U3** Memory: 700 MB at rest, thirty seconds after a gesture, is the ceiling. For a moment, while a wall opens or scrolls, 0.9.3 went to 767 MB in The Grid and 728 in the light oak bookcase. C8 measures 1.0.
+- **U4** One library, several computers: update them all. 0.9.3 does not know what 1.0 writes; whether it keeps your own fields when it changes a book is F12, not tried.
+- **U5** In every list of shops, the links that pay Armarius now come right after the shop you prefer. 0.9.3 had them in another order. The window says so.
+- **U6** Two testers have written back, and Linux goes out as a trial (B1, B5).
+
+#### The card, ready for `src/whatIsNew.json`
+
+Eight lines, in English and in French, under the key `"1.0.0"` (`src/whatIsNew.test.tsx` asks for three to eight, `scripts/release.mjs` for as many in each language). **Lines 1 to 4 are wholly of the six fields; lines 5 to 8 hold nothing of them.** With A9 answered no, lines 1 to 4 go, and four are left, which the test accepts; line 7 then holds only if W29 to W31 were carried over, and line 8 only if W38 and W43 were.
+
+```json
+"1.0.0": {
+  "en": [
+    "The reader: search in the book (Ctrl+F), highlights, notes and bookmarks, a footnote shown beside its call, any typeface of your computer, comics on two pages, and a voice that reads aloud on Windows and the Mac, when your computer has one for the book's language.",
+    "\"In the text\" finds words inside every book at once, without a connection, once you have made its index. \"Fields of your own\", in Settings › My library, note what Armarius had no place for; calibre's custom columns can be brought in as such fields.",
+    "\"My reading\": your year month by month, goals, a list \"To read\", books set aside. What you read can be brought in from Goodreads and The StoryGraph, and from Hardcover with your own key.",
+    "At home: \"Sharing\", off until you turn it on, gives your books to your other devices behind a password; \"People\" keeps each reader's marks apart; two computers that share a library put their changes together.",
+    "Send a book to a Kindle or a PocketBook by e-mail, from your own account, with a password or by signing in at Google or Microsoft: Settings › E-readers. Armarius is allowed to send, not to read your messages.",
+    "If you use an AI assistant on your computer, Settings › Assistant lets it read your library and propose details, books to read or a theme. All of it is off until you turn it on, and nothing is written before you accept it.",
+    "\"To organize\" asks the catalogues of Germany, Spain, Italy and Poland about books in their languages, and ISFDB answers again for science fiction and fantasy. \"Missing books\" counts the volumes you have in an omnibus. CBR comics can be read, and made into CBZ.",
+    "The window opens again where you left it and can be made much smaller; covers are shown whole; Ctrl+K also acts on a book. Put right: two books with similar names no longer replace each other on an e-reader, and what you change during a conversion is kept."
+  ],
+  "fr": [
+    "Le lecteur : chercher dans le livre (Ctrl+F), surligner, noter, poser des marque-pages, voir une note de bas de page à côté de son appel, choisir une police de votre ordinateur, lire une BD sur deux pages, et l'écouter à voix haute sous Windows et sur Mac, si votre ordinateur a une voix pour la langue du livre.",
+    "« Dans le texte » trouve des mots dans tous les livres à la fois, sans connexion, une fois son index créé. « Vos propres champs », dans Paramètres › Ma bibliothèque, gardent ce pour quoi Armarius n'avait pas de place ; les colonnes personnalisées de calibre peuvent y être reprises.",
+    "« Mes lectures » : votre année mois par mois, des objectifs, une liste « À lire », les livres mis de côté. Ce que vous avez lu se reprend depuis Goodreads et The StoryGraph, et depuis Hardcover avec votre propre clé.",
+    "À la maison : « Partage », éteint tant que vous ne l'allumez pas, donne vos livres à vos autres appareils derrière un mot de passe ; « Personnes » garde à part les lectures de chacun ; deux ordinateurs qui partagent une bibliothèque réunissent leurs changements.",
+    "Envoyez un livre à une Kindle ou une PocketBook par e-mail, depuis votre propre compte, avec un mot de passe ou en vous connectant chez Google ou Microsoft : Paramètres › Liseuses. Armarius a le droit d'envoyer, pas de lire vos messages.",
+    "Si vous utilisez un assistant IA sur votre ordinateur, Paramètres › Assistant lui permet de lire votre bibliothèque et de proposer des informations, des livres à lire ou un thème. Tout est éteint tant que vous ne l'allumez pas, et rien n'est écrit avant votre accord.",
+    "« À organiser » interroge les catalogues d'Allemagne, d'Espagne, d'Italie et de Pologne pour les livres dans leurs langues, et ISFDB répond de nouveau pour la science-fiction et la fantasy. « Livres manquants » compte les tomes que vous avez dans un omnibus. Les BD en CBR se lisent, et se convertissent en CBZ.",
+    "La fenêtre se rouvre là où vous l'aviez laissée et peut être bien plus petite ; les couvertures sont montrées entières ; Ctrl+K agit aussi sur un livre. Corrigé : deux livres aux noms proches ne se remplacent plus sur une liseuse, et ce que vous changez pendant une conversion est gardé."
+  ]
+}
+```
+
+#### What depends on line A9
+
+A9 asks whether 1.0 leaves from `main`, with the six fields begun on 2026-12-28 in the evening. It is the maintainer's, and is not answered. In the lists above:
+
+| Field | Lines | On at first? |
+|---|---|---|
+| The reader | W1 to W7 | on; "Define" off |
+| The text of the whole library | W14, W15 | "In the text" off until its index is made |
+| The home network | W21, W22 | off |
+| Fields of your own | W16 | on, and empty until a field is made |
+| A reading life | W17, W19, W20 | on; Hardcover needs a key |
+| Several computers and people | W23 to W25 | on; "People" does nothing until a second person is added |
+
+- **Yes**: nothing to change here; the lists stand.
+- **No**: 1.0 leaves from `before-the-six-fields` (`cdd9a5f`). The lines [six] go, with card lines 1 to 4 and the lines of "What was not tried" marked [six]. **The lines [later] are not in that commit either**: they are not of the six, and each has to be carried over or left out. The national catalogues, ISFDB's file, the right lists of series, the design audit and the repairs of Ctrl+Z are among them. Without ISFDB's file, that source answers nothing.
+
+#### What was not tried
+
+For the notes, the README and the guide's page "What has been tried", which is still dated 2026-12-21 and is to be made again (K3). After the arrow, the lines of the check-list that close it: **a line whose lines are all ticked on the day of the freeze is struck out**; the others are published as they are.
+
+**Systems**
+
+- **X1** Windows: the installer of 1.0 itself, put over 0.9.3. → C14, D1 to D7
+- **X2** Mac: someone other than the maintainer used 0.9.3 for a week and updated it. Not tried there: the password store after an update, an e-reader, "Open with", a cover sharpened, a library on iCloud Drive, signing in for e-mail, the assistant. → I3 to I8
+- **X3** Mac: an application signed by the new release chain has never been opened. → I9
+- **X4** Linux is a trial: started and measured on GitHub's computers, and seen under Omarchy in a virtual machine. Nobody has used it for a week, nor plugged in an e-reader, nor seen it update. Sway, i3 and niri were never tried. → J1 to J4 (Sway, i3 and niri: no line)
+- **X5** Safari's engine, which the Mac's window uses: the table in light, the dialog of several books and the review's page were not seen. → C12
+
+**E-readers**
+
+- **X6** Plugged in: one Kobo by its cable, and an Android phone; "Eject" was pressed on Windows alone. No Kindle by cable, no Boox, Nook, Supernote, tolino, PocketBook, Vivlio nor Bookeen. → B8, D3
+- **X7** Two books with similar names sent together to a real e-reader, and a book added from one which stays on it. → D9, O9
+- **X8** A comic converted from PDF to CBZ, read on an e-reader. → F4
+- **X9** By e-mail: a real Kindle received its books, from an account with a password, from Google and from Microsoft. Not tried: a PocketBook by its address, books near the size limit, a permission withdrawn, signing out without a network. → G5, G8 to G11
+
+**Languages and catalogues**
+
+- **X10** 15 of the window's 17 languages were read by no one who speaks them; Settings › Language and opening says which. → B7
+- **X11** The catalogues of Germany, Spain, Italy and Poland answered a tool, on 26, 29, 25 and 26 real books; they were never asked from the window, nor by someone who reads in the language. [later] → O11, M-DE2, M-ES3, M-IT3, M-PL2
+- **X12** ISFDB's file, "Missing books" and Apple's two stores, on a real library in the window. [later] → F13, F24, O10
+- **X13** The two typefaces for Chinese were seen by no one who reads it. [later] → K11
+
+**Libraries**
+
+- **X14** One real library, and made-up ones to 100,000 books. A calibre library with columns of its own was not taken in for real. → D5, F10
+- **X15** A disk without a bin, and a USB stick with "move". → E2
+- **X16** A library with fields of one's own, opened and changed by 0.9.3. [six] → F12
+- **X17** Ctrl+Z on files, removals and merges was tried on made-up books, with a stand-in for the Windows bin; the same for a book edited while it is converted or organized. → O1 to O4
+- **X18** The index of "In the text" on a real library: its time, its size, a battery. [six] → F14, M-TX2, M-TX4
+
+**Sharing at home, and several computers**
+
+- **X19** Sharing was tried with devices played by a script. No real phone, no real KOReader and no real Kobo has connected to it. [six] → F20 to F23, M-NWR7
+- **X20** Two real computers and a real sync tool, on one library. → E3; [six] F27, M-EV1
+- **X21** Several people on one library, with a real e-reader. [six] → M-EV3
+- **X22** There is no application for a phone. [six] → M-EV4, M-EV5, M-EV5b
+
+**The reader, and your reading**
+
+- **X23** "Read aloud" was heard by no one, and was not tried on a Mac. [six] → M-RD7
+- **X24** "Define" has never asked the real Wiktionary. [six] → M-RD5
+- **X25** Highlights, footnotes, the search in a book, scrolled pages, comics on two pages: tried on made-up books, not on real ones. [six] → F17, O6, O7, M-RD6, M-RD8
+- **X26** "File to read" with a real book. → O5
+- **X27** A real file from Babelio. → F6; from Goodreads or The StoryGraph [six] → F19
+- **X28** Hardcover's shelves read and written for real; "My reading" over a month of real reading; a book finished on a real e-reader. [six] → F15, F18, F26
+
+**The window and the assistant**
+
+- **X29** The light terminal and Grimoire were not gone through picture by picture. → C15
+- **X30** The narrow window, the grouped wall, the menu in the Omarchy theme, under a hand. → F7 to F9
+- **X31** The changes of the design audit were seen in a browser on made-up books, not all in Armarius's own window. [later] → N4 to N8, N11, O8
+- **X32** A screen reader and Windows' contrast themes were tried on 2026-12-28, before the names, the order of the keys and the outlines changed. [later] → O12
+- **X33** The assistant: tried with Claude Desktop and Claude Code. No other one; nor a sentence hidden in a book that tries to steer it; nor a theme, nor "You might like", nor "Turn everything off" by hand; nor the words it has been given since 2026-12-29. → H2 to H7, O13
+- **X34** The error log copied after an e-mail was refused. → O14
+
+#### The README's passage
+
+To put after the first paragraph, in place of the line "Early access, on Windows and macOS; on Linux, a trial…". The figures and the list are those of 2026-12-31; `<…>` is for the freeze. It says that 1.0 is no longer "early access", which is this draft's reading of the number, not something the maintainer has said: line C20 of the check-list asks it.
+
+> ## What 1.0 is, and what it was tried on
+>
+> Version 1.0, published on `<date>`, is the first that is no longer "early access". It does what this page lists, on Windows and macOS; **on Linux it is a trial**. The assistant, the sharing at home, the search inside every book and the dictionary are off until you turn them on.
+>
+> It was tried on:
+>
+> - **Windows**: on the maintainer's own library, and by another person for a week, one update included.
+> - **macOS**: by another person for a week, one update included.
+> - **Linux**: on GitHub's computers at each change, and under Omarchy in a virtual machine. Nobody has used it for a week.
+> - **Libraries**: one real library, and made-up ones of 1,000, 10,000 and 100,000 books.
+> - **E-readers**: a Kobo by its cable, an Android phone, and a Kindle by e-mail.
+> - **Languages**: 2 of the 17 were read by someone who speaks them; Settings › Language and opening says which.
+>
+> Two people other than the maintainer have written back. What nobody has tried is listed in [the guide](https://armarius.app/guide/): `<the lines of "What was not tried" still open: the other e-readers, sharing with a real phone, KOReader or Kobo, two real computers, reading aloud, the four new catalogues in the window>`. If one of these is yours, what you see is worth writing to us.
+
+With A9 answered no, "the sharing at home, the search inside every book and the dictionary" goes from the first paragraph, and with it sharing, two computers and reading aloud from the last.
+
+#### Left out, and why
+
+Lines of the draft of 2026-12-22 withdrawn: **its eleven lines**, because 0.9.3 carried them all (Linux as a trial, the four themes and six woods, the e-reader's table, calibre's columns named, the languages gone through, less memory, a book taken in later, nothing fetched by a book, the disk taken for a Kindle, series at number 0, The Grid's dialogs). Of its list of what was not tried, two are closed (the update, seen on a Mac; a Mac in someone's hands for a week) and the others are carried into X4 to X6, X10, X14, X29 and U3.
+
+From the journal since 0.9.3, not to be announced:
+
+- **There, but of no use to anyone yet**: "Your books, for Armarius on a phone" in Settings › Sharing (no phone application exists; M-EV6 asks whether it should be off).
+- **Built, then taken out**: putting together two folders of one book; the password asked for a Kobo's highlights.
+- **Tried and not built**: TasteDive as a second source for "You might like"; the connector over HTTP.
+- **In the tests only**: the themes Herbarium, Poster and Grand Hotel.
+- **Overtaken**: "ISFDB refuses Armarius" (its file is read since); Google's sign-in limited to testers (its review passed on 2026-12-31); "one file to open" for Claude Desktop (it is dragged into its settings); 900 by 600 as the smallest window; "By mail", "Validate", "journal of faults", "Sharper cover", names the window no longer uses.
+- **Repairs of what 0.9.3 never had**: they are inside the lines above, not faults a user met.
+- **Claims not to be made**: "faster" (nothing was measured against 0.9.3 yet: C8), "accessible", "nothing else looks like it" of the bookcase, "certain" of what the catalogues answer.
 
 ### What session 76 can do tonight, and what must wait
 
-*Brought up to date by session 75i, on 2026-12-22.* **Done with no one**: 75a to 75g, then 75h (0.9.3 built, measured and merged; not published), then 75i (the fault 75h found, a `subst` letter allowed as an e-reader making its whole disk one, put right after `e3e86b8`). **Answered by the maintainer the same day**: questions 2 (set), 3 (the memory at rest), 4 ("Neon City", put in by 75i's second pull request), 9 and 10; the commit to tag is that pull request's merge commit, no longer `e3e86b8` (section 75h, "Which commit to tag"). **Nothing else can be done tonight by a session**: every finding of the review has its session, done. Of 76's own four pieces: **the budgets measured one last time on the three systems** were measured on 0.9.3 by 75h (Windows at 100,000 books against 0.9.2; the Mac and Linux at 10,000 in the workflow); on 75i's two merge commits the CI's ceilings were measured again on the three systems, and 75i adds to each listing of the disks only one path made whole and one digest for each disk of the computer; **the notes** are drafted above and are final only when the testers' faults are in them; **the README's "what 1.0 is and on what it was tried"** waits for the testers, who are the "on what"; **the roadmap's "Version 1.0" gone to the journal** waits for the publication. So no session 76 is to be started yet: it would write what the week can still change. **Waits for the maintainer's hands**: 0.9.3's steps (section 75h; GitHub's two settings of question 2 are set), which put 0.9.3 and the guide online, and the call for testers. **Waits for others**: a week of use on each system, five who write back, seven days counted from 0.9.3's publication.
+*Brought up to date on 2026-12-31. What it said on 2026-12-22, the night 0.9.3 was made, is in git's history.* 0.9.3 was published that day, at 15:03 UTC. **[The check-list](CHECKLIST-1.0.md) holds what is left before 1.0, and is kept up to date; this is not.** Of session 76's four pieces: the budgets wait for the frozen commit (C8); the notes, the card, the list of what was not tried and the README's passage are drafted above (C16 to C18); the roadmap's "Version 1.0" goes to the journal, and "After 1.0" becomes "Now", once 1.0 is published (C19). What was a question for "tonight" is one now: line A9, whether 1.0 holds the six fields.
 
-"Version 1.0 is published when", line by line, on 2026-12-22:
+"Version 1.0 is published when", line by line, on 2026-12-31:
 
 | Line | Today |
 |---|---|
-| the run passes whole in three themes and two sizes | **holds** for 0.9.3 (75h's eight runs on Windows, in light, dark, light oak and The Grid at both sizes; the workflow "Window" on Linux and Safari on `e3e86b8`), with the review's reserve on what Safari's pictures show; to run again only on a build that differs |
-| every budget holds on Windows at 100,000 books, and at 10,000 in the workflow on the Mac and on Linux | **holds**, as 75h measured (seventeen ceilings on each system), the memory's budget being at rest (question 3, answered on 2026-12-22): under 700 MB thirty seconds after a gesture; its peak, up to 767 for a moment in The Grid, said in the notes |
-| on each of the three systems someone other than the maintainer has installed it, used it a week and updated it | **does not hold**: no version since 0.9.0 is published, and no one can have |
-| five testers at least have written back, each of their faults that loses, hides or misnames a book closed with its test | **cannot be known** here: no list was given |
-| seven days have passed on the last 0.9 with no such fault found | **does not hold**: 0.9.3 is the version that closes the review's (75a's first three points, 75c's second, 75d's first), and it is not published; the days are counted from its publication |
-| the guide is online | **most likely**: the maintainer sent the website's `dist` on the morning of 2026-12-22 (the main session's word, not looked at from here), with the guide "Written for Armarius 0.9.3" (75h, `armarius-site` pull request 3). It names no theme: "Neon City" asks nothing of it |
-| what was not tried is written where a user reads it | **holds in part**: the guide's page and Settings › Language say it; the README and the notes are 76's, from the list above |
+| the run passes whole in three themes and two sizes | held for 0.9.3 (75h's eight runs); **to run again** on the frozen commit (C7) |
+| every budget holds on Windows at 100,000 books, and at 10,000 in the workflow on the Mac and on Linux | held for 0.9.3; **to measure again** (C8, C10, and the ceiling passed once on the Mac: C11). Two lines were settled by the maintainer: the first reading is counted to the wall shown (A2), and 47 s more after an update is accepted (A3) |
+| on each of the three systems someone other than the maintainer has installed it, used it a week and updated it | **holds** on Windows and on the Mac (B3, B4); on Linux it does not, and **the maintainer lifted it**: Linux goes out as a trial, and it is written (B5) |
+| five testers at least have written back, each of their faults that loses, hides or misnames a book closed with its test | two have; **lifted by the maintainer**, and to be written (B1) |
+| seven days have passed on the last 0.9 with no such fault found | **holds**: none was reported since 2026-12-22 (B6, written on the 28th). It says nothing of what entered `main` since |
+| the guide is online | **holds** for 0.9.3; to be made again for 1.0 (K1 to K3) |
+| what was not tried is written where a user reads it | **not yet**: the list is above, and goes into the notes, the README and the guide on the day of the freeze (C17, C18, K3) |
 
 ### Questions left to the maintainer
 
