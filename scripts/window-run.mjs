@@ -70,11 +70,11 @@
 //       text" at each start, from its last key to the books found drawn. Compare the other figures
 //       only with a run that had --text too: the index is open.
 //
-//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>] [--only <step,…>] [--theme <t>] [--size <w>x<h>]
+//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>] [--only <step,…>] [--theme <t>] [--size <w>x<h>] [--keep]
 //       What a person does at each release, in the application built for release (session 40).
 //       The made-up library <from>/<books> (as `prepare` makes it: library/ and measure/data/) is
 //       first copied into <work>/pages-<date>/, with its data folder and a new WebView2 folder:
-//       <from> is only read, and the copy is kept. Twelve of its folders are renamed "Title (900+n)",
+//       <from> is only read, and the copy is removed at the end (see "What a run leaves"). Twelve of its folders are renamed "Title (900+n)",
 //       as calibre names them, for the renaming. Then, one after the other, each with its picture
 //       (PNG, in <out>, by default the copy's folder):
 //       - every page opened (the wall, a cover's menu, the palette, the table, a book, home, series,
@@ -90,7 +90,7 @@
 //         each kind made in Settings; a book's filled in its form, five books' at once and taken back; as
 //         columns of the table, its order, a filter, a word of the search; one removed, then back by Ctrl+Z;
 //         calibre's columns brought in from a `metadata.db` the run puts beside the copy, one of each
-//         kind, and taken back; two versions of fields.json settled; an assistant told of them by name;
+//         kind, and taken back; two versions of fields.json put together by themselves; an assistant told of them by name;
 //       - a reading life (docs/READING-LIFE.md), the steps `life-*` (scripts/life-steps.mjs), once the book
 //         added is read: a book marked read, rated and given its day, taken back and done again; "To
 //         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
@@ -176,7 +176,7 @@
 //       at the first opening, <runs> times: from the click on "Use this folder", the time to the
 //       first book drawn and to the end (session N3 of the audit). See `adopt` below.
 //
-//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--calibre <library>] [--out <folder>]
+//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--calibre <library>] [--out <folder>] [--keep]
 //       The first minute (session 52 of the audit), as on a computer that never had Armarius: an
 //       empty data folder each time, three starts. From the made-up library <from>/1000/library
 //       (only read), a calibre library and a folder of loose book files of <books> books are made
@@ -184,11 +184,13 @@
 //       proposed because calibre's settings name it (CALIBRE_CONFIG_DIRECTORY, a folder of the
 //       run's), then the loose files and an empty folder, chosen in the system's dialog (answered
 //       in the page). Each time: the clicks from the first screen to the wall (the folder, “Use
-//       this folder”, a theme chosen while the books come), the first book drawn and the end
-//       after “Use this folder”, a picture at each step; <out>/first.md. The calibre library has a
-//       column of each kind: those that can come in are ticked, and each must be a field after, with as
-//       many books. --calibre <library>: a calibre library made otherwise (by calibre itself), copied. More than three clicks,
-//       or a step that never comes, ends the run with the code 1.
+//       this folder”), then to the end (what was taken in, read and closed; the theme, asked in its
+//       place), the first book drawn and the end of the taking in after “Use this folder”, a picture
+//       at each step; <out>/first.md. An empty folder has nothing to tell: the theme is asked at once.
+//       The calibre library has a column of each kind: those that can come in are ticked, and each must
+//       be a field after, with as many books. --calibre <library>: a calibre library made otherwise (by
+//       calibre itself), copied. More clicks than these, two things asked at once, or a step that never
+//       comes, ends the run with the code 1.
 //
 //   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--size 1440x860] [--themes] [--no-sharp] [--gc] [--theme <t>]
 //       What the program and its WebView2 processes hold (private working sets: the Task
@@ -255,11 +257,11 @@
 //       everything again), so that a run after a correction only looks. Written to <out>/words.md
 //       and words.json. See scripts/words.mjs.
 //
-//   node scripts/window-run.mjs words --work <folder> --from <libraries> [--out <folder>] [--langs ar,he] [--pictures ar,he]
+//   node scripts/window-run.mjs words --work <folder> --from <libraries> [--out <folder>] [--langs ar,he] [--pictures ar,he] [--keep]
 //       The same look in the application's own window, on a copy of <from>/1000: each language
 //       chosen in Settings › Language, then every page, menu and dialog that changes nothing.
 //
-//   node scripts/window-run.mjs look --work <folder> [--from <libraries>] [--out <folder>] [--themes light,dark,oak] [--theme-files <a theme's file>,…] [--sizes 1280x820,900x600] [--langs en] [--only <states>]
+//   node scripts/window-run.mjs look --work <folder> [--from <libraries>] [--out <folder>] [--themes light,dark,oak] [--theme-files <a theme's file>,…] [--sizes 1280x820,900x600] [--langs en] [--only <states>] [--keep]
 //       The pictures WebKit's are put beside (session 69): the pages, the menus and a book being read,
 //       each at that size at one pixel to one, whatever the screen, on a copy of <from>/1000. The same
 //       tour as `scripts/webkit-run.mjs look` takes on Linux: a picture has the same name in both.
@@ -274,8 +276,18 @@
 // start to the first window), given by --app.
 //
 // While it runs, the window must stay on the screen, uncovered: a hidden WebView2 slows its
-// frames down. Use nothing else on the computer, as for any measure. The libraries and the work
-// folder are not removed: remove <work> when done.
+// frames down. Use nothing else on the computer, as for any measure.
+//
+// What a run leaves. `pages`, `first`, `look` and `words` (in the window) work on a copy of a made-up
+// library, 0.7 GB at 1,000 books, and remove it when they ended well: the folders `library`, `data`
+// and `webview` of the run's own folder (of `first`: `sources`, `calibre`, `loose` and `empty`, the
+// folders it made and what each start left). The pictures, the tables, the logs and everything else
+// stay. With --keep the copy stays. It stays too when the run did not end well (a step that failed, an
+// error, a page `look` or `words` did not reach), and the run says where it is, to be looked at. Only
+// what the run made in its own folder is ever removed (scripts/run-copy.mjs): a run whose folder is in
+// <from>, or that finds a folder of the copy there already, stops before it copies anything.
+// `prepare`, `time`, `memory`, `drag`, `sharp`, `adopt` and `guide` remove no library: what they made
+// or were given in <work> stays, to be removed when done.
 
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -292,6 +304,7 @@ import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { readerSteps } from "./reader-steps.mjs";
+import { COPIED_FIRST, runCopy } from "./run-copy.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { hardcoverStandIn } from "./hardcover-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
@@ -312,7 +325,16 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "text" || key === "only-pages" || (key === "themes" && (rest[i + 1] ?? "--").startsWith("--")))
+    if (
+      key === "small-covers" ||
+      key === "home" ||
+      key === "no-sharp" ||
+      key === "gc" ||
+      key === "text" ||
+      key === "only-pages" ||
+      key === "keep" ||
+      (key === "themes" && (rest[i + 1] ?? "--").startsWith("--"))
+    )
       options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
@@ -363,6 +385,9 @@ function libraryPlace(work, books) {
   const base = join(resolve(work), String(books));
   return { base, library: join(base, "library"), measure: join(base, "measure"), data: join(base, "measure", "data"), webview: join(base, "webview") };
 }
+
+/** What a run that makes a copy only reads: the made-up library, and every one beside it when --from names them. */
+const onlyRead = (options, books) => [libraryPlace(options.from ?? options.work, books).base, ...(options.from ? [resolve(options.from)] : [])];
 
 function prepare(options) {
   if (!options.work) usage("--work is needed");
@@ -1600,6 +1625,7 @@ async function pages(options) {
   // The copy: the library, its data folder (the index, the thumbnails) and a new folder for
   // WebView2. The made-up library is only read; everything the gestures change is the copy's.
   const copy = { library: join(out, "library"), data: join(out, "data"), webview: join(out, "webview") };
+  const made = runCopy(out, { read: onlyRead(options, books), keep: options.keep });
   console.log(`copying ${from.library} into ${out}…`);
   mkdirSync(out, { recursive: true });
   cpSync(from.library, copy.library, { recursive: true });
@@ -1677,6 +1703,8 @@ async function pages(options) {
     ARMARIUS_MICROSOFT_CLIENT_ID: ids.microsoft,
   };
   const place = { data: copy.data, webview: copy.webview, env };
+  // (looked for before the run adds its own books, which hold some whatever the library is)
+  const inText = wordOfTheText(copy.library);
   const s = await start(app, place, port);
   const { page } = s;
   await untilLoaded(page);
@@ -1809,9 +1837,10 @@ ConvertTo-Json -Compress @($out)`;
   // (`--only`: those steps alone, or those whose names begin so: `discover-*`)
   const only = named(options.only);
   const chosenStep = (name) => !only.length || only.some((one) => (one.endsWith("*") ? name.startsWith(one.slice(0, -1)) : name === one));
-  const step = async (name, what, run) => {
-    if (failed || !chosenStep(name)) return;
-    if (skipped.has(name)) {
+  // (`always`: what puts the window back for the steps after it is not one to choose or to skip)
+  const step = async (name, what, run, { always = false } = {}) => {
+    if (failed || !(always || chosenStep(name))) return;
+    if (skipped.has(name) && !always) {
       done.push({ name, what, ms: 0, note: "skipped (--skip)" });
       console.log(`${name}: ${what}… skipped (--skip)`);
       return;
@@ -2844,7 +2873,8 @@ ConvertTo-Json -Compress @($out)`;
     await page.clickOn(".connector-switch input");
     if (!(await until(`${W}.invoke("connector_state").then((s) => s.listening)`))) throw new Error("nothing listens once it is turned on");
     const { on, areas } = await connectorNow();
-    if (!on || !areas.library || !areas.firstLines || areas.organize || areas.discover || areas.themes || areas.layout) throw new Error(`turned on, it allows ${JSON.stringify(areas)}`);
+    if (!on || !areas.library || !areas.firstLines || areas.fields || areas.organize || areas.discover || areas.themes || areas.layout)
+      throw new Error(`turned on, it allows ${JSON.stringify(areas)}`);
     if (!(await until(`document.querySelector(".connector-copy pre")?.textContent.includes("--mcp")`, 5000))) throw new Error("what to give Claude Desktop is not shown");
     await picture("connector-on");
     const given = JSON.parse(await page.eval(`document.querySelector(".connector-copy pre").textContent`)).mcpServers.armarius;
@@ -3037,7 +3067,9 @@ ConvertTo-Json -Compress @($out)`;
     reader1 = await assistant("The run's assistant");
     // (it is connected once it has called: the relay opens nothing before)
     const { books: some } = await reader1.call("books_find", {});
-    mine = some.filter((b, n) => some.findIndex((other) => other.title === b.title) === n).slice(0, 2);
+    // (a book is proposed with its authors: not the comic of `reader-comic`, which has none)
+    mine = some.filter((b, n) => b.authors?.length && some.findIndex((other) => other.title === b.title) === n).slice(0, 2);
+    if (mine.length < 2) throw new Error(`fewer than two books with an author among ${some.length}`);
     await toBox();
     // (what is copied is kept by the page: the clipboard is the computer's own)
     await page.eval(`(navigator.clipboard.writeText = async (text) => { ${W}.copied = text; }, 0)`);
@@ -3256,7 +3288,6 @@ ConvertTo-Json -Compress @($out)`;
   await servedSteps({ W, page, step, press, until, picture, toLibrary, fill, words, copy, server: `http://${servedAt}`, reader, book: () => added });
 
   // ---- In the text (docs/TEXT.md), on a library whose books hold some
-  const inText = wordOfTheText(copy.library);
   const textStep = (name, what, run) => (inText ? step(name, what, run) : undefined);
   const textNow = () => page.eval(`${W}.invoke("text_index")`);
   /** How many books hold a word that begins so, from their files: accents and capitals left out, as the index does. */
@@ -3315,6 +3346,8 @@ ConvertTo-Json -Compress @($out)`;
     return `"${inText}": ${said} books, ${marks.length} places shown`;
   });
 
+  // (the page under the books being read: the first tab, which has that page's name)
+  const FIRST_TAB = `.tabs-list .tab:first-child [role="tab"]`;
   await textStep("text-opened", "a place found opened in the reader, the page where the book was left kept", async () => {
     await toText();
     if (!(await until(`document.querySelector(".text-books .text-place")`))) throw new Error("what was found is not there any more");
@@ -3333,7 +3366,7 @@ ConvertTo-Json -Compress @($out)`;
     const left = await keptNow();
     if (!left?.cfi) throw new Error(`the page reached is not kept: ${JSON.stringify(left)}`);
     // the place found farthest in the book, among those shown
-    await press(`[role="tab"]`, null, { words: `^${words.text("nav.library")}` });
+    await press(FIRST_TAB);
     await toText();
     const chosen = await page.eval(`(() => {
       const all = [...document.querySelectorAll('.text-book:has([data-book="${id}"]) button.text-place')].map((b) => ({ b, far: Number(b.querySelector(".text-place-where .muted").textContent.match(/\\d+/)[0]) }));
@@ -3383,7 +3416,7 @@ ConvertTo-Json -Compress @($out)`;
   });
 
   await textStep("text-line", "the Library's line, which leads to the same words", async () => {
-    await press(`[role="tab"]`, null, { words: `^${words.text("nav.library")}` }).catch(() => {});
+    await press(FIRST_TAB).catch(() => {});
     await toLibrary();
     await page.clickOn(".search input");
     await page.key("a", { modifiers: ctrl, commands: ["selectAll"] });
@@ -3445,6 +3478,7 @@ ConvertTo-Json -Compress @($out)`;
     console.error(`\nThe run FAILED at "${failed.name}": ${failed.error}`);
     process.exit(1);
   }
+  made.ended();
 }
 
 // ---------------------------------------------------------------- A folder taken in
@@ -3664,8 +3698,8 @@ function looseFrom(made, to, count) {
  * it (an empty data folder, a new WebView2 folder), three times: on a calibre library, which it
  * proposes (calibre's settings name it: CALIBRE_CONFIG_DIRECTORY), on a folder of loose book files
  * and on an empty folder, both chosen in the system's dialog (answered in the page). Each time
- * the clicks to the wall are counted, the third being a bookcase chosen while the books come, and
- * a picture is taken at each step. Written to <out>/first.md.
+ * the clicks are counted, to the wall then to the theme chosen (what was taken in is said first, and
+ * closed), and a picture is taken at each step. Written to <out>/first.md.
  */
 async function first(options) {
   if (!options.work) usage("--work is needed");
@@ -3677,6 +3711,7 @@ async function first(options) {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
   const out = resolve(options.out ?? join(options.work, `first-${stamp}`));
   if (existsSync(out)) usage(`${out} is there already`);
+  const copies = runCopy(out, { copied: COPIED_FIRST, read: [...onlyRead(options, 1000), ...(options.calibre ? [resolve(options.calibre)] : [])], keep: options.keep });
   mkdirSync(out, { recursive: true });
   const sources = { calibre: join(out, "sources", "Calibre Library"), loose: join(out, "sources", "loose"), empty: join(out, "sources", "empty") };
   console.log(`making a calibre library and a folder of loose files from ${made}…`);
@@ -3689,8 +3724,8 @@ async function first(options) {
     "",
     `${new Date().toISOString()}, ${app}`,
     "",
-    "| Folder | Clicks to the wall | Proposed | First book drawn after “Use this folder” | The end | What the wall shows |",
-    "|---|--:|---|--:|--:|---|",
+    "| Folder | Clicks to the wall | Clicks, the theme chosen | Proposed | First book drawn after “Use this folder” | The end | What the wall shows |",
+    "|---|--:|--:|---|--:|--:|---|",
   ];
   const said = [];
   let failed = false;
@@ -3764,28 +3799,41 @@ async function first(options) {
       await picture("found");
       // 2. "Use this folder", timed in the page from the click
       await page.eval(`(() => {
-        const t = (window.__first = { first: null, end: null, clicked: null });
+        const t = (window.__first = { first: null, end: null, clicked: null, both: false });
         const look = () => {
           if (t.clicked === null) return;
           const now = performance.now() - t.clicked;
           if (t.first === null && document.querySelector(".book-card")) t.first = now;
-          if (t.end === null && document.querySelector(".add-result")) t.end = now;
+          const said = document.querySelector(".add-result");
+          const asked = document.querySelector(".first-look");
+          if (t.end === null && (said || asked)) t.end = now;
+          if (said && asked) t.both = true;
         };
         new MutationObserver(look).observe(document.body, { subtree: true, childList: true });
         document.querySelector(".folder-actions button.primary").addEventListener("click", () => (t.clicked = performance.now()), { capture: true });
       })()`);
       await click(".folder-actions button.primary");
-      await until(`document.querySelector(".first-look .theme-card")`);
+      const toTheWall = clicks;
+      await until(`window.__first.end !== null`, 600_000);
+      if (kind !== "empty") {
+        // 3. what was taken in is said, read, then closed (an empty folder has nothing to tell)
+        await until(`document.querySelector(".add-result")`, 10_000);
+        await picture("taken-in");
+        await click(".add-result .add-result-head button");
+      }
+      // one thing at a time (lot G of docs/DESIGN-AUDIT.md): the theme, in its place
+      await until(`document.querySelector(".first-look .theme-card") && !document.querySelector(".add-result")`, 10_000);
       await picture("which-theme");
-      // 3. a theme, chosen while the books come: the terminal, the third (since session 57b the
-      // bookcases are composed in Settings; clicked in the page, as the bookcase was: the debugging
-      // port's mouse waits for the answer of a frame, which the window, on a bookcase, did not give)
+      // the last: a theme, the terminal, the third (since session 57b the bookcases are composed in
+      // Settings; clicked in the page, as the bookcase was: the debugging port's mouse waits for the
+      // answer of a frame, which the window, on a bookcase, did not give)
       clicks++;
       if (!(await page.eval(`(() => { const e = document.querySelector(".first-look .theme-card:nth-child(3)"); e?.click(); return !!e; })()`))) throw new Error("no theme to choose");
       await until(`localStorage.getItem("armarius.theme") === "terminal"`, 10_000);
-      await until(`window.__first.end !== null`, 600_000);
       await picture("the-wall");
       const t = await page.eval(`window.__first`);
+      if (toTheWall > 2 || clicks > (kind === "empty" ? 3 : 4)) throw new Error(`${toTheWall} clicks to the wall, ${clicks} with the theme`);
+      if (t.both) throw new Error("the theme was asked while what was taken in was still said");
       const wall = await page.eval(
         `document.querySelector(".beginning") ? "“" + document.querySelector(".beginning p").textContent + "”" : document.querySelectorAll(".cover-grid .book-card[data-book]").length + " covers in sight"`,
       );
@@ -3800,24 +3848,28 @@ async function first(options) {
         said.push("", `calibre's columns become fields, books with a value: ${can.map((c, i) => `${c.name} (${c.as}) ${books[i]}`).join(", ")}.`);
       }
       lines.push(
-        `| ${kind} (${counted[kind]} books) | ${clicks} | ${proposed.length ? proposed.map((p) => (p === folder ? `**${basename(p)}**` : basename(p))).join(", ") : "nothing"} | ${seconds(t.first)} | ${seconds(t.end)} | ${wall} |`,
+        `| ${kind} (${counted[kind]} books) | ${toTheWall} | ${clicks} | ${proposed.length ? proposed.map((p) => (p === folder ? `**${basename(p)}**` : basename(p))).join(", ") : "nothing"} | ${seconds(t.first)} | ${seconds(t.end)} | ${wall} |`,
       );
-      console.log(`${kind}: ${clicks} clicks to the wall; ${wall}`);
-      if (clicks > 3) failed = true;
+      console.log(`${kind}: ${toTheWall} clicks to the wall, ${clicks} with the theme; ${wall}`);
     } catch (e) {
       failed = true;
       await picture("FAILED").catch(() => {});
-      lines.push(`| ${kind} | — | — | — | — | FAILED: ${String(e.message ?? e).replace(/\|/g, "/")} |`);
+      lines.push(`| ${kind} | — | — | — | — | — | FAILED: ${String(e.message ?? e).replace(/\|/g, "/")} |`);
       console.error(`${kind}: ${e.message ?? e}`);
     }
     if (s.errors.length) lines.push("", `The page's errors (${kind}): ${s.errors.join(" | ")}`, "");
     if (pictures.length) lines.push("", ...pictures.map((p) => `- ${p}`), "");
     await stop(s);
   }
-  lines.push(...said, "", "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”, a theme. The dialog itself is answered in the page.");
+  lines.push(
+    ...said,
+    "",
+    "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”; then what was taken in closed (nothing is said of an empty folder), a theme. The dialog itself is answered in the page.",
+  );
   writeFileSync(join(out, "first.md"), `${lines.join("\n")}\n`);
   console.log(`written: ${join(out, "first.md")}`);
   if (failed) process.exit(1);
+  copies.ended();
 }
 
 // ---------------------------------------------------------------- The system's own mouse
@@ -4402,7 +4454,7 @@ else if (command === "drag") await drag(options);
 else if (command === "sharp") await sharpCheck(options);
 else if (command === "look") {
   if (!options.work) usage("--work is needed");
-  await lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, sleep, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232) });
+  await lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, read: onlyRead(options, 1000), sleep, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232) });
 } else if (command === "guide") {
   if (!options.work || !["en", "fr", "de", "es"].includes(options.lang)) usage("--work and --lang en, fr, de or es are needed");
   NETWORK = false;
@@ -4429,6 +4481,17 @@ else if (command === "look") {
     NETWORK = false;
     const from = libraryPlace(options.from ?? options.work, 1000);
     if (!existsSync(join(from.data, "config.json"))) usage(`no data folder for 1000 books in ${options.from ?? options.work}: run "prepare --books 1000" first`);
-    await wordsInWindow(options, { start, stop, untilLoaded, sizeWindow, sleep, root: ROOT, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232), from });
+    await wordsInWindow(options, {
+      start,
+      stop,
+      untilLoaded,
+      sizeWindow,
+      sleep,
+      root: ROOT,
+      app: resolve(options.app ?? DEFAULT_APP),
+      port: Number(options.port ?? 9232),
+      from,
+      readOnly: onlyRead(options, 1000),
+    });
   }
 } else usage();

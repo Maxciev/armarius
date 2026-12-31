@@ -224,7 +224,7 @@ export interface Settings {
 }
 
 /** What an assistant may do, each its own switch. */
-export type ConnectorArea = "library" | "firstLines" | "organize" | "discover" | "themes" | "layout";
+export type ConnectorArea = "library" | "firstLines" | "fields" | "organize" | "discover" | "themes" | "layout";
 
 export interface ConnectorSettings {
   on: boolean;

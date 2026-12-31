@@ -1227,6 +1227,7 @@
     "areas": {
       "library": "Leer la biblioteca",
       "firstLines": "Leer las primeras líneas de un libro",
+      "fields": "Leer lo que contienen sus propios campos",
       "organize": "Ordenar libros",
       "discover": "Proponer libros para leer",
       "themes": "Crear temas",
@@ -1235,6 +1236,7 @@
     "areaHints": {
       "library": "Lo que dice la ficha de cada libro: título, autores, serie, etiquetas, fechas. Nunca el archivo en sí.",
       "firstLines": "Para comprobar que el archivo es el libro correcto. Estas líneas, cuarenta como máximo, van al fabricante del asistente.",
+      "fields": "Lo que usted ha escrito en ellos para cada libro: un lugar, un nombre, una nota. Va al fabricante del asistente. Mientras esté desactivado, el asistente ve como mucho los nombres de los campos y puede buscar libros por ellos.",
       "organize": "Propone títulos, autores, series y su orden. Usted acepta o rechaza cada propuesta en «Por ordenar». Las fuentes en línea se consultan con las palabras que él elige.",
       "discover": "Libros que su biblioteca no tiene, mostrados en «Libros que faltan». Las fuentes en línea se consultan con las palabras que él elige.",
       "themes": "Prueba un tema en esta ventana. Usted lo conserva o no.",

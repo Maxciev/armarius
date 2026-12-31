@@ -73,6 +73,8 @@ const KEPT: usize = 500;
 pub enum Area {
     Library,
     FirstLines,
+    /// What the user's own fields hold. No tool stands behind it: `book_get` gives them when it is on.
+    Fields,
     Organize,
     Themes,
     Layout,
@@ -85,6 +87,7 @@ impl Area {
         match self {
             Area::Library => "library",
             Area::FirstLines => "firstLines",
+            Area::Fields => "fields",
             Area::Organize => "organize",
             Area::Themes => "themes",
             Area::Layout => "layout",
@@ -96,6 +99,7 @@ impl Area {
         match self {
             Area::Library => settings.areas.library,
             Area::FirstLines => settings.areas.first_lines,
+            Area::Fields => settings.areas.fields,
             Area::Organize => settings.areas.organize,
             Area::Themes => settings.areas.themes,
             Area::Layout => settings.areas.layout,

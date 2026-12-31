@@ -4068,6 +4068,16 @@ The maintainer's word, with a picture: the cover of a book of the real library i
 
 **Not tried**: the built application and its window on this change (the sentence is seen by the tests only); other real covers that came as pages; the Mac and Linux.
 
+### The trial build is of `2428f6f`, in `armarius-with-connector-next` (2026-12-31)
+
+The build the maintainer tries by hand is now of `main` at `2428f6f`, pull request 371 the last in it, and it is in `D:\Armarius\work\night\armarius-with-connector-next\Armarius.exe`: the maintainer asked for it there. Since the build of `2924486f` they had started that morning: the leftovers of the design audit (#369) and "e-mail" in the window's English, after Google's approval (#371); the four other pull requests change no code of the application. CONNECTOR.md, "What only hands can do", names it in step 1.
+
+- **Built** with `pnpm tauri build --no-bundle` in `D:\Armarius\work\night\src`, set on that commit: 24 min 28 s, another session building for release at the same time. 77,222,400 bytes, SHA-256 `75cc32a4…efe19a74`, the same file in the build folder and in place; `commit.txt` beside it, 41 bytes.
+- **Seventeen relays were running from that folder** (`Armarius.exe --mcp`), after the maintainer had closed Armarius and turned the connector off in the Claude application: those of the Claude Code sessions open on the computer, whose settings (`~/.claude.json`, the server `armarius`) name this very file. Windows does not let a running program be written over, and lets it be renamed: the file of `c5e540d` is beside the new one as `Armarius-c5e540d-en-marche.exe`, and no relay was stopped. The sessions open then keep the relay of `c5e540d` until they end; a session opened since starts the new one.
+- **Removed**, at the maintainer's word, to Windows' recycle bin: the builds of `bfd229f`, `e46dab4`, `c5e540d` (the folder `armarius-with-connector\`, which every entry before this one names) and `2924486f`, and the Mac disk image of `9cbfa5e` (`mac-9cbfa5e\`). Two relays ran from `armarius-with-connector\` before the maintainer turned the connector off: `[thought]` the Claude application's own setting named that folder, and has to name the new one.
+
+**Checked**: on disk, the size, `commit.txt` and the SHA-256; the Window workflow on `main` at `2428f6f`: `connector-run.mjs` passed on Windows and on the Intel Mac, and the Linux job; its Mac job had not ended. **Not tried**: the build itself, which no session starts; an older relay speaking to the new window; `Armarius-c5e540d-en-marche.exe` is still there, and can go once no relay runs from it.
+
 ### "Sharper cover" takes a cover from between two bands, white or black (2026-12-27)
 
 The maintainer's question, the day after the white page: should black margins not be looked for as well? Tried on the real library, only read, before anything was written.
@@ -4301,6 +4311,27 @@ The job `checks` came close to its limit of 45 minutes. On pull request 369 one 
 - **Not done, not being needed**: work shared by the kill points of a test, the tests split into several jobs.
 
 **Not tried**: the same on Linux and on the Mac, whose jobs still use the system's folder. On Linux the tests took 1,668 s on 2026-12-31, for a limit of 45 minutes too, and spend as large a part of it in `folder/merge.rs`; that the disk is the cause there is only `[thought]`.
+
+### On Linux, the Rust tests no longer wait for copies of memory (2026-12-31)
+
+The job `linux` has the same limit of 45 minutes, and came as close: 20 min 44 s to 38 min 42 s in the last five runs of `main` that passed (2026-12-30 and 31), of which the tests' step took 18 min 31 s to 37 min 2 s. The entry above thought of the disk, as on Windows. The disk it is, but not for the books.
+
+- **The cause, measured.** The tests that kill Armarius at each step of its writing end it with `abort`. On GitHub's Ubuntu the system then hands the memory of the killed program to `systemd-coredump`, which writes it on the disk, and the test waits. Each figure is one run (52966626847 and 52969099636), on machines of several kinds:
+
+| `folder::merge` alone (55 tests) | Time | Waiting for the disk |
+|---|--:|--:|
+| As it was | 1,735 and 2,078 s | 70 and 67% |
+| The writes not forced onto the disk (`eatmydata`) | 1,173 s | 73% |
+| The libraries on the runner's `/mnt` | 994 s | 61% |
+| The libraries in memory (`/dev/shm`) | 352 s | 26% |
+| **No copy of memory**, the libraries where they were | **52 s** | 1% |
+| No copy of memory, the libraries in memory | 69 s | 0% |
+
+- **What was changed**: a step before the tests, `sysctl -w kernel.core_pattern=/dev/null`. The programs are killed as before, at the same steps; no test and nothing of Armarius was touched.
+- **The whole suite**: 209, 225 and 290 s in three trials, for 1,668 s on `main` that morning (1,309 tests passed each time). In the job itself (run 52973912089): 200 s, the step 4 min 21 s, the job **6 min**.
+- **Tried and left out**: the libraries in memory as well (218 and 263 s: nothing more to gain), in memory alone (709, 862 and 992 s), on `/mnt` alone (1,791 s).
+
+**Not tried**: the Mac. On Windows, whether the system does something of the kind for each program killed was not looked at.
 
 ### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
 
@@ -5215,6 +5246,21 @@ Session OF3 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md)). OF1's Rust and OF2's 
 **Figures**: the window's first file 539.02 kB, from 538.99 on the same `main`. The whole run of the real program, `main` taken in: its 57 steps passed, no error in the page, 135 pictures.
 
 **Not tried**: a real library of a user's; two computers with a sync tool; the Mac and Linux windows, whose date box is drawn otherwise; a real assistant (the run's own client stood for one); Armarius 0.9.3 on a library with fields; the speed when 10,000 books have values.
+
+### What the fields hold, given to an assistant that is allowed it (2026-12-31)
+
+The maintainer said yes to line F16 of the check-list. Written on `main` at `8db0f2f`; what it answers, field by field, is in [CONNECTOR.md](CONNECTOR.md), "What the user's own fields hold".
+
+- **A seventh switch** in Settings › Assistant, "Read what your own fields hold", off until it is ticked, in the 17 languages. Its words say that what is in the fields goes to the assistant's maker, and what the assistant has while it is off: at most the names, and a search by them.
+- **On**, `book_get` gives `fields: [{ name, kind, value }]`, and `writtenByOthers` names their names and their values. **Off**, the answer of `book_get` is what it was before. Its description says that the fields may be missing for want of the switch, so that an assistant asked for one can tell the user.
+- **What a search already told with the switch off** `[seen]`: no value is in an answer, but `books_find` says how many books match and which. `pages:>311 pages:<313` finds the book whose 312 pages were typed in a field; a word typed alone is looked for in the fields' texts too. So an assistant that guesses is told whether it is right, and one that asks again closes in on a number or a date. It has been so since the fields came (OF3), and this session did not change it. The values are not given in clear, so nothing was asked of the maintainer; the switch's words, the guide and the README say that books are searched by these fields.
+- **What else names them with the switch off**, as before: `book_get` says of each value when it was changed and where it came from, under the field's identity (`fields.f-3a9c01de`), with calibre's label for a column brought in; `layout_get`, behind its own switch, gives the fields' names.
+- **"Turn everything off"** turns the connector off, and the seven with it. The ticks are kept, as they were for the six: turned on again, the connector allows what it allowed.
+- **Long values are cut, and seen to be**: 8,000 characters for all the fields of a book. Fifty fields of 1,500 characters come as fifty beginnings, each ending with "…", and the summary stays.
+- **Tests**: four of the Rust (no value in any answer of the four tools that read the library while the switch is off, a field of each kind once it is on, a field removed and one unknown never given; a `fields.json` that cannot be read; the cuts; fifty long fields), the hostile library with two fields whose names and values are written to steer, and the switch in the window.
+- **Looked at** in a browser, on stand-ins: light, dark and the light oak bookcase, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German: 18 views, nothing cut, nothing wider than the window.
+
+**Not tried**: a real assistant (line F28 of the check-list); the application built for release, and its relay; Armarius's own window, on any system. The words of 15 of the 17 languages were read by no native speaker. After the 18 views, a few words of the sentence under the switch were changed ("sees at most the names", for "knows only the names"), and it was not looked at again.
 
 ### A reading life, in the Rust (2026-12-29)
 
@@ -6591,6 +6637,16 @@ Asked by the maintainer: what Capy (capy.ai: one cloud machine for each agent's 
 **Not done.** The 72 other open lines of the maintainer are trials by hand and were left as they are: what each must show is in the audit or known to the maintainer, and a session that guessed it would have changed what they ask. The roadmap had no line for any of this and gains none.
 
 **Not tried.** The scorecard on another repository, or with `gh` signed out for real: "unavailable" is seen by its test only. A change taken back by hand under another title is not seen. Runs run again are counted on `main`, not on the pull requests. Past 1,000 pull requests or runs in the window it says "incomplete" and does not ask for the rest.
+### What was merged since 28 December and has no line to try it by hand (2026-12-31)
+
+Asked by the maintainer: the list of what is left to try by hand before 1.0, among what was not tried since the last changes. Read, on `main` at `a96f7b9`: the check-list, and the "Not tried" of each of the 123 entries of this journal written since 2026-12-28.
+
+- **What the check-list already asks** `[seen]`: 79 lines of the maintainer, 7 of them a choice. The trials of block D were said done on 2026-12-27, on the build of `c5e540d`; 135 pull requests were merged since that build.
+- **What it did not ask**: fourteen trials, now its block O. Most are of one kind: a change seen by its tests, or in the preview, that touches the user's files or what a reader does every day. Ctrl+Z on files (thirteen entries, the system's bin always a stand-in), a file held open by another program, a batch written over a card changed since, an edit made while a book is converted, the file to read chosen on a book's page, the search in a book, a note shown in its place, the boxes that complete themselves, a book added from an e-reader, "Where to buy" with Apple's real answers, one book of each of the four catalogues of 30 December, the Narrator again after lot E, the connector's new words read by a real assistant, the journal of faults copied.
+- **A build on the disk that nobody was told of here** `[seen]`: `D:\Armarius\work\night\armarius-with-connector-2924486\Armarius.exe`, of 2026-12-31 08:59, with a `commit.txt` that says `2924486f`. The folder the maintainer starts is still the build of `c5e540d`. (Wrong, seen the same day: the maintainer had been running this build of `2924486f` since 09:14, so six pull requests were not in what they tried, not 135. See "The trial build is of `2428f6f`".) Four pull requests were merged after `2924486f`; one of them changes the window (#369, the leftovers of the design audit).
+
+**Not done**: no build was made, and none was started: whether the one above has the real identifier was not looked at, and a build that has it opens the maintainer's own library. The fourteen lines say what must be seen from what each entry says it did; none was tried by this session. The lines of blocks D to N were not written again. Left out on purpose: what the entries say of a Mac, of Linux, of a phone and of the languages nobody has read, which blocks I, J, M and B already hold. The audit and the roadmap have no line for this and gain none.
+
 ### The work folders: 549 GB, most of it copies the runs left (2026-12-31)
 
 Asked by the maintainer a day after the build folders: what is too much on D:, and whether the way of working now keeps the disk.
@@ -6603,6 +6659,76 @@ Asked by the maintainer a day after the build folders: what is too much on D:, a
 **From now on** (CLAUDE.md, "The user's books, and what a run leaves"): the made-up libraries exist once, in `s26/w/`; a copy of the large ones is made of hard links; what a run copied is removed once the pull request is merged, the tables and the pictures kept.
 
 **Not done**: the runs still leave their copy, and it is the rule that asks the session to remove it. A run that removes its own copy when it ends well is a change to `window-run.mjs`, not made here. **Not touched**: the sessions' temporary folders on C: (25.8 GB, of which one output of a background command, 5.2 GB); seven worktrees of agents, from 2026-12-04 to 12-29; 437 local branches, 412 of them merged. **Not tried**: a start of the window on one of the 18 sets left, to see that it still opens.
+
+### A run removes its own copy of the library (2026-12-31)
+
+What the entry above left undone. `pages`, `first`, `look` and `words` (in the window) of `window-run.mjs` now remove the copy of the made-up library they worked on, when they ended well. `--keep` leaves it. A run that did not end well leaves it too, and says where.
+
+- **What is removed** is decided in one place, `scripts/run-copy.mjs`: folders named in advance (`library`, `data`, `webview`; of `first`, `sources`, `calibre`, `loose`, `empty`), right inside the run's own folder, that were not there when the run began. The pictures, the tables and the logs stay. Its 13 tests try what it must never name: a folder in the libraries that are only read, or one that holds them, a disk's root, a path in place of a name, a link to the library where the copy should be or inside it.
+- **Refused before anything is copied**: a run whose folder is in `--from`, or that finds a folder of a copy there already. Tried: `pages`, `first` and `look` with their folder in `s26/w`, `words` with a disk's root. `look` and `words` still refuse the folder of an earlier run: they know it by its table, as its library is gone.
+- **"Did not end well"** is a step that failed, an error, or a page `look` or `words` did not reach (`look` and `words` still end with the code 0 then, as before).
+
+**In the window** `[measured]`, one release build, `s26/w` at 1,000 books, no e-reader plugged in; sizes added up, in MB:
+
+| Run | Ended | In its folder after | Of which the copy |
+|---|---|--:|--:|
+| `pages`, 28 steps (`--only`) | well | 90.6 (86 pictures, `run.md`, the 3 files of `inbox`) | 0 |
+| `pages --keep`, four steps | well | 861.9 | 828.9 |
+| `pages`, every step | failed at `fields-conflict` | 900.2 | 851.7 |
+| `first` | failed | 428.5 | 424.6 |
+| `look`, two pages, one theme, one size | well | 1.0 | 0 |
+| `words`, two pages, two languages, one size | well | 2.8 | 0 |
+
+`s26/w/1000/library` before and after: 3,202 files, the newest of 2026-12-20 10:36:46 UTC.
+
+**Three things the runs found, not put right here** (two are the script waiting for what the application no longer does):
+
+- `pages`, `fields-conflict`: the step waits for "Two versions of the list of your fields", and since `91c31c81` the two are put together without asking `[seen]`. Skipped alone, the steps after it fail: it also puts the wall back.
+- `pages`, `life-brought`: "To read" holds two books where the step expects another list. The cause was not looked for.
+- `first` cannot end well: it waits for the question of the theme and for the end's message at once, and since `3e6064e6` the question comes once the message is closed `[seen]` (`App.tsx`).
+
+**Not tried**: `pages` whole, for these reasons: the steps after `life-brought` (mail, the connector, sharing, "You might like") did not run with the removal at their end. `first` ending well: what it left was removed afterwards by the same function, which kept its 10 pictures and its table (3.9 MB). One `pages --keep` stopped after 8 s with the code 127 and no word, just after the copy; the same command then ran to its end, and the cause is not known. A run killed that way says nothing of its copy, but its first line names the folder.
+
+**Left as they were**: `taking-run.mjs`, which empties its folder at its next start; `guide` and `adopt`, which make their own books; `webkit-run.mjs`, which runs on GitHub's machines. No hard links to `s26/w`: a write in place would reach the library itself.
+
+### `pages` and `first` end well again (2026-12-31)
+
+`pages` whole and `first` end well again on `main`, with the code 0, and remove their copy. Eight things the steps waited for were not so: three because the application changed since (`fields-conflict`, `first`, `text-opened`), five because an earlier step changes what a later one finds, which was tried alone. No fault of the application was found, and nothing of it was changed.
+
+| Step | It waited for | What the application does, and what the step checks now |
+|---|---|---|
+| `fields-conflict` | The question "Two versions of the list of your own fields" | Since `91c31c81` the two are put together without asking `[seen]`. Checked: the field only the other version had is there, none is lost, the copy has left the folder, the other version is in `.armarius/history/`, nothing is asked |
+| `life-brought` | The book brought in as read still on "To read" | A book read leaves that shelf (`edit.rs`, `bring_each`) `[seen]`. `[measured]`: the shelf held 1183 and 514, 514 was brought in as read, 239 as to be read: 1183 and 239, then 1183 and 514 again by Ctrl+Z. The step passed when it was run alone, with nothing on the shelf before it `[thought]` |
+| `first` | The theme's question while the books come, then the end's message | Since `3e6064e6` the message comes first, and the theme once it is closed `[seen]`. An empty folder has no message: the theme is asked at once. The run fails if both are ever shown at once |
+| `discover-proposed` | An author on the library's two newest books | One of them is now the comic `reader-comic` adds (`828ba863`), which has none, and a proposal without an author is refused before it is known to be owned. The step takes books that have one |
+| `text-*` | A library made with `--words` | It was looked for at the end, when the books the run added itself hold text: the steps began on a library that has none. Looked for at the start now |
+| `served-koreader` | The part read on the card, said by a KOReader named "Ada" | Once a library has had several people, a name nobody there has writes on no card (EVERYWHERE.md, the home server), and `life-people` comes before `[measured]`. The KOReaders take the first person's name |
+| `served-kobo` | The run's own Kobo | `mail-reader-page` had unplugged it, and nothing plugged it in again. The step does |
+| `text-opened`, `text-line` | A first tab named "Library" | Since `66bf423c` it has the name of the page it leads to. Taken by its place now |
+
+- **The wall and its order** are put back for the steps after the fields' by a step of its own, `fields-wall`, which `--skip` and `--only` do not take away once a step showed the table.
+- **`life-hardcover`** chose its books as `life-brought` did: it takes for "to be read" one that is not on the shelf yet.
+- **The clicks of `first`** are counted twice: to the wall, and to the theme chosen.
+
+**In the window** `[measured]`, one release build, `s26/w` at 1,000 books, no e-reader plugged in:
+
+| Run | Steps | Pictures | From the command to its end | Code | The copy |
+|---|--:|--:|--:|--:|---|
+| `pages`, every step | 87 | 189 | 11 min 56 s | 0 | removed |
+| `pages --only add,text-*`, on a library with text | 6 | 8 | 3 min 37 s | 0 | removed |
+| `first`, three folders | 3 | 14 | | 0 | removed |
+
+| `first`, 200 books | Clicks to the wall | With the theme | First book drawn | The end |
+|---|--:|--:|--:|--:|
+| calibre's library | 2 | 4 | 0.25 s | 0.92 s |
+| loose files | 2 | 4 | 0.21 s | 2.05 s |
+| an empty folder | 2 | 3 | | 0.09 s |
+
+**Seen, for whoever reads EVERYWHERE.md again**: it holds too once the second person was removed. Someone who tried a second person, then took them away, and whose KOReader has another name than theirs, has no part read on the cards any more. The page says so of several people, not of one who is alone again.
+
+**Seen, and not put right**: one `pages` stopped with the code 127 and no word, at the second its window started, as the one of the entry above; the same command then ran to its end. Windows kept no record of it. 127 is what Git Bash gives for a code it cannot tell: started from PowerShell the next one would say its own. The error of the reading page in the console ("Cannot destructure property 'style'", `paginator`), known since session C3, came in two of the eight runs of `pages`, the last whole one among them; no step fails on it.
+
+**Not tried**: `pages` whole on a library with text (its steps `text-*` ran alone with `add`); the other themes, sizes and languages; a Mac and Linux, which these runs do not drive.
 
 ### The design of the window, audited (2026-12-28 to 30)
 
@@ -6870,6 +6996,15 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `m
 
 **Not tried**: a Mac and Linux; a screen at 60 Hz; 100,000 books; a real library; the feel of it in the hand.
 
+### The test of the cover that travels failed on a slow machine (2026-12-31)
+
+On a pull request that changed documents alone (#376), `checks` failed at "Interface, tests": `movement.test.tsx`, "in the window: from the cover pressed, by the mouse and by Enter", `mouse: expected undefined to be 'cover'`, after the five seconds a test waits. The 1,769 tests passed on this computer.
+
+- **The cause** `[seen]`, then played again: a page that waited more than 100 ms for its book comes in without moving (`pageComes`, `HELD_MS`), and says so by having no `data-comes`. The test opens a book in the whole window and measures those 100 ms on the real clock: on a machine busy enough to take longer to read a made-up book, the page is right and the test is wrong. With a clock that goes 200 ms forward each time it is asked, the test fails here with the same words.
+- **The fix** is in the test: the clock the page asks (`performance.now`) stands still for that test. That a page long to read does not move has its own test already ("a book long to read"). Nothing of the application changed.
+
+**Not tried**: GitHub's machine made slow on purpose; the half second after which the mark is taken off again (`OVER_MS`) is still real time, and a machine that stood still that long between the mark and the test's look would fail the same way `[thought]`.
+
 ### The leftovers of the design audit (2026-12-31)
 
 What the eight lots of [DESIGN-AUDIT.md](DESIGN-AUDIT.md) named and did not fix. Each was measured on `main` at `2924486f` first, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars; 130 % is a viewport divided by 1.3. All seven still stood.
@@ -6954,6 +7089,71 @@ The survey of the entry below found it: ten of the seventeen languages of the wi
 - **An Apple account buys in its own country's store alone** `[thought]`: hence the country in the name. The American offer serves whoever has an American account, or wants to know that the ebook exists.
 - **Tests**: three more, failing on `main`. Looked at in a browser with made-up offers: dark at 1,280 by 820 in French, light oak at 900 by 600 in English; at 400 wide, light, in German, nothing passes the edge, measured and not seen.
 - **Not tried**: Armarius's own window, with Apple's real answers.
+
+### Wikidata and Wikipedia as a file on armarius.app: sized, tried, not built (2026-12-31)
+
+The maintainer asked whether Wikipedia and Wikidata could be made into a file published on armarius.app, as ISFDB's is, what that would bring, and what many readers fetching it would cost the site. Nothing was written in the program.
+
+- **The sizes** `[measured]`, as dumps.wikimedia.org announces them on 2026-12-31. Wikidata whole: 104.8 GB (JSON, bz2), 158.4 (gz); its simple statements alone, 44.0 GB. The articles of Wikipedia: 27.1 GB in English, 8.3 in German, 7.4 in French, 5.5 in Spanish, 4.5 in Italian. All packed.
+- **What is about books there** `[measured]`, counted by Wikidata's own query service: 569,227 literary works, 175,184 written works, 882,764 editions, 482,790 writers, 10,700 book series and 1,942 series of novels, 386,987 items with an ISBN-13. 25,251 literary works are said part of a series. 74,491 have an article in English, 24,540 in French. One count had no answer in 70 s: the works whose series gives them a number.
+- **A file of it** `[thought]`: 5 to 15 MB for the series, their works and the titles in the 17 languages, made by some dozens of queries, without the whole archive; 200 to 400 MB for every work, edition and writer, which needs the 105 GB read each month. Wikidata is under CC0. Wikipedia's text is under CC BY-SA: each summary would name its article and keep that licence, and the archive holds wiki markup, not clean text.
+- **What the site carries today** `[seen]` (`releases/isfdb/file.rs`): each Armarius reads a small announcement once a day at most, and takes the file, 25 MB, only when it changed, once a month. A thousand readers are 25 GB a month; ten thousand with a file of 300 MB would be 3 TB, on the host that also serves the site and the installer.
+
+**The trial**: what such a file would answer, by author and title. For each author of a list, the people Wikidata knows by that name, then every item they are the author of (`P50`), with its series and number (`P179` and its `P1545`, or the series' own `P527`), its official title (`P1476`), its language and its names in seven languages. A book is the item of one of its authors that bears its title. 564 questions, one a second. The same plain matching was used for ISFDB's file, so the two are compared fairly and both are counted low: 217 of the 1,704 books are found by neither, some of Terry Brooks and Glen Cook among them, which ISFDB has.
+
+On the 1,704 titles of `public/dev/library.json` (1,660 in English, most of them science fiction and fantasy; 1,599 have a series and a number, the maintainer's own), against ISFDB's file of 2026-12-26 alone:
+
+| | Wikidata | ISFDB |
+|---|--:|--:|
+| The author known | 1,425 | 1,600 |
+| The book found | 1,020 | 1,452 |
+| A series | 671 | 1,431 |
+| A series and a number | 539 | 1,105 |
+| The number the library has | 350 | 597 |
+| A series, the other giving none | 24 | 784 |
+| A number, the other giving none | 58 (29 the library's) | 624 |
+
+- Where both give a number (480 books), they are worth the same: 321 are the library's for Wikidata, 315 for ISFDB; 9 where Wikidata alone is right, 3 where ISFDB alone is.
+- Of the 105 books without a series, Wikidata gives one to 27, and nearly all are not series: publishers' collections (*Animal Farm*, number 45 of "The Heritage of Literature Series"; *1984* in "Edice světových autorů"), and the collections a story was printed in (*Sandkings*, eight of them). Right and new: Brandon Sanderson's "Secret Projects".
+
+On 164 books in German, Polish, Spanish and French (the lists of `D:/Armarius/work/german-trial`, `polish-trial`, `spanish-trial`, and the fifteen French and English ones of `italian-trial`), against what the program answered in those trials: every source for 96 of them, the national catalogue alone for the 68 harder ones.
+
+| | The sources of today | Wikidata |
+|---|--:|--:|
+| The book found | | 124 |
+| A series | 91 | 71 |
+| A series, the other giving none | 38 | 18 |
+| The same number, where both give one | | 47 of 49 |
+| The first title of a translation | 68 | 56 |
+| The same first title, where both give one | | 42 of 45 |
+| A first title, the other giving none | 23 | 11 |
+
+- **The 18 series, read one by one**: 13 are right (*Erbarmen* in "Department Q", *Narrenturm* first of the Hussite trilogy, *Limpieza de sangre* second of "Captain Alatriste", *Ogniem i mieczem* first of "The Trilogy", *El juego del ángel*, *Die Zwerge*), 5 are a publisher's collection or an edition's (*Faust* number 215 of "Máj", *Solaris* number 90 of "Présence du futur", *Les Misérables* in "Biblioteca Salvatella"). Of the 96 books asked of every source, 11 of the 18.
+- **The 11 first titles are all wrong**: a subtitle ("Der nasse Fisch. Gereon Raths erster Fall"), the title of another translation ("Snow White Must Die" for a German novel, "Jméno větru" for *The Name of the Wind*), the name of the series ("Tintenwelt-Tetralogie"). The first title of a translation was what Wikidata was thought to bring most `[thought]`: it brings none the sources of today lack.
+- The series are named in English ("The Dwarves" for *Die Zwerge*), and some have no name in the seven languages asked.
+
+**Not built.** The reason ISFDB became a file is that it refuses programs; Wikidata answers them, without a key, and is asked already for the missing books. A file would add speed alone, for 1.4 books in a hundred of an English library and 8 in a hundred elsewhere, 5 of 18 of them wrong before anything is written to tell a publisher's collection from a series. Nothing of Wikipedia's text was found worth carrying: the first paragraph of an article is not a publisher's summary. What is left is a choice, K14 of the check-list: Wikidata asked online when organizing, for a book not in English that no source put in a series.
+
+**Not tried**: Portuguese, Turkish and Arabic, the three languages CATALOGUES.md keeps Wikidata for, where no catalogue answers and the share would be larger `[thought]`; the 25 books in Italian (their list has no authors); the program's own matching, which finds more than this one; Hardcover, Open Library and the others on the 1,704 titles, where Wikidata's 24 and 58 are therefore the most it adds; right and wrong among the 18 and the 11 were read by the session, not checked by a test; no file was made, so its size is not measured. The scripts and the tables: `D:/Armarius/work/wikidata-trial` (7 MB; `foreign-table.txt` has the 164 books line by line).
+
+### The website's privacy pages name the national libraries (2026-12-31)
+
+Lines M-IT1, M-DE1, M-ES2 and M-PL1 of the check-list. The code of `main` at `8db0f2fe` was read first, and the pages say what it does.
+
+| Books in | Asked | How | What is sent `[seen]` |
+|---|---|---|---|
+| Italian | `opac.sbn.it`, port 3950 or 2100 | Z39.50, **not encrypted** | the title, the last word of the first author's name, the ISBN |
+| German | `services.dnb.de` | https | the same |
+| Spanish | `catalogo.bne.es` | https | the title, the last word of the first author's name and at times the second, the ISBN |
+| Polish | `data.bn.org.pl` | https | the title, the last word of the first author's name; the ISBN when the title did not lead to the book, or to too many editions |
+
+- **The website** (`armarius-site`): OPAC SBN was there since pull request 20, right in the seven languages. Pull request 22 adds the three others after it, "from version 1.0". No difference in substance with the check-list. The Spanish line says "one or two words of its author's name", not "names": the second word asked may be a first name.
+- **The window** names none of them, and has no fault to put right: it holds no privacy text of its own. Settings › About and the sign-in to a mail account open the website's page (`Privacy.tsx`), in English for the ten languages the website does not have. The README's "Privacy" named the five catalogues already.
+- **Seen, and left**: the pages do not name the BnF, asked about books in French since before 1.0; they lead to the README's list, which does. The page that starts "Organize books in my library" still says that the sources are searched in English "for now" (`collect.limits`, 17 languages), which the national catalogues have made untrue.
+
+**Checked**: the website's build (161 pages) and `seo-check.mjs` ("Nothing to put right."); the hosts in each of the seven pages built; no other page has a new mark in `lastmod.json`. Looked at in a browser, in dark: French at 1,024 wide, German at 400.
+
+**Not done**: the website is not sent, this is the maintainer's (L4): online that day, the seven pages name OPAC SBN and not yet the three others. What leaves was read in the code, not watched on the network. The German, Spanish, Italian, Portuguese and Chinese sentences were read by nobody who speaks them. Nobody has read the BNE's terms (M-ES1): if they forbid this use, its line leaves the seven pages with it.
 
 ### Books in Polish, asked of the Biblioteka Narodowa (2026-12-30)
 
