@@ -11,16 +11,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { wait: new, n: 1 }
+          - { wait: old, n: 1 }
           - { wait: new, n: 2 }
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - run: |
           sudo rm -f /etc/apt/sources.list.d/*microsoft*
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-0 libxdo3 libayatana-appindicator3-1 webkitgtk-webdriver xvfb dbus xdotool imagemagick libglib2.0-bin gdb
+          sudo apt-get install -y libwebkit2gtk-4.1-0 libxdo3 libayatana-appindicator3-1 webkitgtk-webdriver xvfb dbus xdotool imagemagick libglib2.0-bin
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -35,5 +35,5 @@ jobs:
           sudo cp "$RUNNER_TEMP/kept/tauri-driver" /usr/local/bin/
           mkdir -p src-tauri/target/release && cp "$RUNNER_TEMP/kept/Armarius" src-tauri/target/release/
           tar -C "$RUNNER_TEMP" -xf "$RUNNER_TEMP/kept/libraries.tar"
-          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs reopen --wait ${{ matrix.wait }} --times 60 \
-            --app src-tauri/target/release/Armarius --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/out" --work "$RUNNER_TEMP/work" 2>&1 | grep -vE '^the window:|WARNING|DRI3|dbus-daemon|^$'
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs reopen --wait ${{ matrix.wait }} --times ${{ matrix.wait == 'old' && 60 || 150 }} \
+            --app src-tauri/target/release/Armarius --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/out" --work "$RUNNER_TEMP/work" 2>&1 | grep --line-buffered -vE '^the window:|WARNING|DRI3|dbus-daemon|^$'
