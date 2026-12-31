@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Settings › E-readers, "By mail" (docs/MAIL.md): the mail account saved and tried, its password
+// Settings › E-readers, "By e-mail" (docs/MAIL.md): the mail account saved and tried, its password
 // never shown back; the address of a reader, and a reader added by hand. Every address and every
 // password is made up, and nothing leaves: Tauri is stood in for.
 import "./testing/window";
@@ -31,11 +31,11 @@ async function open(backend = new Backend()) {
   await screen.findByText(/^\d+ books · /);
   await user.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: /^Settings\b/ }));
   await user.click(within(await screen.findByRole("navigation", { name: "Settings" })).getByRole("button", { name: "E-readers" }));
-  await screen.findByRole("region", { name: "By mail" });
+  await screen.findByRole("region", { name: "By e-mail" });
   return { backend, user };
 }
 
-const part = () => screen.getByRole("region", { name: "By mail" });
+const part = () => screen.getByRole("region", { name: "By e-mail" });
 const field = (name: string) => within(part()).getByLabelText<HTMLInputElement>(name);
 const provider = () => within(part()).getByRole<HTMLSelectElement>("combobox", { name: "Mail provider" });
 const save = () => within(part()).getByRole<HTMLButtonElement>("button", { name: "Save and try" });
@@ -44,7 +44,7 @@ const saying = (words: RegExp) => waitFor(() => expect([...document.querySelecto
 describe("the mail account", () => {
   it("says of GMX and WEB.DE, and of them alone, that the mailbox lets no application in until told to", async () => {
     const { user, backend } = await open();
-    await user.type(field("Your mail address"), "someone@gmx.de");
+    await user.type(field("Your e-mail address"), "someone@gmx.de");
     expect(part().textContent).toMatch(/GMX refuses every application, even with the right password, until POP3\/IMAP access is turned on/);
     await user.click(within(part()).getByRole("button", { name: "How to turn it on" }));
     await user.selectOptions(provider(), "GMX (gmx.com, gmx.fr)");
@@ -68,7 +68,7 @@ describe("the mail account", () => {
   it("is found by its address, saved, then tried; the password is never shown back", async () => {
     const { user, backend } = await open();
     expect(part().textContent).toMatch(/Its password is kept in your system’s secure store/);
-    await user.type(field("Your mail address"), "someone@gmail.com");
+    await user.type(field("Your e-mail address"), "someone@gmail.com");
     expect(provider().selectedOptions[0].textContent).toBe("Gmail");
     // a provider that wants a password made for one application: said, with where one is made
     expect(part().textContent).toMatch(/Gmail requires a password made for one application/);
@@ -100,7 +100,7 @@ describe("the mail account", () => {
 
     await user.click(within(part()).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(backend.asked("set_mail_account")[2]).toEqual({ account: null, password: null }));
-    await waitFor(() => expect(field("Your mail address").value).toBe(""));
+    await waitFor(() => expect(field("Your e-mail address").value).toBe(""));
   });
 
   it("refused when tried: said in plain words, and what was typed is there to be put right", async () => {
@@ -108,17 +108,17 @@ describe("the mail account", () => {
       throw { code: "mailRefused", detail: "" };
     });
     const { user } = await open(backend);
-    await user.type(field("Your mail address"), "someone@free.fr");
+    await user.type(field("Your e-mail address"), "someone@free.fr");
     await user.type(field("Password"), "made-up-word");
     await user.click(save());
     await saying(/Your mail provider refused this address or this password\./);
-    await waitFor(() => expect(field("Your mail address").value).toBe("someone@free.fr"));
+    await waitFor(() => expect(field("Your e-mail address").value).toBe("someone@free.fr"));
     expect(field("Password").value).toBe("");
   });
 
   it("at a provider of no list, its server is typed by hand", async () => {
     const { user, backend } = await open();
-    await user.type(field("Your mail address"), "someone@example.com");
+    await user.type(field("Your e-mail address"), "someone@example.com");
     await user.tab();
     expect(provider().selectedOptions[0].textContent).toBe("Another provider");
     await user.type(field("Server (SMTP)"), "smtp.example.com");
@@ -141,7 +141,7 @@ describe("the mail account", () => {
 
   it("at Outlook.com or Hotmail, is said not to be possible yet, and asks for no password", async () => {
     const { user } = await open();
-    await user.type(field("Your mail address"), "someone@hotmail.com");
+    await user.type(field("Your e-mail address"), "someone@hotmail.com");
     expect(part().textContent).toMatch(/Outlook\.com \(Hotmail\) no longer accepts a password from an application: sending from it is not possible yet\./);
     expect(within(part()).queryByLabelText("Password")).toBeNull();
     expect(within(part()).queryByRole("button", { name: "Save and try" })).toBeNull();
@@ -158,10 +158,10 @@ describe("the mail account", () => {
 describe("a reader's address", () => {
   it("is saved when the field is left, taken away when it is emptied, and refused when it is not one", async () => {
     const { user, backend } = await open();
-    const address = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Mail address" });
+    const address = () => screen.getByRole<HTMLInputElement>("textbox", { name: "E-mail address" });
     await user.type(address(), "someone@example");
     await user.tab();
-    await saying(/This is not a mail address: someone@example\./);
+    await saying(/This is not an e-mail address: someone@example\./);
     expect(backend.asked("reader_set_address")).toEqual([]);
     await user.type(address(), ".com{Enter}");
     await waitFor(() => expect(backend.asked("reader_set_address")).toEqual([{ key: "kobo-1", address: "someone@example.com" }]));
@@ -177,9 +177,9 @@ describe("a reader's address", () => {
       throw { code: "mailBadAddress", detail: args.address };
     });
     const { user } = await open(backend);
-    const address = screen.getByRole<HTMLInputElement>("textbox", { name: "Mail address" });
+    const address = screen.getByRole<HTMLInputElement>("textbox", { name: "E-mail address" });
     await user.type(address, "adèle@example.com{Enter}");
-    await saying(/This is not a mail address: adèle@example\.com\. It was not saved\./);
+    await saying(/This is not an e-mail address: adèle@example\.com\. It was not saved\./);
     expect(address.value).toBe("adèle@example.com");
   });
 
@@ -193,7 +193,7 @@ describe("a reader's address", () => {
     const add = within(form).getByRole<HTMLButtonElement>("button", { name: "Add" });
     expect(add.disabled).toBe(true);
     await user.type(within(form).getByLabelText("Name"), "Ada’s Kindle");
-    await user.type(within(form).getByLabelText("Mail address"), "someone@kindle.com");
+    await user.type(within(form).getByLabelText("E-mail address"), "someone@kindle.com");
     await user.click(add);
     await waitFor(() => expect(backend.asked("reader_add")).toEqual([{ name: "Ada’s Kindle", profile: "kindle", address: "someone@kindle.com" }]));
     expect(await screen.findByRole("radiogroup", { name: "Ada’s Kindle" })).toBeTruthy();
@@ -203,7 +203,7 @@ describe("a reader's address", () => {
     // on the reader's page: where its books go, not a day it was seen
     const menu = screen.getByRole("navigation", { name: "Main navigation" });
     await user.click(within(menu).getByRole("button", { name: "E-reader" }));
-    expect(await screen.findByText("someone@kindle.com · books sent by mail: 0")).toBeTruthy();
+    expect(await screen.findByText("someone@kindle.com · books sent by e-mail: 0")).toBeTruthy();
     await user.click(within(menu).getByRole("button", { name: /^Settings\b/ }));
     await user.click(within(await screen.findByRole("navigation", { name: "Settings" })).getByRole("button", { name: "E-readers" }));
     // only the one added by hand is forgotten from here
