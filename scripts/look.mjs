@@ -34,15 +34,22 @@ const SAMPLES = `await __words.at('.looks .theme-card:nth-last-of-type(2) .theme
 /** The review of a batch: its list of books, which comes once the sources have answered. */
 const REVIEWED = `await __words.at(".sort-queue .queue-item")`;
 
-/** What is looked at: a name, what opens it, whether it is taller than the window (`tall`), and what it leaves behind to put back (`after`). */
+/** A dialog opens with a movement of its own, and the table and the review fill once they are there. */
+const DIALOG = '[role="dialog"]';
+
+/**
+ * What is looked at: a name, what opens it, whether it is taller than the window (`tall`), what it
+ * leaves behind to put back (`after`), and what its picture has to show, or the state is not opened
+ * (`shows`: a page once passed for looked at while its picture was of the one before it).
+ */
 const STATES = [
   { name: "wall", does: [wall, drawnAs(1)] },
   { name: "wall-menu", does: [wall, menuOf("[data-book] .cover")] },
   { name: "wall-chosen", does: begins("chosen") },
-  { name: "table", does: [wall, drawnAs(2), `await __words.at(".book-table-row")`], after: [drawnAs(1)] },
+  { name: "table", does: [wall, drawnAs(2), `await __words.at(".book-table-row")`], shows: ".book-table-row", after: [drawnAs(1)] },
   { name: "book", does: begins("book"), tall: true },
-  { name: "edit-several", does: begins("edit-several") },
-  { name: "merge", does: begins("merge") },
+  { name: "edit-several", does: begins("edit-several"), shows: DIALOG },
+  { name: "merge", does: begins("merge"), shows: DIALOG },
   { name: "palette", does: begins("palette") },
   { name: "home", does: [sign("home"), `await __words.at(".home-row")`] },
   { name: "series", does: [...begins("series"), CARDS] },
@@ -59,6 +66,7 @@ const STATES = [
     name: "review",
     does: [sign("organize"), `(await __words.at(".batch-row button")).click()`, REVIEWED],
     stands: [...begins("batch"), REVIEWED],
+    shows: ".sort-queue .queue-item",
     tall: true,
   },
   { name: "reader", does: [...begins("reader"), PANEL], tall: true },
@@ -66,6 +74,17 @@ const STATES = [
 ];
 /** The book being read, opened last: its tab stays over the pages until it is closed. */
 const READING = ["reading", "reading-contents", "reading-look"];
+
+/** Waits until what moves in the page has come to its end, three seconds at most (what turns for ever is not waited for). */
+const MOVED = `(async () => {
+  const moving = () => document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime));
+  for (const from = performance.now(); moving() && performance.now() - from < 3000;) await new Promise((d) => setTimeout(d, 30));
+})()`;
+/** Whether one of these is in the window, and seen. */
+const seen = (selector) => `[...document.querySelectorAll(${JSON.stringify(selector)})].some((e) => {
+  const box = e.getBoundingClientRect();
+  return box.width > 0 && box.height > 0 && box.top < innerHeight && box.bottom > 0 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+})`;
 
 /** Opens the page of the book numbered `id`, found by its title, whatever the wall shows. */
 export const bookPage = (id, title) => [wall, typed(".search input", title), press(`[data-book="${id}"]`), `await __words.at(".book-page")`];
@@ -268,20 +287,22 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
         const folder = join(out, `${theme}-${size.join("x")}${lang === "en" ? "" : `-${lang}`}`);
         mkdirSync(folder, { recursive: true });
         console.log(`${folder}: ${said} CSS pixels, ${Math.round((Date.now() - seconds) / 1000)} s`);
-        const looked = async (name) => {
+        const looked = async (name, shows) => {
+          await page.eval(MOVED);
           await page.eval(`__words.frame()`);
           for (const f of await page.eval(`__words.look(${JSON.stringify(lang)})`)) findings.push({ ...f, lang, size: size.join("x"), state: name });
           await page.picture(join(folder, `${name}.png`));
+          if (shows && !(await page.eval(seen(shows)))) throw new Error(`its picture does not show it: ${shows}`);
           pictures++;
         };
-        const opened = async (name, does, more = async () => {}) => {
+        const opened = async (name, does, more = async () => {}, shows = null) => {
           try {
             for (const one of does) await step(one);
             // the covers in sight, drawn
             await page.eval(
               `(async () => { for (let i = 0; i < 60; i++) { if ([...document.images].every((e) => e.complete || e.getBoundingClientRect().top > innerHeight)) break; await new Promise((d) => setTimeout(d, 50)); } await __words.still(250, 2000); })()`,
             );
-            await looked(name);
+            await looked(name, shows);
             await more();
           } catch (error) {
             lost.push(`${name} (${theme}, ${lang}, ${size.join("x")}): ${error.message.slice(0, 200)}`);
@@ -289,7 +310,7 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
           }
         };
         for (const state of states) {
-          await opened(state.name, (place ? null : state.stands) ?? state.does, async () => {
+          const more = async () => {
             if (state.tall)
               for (let screen = 2; screen <= 6; screen++) {
                 const end = await page.eval(
@@ -300,7 +321,8 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
                 await looked(`${state.name}-${screen}`);
               }
             for (const one of state.after ?? []) await step(one);
-          });
+          };
+          await opened(state.name, (place ? null : state.stands) ?? state.does, more, state.shows);
           await leave();
         }
         if (reading.length) {

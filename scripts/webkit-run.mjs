@@ -47,6 +47,7 @@ import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FIRST_LINE, MADE_BY_A_BOOK, NETWORK, PRESSED, NOTE_LINE, hostileEpub, hostileAzw3, hostileMobi, hostileNotesEpub, hostilePage, leaves } from "./hostile-books.mjs";
 import { bookPage, copyLibrary, everyBook, givenWords, helped, keep, tour, writeBook } from "./look.mjs";
+import { colourAt } from "./png.mjs";
 import { safariSession } from "./safari-session.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { dataWords, madeUpDev, madeUpEpub, press, typed, wall } from "./words.mjs";
@@ -177,7 +178,7 @@ function command(program, args) {
   return out.stdout.trim();
 }
 
-// ---------------------------------------------------------------- The application's window, on Linux
+// ---------------------------------------------------------------- The screen, waited for
 
 /**
  * A few drawings of the window, for what was drawn before them to be on the screen, by a veil nobody
@@ -203,6 +204,8 @@ const drawings = (mark) => `(async () => {
   veil.remove();
   await new Promise((done) => setTimeout(done, 60));
 })()`;
+
+// ---------------------------------------------------------------- The application's window, on Linux
 
 /** Armarius started by tauri-driver, on this copy of a library. */
 async function startWindow(options, place, env) {
@@ -796,6 +799,23 @@ async function safari(options) {
   await answers(`http://127.0.0.1:${port}/status`, "safaridriver", child);
   const driver = await safariSession(() => Driver.open(`http://127.0.0.1:${port}`, { browserName: "safari" }), { state: busy });
   console.log(`Safari: ${JSON.stringify(driver.capabilities)}`);
+  const pictured = async () => Buffer.from(await driver.ask("GET", `${driver.session}/screenshot`), "base64");
+  /**
+   * Waits until Safari's pictures show the page as it is now, as on Linux: a mark put in its corner is
+   * seen, then seen gone. (A screen may be of another profile: the mark is known by its red, not to
+   * the shade.) Once, the picture of a dialog was of the wall behind it, on a slow Mac.
+   */
+  let behind = 0;
+  const current = async () => {
+    for (const there of [true, false])
+      for (let i = 0; ; i++) {
+        await driver.eval(drawings(there ? "250 5 60" : null));
+        const [red, green] = colourAt(await pictured(), 4, 4);
+        if (red - green > 120 === there) break;
+        behind++;
+        if (i === 30) throw new Error(`Safari's picture is behind the page: a mark ${there ? "put in it is not seen" : "taken away is still there"}`);
+      }
+  };
   const page = {
     eval: (expression) => driver.eval(expression),
     key: (name, held) => driver.key(name, held),
@@ -809,7 +829,10 @@ async function safari(options) {
       if (inside !== `${width} × ${height}`) console.log(`::warning::Safari's page is ${inside}, not ${width} × ${height}`);
       return inside;
     },
-    picture: async (file) => writeFileSync(file, Buffer.from(await driver.ask("GET", `${driver.session}/screenshot`), "base64")),
+    picture: async (file) => {
+      await current();
+      writeFileSync(file, await pictured());
+    },
     begin: async (kept) => {
       await driver.eval(keep(kept));
       await driver.to("/refresh");
@@ -819,6 +842,7 @@ async function safari(options) {
   try {
     await driver.to("/url", { url });
     const { lost } = await tour(page, options, { out, place: null, sources: null, sleep, data: dataWords(join(site, "dev")) });
+    console.log(`Safari's picture was behind the page ${behind} times, and waited for`);
     if (lost.length) process.exitCode = 1;
     if (!options.only) {
       // the EPUBs, given one after the other as the file of the book opened: a book each, as in `book`
