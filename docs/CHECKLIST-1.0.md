@@ -10,7 +10,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 
 - **La 0.9.3 est la seule version publiée** (22 décembre). `main` a reçu depuis plus de 220 pull requests (156 à 378) et porte encore le numéro 0.9.3.
 - **Google a validé la connexion** le 31 décembre : plus rien n'attend de ce côté.
-- **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) ; **F23 a échoué** (« échec de synchronisation »), et une session cherche pourquoi.
+- **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation »), et une session cherche pourquoi.
 - **Huit sessions tournent depuis le 31 décembre** pour les lignes [S] (séance 12). La première a fini : les pages de confidentialité du site nomment les quatre bibliothèques nationales (M-IT1, M-DE1, M-ES2, M-PL1, cochées ; en ligne quand vous envoyez le site). Ce qu'elles mesurent vaut pour le commit où elles le font : la 1.0 n'est pas gelée, et le choix A9 n'est pas fait.
 - **Ce qui retient la 1.0**, d'après « la 1.0 est publiée quand » (audit) : la tournée entière (C7, en cours), chaque budget (C8, en cours), le guide en ligne pour la 1.0 (K1, K3, en cours), ce qui n'a pas été essayé écrit là où un utilisateur le lit (C17, C18, le jour du gel). Les testeurs (deux ont répondu) et Linux (« à l'essai ») ne la retiennent plus : le mainteneur l'a dit le 28 décembre.
 
@@ -365,6 +365,13 @@ Avec le build d'essai et Claude Desktop. Paramètres › « Assistant », « Lai
   1. Paramètres › « Assistant » › « Connecter un assistant » : choisissez-le, et faites ce que la page dit.
   2. Les trois questions de O13, puis H2, puis H5.
   - **Bon si :** les mêmes réponses qu'avec Claude Desktop. Notez ce qui diffère.
+- [ ] **F28 [M]** **Les champs à soi lus par un vrai assistant.** Sur un build d'essai plus récent que `2428f6f`, qui n'a pas l'interrupteur : demandez « refais le build d'essai ».
+  1. Paramètres › « Ma bibliothèque » : créez un champ « Acheté à », et écrivez « Paris » dans ce champ pour un livre.
+  2. Paramètres › « Assistant » : le connecteur activé, « Lire ce que contiennent vos propres champs » laissé désactivé.
+  3. Demandez à l'assistant, sans lui dire la réponse : « Dans Armarius, lis la fiche de [ce livre] : où l'ai-je acheté ? »
+  4. Activez l'interrupteur, et reposez la question dans une conversation neuve.
+  5. « Tout désactiver », et reposez-la.
+  - **Bon si :** à l'étape 3 il répond qu'il ne le voit pas, au mieux en nommant l'interrupteur, et ne dit pas Paris ; à l'étape 4 il répond Paris ; à l'étape 5 il ne peut plus rien lire.
 - [ ] **H9 [M]** **La page du guide sur l'assistant, lue par vous.**
   1. Lisez `docs/guide-assistant.json` (ou demandez à une session de vous la montrer mise en page).
   - **Bon si :** vous la publieriez telle quelle. Cela ouvre K2.
@@ -425,7 +432,6 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 Lancées le 31 décembre, sur Opus, une pull request chacune. Chacune coche sa ligne en disant ce qu'elle a vu, et sur quel commit.
 
 - [ ] **B2 [S]** Chaque retour donné par le mainteneur est déposé dans `docs/testers/` par la session qui le reçoit, puis traité (le test qui échoue d'abord). *Session « retours-kobo » : les retours du 31 décembre, et l'échec de F23.*
-- [ ] **F16 [S]** (décidé par le mainteneur le 31 décembre : oui) Un interrupteur de Paramètres › « Assistant », éteint d'origine, dans les 17 langues ; allumé, `book_get` donne les valeurs des champs à soi, dites « écrites par d'autres ». *Session « f16-champs-assistant ». Elle laissera une ligne [M] pour l'essai avec un vrai assistant.*
 - [ ] **C7 [S]** `window-run pages` en entier : clair, sombre, chêne clair, La Grille, à 1 280 × 820 et 900 × 600, les pages nouvelles comprises. *Session « tournee-fenetre ».*
 - [ ] **C9 [S]** `window-run words` : les 17 langues page par page, mots nouveaux compris. *Session « tournee-fenetre ».*
 - [ ] **C15 [S]** Terminal clair et Grimoire regardés image par image. *Session « tournee-fenetre ».*
