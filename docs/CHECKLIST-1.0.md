@@ -12,7 +12,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 - **Google a validé la connexion** le 31 décembre : plus rien n'attend de ce côté.
 - **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation ») : la cause n'est pas trouvée, et le second essai dira où la Kobo s'arrête.
 - **Huit sessions tournent depuis le 31 décembre** pour les lignes [S] (séance 12). La première a fini : les pages de confidentialité du site nomment les quatre bibliothèques nationales (M-IT1, M-DE1, M-ES2, M-PL1, cochées ; en ligne quand vous envoyez le site). Ce qu'elles mesurent vaut pour le commit où elles le font : la 1.0 n'est pas gelée, et le choix A9 n'est pas fait.
-- **Ce qui retient la 1.0**, d'après « la 1.0 est publiée quand » (audit) : la tournée entière (C7, en cours), chaque budget (C8, en cours), le guide en ligne pour la 1.0 (K1, K3, en cours), ce qui n'a pas été essayé écrit là où un utilisateur le lit (C17, C18 : le brouillon est prêt dans l'audit, le reste le jour du gel). Les testeurs (deux ont répondu) et Linux (« à l'essai ») ne la retiennent plus : le mainteneur l'a dit le 28 décembre.
+- **Ce qui retient la 1.0**, d'après « la 1.0 est publiée quand » (audit) : la tournée entière (C7, en cours), chaque budget (C8, en cours), le guide en ligne pour la 1.0 (K1, K3 : prêt, K15 le jour même), ce qui n'a pas été essayé écrit là où un utilisateur le lit (C17, C18 : le brouillon est prêt dans l'audit, le reste le jour du gel). Les testeurs (deux ont répondu) et Linux (« à l'essai ») ne la retiennent plus : le mainteneur l'a dit le 28 décembre.
 
 ## Avant de commencer
 
@@ -433,7 +433,13 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 - [ ] **L1 [M]** D1 à D7 et D9 passés sur l'installateur d'essai. Quelque chose cloche : pas de tag.
 - [ ] **L2 [M]** Le tag sur le commit mesuré et essayé, pas sur ce que `main` est devenu depuis.
 - [ ] **L3 [M]** « Approve and deploy » : Windows d'abord, le Mac quand son programme est compilé.
-- [ ] **L4 [M]** `publish … -Check`, puis sans `-Check` ; la pull request du site fusionnée (K1, K3, K4, K7, K10), `node build.mjs`, `dist` envoyé par FileZilla.
+- [ ] **L4 [M]** `publish … -Check`, puis sans `-Check` ; puis le site, K15.
+- [ ] **K15 [M]** **Le site de la 1.0**, juste après L4.
+  1. Sur GitHub, ouvrez la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23) et fusionnez-la (« Merge pull request »).
+  2. Dans `D:\Armarius\armarius-site` : `git pull`, puis `node build.mjs`.
+  3. Envoyez `dist` par FileZilla.
+  - **Bon si :** sur armarius.app, l'accueil propose la 1.0 à télécharger ; le guide dit « Écrit pour Armarius 1.0 » et a une page « Envoyer un livre par e-mail » ; la page de confidentialité ne dit plus que la 1.0 n'est pas encore publiée.
+  - **Avant l'étape 1**, à demander à une session : retirer cette phrase de la page de confidentialité (`privacy/*.json`, une note par langue) ; et si A9 est « non », retirer les passages que la pull request nomme.
 - [ ] **L5 [M]** armarius.app montre la 1.0 ; une 0.9.3 installée se met à jour sur les trois systèmes ; la carte « Les nouveautés d'Armarius 1.0 » une fois.
 
 ## 12. Ce que font les sessions
@@ -455,11 +461,11 @@ Lancées le 31 décembre, sur Opus, une pull request chacune. Chacune coche sa l
 - [ ] **C17 [S]** Le README : ce qu'est la 1.0 et sur quoi elle a été essayée. **Prêt** : le passage, dans l'audit, « The README's passage » ; et dix phrases du README qui étaient fausses de `main` sont corrigées. **Reste au jour du gel** : y mettre la date et la liste relue, le coller à la place de la ligne « Early access » (C20), et retirer les quatre « not in a published version yet ».
 - [ ] **C18 [S]** « Ce qui n'a pas été essayé », dans les notes, le README et le guide. **Prêt** : la liste, dans l'audit, « What was not tried » : 34 lignes, chacune suivie des lignes d'ici qui la ferment. **Reste au jour du gel** : retirer celles dont toutes les lignes sont cochées, puis la porter dans les notes, le README et la page du guide « Ce qui a été essayé » (K3), qui date encore du 21 décembre.
 - [ ] **C19 [S]** La feuille de route et l'audit remis à jour. **Fait le 31 décembre** : la 0.9.3 y est dite publiée le 22 décembre, et ce qui a été essayé ou tranché depuis n'y est plus à faire ; MARKET.md de même. **Attend la publication** : « Version 1.0 » de la feuille de route passe au journal, « After 1.0 » devient « Now ».
-- [ ] **K1 [S]** La page du guide sur l'envoi par e-mail (avec GMX, WEB.DE et le Bridge de Proton). *Session « site-guide-1-0 » : dans une pull request du site laissée ouverte jusqu'au jour de la sortie.*
-- [ ] **K3 [S]** Le guide refait dans la fenêtre de la 1.0, en anglais, français et allemand. *Session « site-guide-1-0 », de même.*
-- [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur. *Session « site-guide-1-0 », de même.*
-- [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre, le jour où sort la version qui le porte (pas avant : la 0.9.3 garde les anciens mots). Dans `guide/en.json` : « Validate this book » devient « Accept this book », « Write 1 validated book » « Write 1 accepted book », « Take 1 book back » « Undo for 1 book », et la phrase qui dit que la fenêtre appelle le fichier une « card » s'en va. Images anglaises à refaire : `calibre-plan`, `first-welcome`, `first-written`, `reader-menu`, `reader-page` (guide) ; `cover`, `devices`, `missing`, `organize`, `settings` (pages). *Session « site-guide-1-0 », de même.*
-- [ ] **K10 [S]** Les deux polices chinoises du lecteur (思源宋体, 霞鹜文楷) sur le site, le jour où sort la version qui les porte : la page du lecteur en chinois dit encore que les polices fournies sont occidentales (`pages/zh-Hans.json`). *Session « site-guide-1-0 », de même.*
+- [ ] **K1 [S]** La page du guide sur l'envoi par e-mail (avec GMX, WEB.DE et le Bridge de Proton, refusé pour l'instant, et la page le dit) : **prête dans la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23), à fusionner et envoyer le jour de la sortie** (K15).
+- [ ] **K3 [S]** Le guide refait dans la fenêtre de la 1.0, en anglais, français, allemand et espagnol, « Écrit pour Armarius 1.0 » : **prête dans la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23), à fusionner et envoyer le jour de la sortie** (K15). En italien, portugais et chinois, le texte est refait et les images sont celles de l'anglais. Pris sur `main` à `8db0f2fe` : si la fenêtre change avant le gel, le journal (« The website made ready for 1.0 ») dit quelles images regarder d'abord.
+- [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur : **prête dans la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23), à fusionner et envoyer le jour de la sortie** (K15). Il n'y a pas d'image avant/après d'une couverture plus nette.
+- [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre (« Accept this book », « Write 1 accepted book », « Undo for 1 book », plus de « card »), avec ses images refaites : **prête dans la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23), à fusionner et envoyer le jour de la sortie** (K15).
+- [ ] **K10 [S]** Les deux polices chinoises du lecteur (思源宋体, 霞鹜文楷) nommées sur la page du lecteur en chinois : **prête dans la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23), à fusionner et envoyer le jour de la sortie** (K15).
 
 ## 13. Ce que font les testeurs
 

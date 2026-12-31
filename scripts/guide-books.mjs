@@ -201,6 +201,74 @@ const TEXT = {
   es: "La lámpara seguía encendida cuando ella bajó hasta el agua. Nadie había pedido que la encendieran y nadie, aquella noche, pensó en apagarla. Se sentó en el último peldaño, abrió el libro sobre las rodillas y esperó a que el primer barco dijera hacia dónde había girado el viento.",
 };
 
+/**
+ * The pages of the book opened in the reader (the step `read`): the names of its chapters, and its
+ * paragraphs, no two the same. The third one holds the passage highlighted, the sixth the words a
+ * note is written on.
+ */
+const STORY = {
+  en: {
+    chapters: ["The ninth step", "What the ferryman counted", "Oil for one more night"],
+    marked: "a lamp nobody lights is only a post",
+    noted: "wrote the name of the boat instead",
+    pages: [
+      "The lamp was still burning when Nell came down to the water. Nobody had asked for it to be lit, and nobody, that evening, thought of putting it out. She counted the steps as she always did, and as always the ninth one was missing.",
+      "Harrow Quay had forty-one lamps and one lamplighter. There had been six of them once, with a ladder each and a quarrel for every street, but the others had gone to the city, where the light came on by itself.",
+      "“You could go too,” said the ferryman. She shook her head. Her father used to say that a lamp nobody lights is only a post, and she had never found anything to answer to that.",
+      "The first boat came in with the fog behind it. It carried no cargo, only a clock wrapped in a blanket and a boy who held the blanket shut with both hands.",
+      "“It stopped at sea,” the boy said, “and so did the wind.” Nobody laughed. On the quay one did not laugh at the wind, even in the years when it behaved.",
+      "That night, in the register, she began to write the date, crossed it out, and wrote the name of the boat instead. It seemed to her that the day would be easier to find that way.",
+      "By the time the bell rang the street was empty, except for a dog who seemed to be waiting for the second bell. Nell waited with him. There was no second bell.",
+      "In the morning all forty-one lamps were out, as they should have been. The one at the end of the quay was warm.",
+    ],
+  },
+  fr: {
+    chapters: ["La neuvième marche", "Ce que comptait le passeur", "De l’huile pour une nuit encore"],
+    marked: "une lampe que personne n’allume n’est qu’un poteau",
+    noted: "écrivit à la place le nom du bateau",
+    pages: [
+      "La lampe brûlait encore quand Nell descendit vers l’eau. Personne n’avait demandé qu’on l’allume, et personne, ce soir-là, ne songeait à l’éteindre. Elle compta les marches comme toujours et, comme toujours, il manquait la neuvième.",
+      "Harrow Quay avait quarante et une lampes et une seule allumeuse. Ils avaient été six autrefois, avec une échelle chacun et une querelle par rue, mais les autres étaient partis pour la ville, où la lumière venait toute seule.",
+      "« Tu pourrais partir aussi », dit le passeur. Elle secoua la tête. Son père disait qu’une lampe que personne n’allume n’est qu’un poteau, et elle n’avait jamais rien trouvé à répondre à cela.",
+      "Le premier bateau entra avec le brouillard derrière lui. Il ne portait aucune cargaison, rien qu’une horloge enveloppée dans une couverture et un garçon qui tenait la couverture fermée des deux mains.",
+      "« Elle s’est arrêtée en mer, dit le garçon, et le vent aussi. » Personne ne rit. Sur le quai, on ne riait pas du vent, même les années où il se tenait bien.",
+      "Cette nuit-là, dans le registre, elle commença par la date, la raya et écrivit à la place le nom du bateau. Il lui semblait que le jour serait plus facile à retrouver ainsi.",
+      "Quand la cloche sonna, la rue était vide, à part un chien qui avait l’air d’attendre la deuxième cloche. Nell attendit avec lui. Il n’y eut pas de deuxième cloche.",
+      "Au matin, les quarante et une lampes étaient éteintes, comme il se devait. Celle du bout du quai était tiède.",
+    ],
+  },
+  de: {
+    chapters: ["Die neunte Stufe", "Was der Fährmann zählte", "Öl für noch eine Nacht"],
+    marked: "eine Lampe, die niemand anzündet, sei nur ein Pfahl",
+    noted: "schrieb stattdessen den Namen des Bootes",
+    pages: [
+      "Die Lampe brannte noch, als Nell zum Wasser hinunterkam. Niemand hatte darum gebeten, sie anzuzünden, und niemand dachte an diesem Abend daran, sie zu löschen. Sie zählte die Stufen wie immer, und wie immer fehlte die neunte.",
+      "Harrow Quay hatte einundvierzig Lampen und eine einzige Laternenanzünderin. Früher waren es sechs gewesen, jeder mit einer Leiter und einem Streit für jede Straße, doch die anderen waren in die Stadt gegangen, wo das Licht von allein kam.",
+      "„Du könntest auch gehen“, sagte der Fährmann. Sie schüttelte den Kopf. Ihr Vater hatte immer gesagt, eine Lampe, die niemand anzündet, sei nur ein Pfahl, und darauf war ihr nie eine Antwort eingefallen.",
+      "Das erste Boot lief ein, den Nebel hinter sich. Es trug keine Ladung, nur eine Uhr, in eine Decke gewickelt, und einen Jungen, der die Decke mit beiden Händen zuhielt.",
+      "„Sie ist auf See stehen geblieben“, sagte der Junge, „und der Wind auch.“ Niemand lachte. Am Kai lachte man nicht über den Wind, auch nicht in den Jahren, in denen er sich benahm.",
+      "In dieser Nacht begann sie im Register mit dem Datum, strich es durch und schrieb stattdessen den Namen des Bootes. Ihr schien, der Tag sei so leichter wiederzufinden.",
+      "Als die Glocke läutete, war die Straße leer, bis auf einen Hund, der auf die zweite Glocke zu warten schien. Nell wartete mit ihm. Eine zweite Glocke kam nicht.",
+      "Am Morgen waren alle einundvierzig Lampen aus, wie es sich gehörte. Die am Ende des Kais war noch warm.",
+    ],
+  },
+  es: {
+    chapters: ["El noveno peldaño", "Lo que contaba el barquero", "Aceite para una noche más"],
+    marked: "una lámpara que nadie enciende no es más que un poste",
+    noted: "escribió en su lugar el nombre del barco",
+    pages: [
+      "La lámpara seguía encendida cuando Nell bajó hasta el agua. Nadie había pedido que la encendieran y nadie, aquella noche, pensó en apagarla. Contó los peldaños como siempre y, como siempre, faltaba el noveno.",
+      "Harrow Quay tenía cuarenta y una lámparas y una sola farolera. En otro tiempo habían sido seis, con una escalera cada uno y una disputa por calle, pero los demás se habían ido a la ciudad, donde la luz venía sola.",
+      "—Tú también podrías irte —dijo el barquero. Ella negó con la cabeza. Su padre decía que una lámpara que nadie enciende no es más que un poste, y ella nunca había encontrado qué responder a eso.",
+      "El primer barco entró con la niebla detrás. No llevaba carga alguna, solo un reloj envuelto en una manta y un muchacho que sujetaba la manta con las dos manos.",
+      "—Se paró en alta mar —dijo el muchacho—, y el viento también. Nadie se rio. En el muelle nadie se reía del viento, ni siquiera los años en que se portaba bien.",
+      "Aquella noche, en el registro, empezó por la fecha, la tachó y escribió en su lugar el nombre del barco. Le pareció que así el día sería más fácil de encontrar.",
+      "Cuando sonó la campana la calle estaba vacía, salvo por un perro que parecía esperar la segunda campanada. Nell esperó con él. No hubo segunda campanada.",
+      "Por la mañana las cuarenta y una lámparas estaban apagadas, como debía ser. La del final del muelle estaba tibia.",
+    ],
+  },
+};
+
 const escape = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The books in one language, in a form both an EPUB and calibre can be made from. */
@@ -219,6 +287,8 @@ export function books(lang) {
     text: TEXT[lang],
     // (the one the run organizes: under 17,500 words, Armarius would propose the tag "Short Story")
     long: title.en === "The Beekeeper of Low Street",
+    // (the one the run opens in the reader)
+    story: title.en === "The Last Lamp on the Quay" ? STORY[lang] : null,
     cover,
   }));
 }
@@ -334,6 +404,9 @@ function zip(files) {
 /** A whole EPUB: its details, its cover, a few chapters. */
 export function epub(book, cover) {
   const chapters = [1, 2, 3];
+  const named = (n) => book.story?.chapters[n - 1] ?? String(n);
+  // (a story's chapters: its paragraphs, begun further on each time)
+  const paragraphs = (n) => (book.story ? book.story.pages.map((_, i, all) => all[(i + (n - 1) * 3) % all.length]) : Array(book.long ? 400 : 12).fill(book.text));
   const page = (title, body) =>
     `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xml:lang="${book.language}"><head><title>${escape(title)}</title></head><body>${body}</body></html>`;
   const series = book.series ? `<meta name="calibre:series" content="${escape(book.series.name)}"/><meta name="calibre:series_index" content="${book.series.index}"/>` : "";
@@ -347,10 +420,18 @@ export function epub(book, cover) {
     ["content.opf", opf],
     [
       "toc.ncx",
-      `<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${book.id}"/></head><docTitle><text>${escape(book.title)}</text></docTitle><navMap>${chapters.map((n) => `<navPoint id="n${n}" playOrder="${n}"><navLabel><text>${n}</text></navLabel><content src="c${n}.xhtml"/></navPoint>`).join("")}</navMap></ncx>`,
+      `<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${book.id}"/></head><docTitle><text>${escape(book.title)}</text></docTitle><navMap>${chapters.map((n) => `<navPoint id="n${n}" playOrder="${n}"><navLabel><text>${escape(named(n))}</text></navLabel><content src="c${n}.xhtml"/></navPoint>`).join("")}</navMap></ncx>`,
     ],
     ["cover.jpg", cover],
-    ...chapters.map((n) => [`c${n}.xhtml`, page(`${n}`, `<h2>${n}</h2>${`<p>${escape(book.text)}</p>`.repeat(book.long ? 400 : 12)}`)]),
+    ...chapters.map((n) => [
+      `c${n}.xhtml`,
+      page(
+        named(n),
+        `<h2>${escape(named(n))}</h2>${paragraphs(n)
+          .map((text) => `<p>${escape(text)}</p>`)
+          .join("")}`,
+      ),
+    ]),
   ]);
 }
 
