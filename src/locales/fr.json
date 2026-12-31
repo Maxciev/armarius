@@ -1227,6 +1227,7 @@
     "areas": {
       "library": "Lire la bibliothèque",
       "firstLines": "Lire les premières lignes d’un livre",
+      "fields": "Lire ce que contiennent vos propres champs",
       "organize": "Organiser des livres",
       "discover": "Proposer des livres à lire",
       "themes": "Faire des thèmes",
@@ -1235,6 +1236,7 @@
     "areaHints": {
       "library": "Ce que dit la fiche de chaque livre : titre, auteurs, série, étiquettes, dates. Jamais le fichier lui-même.",
       "firstLines": "Pour vérifier que le fichier est bien le bon livre. Ces lignes, quarante au plus, partent chez l’éditeur de l’assistant.",
+      "fields": "Ce que vous y avez écrit pour chaque livre : un lieu, un nom, une note. Cela part chez l’éditeur de l’assistant. Tant que c’est désactivé, l’assistant voit tout au plus le nom des champs, et peut chercher des livres par eux.",
       "organize": "Il propose des titres, des auteurs, des séries et leur ordre. Vous acceptez ou refusez chaque proposition dans « À organiser ». Les sources en ligne sont interrogées avec les mots qu’il choisit.",
       "discover": "Des livres que votre bibliothèque n’a pas, montrés dans « Livres manquants ». Les sources en ligne sont interrogées avec les mots qu’il choisit.",
       "themes": "Il essaie un thème dans cette fenêtre. Vous le gardez ou non.",

@@ -593,7 +593,7 @@ function byAnotherAccount(app, data) {
   return { code: stdout.trim() === "" ? null : Number(stdout.trim()), said: existsSync(says) ? readFileSync(says, "utf8").trim() || stderr.trim() : stderr.trim() };
 }
 
-const EVERY_AREA = { library: true, firstLines: true, organize: true, themes: true, layout: true, discover: true };
+const EVERY_AREA = { library: true, firstLines: true, fields: true, organize: true, themes: true, layout: true, discover: true };
 
 /** How long it is looked at that no Armarius is opened. */
 const NOBODY = 60_000;

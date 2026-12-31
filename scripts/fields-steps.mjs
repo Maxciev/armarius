@@ -1,10 +1,10 @@
 // The fields of one's own (docs/OWN-FIELDS.md) in the application's own window: calibre's columns
 // written in a made-up `metadata.db`, and the steps `fields-*` of `window-run.mjs pages`, which
 // make a field of each kind, fill it, show it, ask by it, remove it, bring calibre's columns in,
-// and settle two versions of the list of the fields. Each step is checked in the index or in the
+// and see two versions of the list of the fields put together. Each step is checked in the index or in the
 // files, never by what the page says alone.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** calibre's columns, one of each kind it has: its table, whether its values are shared (a table of links), what it becomes here (null: not a field). */
@@ -192,9 +192,12 @@ export async function fieldSteps(kit) {
     await page.key("Escape");
   });
 
+  // (once a step shows the table, or puts it in an order: the wall is put back at the end)
+  let table = false;
   await step("fields-table", "the fields as columns of the table, and the library put in order by one", async () => {
     await toLibrary();
     await clearSaid();
+    table = true;
     await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(2)`);
     if (!(await until(`document.querySelector(".book-table .book-table-row")`))) throw new Error("the table was not drawn");
     await page.clickOn(".table-columns summary");
@@ -299,34 +302,52 @@ export async function fieldSteps(kit) {
     return `${brought.length} columns, ${calibre} books each: ${said.join(" / ")}`;
   });
 
-  await step("fields-conflict", "two versions of the list of the fields left by a sync tool: one kept, no field lost", async () => {
+  await step("fields-conflict", "two versions of the list of the fields left by a sync tool: put together without a question, no field lost", async () => {
     const own = join(copy.library, ".armarius");
+    const before = await fields();
     const theirs = JSON.parse(readFileSync(join(own, "fields.json"), "utf8"));
     const other = join(own, "fields.sync-conflict-20261228-100000-ABCDEFG.json");
     const when = "2026-12-28T10:00:00Z";
     theirs.fields.push({ id: "f-0c0c0c0c", name: "From the other computer", kind: "text", stars: false, calibre: null, made: when, changed: when, gone: false });
-    writeFileSync(other, JSON.stringify(theirs, null, 2));
+    const text = JSON.stringify(theirs, null, 2);
     await toSettings();
+    writeFileSync(other, text);
+    // (the watching of the folder may have done it by itself before the folder is read again)
     await press(".settings button", "foot.rescan");
-    const title = words.text("found.fields");
-    const article = `[...document.querySelectorAll(".found-item")].find((a) => a.querySelector("h5")?.textContent === ${JSON.stringify(title)})`;
-    if (!(await until(article, 120_000))) throw new Error(`the page of the folder does not say “${title}”`);
-    await page.eval(`(${article}.scrollIntoView({ block: "center" }), 0)`);
-    await picture("fields-conflict");
-    await page.eval(`([...${article}.querySelectorAll("button")].find((b) => b.textContent === ${JSON.stringify(words.text("found.keepThis"))}).click(), 0)`);
-    if (!(await until(`${W}.invoke("fields").then((all) => all.some((f) => f.id === "f-0c0c0c0c"))`, 15_000))) throw new Error("the field only the other version had was lost");
+    if (!(await until(`${W}.invoke("fields").then((all) => all.some((f) => f.id === "f-0c0c0c0c"))`, 120_000))) throw new Error("the field only the other version had did not come");
     // (the copy goes to the recycle bin just after)
     for (let i = 0; i < 40 && existsSync(other); i++) await new Promise((after) => setTimeout(after, 250));
     if (existsSync(other)) throw new Error("the copy is still beside the file");
+    const now = await fields();
+    const lost = before.filter((f) => !now.some((one) => one.id === f.id));
+    if (lost.length || now.length !== before.length + 1) throw new Error(`the fields after: ${JSON.stringify(now.map((f) => f.name))}, before: ${JSON.stringify(before.map((f) => f.name))}`);
+    if (!JSON.parse(readFileSync(join(own, "fields.json"), "utf8")).fields.some((f) => f.id === "f-0c0c0c0c")) throw new Error("fields.json does not hold the field that came");
+    const history = join(own, "history");
+    if (!existsSync(history) || !readdirSync(history).some((name) => readFileSync(join(history, name), "utf8") === text)) throw new Error("the other version is not kept in .armarius/history");
     await toPart("fields.title");
     if (!(await until(`[...document.querySelectorAll(".settings .bin-item bdi")].some((b) => b.textContent === "From the other computer")`, 10_000)))
       throw new Error("Settings does not show the field that came with the other version");
-    await toLibrary0();
-    await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(1)`);
-    // (the order as the steps after these expect it: the last book added first)
-    await press(".head-actions .head-menu-box button[aria-haspopup]");
-    await press('[role="menuitemradio"]', "library.sort.added");
+    const asked = words.text("found.fields");
+    if (await page.eval(`[...document.querySelectorAll(".found-item h5")].some((h) => h.textContent === ${JSON.stringify(asked)})`)) throw new Error(`the page of the folder still asks: “${asked}”`);
+    await picture("fields-conflict");
+    return `${now.length} fields`;
   });
+
+  // The wall and its order as the steps after these expect them (the last book added first),
+  // whichever of the steps above were asked for or skipped.
+  if (table)
+    await step(
+      "fields-wall",
+      "the wall again, the last book added first, for the steps that follow",
+      async () => {
+        await toLibrary0();
+        await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(1)`);
+        await press(".head-actions .head-menu-box button[aria-haspopup]");
+        await press('[role="menuitemradio"]', "library.sort.added");
+        if (!(await until(`document.querySelector(".cover-grid .book-card")`))) throw new Error("the wall was not drawn");
+      },
+      { always: true },
+    );
 }
 
 /** An assistant told of the fields (`connector/layout.rs`): their names apart, among the words of others; a column of one tried, seen, then dropped; the books asked by one. */

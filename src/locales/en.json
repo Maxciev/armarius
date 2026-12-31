@@ -1172,6 +1172,7 @@
     "areas": {
       "library": "Read the library",
       "firstLines": "Read a book’s first lines",
+      "fields": "Read what your own fields hold",
       "organize": "Organize books",
       "discover": "Propose books to read",
       "themes": "Make themes",
@@ -1180,6 +1181,7 @@
     "areaHints": {
       "library": "Each book’s details: title, authors, series, tags, dates. Never the file itself.",
       "firstLines": "So that it can check that the file is the right book. These lines, forty at most, go to the assistant’s maker.",
+      "fields": "What you wrote in them for each book: a place, a name, a note. It goes to the assistant’s maker. While this is off, the assistant sees at most the names of the fields, and can search for books by them.",
       "organize": "It proposes titles, authors, series and their order. You accept or refuse each one in “To organize”. The online sources are asked under the words it chooses.",
       "discover": "Books your library does not have, shown under “Missing books”. The online sources are asked under the words it chooses.",
       "themes": "It tries a theme in this window. You keep it or not.",
