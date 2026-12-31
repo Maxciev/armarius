@@ -2565,7 +2565,7 @@ For the notes, the README and the guide's page "What has been tried", which is s
 - **X2** Mac: someone other than the maintainer used 0.9.3 for a week and updated it. Not tried there: the password store after an update, an e-reader, "Open with", a cover sharpened, a library on iCloud Drive, signing in for e-mail, the assistant. → I3 to I8
 - **X3** Mac: an application signed by the new release chain has never been opened. → I9
 - **X4** Linux is a trial: started and measured on GitHub's computers, and seen under Omarchy in a virtual machine. Nobody has used it for a week, nor plugged in an e-reader, nor seen it update. Sway, i3 and niri were never tried. → J1 to J4 (Sway, i3 and niri: no line)
-- **X5** Safari's engine, which the Mac's window uses: the table in light, the dialog of several books and the review's page were not seen. → C12
+- **X5** Safari's engine, which the Mac's window uses: the table in light, the dialog of several books and the review's page were not seen. → C12 (seen on 2026-12-31, on made-up books, the interface alone)
 
 **E-readers**
 
@@ -4378,7 +4378,7 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
   **Done on 2026-12-29** (the journal, "What you read, from Goodreads and The StoryGraph"): `folder/readings/` has a file for each service, one for the table and one for the comparison. Brought: read, being read, to read, set aside, the days, the stars; counted and said: reviews, shelves, tags. In the real window: `life-brought`.
   Not done: neither site's own page could be read, and no real file was at hand (line F19 of the check-list).
 - **RL4. Hardcover, both ways**: decisions 10 to 12. **First, read** Hardcover's schema and its leaves. On a stand-in only; what waits for the maintainer is the registration.
-  **Done on 2026-12-29** (the journal, "Hardcover, both ways"): `releases/hardcover_shelf.rs` reads and writes there, `folder/readings/hardcover.rs` compares. The shelves come in as a file does; "Send to Hardcover" shows, then writes what is ticked. A personal key opens them; the sign-in will once the registration has `read:library` and `write:library` (line F25 of the check-list). `risk.mjs` names the two files. In the real window: `life-hardcover`, on a stand-in.
+  **Done on 2026-12-29** (the journal, "Hardcover, both ways"): `releases/hardcover_shelf.rs` reads and writes there, `folder/readings/hardcover.rs` compares. The shelves come in as a file does; "Send to Hardcover" shows, then writes what is ticked. A personal key opens them; the sign-in too since 2026-12-31, once the registration had `read:library` and `write:library` (line F25 of the check-list). `risk.mjs` names the two files. In the real window: `life-hardcover`, on a stand-in.
   Not done: nothing was read from a real account nor written on one (line F26).
 
 ### EV1 to EV6
