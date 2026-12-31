@@ -36,7 +36,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, mpsc};
 use std::time::{Duration, Instant};
 
@@ -144,6 +144,12 @@ struct Shared {
     kosync: Mutex<kosync::Kept>,
     /// What the Kobos were given.
     kobo: Mutex<kobo::Kept>,
+    /// What those that sync asked before their books.
+    kobo_trails: Mutex<kobo::Trails>,
+    /// A question too long to be read was refused, and the journal says so: once, whoever asks. (It is
+    /// refused before anybody knows who asks: a Kobo whose maker's mark is too long looks as one that
+    /// stopped by itself.)
+    too_long: AtomicBool,
     told: Mutex<Telling>,
     /// Held from a state read until the window is told it: told in another order, the window would
     /// keep the older one.
@@ -213,7 +219,9 @@ impl Shared {
             http::read_body(stream, request)?;
         }
         let caller = kobo::Caller { key: &key, synced: &synced, at: format!("http://{reached}") };
-        Ok((kobo::answer(self, request, &caller), Some((What::Kobo, Some(synced.name.clone())))))
+        let answer = kobo::answer(self, request, &caller);
+        lock(&self.kobo_trails).heard(&key, request, answer.status);
+        Ok((answer, Some((What::Kobo, Some(synced.name.clone())))))
     }
 
     fn route(&self, request: &Request, settings: &Served) -> (Response, Option<What>) {
@@ -490,12 +498,18 @@ fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr, place: &Plac
     match answered {
         Ok((answer, came)) => {
             if let Some((what, name)) = came {
+                if what == What::Kobo {
+                    kobo::watch(shared);
+                }
                 shared.note(from, what, name, answer.wrote);
                 shared.tell_soon();
             }
             give(answer, &mut stream, whole);
         }
         Err(Some(refused)) => {
+            if refused.status == 431 && !shared.too_long.swap(true, Ordering::Relaxed) {
+                faults::note("served", "a question too long to be read was refused");
+            }
             let news = lock(&shared.waits).is_news();
             if news {
                 shared.tell_soon();
@@ -540,6 +554,8 @@ impl Server {
             listens: Mutex::default(),
             kosync: Mutex::default(),
             kobo: Mutex::default(),
+            kobo_trails: Mutex::default(),
+            too_long: AtomicBool::default(),
             told: Mutex::default(),
             telling: Mutex::default(),
             tell: Box::new(tell),

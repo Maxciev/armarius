@@ -160,6 +160,94 @@ fn its_first_question_leads_every_call_here_and_nothing_to_the_shop() {
     assert_eq!((today.len(), today[0].what, today[0].name.as_deref()), (1, What::Kobo, Some("Kobo Clara BW")));
 }
 
+/// What real ones ask between their first question and their books, in this order, as written by those
+/// whose servers they called (docs/NETWORK.md, "By the maintainer's first trial"): the software 4.38,
+/// 4.46 and 6.1. They stop at the first that is refused.
+const BEFORE_THE_BOOKS: [(&str, &str); 9] = [
+    ("GET", "/v1/affiliate?PlatformID=00000000-0000-0000-0000-000000000390&SerialNumber=N000"),
+    ("GET", "/v1/initialization"),
+    ("GET", "/v1/user/profile"),
+    ("GET", "/v1/user/loyalty/benefits"),
+    ("GET", "/v1/products/books/subscriptions"),
+    ("GET", "/v1/deals"),
+    ("GET", "/v1/assets"),
+    ("POST", "/v1/analytics/gettests"),
+    ("POST", "/v1/user/add-device"),
+];
+
+#[test]
+fn what_real_ones_ask_before_their_books_is_answered() {
+    let house = house("kobo-real", 2);
+    let kobo = kobo(&house, None);
+    // (its maker's account comes with every call, and the mark of its maker's last sync with the first
+    // one here: 4,300 letters were seen)
+    let account = format!("Authorization: Bearer {}\r\nAccept-Encoding: gzip\r\nAccept-Language: fr-FR\r\n", "j".repeat(1_800));
+    for (method, address) in BEFORE_THE_BOOKS {
+        let answered = kobo.ask(&house, method, address, &account, if method == "POST" { "{\"UserKey\":\"abc\"}" } else { "" });
+        assert_eq!((answered.status, answered.header("Content-Type")), (200, "application/json; charset=utf-8"), "{address}");
+    }
+    let first = kobo.ask(&house, "GET", "/v1/library/sync?Filter=ALL&DownloadUrlFilter=Generic,Android&PrioritizeRecentReads=true", &format!("{account}{TOKEN}: {}\r\n", "e".repeat(4_300)), "");
+    assert_eq!((first.status, serde_json::from_slice::<Vec<Value>>(&first.body).unwrap().len()), (200, 2));
+}
+
+/// It says "failed" on its screen and nothing more: what it asked last is all there is to know why.
+#[test]
+fn one_that_stops_before_its_books_leaves_what_it_asked() {
+    let house = house("kobo-stops", 1);
+    let kobo = kobo(&house, None);
+    let written = || house.server.shared.kobo_trails.lock().unwrap().written().iter().map(ToString::to_string).collect::<Vec<_>>();
+    let wait = |until: &dyn Fn() -> bool| {
+        (0..100).any(|_| {
+            until() || {
+                std::thread::sleep(Duration::from_millis(50));
+                false
+            }
+        })
+    };
+    // one that has its books leaves nothing
+    kobo.ask(&house, "GET", "/v1/initialization", "", "");
+    assert_eq!(kobo.ask(&house, "GET", "/v1/library/sync", "", "").status, 200);
+    std::thread::sleep(Duration::from_millis(900));
+    assert_eq!(written(), Vec::<String>::new());
+
+    let stops = || {
+        kobo.ask(&house, "GET", "/v1/initialization?SerialNumber=N123", "", "");
+        kobo.ask(&house, "GET", &format!("/v1/library/{}/state", id(0)), "", "");
+        kobo.ask(&house, "POST", "/v1/user/add-device", "", "{\"UserKey\":\"abc\"}");
+    };
+    stops();
+    assert!(wait(&|| !written().is_empty()));
+    // neither the book, nor the token, nor the number of the reader
+    assert_eq!(written(), ["v1/initialization 200, v1/library/…/state 200, POST v1/user/add-device 200"]);
+    // and a sync refused, its library being away, says so
+    fs::rename(&house.library, house.root.join("away")).unwrap();
+    kobo.ask(&house, "GET", "/v1/initialization", "", "");
+    assert_eq!(kobo.ask(&house, "GET", "/v1/library/sync", "", "").status, 503);
+    assert!(wait(&|| written() == ["v1/initialization 200, v1/library/sync 503"]), "{:?}", written());
+    fs::rename(house.root.join("away"), &house.library).unwrap();
+}
+
+/// Its maker's mark comes in a header: past what is read, the refusal is written, for nothing else
+/// tells it from a Kobo that stopped by itself.
+#[test]
+fn a_mark_too_long_to_be_read_is_written() {
+    let house = house("kobo-long", 1);
+    let kobo = kobo(&house, None);
+    let sync = |letters: usize| kobo.ask(&house, "GET", "/v1/library/sync", &format!("{TOKEN}: {}\r\n", "e".repeat(letters)), "").status;
+    let written = || house.server.shared.too_long.load(Ordering::Relaxed);
+    assert_eq!((sync(12_000), written()), (200, false));
+    assert_eq!((sync(20_000), written()), (431, true));
+}
+
+/// One never paired, or put back to its first state, asks to be before it asks for its books.
+#[test]
+fn one_never_paired_is_given_what_signing_in_gives() {
+    let house = house("kobo-paired", 1);
+    let kobo = kobo(&house, None);
+    let paired = kobo.json(&house, "POST", "/v1/user/add-device", &json!({ "UserKey": "abc" }));
+    assert!(paired["UserKey"] == "abc" && paired["AccessToken"].as_str().is_some_and(|word| !word.is_empty()), "{paired}");
+}
+
 #[test]
 fn a_token_is_all_it_gives_and_opens_nothing_else() {
     let house = house("kobo-token", 1);
