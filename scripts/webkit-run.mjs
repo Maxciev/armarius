@@ -220,6 +220,7 @@ async function startWindow(options, place, env) {
   const driver = await Driver.open(server, { "tauri:options": { application: resolve(options.app) } });
   console.log(`the window: ${JSON.stringify(driver.capabilities)}`);
   const id = command("xdotool", ["search", "--onlyvisible", "--name", "^Armarius$"]).split("\n").at(-1);
+  const pid = Number(command("xdotool", ["getwindowpid", id]));
   let shown = [1280, 820];
   // (the window opens at a share of its screen, in the middle of it: here it is to fill the screen)
   command("xdotool", ["windowmove", id, "0", "0"]);
@@ -277,12 +278,34 @@ async function startWindow(options, place, env) {
       await driver.to("/refresh");
       await sleep(500);
     },
+    // The driver answers before it has ended Armarius. Stopped at once, it left it there one time in
+    // fifteen, its window open and nobody to close it: the Armarius started next found it, handed it
+    // what it was started with and ended, as a second one does, and its window was waited for in vain
+    // for five minutes. So the driver goes once Armarius has.
     stop: async () => {
       await driver.close();
+      const ended = await gone(pid);
       child.kill();
       children.delete(child);
+      if (ended) return;
+      process.kill(pid, "SIGKILL");
+      throw new Error(`Armarius (${pid}) still ran half a minute after its session was closed`);
     },
   };
+}
+
+/** Waits until this program has ended, half a minute at most (one that ended and that nobody has asked about yet, a "zombie", has). */
+async function gone(pid) {
+  for (const from = Date.now(); Date.now() - from < 30_000; await sleep(20)) {
+    let said;
+    try {
+      said = readFileSync(`/proc/${pid}/status`, "utf8");
+    } catch {
+      return true;
+    }
+    if (/^State:\s+[ZX]/m.test(said)) return true;
+  }
+  return false;
 }
 
 function needed(options, ...names) {
@@ -712,7 +735,6 @@ async function profile(options) {
       return kept;
     } finally {
       await page.stop();
-      await sleep(1000);
     }
   };
   const first = await opened(async (page) => {
