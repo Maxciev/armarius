@@ -2565,7 +2565,7 @@ For the notes, the README and the guide's page "What has been tried", which is s
 - **X2** Mac: someone other than the maintainer used 0.9.3 for a week and updated it. Not tried there: the password store after an update, an e-reader, "Open with", a cover sharpened, a library on iCloud Drive, signing in for e-mail, the assistant. → I3 to I8
 - **X3** Mac: an application signed by the new release chain has never been opened. → I9
 - **X4** Linux is a trial: started and measured on GitHub's computers, and seen under Omarchy in a virtual machine. Nobody has used it for a week, nor plugged in an e-reader, nor seen it update. Sway, i3 and niri were never tried. → J1 to J4 (Sway, i3 and niri: no line)
-- **X5** Safari's engine, which the Mac's window uses: the table in light, the dialog of several books and the review's page were not seen. → C12
+- **X5** Safari's engine, which the Mac's window uses: the table in light, the dialog of several books and the review's page were not seen. → C12 (seen on 2026-12-31, on made-up books, the interface alone)
 
 **E-readers**
 

@@ -6374,6 +6374,48 @@ So the best explanation is a Mac too busy for the first start of Safari to hold 
 
 **Not tried**: Safari held longer than two attempts (GitHub had no Mac to lend for it; the 300 programs show the same end).
 
+### The workflows before 1.0: the Mac's ceiling, Safari's three pages, the trial release (2026-12-31)
+
+The lines C10 to C13 of the check-list, read or run on GitHub's computers. The figures are those of the commits named, not of the one that will be tagged, which does not exist yet.
+
+**C11: the ceiling passed on the Mac on 2026-12-26 is GitHub's machine, not a slowing of the program.** Run 51933416380 (`07bb709`) had two measures above: `tags-page-word` (a page of tags, for a word) at 9.27 ms for 1.2 at most, and `groups-author` (the wall grouped by author) at 6.30 ms for 3.7. The same measures were read in the logs of every run of the Mac that got as far as the budgets from 2026-12-22 to 31, 80 of them `[measured]`:
+
+| | Usual (median) | Least | Most | Above its ceiling |
+|---|--:|--:|--:|--:|
+| `tags-page-word` | 0.43 ms | 0.18 | 10.2 | 17 runs of 80 |
+| `groups-author` | 1.13 ms | 0.66 | 6.30 | 1 of 80, that one |
+
+- **The same Rust gives both.** Six runs of 2026-12-28 have the same `src-tauri`, byte for byte (`cdd9a5f` to `94806f4`): 10.2, 0.47, 10.1, 7.93, 0.20 and 1.08 ms. Two of 2026-12-29 (`d060da1`, `ec1c600`): 9.04, then 0.21. No commit is where it begins to rise.
+- **The run just before that day's and those after**: 10.1 (`6158397`), 9.27 (`07bb709`), then 0.69, 0.22, 0.18, 0.96, 0.72, 0.21, 0.21, 0.27, 0.24 and 0.85.
+- **The slow ones gather near 10 ms**, whichever the measure. A page of tags sorts its few hundred names on several threads (`tag_list`, `find.rs`), and three cores lent to several can make one of them wait its turn: `[thought]`, not tried.
+- **What it costs**: 22 of the 80 runs had a measure above a ceiling, so `verdict` is red more than one time in four when a Mac is lent, with nothing wrong. The last eleven all held; an 81st, the same day (`cb7bd419`, run 53006861748), failed on `tags-page-word` again, 2.72 ms. Nothing was changed here: the ceilings stay, and the check-list has a line for it (C21).
+
+**C12: "Window", and three pages of Safari.**
+
+- **The three pages.** On `main` (`8db0f2fe`, run 52979257175) the table and the dialog of several books were in Safari's pictures, in the three themes and at both sizes; the review's page never was: the tour took its picture while the stand-in was still asking its sources, half a second a book. The tour now waits for the review's list and for the table's rows, and asks, once the picture is taken, whether the page shown is the one it names (`shows`, `scripts/look.mjs`). A page not opened is also said in the log at once.
+- **Safari's picture could be one page behind** `[seen]`: with the light oak bookcase at 1,280 by 820, the picture named after the dialog of several books showed the wall without it, and the run said that everything had opened. On Linux the run already puts a mark in the page's corner and waits to see it; it now does the same in Safari. In the run after, a picture was behind six times, and waited for.
+- **Looked at** (run 53005297030, 320 pictures, "Not opened: none"): the table, the dialog of several books, the merge of two books and the review's page, in light, dark and the light oak bookcase, at 1,280 by 820 and 900 by 600: 24 pictures, whole and in their colours. The other 296 were not looked at one by one. Seen and left: a scroll bar in the message "There are things to settle in the library folder", whose three lines fit; "First pub-lished" cut in the table's head.
+- **Why `linux` failed at `0deda40e`** (run 52957982282, the step "Where the look is kept"; the same in 52571482222, 52593445243, 52747579728 and 52790896433). Not Armarius: the script. `tauri-driver` answers that the session is closed before it has ended Armarius; the script killed it a few milliseconds later, and now and then Armarius was left there, its window open. The next Armarius found it, handed it what it was started with and ended, as a second one does, and the driver waited five minutes for a window. Caught on a branch made for it, never merged (`claude/c12-reopen-trial`, run 53005945444) `[measured]`: 4 openings of 60 found the one before still there, 15 s after it was closed; the others had ended in 21 ms at most.
+- **Put right**: the driver is stopped once Armarius has ended. **The first version of it was wrong**: with the second of waiting taken away, one opening in 97 found the port of the driver before still taken (run 53009261202). The driver is now waited for too. On six computers, run 53015809500: stopped as before, 10 openings of 300 waited in vain, each behind an Armarius left there; as now, none of 600 `[measured]`.
+- **Safari's session lost once** on `main`, at `cb7bd419` (run 53006861870): after 27 pictures of the fifth series, nothing for nine minutes, then "invalid session id". That log does not say on which page; the next one will, by the line added above. Seen once, not looked into.
+
+**C13: the release workflow, by hand, on this session's branch** (`claude/c10-c13-workflows-0f5302` at `8db0f2fe`, all systems, run 52995130357). Every job passed, and nothing is signed with a true certificate or the updater's key:
+
+| | Size | Its signature |
+|---|--:|---|
+| Windows, the installer | 36.7 MB | none (`NotSigned`) |
+| Mac, the disk image, both processors | 83.7 MB | ad hoc, not notarized |
+| Mac, the file of the updater | 83.5 MB | the same application |
+| Linux, the AppImage | 124.6 MB | a key made there and thrown away, for the trial of the update |
+| Linux, the `.deb` | 49.3 MB | none |
+
+- **`LICENCES.txt` is in the installer**, read with 7-Zip (624 KB), with the licences of the engine that enlarges covers; and in the Mac's application, the AppImage and the `.deb` (612 KB: the lines end otherwise).
+- The AppImage started, and took an update; it started too on Fedora, openSUSE, Debian 12 and Debian 13; the Mac's application started.
+
+**C10: the state of `main` that day.** @@C10@@
+
+**Not tried**: the installer was not run (a build with the true identifier is not started by a session). The signing of Windows (Azure), Apple's certificate and the notarization (I9), and the updater's key: they need the maintainer's secrets, on a tag. The three pages in Safari with a real library: they are drawn with the interface's stand-in, there is no Armarius there. Why the driver leaves Armarius there one time in thirty and not each time.
+
 ### A book whose place leads nowhere opens at the part read (2026-12-29)
 
 **The fault.** A book is opened again at the very place it was left. When that place is not in the file any more, the reader said "This book cannot be shown", each time, instead of opening at the part read. Two ways to it, both seen with the true engine in a browser:
