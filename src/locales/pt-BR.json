@@ -276,6 +276,8 @@
     "connectorBadArgument": "O pedido do assistente não estava correto: {{detail}}",
     "connectorEnough": "O assistente atingiu um limite: {{detail}}",
     "servedPortTaken": "Outro programa neste computador já usa esta porta. Escolha outra em Configurações › Compartilhamento.",
+    "servedOtherNetwork": "O compartilhamento está em pausa: este computador está em outra rede, onde você não o permitiu.",
+    "servedNoNetwork": "O compartilhamento está em pausa: o Armarius não reconhece uma rede doméstica aqui. Ele volta sozinho quando este computador estiver de novo na sua.",
     "servedNoPassword": "O compartilhamento precisa de uma senha: escolha uma em Configurações › Compartilhamento.",
     "servedPasswordShort": "Esta senha é curta demais: escolha uma com pelo menos {{detail}} caracteres.",
     "servedPasswordCommon": "Esta senha é uma das primeiras que qualquer pessoa tentaria: escolha outra.",
@@ -1329,6 +1331,7 @@
     "on": "Compartilhar minha biblioteca",
     "passwordFirst": "Escolha primeiro uma senha, abaixo.",
     "notListening": "O compartilhamento está ativado, mas nenhum aparelho consegue alcançá-lo. Desative e ative de novo.",
+    "here": "Compartilhar também nesta rede",
     "notRead": "Não foi possível ler o estado do compartilhamento.",
     "passwordHint": "Cada aparelho precisa informá-la. Escolha uma que você não use em nenhum outro lugar. Pelo menos {{least}} caracteres.",
     "vault": "Ela fica guardada no cofre seguro do sistema, que a criptografa.",
@@ -1342,7 +1345,7 @@
     },
     "reachHints": {
       "computer": "Para um aplicativo de leitura neste mesmo computador.",
-      "network": "Na primeira vez, o sistema pode perguntar se deixa o Armarius passar pelo firewall. Aceite para redes privadas, não para as públicas."
+      "network": "Na primeira vez, o sistema pode perguntar se deixa o Armarius passar pelo firewall. Aceite para redes privadas, não para as públicas. O Armarius compartilha na rede em que este computador está quando você ativa o compartilhamento. Em qualquer outra, o compartilhamento fica em pausa até você permitir. Para esquecer as redes permitidas, desative o compartilhamento e ative de novo."
     },
     "badPort": "Uma porta é um número de {{least}} a {{most}}.",
     "portHint": "Altere só se outro programa já usar esta.",

@@ -36,7 +36,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, mpsc};
 use std::time::{Duration, Instant};
 
@@ -48,6 +48,8 @@ const MOST_FROM_ONE: usize = 64;
 const SILENT: Duration = Duration::from_secs(1);
 /// How long the port may take to close: it does in a few milliseconds.
 const CLOSES: Duration = Duration::from_secs(3);
+/// How often it is looked whether this computer changed networks.
+const LOOKS: Duration = if cfg!(test) { Duration::from_millis(50) } else { Duration::from_secs(10) };
 /// The window is told of the calls no more often than this.
 const TELLS: Duration = Duration::from_secs(5);
 /// The callers are kept for a day, in memory only, and no more than so many.
@@ -95,7 +97,8 @@ pub struct ServedCaller {
 pub struct ServedState {
     pub listening: bool,
     /// Why nothing listens though it is turned on: `servedPortTaken`, `servedNoPassword`,
-    /// `servedFailed`.
+    /// `servedOtherNetwork` (the user did not say to give the library on this network),
+    /// `servedNoNetwork` (none is recognised), `servedFailed`.
     pub failed: Option<&'static str>,
     /// Where it is reached, the one to give first; empty when nothing listens.
     pub addresses: Vec<String>,
@@ -119,6 +122,14 @@ pub enum Told {
     Readers,
 }
 
+/// What the server knows of the networks. The tests have their own, and listen on none.
+struct Around {
+    /// Those this computer is on (`house::networks`).
+    networks: Box<dyn Fn() -> Vec<house::Network> + Send + Sync>,
+    /// Where the port is opened for them: every network card.
+    at: Ipv4Addr,
+}
+
 #[derive(Default)]
 struct Telling {
     last: Option<Instant>,
@@ -140,6 +151,17 @@ struct Shared {
     failed: Mutex<Option<&'static str>>,
     /// Where it listens, when it does.
     listens: Mutex<Option<SocketAddr>>,
+    /// Where it listens whatever the settings say (`ARMARIUS_SERVE_AT`).
+    only_at: Option<String>,
+    /// Held while the port is opened or closed.
+    open: Mutex<Option<Listening>>,
+    around: Around,
+    /// Those the user said, by their prints.
+    allowed: RwLock<Vec<String>>,
+    /// This computer's addresses on those it is on now: only what reached one of them is answered.
+    given_on: RwLock<Vec<Ipv4Addr>>,
+    /// A thread looks whether the networks change. Read and written while `open` is held.
+    watched: AtomicBool,
     /// What the KOReaders said.
     kosync: Mutex<kosync::Kept>,
     /// What the Kobos were given.
@@ -289,7 +311,135 @@ impl Shared {
         let waited = lock(&self.waits).waited(now);
         let mut callers = lock(&self.callers);
         forget_old(&mut callers, now);
-        ServedState { listening: listens.is_some(), failed: *lock(&self.failed), addresses: listens.map(house::addresses).unwrap_or_default(), today: callers.clone(), waited }
+        ServedState { listening: listens.is_some(), failed: *lock(&self.failed), addresses: listens.map(|at| self.addresses(at)).unwrap_or_default(), today: callers.clone(), waited }
+    }
+
+    fn addresses(&self, listens: SocketAddr) -> Vec<String> {
+        house::addresses(listens, &self.given_on.read().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    fn settings(&self) -> Served {
+        self.settings.read().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// Whether the networks this computer is on count: a run that chose the place has its own.
+    fn asks_networks(&self, settings: &Served) -> bool {
+        self.only_at.is_none() && settings.on_a_network()
+    }
+
+    /// This computer's addresses on the networks the user said.
+    fn on_those_allowed(&self, networks: &[house::Network]) -> Vec<Ipv4Addr> {
+        let allowed = self.allowed.read().unwrap_or_else(PoisonError::into_inner);
+        networks.iter().filter(|network| allowed.contains(&network.id)).map(|network| network.address).collect()
+    }
+
+    /// Whether what reached this address of this computer, by the port open at `at`, may be answered:
+    /// a port open on every network card is, and this computer can be on two networks at once.
+    fn is_given_at(&self, at: SocketAddr, reached: IpAddr) -> bool {
+        !at.ip().is_unspecified() || reached.is_loopback() || self.given_on.read().unwrap_or_else(PoisonError::into_inner).iter().any(|own| IpAddr::V4(*own) == reached)
+    }
+
+    /// Opens or closes the port, as the settings, the password and the networks now say; `moved`: it
+    /// is to be another one.
+    fn settle(self: &Arc<Self>, open: &mut Option<Listening>, moved: bool, networks: &[house::Network]) {
+        let settings = self.settings();
+        let asks = self.asks_networks(&settings);
+        let given = if asks { self.on_those_allowed(networks) } else { Vec::new() };
+        let nowhere = asks && given.is_empty();
+        *self.given_on.write().unwrap_or_else(PoisonError::into_inner) = given;
+        let refused = if !settings.on {
+            None
+        } else if self.password.read().unwrap_or_else(PoisonError::into_inner).is_none() {
+            Some("servedNoPassword")
+        } else if nowhere {
+            Some(if networks.is_empty() { "servedNoNetwork" } else { "servedOtherNetwork" })
+        } else {
+            None
+        };
+        if (moved || !settings.on || refused.is_some())
+            && let Some(listening) = open.take()
+        {
+            *lock(&self.listens) = None;
+            listening.close();
+        }
+        let failed = if !settings.on || refused.is_some() || open.is_some() {
+            refused
+        } else {
+            match self.place(&settings).and_then(|at| listen(self, at)) {
+                Ok(listening) => {
+                    *lock(&self.listens) = Some(listening.at);
+                    *open = Some(listening);
+                    None
+                }
+                Err(error) => {
+                    faults::note("served", &format!("the port could not be opened: {error}"));
+                    // (Windows refuses so a port it keeps for itself)
+                    Some(if matches!(error.kind(), ErrorKind::AddrInUse | ErrorKind::PermissionDenied) { "servedPortTaken" } else { "servedFailed" })
+                }
+            }
+        };
+        *lock(&self.failed) = failed;
+    }
+
+    /// Where to listen.
+    fn place(&self, settings: &Served) -> std::io::Result<SocketAddr> {
+        if let Some(only) = &self.only_at {
+            let at: Option<SocketAddr> = only.parse().ok();
+            return at.filter(|at| at.ip().is_loopback()).ok_or_else(|| std::io::Error::new(ErrorKind::InvalidInput, "ARMARIUS_SERVE_AT is an address of this computer alone and a port"));
+        }
+        let ip = match settings.reach {
+            Reach::Computer => Ipv4Addr::LOCALHOST,
+            Reach::Network => self.around.at,
+        };
+        Ok(SocketAddr::from((ip, settings.port)))
+    }
+
+    /// Looks at the networks every `LOOKS` until the library is given to none. False when no thread
+    /// can be had for it.
+    fn watches(self: &Arc<Self>) -> bool {
+        if self.watched.swap(true, Ordering::Relaxed) {
+            return true;
+        }
+        let shared = Arc::downgrade(self);
+        let made = std::thread::Builder::new().name("served-networks".into()).spawn(move || {
+            loop {
+                std::thread::sleep(LOOKS);
+                let Some(shared) = shared.upgrade() else { return };
+                if !shared.looks() {
+                    return;
+                }
+            }
+        });
+        if let Err(error) = &made {
+            faults::note("served", &format!("the networks cannot be watched: {error}"));
+            self.watched.store(false, Ordering::Relaxed);
+        }
+        made.is_ok()
+    }
+
+    /// The networks may have changed: the port is closed when this computer left those the user said,
+    /// and opened when it is back. False when there is nothing left to look for.
+    fn looks(self: &Arc<Self>) -> bool {
+        let networks = (self.around.networks)();
+        let mut open = lock(&self.open);
+        if !self.asks_networks(&self.settings()) {
+            self.watched.store(false, Ordering::Relaxed);
+            return false;
+        }
+        let now = || (*lock(&self.listens), *lock(&self.failed), self.given_on.read().unwrap_or_else(PoisonError::into_inner).clone());
+        let before = now();
+        // (a port that could not be opened is not tried again every time: only on another network, or
+        // when the user asks)
+        if matches!(before.1, Some("servedPortTaken" | "servedFailed")) && self.on_those_allowed(&networks) == before.2 {
+            return true;
+        }
+        self.settle(&mut open, false, &networks);
+        let changed = now() != before;
+        drop(open);
+        if changed {
+            self.tell_state();
+        }
+        true
     }
 
     fn tell_state(&self) {
@@ -447,6 +597,9 @@ fn listen(shared: &Arc<Shared>, at: SocketAddr) -> std::io::Result<Listening> {
                 std::thread::sleep(Duration::from_millis(100));
                 continue;
             };
+            if !stream.local_addr().is_ok_and(|reached| shared.is_given_at(at, reached.ip())) {
+                continue;
+            }
             let number = NUMBERS.fetch_add(1, Ordering::Relaxed);
             if let Some(place) = let_in(&held, &stream, from.ip(), number) {
                 let shared = shared.clone();
@@ -543,9 +696,6 @@ fn give(answer: Response, stream: &mut TcpStream, whole: bool) {
 /// The server of one data folder. `lib.rs` keeps one for the application.
 pub struct Server {
     shared: Arc<Shared>,
-    /// Where it listens whatever the settings say (`ARMARIUS_SERVE_AT`).
-    only_at: Option<String>,
-    open: Mutex<Option<Listening>>,
 }
 
 impl Server {
@@ -553,6 +703,10 @@ impl Server {
     /// this computer alone to listen at instead of the settings' ("127.0.0.1:0": a port the system
     /// gives), for the tests and the runs.
     pub fn new(data: &Path, only_at: Option<String>, tell: impl Fn(Told) + Send + Sync + 'static) -> Server {
+        Server::around(data, only_at, Around { networks: Box::new(house::networks), at: Ipv4Addr::UNSPECIFIED }, tell)
+    }
+
+    fn around(data: &Path, only_at: Option<String>, around: Around, tell: impl Fn(Told) + Send + Sync + 'static) -> Server {
         let shared = Arc::new(Shared {
             data: data.to_path_buf(),
             settings: RwLock::default(),
@@ -563,6 +717,12 @@ impl Server {
             callers: Mutex::default(),
             failed: Mutex::default(),
             listens: Mutex::default(),
+            only_at,
+            open: Mutex::default(),
+            around,
+            allowed: RwLock::default(),
+            given_on: RwLock::default(),
+            watched: AtomicBool::default(),
             kosync: Mutex::default(),
             kobo: Mutex::default(),
             kobo_trails: Mutex::default(),
@@ -571,7 +731,18 @@ impl Server {
             telling: Mutex::default(),
             tell: Box::new(tell),
         });
-        Server { shared, only_at, open: Mutex::new(None) }
+        Server { shared }
+    }
+
+    /// The networks the user said (`Settings::served_networks`): counted from the next `follow`.
+    pub fn allow(&self, networks: &[String]) {
+        *self.shared.allowed.write().unwrap_or_else(PoisonError::into_inner) = networks.to_vec();
+    }
+
+    /// The network this computer is on, as the settings keep it: the likeliest to be the house's when
+    /// there are several. None when none is recognised, or where a run chose the place.
+    pub fn network_here(&self) -> Option<String> {
+        self.shared.only_at.is_none().then(|| (self.shared.around.networks)())?.into_iter().next().map(|network| network.id)
     }
 
     /// Takes the settings as they now are: opens the port, closes it, or opens another. What is
@@ -579,7 +750,9 @@ impl Server {
     /// state.
     pub fn follow(&self, settings: &Served, password: Option<&str>) {
         let password = password.map(str::trim).filter(|password| !password.is_empty()).map(String::from);
-        let mut open = lock(&self.open);
+        // (asked before the port is held: a box that does not answer is waited for)
+        let networks = if self.shared.asks_networks(settings) { (self.shared.around.networks)() } else { Vec::new() };
+        let mut open = lock(&self.shared.open);
         let before = std::mem::replace(&mut *self.shared.settings.write().unwrap_or_else(PoisonError::into_inner), settings.clone());
         {
             let mut held = self.shared.password.write().unwrap_or_else(PoisonError::into_inner);
@@ -588,45 +761,10 @@ impl Server {
             }
             held.clone_from(&password);
         }
-        let stays = settings.on && password.is_some() && (before.port, before.reach) == (settings.port, settings.reach);
-        if !stays && let Some(listening) = open.take() {
-            *lock(&self.shared.listens) = None;
-            listening.close();
-        }
-        let failed = if !settings.on || open.is_some() {
-            None
-        } else if password.is_none() {
-            Some("servedNoPassword")
-        } else {
-            match self.place(settings).and_then(|at| listen(&self.shared, at)) {
-                Ok(listening) => {
-                    *lock(&self.shared.listens) = Some(listening.at);
-                    *open = Some(listening);
-                    None
-                }
-                Err(error) => {
-                    faults::note("served", &format!("the port could not be opened: {error}"));
-                    // (Windows refuses so a port it keeps for itself)
-                    Some(if matches!(error.kind(), ErrorKind::AddrInUse | ErrorKind::PermissionDenied) { "servedPortTaken" } else { "servedFailed" })
-                }
-            }
-        };
-        *lock(&self.shared.failed) = failed;
+        let watched = !self.shared.asks_networks(settings) || self.shared.watches();
+        self.shared.settle(&mut open, (before.port, before.reach) != (settings.port, settings.reach), if watched { &networks } else { &[] });
         drop(open);
         self.shared.tell_state();
-    }
-
-    /// Where to listen.
-    fn place(&self, settings: &Served) -> std::io::Result<SocketAddr> {
-        if let Some(only) = &self.only_at {
-            let at: Option<SocketAddr> = only.parse().ok();
-            return at.filter(|at| at.ip().is_loopback()).ok_or_else(|| std::io::Error::new(ErrorKind::InvalidInput, "ARMARIUS_SERVE_AT is an address of this computer alone and a port"));
-        }
-        let ip = match settings.reach {
-            Reach::Computer => Ipv4Addr::LOCALHOST,
-            Reach::Network => Ipv4Addr::UNSPECIFIED,
-        };
-        Ok(SocketAddr::from((ip, settings.port)))
     }
 
     /// Closes the port, for good or until the settings are followed again.
@@ -641,15 +779,18 @@ impl Server {
     /// The address an e-reader of the house reaches this server at, as it is today; None when it is
     /// off, or answers this computer alone. (Where a run chose the place, its address is given.)
     pub fn for_a_reader(&self) -> Option<String> {
-        let open = self.only_at.is_some() || self.shared.settings.read().unwrap_or_else(PoisonError::into_inner).reach == Reach::Network;
+        let open = self.shared.only_at.is_some() || self.shared.settings().reach == Reach::Network;
         let listens = (*lock(&self.shared.listens)).filter(|_| open)?;
-        house::addresses(listens).into_iter().next()
+        self.shared.addresses(listens).into_iter().next()
     }
 }
 
 impl Drop for Server {
     fn drop(&mut self) {
-        if let Some(listening) = lock(&self.open).take() {
+        // (turned off first: a look at the networks under way must not open it again)
+        let mut open = lock(&self.shared.open);
+        *self.shared.settings.write().unwrap_or_else(PoisonError::into_inner) = Served::default();
+        if let Some(listening) = open.take() {
             listening.close();
         }
     }

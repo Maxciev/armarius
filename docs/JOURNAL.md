@@ -4729,7 +4729,7 @@ The maintainer's word, the evening the features were set beside other libraries:
 - **Thirty-five sessions** in the audit ("The sessions of the six fields"), in four waves.
 - **What the plan stands on, found in the code**: a key at the top of a card is kept by an earlier version, one inside a nested part is dropped, so every new thing on a card is a key at its top and the card's format stays 1; the engine of the reader already holds a search, an overlay and what reading aloud needs, never called; the cards' index is SQLite with its own full-text table, so the text of the books takes no new engine; two versions of a card are already put together field by field, when the user asks; nothing listens on a port today.
 - **Chosen where the roadmap had left it open**: the whole text is indexed, not the first and last pages; "to read" is a shelf, not a status; when a book was finished is a list of days on its card; the time read is a journal, one file a computer, so that no sync tool ever sees two versions of it.
-- **What it does to 1.0**: in `main`, on the maintainer's word. The branch `before-the-six-fields` keeps `cdd9a5f`, the last commit before any of it; line A9 of the check-list asks which of the two 1.0 is cut from.
+- **What it does to 1.0**: in `main`, on the maintainer's word. The branch `before-the-six-fields` keeps `cdd9a5f`, the last commit before any of it; line A9 of the check-list asks which of the two 1.0 is cut from. (Answered on 2026-12-31: from `main`, with the six fields.)
 - **Measured**: the window's first file is 530.16 kB at `85aa080`, for a ceiling of 600; English is in it. A session, W0, is described for the day it passes 580.
 
 **Not done here**: nothing of the program was changed. Every line of NETWORK.md about a Kobo's sync, KOReader's sync and OPDS is `[thought]`: written from what is known of those programs, read on no page of theirs yet. No session can try a real Kobo, a real account, a real phone, two computers with a sync tool, nor the house's network: each field's page lists what only hands can do.
@@ -6085,6 +6085,18 @@ NWR's findings that a session can put right without a decision (the audit, "Revi
 **Left**: no count of wrong passwords for all addresses together; the name "Armarius" and "a Kobo syncs here", said without a password; undoing "Finished" does not put the book back on the shelf "To read", and a Kobo that says it again marks it again. Findings 2, 9 and 11 are the maintainer's.
 
 **Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
+
+### The sharing stays on its own network (2026-12-31)
+
+The maintainer answered M-NWR2, M-NWR5 and M-EV6: yes to the three. NETWORK.md, "By the session of 2026-12-31", says each as it now is.
+
+- **HTTPS was asked for first.** It would hide the password on the network, and leave the port open at the café. No authority vouches for `192.168.…`, so the certificate would be one nobody knows: decision 5 stands, and HTTPS is on the roadmap with the phone's application, which can be given the computer's own certificate. That most reading applications would refuse one is `[thought]`: none was tried.
+- **A network is known by its box** (the gateway's hardware and IP addresses, a print of them kept), not by its name: systems ask a leave for the name, and a café can have the same one.
+- **One more way was found while writing** `[seen]`: a word typed alone is looked for in the user's own fields as well, and the search from the house asked the same. The review had named `read:`, `rating:`, `organized:`, `added:` and a field by its name.
+- **Tests**: a network left, none, and found again; two at once; the settings; each word that must find nothing from the house and still finds the book in the window; the lists of a Mac and of Linux read from text; the window's part.
+- **Measured**: one look at the networks took 168 ms (one reading, a debug build, on a busy computer), every ten seconds while the sharing is on for the network. On the maintainer's computer, with its VPN on: the house's box found, the VPN left out.
+- **The job `budgets` was cut at its 30 minutes, twice**: three more features of `windows-sys` had nearly every crate built again (23 minutes, where `main` took 12), and a run that is cut keeps no cache. It has 45 now, as `checks`; every ceiling held. On the Mac, by hand on the branch, the tests passed and two ceilings of the tags' page did not (5.8 ms for 1.2, 21 for 6.4): `main` had passed the first the same day without this change (2.7 ms), and Linux holds both.
+- **Not tried**: a real change of network (the tests have networks of their own, and open no port on one); a Mac and a Linux computer, but for the tests that read their lists; the words by a speaker of each language.
 
 ### A real Kobo failed to sync (2026-12-31)
 

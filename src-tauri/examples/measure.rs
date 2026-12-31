@@ -643,7 +643,7 @@ fn main() {
     for (key, what, query, filters) in variants {
         for order in find::ORDERS {
             for descending in [false, true] {
-                let question = find::Question { query: query.into(), filters: filters.clone(), order: order.into(), descending, relevance: false, language: Some("en".into()) };
+                let question = find::Question { query: query.into(), filters: filters.clone(), order: order.into(), descending, language: Some("en".into()), ..Default::default() };
                 let (times, bytes) = timed(runs, || {}, || find::ask(&data, Some(&library_dir), &question, now).expect("ask").to_bytes().expect("bytes"));
                 let way = if descending { "down" } else { "up" };
                 table.push(Timing {
@@ -778,7 +778,7 @@ fn main() {
     ];
     for (key, what, filters, order) in pages {
         let Some(filters) = filters else { continue };
-        let question = find::Question { query: String::new(), filters, order: order.into(), descending: false, relevance: false, language: Some("en".into()) };
+        let question = find::Question { query: String::new(), filters, order: order.into(), language: Some("en".into()), ..Default::default() };
         let (times, bytes) = timed(runs, || {}, || find::ask(&data, Some(&library_dir), &question, now).expect("ask").to_bytes().expect("bytes"));
         table.push(Timing { key, name: format!("The books of {what}, by {order} (`find::ask` with its filter)"), times, note: books_count((bytes.len() - 12) / 4) });
     }

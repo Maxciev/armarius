@@ -400,17 +400,21 @@ export function installDevMock() {
   });
   // the library given to the house (docs/NETWORK.md); ?served in the address: on, on the house's
   // network, and who called today; ?served=nobody: on, for this computer only, and nobody yet;
-  // ?served=taken: on, its port held by another program
+  // ?served=taken: on, its port held by another program; ?served=elsewhere: on, on a network the user
+  // did not allow
   const servedAsked = new URLSearchParams(location.search).get("served");
   const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  let servedElsewhere = servedAsked === "elsewhere";
   const servedNow = (): ServedState => {
     const { on, port, reach } = settings.served;
     const taken = servedAsked === "taken" && port === SERVED_OFF.port;
     const hosts = reach === "network" ? ["192.168.1.20", "10.0.0.7"] : ["127.0.0.1"];
+    const elsewhere = servedElsewhere && reach === "network";
+    const listening = on && !taken && !elsewhere;
     return {
-      listening: on && !taken,
-      failed: on && taken ? "servedPortTaken" : null,
-      addresses: on && !taken ? hosts.map((host) => `http://${host}:${port}`) : [],
+      listening,
+      failed: !on || listening ? null : taken ? "servedPortTaken" : "servedOtherNetwork",
+      addresses: listening ? hosts.map((host) => `http://${host}:${port}`) : [],
       today:
         servedAsked === ""
           ? [
@@ -925,6 +929,10 @@ export function installDevMock() {
           return { ...settings };
         }
         case "served_state":
+          return servedNow();
+        case "served_here":
+          servedElsewhere = false;
+          emit("served-state", servedNow());
           return servedNow();
         case "set_mail_account": {
           const { account, password } = args as { account: MailAccount | null; password: string | null };

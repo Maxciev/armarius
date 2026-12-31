@@ -19,7 +19,7 @@ The roadmap's: nothing is written without the user's consent, the library is a p
 
 "From here nothing new is drawn" was written for 1.0, and the check-list says 1.0 goes out from `main` "with all that has entered it and nothing more". These six are new fields, in `main` on the maintainer's word of 2026-12-28, as the mail account and the connector went in.
 
-- **The branch `before-the-six-fields`** points at the last commit of `main` before any of them (`cdd9a5f`). If 1.0 is to go out without them, it is cut from there; if with them, from `main`, after their reviews. That choice is the maintainer's, and line A9 of the [check-list](CHECKLIST-1.0.md) waits for it.
+- **The branch `before-the-six-fields`** points at the last commit of `main` before any of them (`cdd9a5f`). If 1.0 is to go out without them, it is cut from there; if with them, from `main`, after their reviews. **Said by the maintainer on 2026-12-31: with them, from `main`** (line A9 of the [check-list](CHECKLIST-1.0.md)).
 - **Nothing here is on until the user turns it on**, where it costs something or gives something away: the text's index, the dictionary, the home server, a Kobo's sync. What only adds a gesture (a highlight, a field, a day finished) is simply there.
 - **No version holds the home server before session NWR has reviewed it**, nor a merge done without asking (EV1) before it was read by someone else.
 

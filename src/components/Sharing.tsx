@@ -69,11 +69,7 @@ export function SharingPart({ settings, onChange }: Props) {
             {t("served.passwordFirst")}
           </p>
         ) : null}
-        {on && now && !now.listening ? (
-          <p className="banner banner-error" role="status">
-            {now.failed ? errorMessage({ code: now.failed, detail: "" }) : t("served.notListening")}
-          </p>
-        ) : null}
+        {on && now && !now.listening ? <NotListening failed={now.failed} /> : null}
 
         <h3 className="settings-sub">{t("mail.password")}</h3>
         <PasswordForm ready={!!known} hasPassword={hasPassword} inVault={!!settings?.keysInVault} onSave={(password) => save({}, password)} />
@@ -116,6 +112,38 @@ export function SharingPart({ settings, onChange }: Props) {
       </section>
       {on && now?.listening && now.addresses.length ? <Addresses served={served} addresses={now.addresses} /> : null}
       {on || now?.today.length || now?.waited.length ? <CalledToday state={now} /> : null}
+    </>
+  );
+}
+
+/** Why no device can reach it: a fault, or a network where the user did not allow it. */
+function NotListening({ failed }: { failed: string | null }) {
+  const { t } = useTranslation();
+  const [asking, setAsking] = useState(false);
+  const paused = failed === "servedOtherNetwork" || failed === "servedNoNetwork";
+  const allow = async () => {
+    setAsking(true);
+    try {
+      // (what the server becomes is said by its event)
+      await invoke("served_here");
+    } catch (e) {
+      sayFailed(t("said.settingNotSaved"), e);
+    } finally {
+      setAsking(false);
+    }
+  };
+  return (
+    <>
+      <p className={`banner ${paused ? "banner-warn" : "banner-error"}`} role="status">
+        {failed ? errorMessage({ code: failed, detail: "" }) : t("served.notListening")}
+      </p>
+      {failed === "servedOtherNetwork" ? (
+        <p>
+          <button type="button" className="secondary" disabled={asking} onClick={() => void allow()}>
+            {t("served.here")}
+          </button>
+        </p>
+      ) : null}
     </>
   );
 }
