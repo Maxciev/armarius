@@ -112,6 +112,8 @@ describe("sharing the library", () => {
     expect(document.getElementById(reach("The devices on my home network").getAttribute("aria-describedby")!)!.textContent).toMatch(/may ask whether to let Armarius through its firewall/);
     await user.click(reach("The devices on my home network"));
     await waitFor(() => expect(backend.served).toEqual({ ...SERVED_OFF, reach: "network" }));
+    // (there is no Armarius for a phone yet: what one would take is off until it is asked for)
+    expect(thing(/^Your books, for Armarius on a phone/).checked).toBe(false);
     for (const [key, name] of Object.entries({ catalogue: /^The catalogue/, pages: /^The library in a browser/, koreader: /^Your reading position/ })) {
       expect(thing(name).checked).toBe(true);
       await user.click(thing(name));
@@ -154,7 +156,7 @@ describe("sharing the library", () => {
 
 describe("what is typed on the other device", () => {
   it("shows an address for each thing given, the first the computer has, and copies it", async () => {
-    const { user } = await openPart(on());
+    const { user } = await openPart(on({ armarius: true }));
     const copied = vi.spyOn(navigator.clipboard, "writeText");
     const region = await addresses();
     expect(region.getAllByRole("definition").map((d) => d.querySelector("code")!.textContent)).toEqual([
@@ -238,6 +240,31 @@ describe("what goes wrong", () => {
     }
   });
 
+  it("on another network, says it is paused, and shares there once the user says so", async () => {
+    const backend = on();
+    backend.servedFailed = "servedOtherNetwork";
+    const { user } = await openPart(backend);
+    expect((await screen.findByText(/^Sharing is paused: this computer is on another network/)).className).toContain("banner-warn");
+    expect(screen.queryByRole("region", { name: "Addresses to enter" })).toBeNull();
+    // (the message at the bottom of the page says the same words)
+    const part = () => within(screen.getByRole("region", { name: "Sharing" }));
+    const here = () => screen.queryByRole<HTMLButtonElement>("button", { name: "Share on this network too" });
+    // (not said to be done when it was not)
+    backend.answer("served_here", failedWith("servedNoNetwork"));
+    await user.click(here()!);
+    await waitFor(() => expect(saidNow()[0]).toMatchObject({ failed: true, detail: expect.stringMatching(/does not recognize a home network here/) }));
+    await waitFor(() => expect(here()!.disabled).toBe(false));
+    expect(backend.asked("served_here")).toHaveLength(1);
+
+    await say("served-state", { listening: true, failed: null, addresses: ["http://192.168.1.20:8380"], today: [], waited: [] });
+    expect([here(), part().queryByText(/^Sharing is paused/)]).toEqual([null, null]);
+    expect(await addresses()).toBeTruthy();
+    // where no network is recognised there is nothing to allow
+    await say("served-state", { listening: false, failed: "servedNoNetwork", addresses: [], today: [], waited: [] });
+    expect(part().getByText(/^Sharing is paused: Armarius does not recognize/).className).toContain("banner-warn");
+    expect(here()).toBeNull();
+  });
+
   it("turned on, does not say that nothing listens before the server has answered", async () => {
     const backend = on({ on: false });
     const { user } = await openPart(backend);
@@ -299,6 +326,7 @@ describe("what goes wrong", () => {
   });
 
   it("each code of the server has its words", () => {
-    for (const code of ["servedPortTaken", "servedNoPassword", "servedFailed"]) expect(errorMessage({ code, detail: "" })).toMatch(/^(Another program|Sharing)/);
+    for (const code of ["servedPortTaken", "servedNoPassword", "servedFailed", "servedOtherNetwork", "servedNoNetwork"])
+      expect(errorMessage({ code, detail: "" })).toMatch(/^(Another program|Sharing)/);
   });
 });

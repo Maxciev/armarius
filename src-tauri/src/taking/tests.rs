@@ -88,7 +88,7 @@ fn two(name: &str) -> Two {
     }
     index::scan(&library, &computer, |_, _| {}).unwrap();
     let server = Server::new(&computer, Some("127.0.0.1:0".into()), |_| {});
-    server.follow(&Served { on: true, ..Default::default() }, Some(PASSWORD));
+    server.follow(&Served { on: true, armarius: true, ..Default::default() }, Some(PASSWORD));
     let address = server.state().addresses.remove(0);
     Two { root, library, computer, phone, server, address }
 }

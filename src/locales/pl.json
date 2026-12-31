@@ -286,6 +286,8 @@
     "connectorBadArgument": "Żądanie asystenta było nieprawidłowe: {{detail}}",
     "connectorEnough": "Asystent osiągnął limit: {{detail}}",
     "servedPortTaken": "Inny program na tym komputerze już używa tego portu. Wybierz inny w Ustawienia › Udostępnianie.",
+    "servedOtherNetwork": "Udostępnianie jest wstrzymane: ten komputer jest w innej sieci, w której na to nie pozwolono.",
+    "servedNoNetwork": "Udostępnianie jest wstrzymane: Armarius nie rozpoznaje tu sieci domowej. Wznowi się samo, gdy ten komputer wróci do Twojej sieci.",
     "servedNoPassword": "Udostępnianie wymaga hasła: wybierz je w Ustawienia › Udostępnianie.",
     "servedPasswordShort": "To hasło jest za krótkie: wybierz takie, które ma co najmniej {{detail}} znaków.",
     "servedPasswordCommon": "To hasło jest jednym z pierwszych, które każdy by wypróbował: wybierz inne.",
@@ -1384,6 +1386,7 @@
     "on": "Udostępniaj moją bibliotekę",
     "passwordFirst": "Najpierw wybierz hasło, poniżej.",
     "notListening": "Udostępnianie jest włączone, ale żadne urządzenie nie może się połączyć. Wyłącz je i włącz ponownie.",
+    "here": "Udostępniaj także w tej sieci",
     "notRead": "Nie udało się odczytać stanu udostępniania.",
     "passwordHint": "Każde urządzenie musi je podać. Wybierz takie, którego nie używasz nigdzie indziej. Co najmniej {{least}} znaków.",
     "vault": "Jest przechowywane w bezpiecznym magazynie systemu, który je szyfruje.",
@@ -1397,7 +1400,7 @@
     },
     "reachHints": {
       "computer": "Dla aplikacji do czytania na tym samym komputerze.",
-      "network": "Za pierwszym razem system może zapytać, czy przepuścić Armarius przez zaporę. Zgódź się dla sieci prywatnych, nie dla publicznych."
+      "network": "Za pierwszym razem system może zapytać, czy przepuścić Armarius przez zaporę. Zgódź się dla sieci prywatnych, nie dla publicznych. Armarius udostępnia bibliotekę w sieci, w której jest ten komputer w chwili włączenia udostępniania. W każdej innej udostępnianie jest wstrzymane, dopóki na nie nie pozwolisz. Aby zapomnieć dozwolone sieci, wyłącz udostępnianie i włącz je ponownie."
     },
     "badPort": "Port to liczba od {{least}} do {{most}}.",
     "portHint": "Zmień go tylko wtedy, gdy inny program już go używa.",

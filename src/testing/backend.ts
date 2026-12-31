@@ -480,6 +480,9 @@ export class Backend {
         this.hasServedPassword ||= !!password;
         return this.ownAnswer("get_settings", {});
       }
+      case "served_here":
+        this.servedFailed = null;
+        return this.ownAnswer("served_state", {});
       case "served_state": {
         const listening = this.served.on && !this.servedFailed;
         const hosts = this.served.reach === "network" ? ["192.168.1.20", "10.0.0.7"] : ["127.0.0.1"];

@@ -1383,6 +1383,13 @@ enum Field {
     Added,
 }
 
+impl Field {
+    /// What the user did with the book, that no page of the sharing shows.
+    fn is_their_own(&self) -> bool {
+        matches!(self, Field::Rating | Field::Read | Field::Organized | Field::Added)
+    }
+}
+
 fn field(name: &str) -> Option<Field> {
     Some(match fold(name).as_str() {
         "title" => Field::Text("title"),
@@ -1852,6 +1859,15 @@ fn joined_or_apart(wanted: Vec<(String, Option<(&'static str, String)>)>) -> Vec
 
 /// What is typed and the filters, as `find` and `ask` look for them.
 fn matching(conn: &Connection, library: Option<&Path>, query: &str, filters: &Filters, now: i64) -> AppResult<Matching> {
+    matching_for(conn, library, query, filters, now, false)
+}
+
+/// Every column of the `search` table but the user's own fields.
+const NOT_THEIR_OWN: &str = "- fields";
+
+/// The same; `of_the_house`, for a caller of the sharing (`Question::of_the_house`).
+fn matching_for(conn: &Connection, library: Option<&Path>, query: &str, filters: &Filters, now: i64, of_the_house: bool) -> AppResult<Matching> {
+    let everywhere = if of_the_house { NOT_THEIR_OWN } else { "" };
     // each word wanted: its expression, and, for a word typed alone, its column and itself (words
     // typed one after the other are looked for joined as well: `joined_or_apart`)
     let mut wanted: Vec<(String, Option<(&'static str, String)>)> = Vec::new();
@@ -1867,7 +1883,7 @@ fn matching(conn: &Connection, library: Option<&Path>, query: &str, filters: &Fi
             continue;
         }
         let kind = piece.field.as_deref().and_then(field);
-        if let Some(kind) = kind.as_ref().filter(|k| !matches!(k, Field::Text(_)))
+        if let Some(kind) = kind.as_ref().filter(|k| !matches!(k, Field::Text(_)) && !(of_the_house && k.is_their_own()))
             && let Some((text, values)) = condition(kind, &piece.value, now)
         {
             conditions.push(if piece.negate { (format!("NOT coalesce(({text}), 0)"), values) } else { (text, values) });
@@ -1876,8 +1892,8 @@ fn matching(conn: &Connection, library: Option<&Path>, query: &str, filters: &Fi
         // words: in one column, or everywhere (a field that is not one is part of the words: "Dune:Messiah")
         let (column, text) = match (&kind, &piece.field) {
             (Some(Field::Text(column)), _) => (*column, piece.value.clone()),
-            (_, Some(name)) => ("", format!("{name} {}", piece.value)),
-            _ => ("", piece.value.clone()),
+            (_, Some(name)) => (everywhere, format!("{name} {}", piece.value)),
+            _ => (everywhere, piece.value.clone()),
         };
         let words = if piece.quoted { tokens(&text) } else { typed_tokens(&text) };
         if words.is_empty() {
@@ -2014,6 +2030,11 @@ pub struct Question {
     /// end, it is answered in the order the index has). None: the order it is in.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Asked by a caller of the sharing (`served`): what no page of it shows is not found either,
+    /// neither by `read:`, `rating:`, `organized:` or `added:` (words like others then), nor by a
+    /// word of the user's own fields.
+    #[serde(skip)]
+    pub of_the_house: bool,
 }
 
 /// The answer to a `Question`.
@@ -2077,7 +2098,7 @@ pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -
     if stale(&conn) {
         return Err(AppError::new("searchNotReady", ""));
     }
-    let asked = matching(&conn, library, &question.query, &question.filters, now)?;
+    let asked = matching_for(&conn, library, &question.query, &question.filters, now, question.of_the_house)?;
     if SORTED_ONLY.contains(&question.order.as_str()) {
         let mut found = asked.ids(&conn)?;
         asked.by_hand(data, library, &mut found);

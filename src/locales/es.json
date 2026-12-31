@@ -276,6 +276,8 @@
     "connectorBadArgument": "La petición del asistente no era correcta: {{detail}}",
     "connectorEnough": "El asistente ha llegado a un límite: {{detail}}",
     "servedPortTaken": "Otro programa de este ordenador ya usa este puerto. Elija otro en Ajustes › Compartir.",
+    "servedOtherNetwork": "La biblioteca ha dejado de compartirse por ahora: este ordenador está en otra red, donde usted no lo ha permitido.",
+    "servedNoNetwork": "La biblioteca ha dejado de compartirse por ahora: Armarius no reconoce aquí una red doméstica. Volverá a compartirse sola cuando este ordenador esté de nuevo en la suya.",
     "servedNoPassword": "Para compartir hace falta una contraseña: elíjala en Ajustes › Compartir.",
     "servedPasswordShort": "Esta contraseña es demasiado corta: elija una de al menos {{detail}} caracteres.",
     "servedPasswordCommon": "Esta contraseña es una de las primeras que cualquiera probaría: elija otra.",
@@ -1329,6 +1331,7 @@
     "on": "Compartir mi biblioteca",
     "passwordFirst": "Elija primero una contraseña, más abajo.",
     "notListening": "La biblioteca está compartida, pero ningún dispositivo puede llegar a ella. Desactive esta opción y vuelva a activarla.",
+    "here": "Compartir también en esta red",
     "notRead": "No se pudo leer si la biblioteca está compartida.",
     "passwordHint": "Cada dispositivo tiene que darla. Elija una que no use en ningún otro sitio. Al menos {{least}} caracteres.",
     "vault": "Se guarda en el almacén seguro de su sistema, que la cifra.",
@@ -1342,7 +1345,7 @@
     },
     "reachHints": {
       "computer": "Para una aplicación de lectura en este mismo ordenador.",
-      "network": "La primera vez, su sistema puede preguntar si deja pasar a Armarius por el cortafuegos. Acepte para las redes privadas, no para las públicas."
+      "network": "La primera vez, su sistema puede preguntar si deja pasar a Armarius por el cortafuegos. Acepte para las redes privadas, no para las públicas. Armarius comparte en la red en la que está este ordenador cuando usted activa esta función. En cualquier otra, deja de compartir hasta que usted lo permita. Para olvidar las redes permitidas, deje de compartir y vuelva a activarlo."
     },
     "badPort": "Un puerto es un número de {{least}} a {{most}}.",
     "portHint": "Cámbielo solo si otro programa ya usa este.",

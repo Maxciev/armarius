@@ -6054,6 +6054,17 @@ NWR's findings that a session can put right without a decision (the audit, "Revi
 
 **Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
 
+### The sharing stays on its own network (2026-12-31)
+
+The maintainer answered M-NWR2, M-NWR5 and M-EV6: yes to the three. NETWORK.md, "By the session of 2026-12-31", says each as it now is.
+
+- **HTTPS was asked for first.** It would hide the password on the network, and leave the port open at the café. No authority vouches for `192.168.…`, so the certificate would be one nobody knows: decision 5 stands, and HTTPS is on the roadmap with the phone's application, which can be given the computer's own certificate. That most reading applications would refuse one is `[thought]`: none was tried.
+- **A network is known by its box** (the gateway's hardware and IP addresses, a print of them kept), not by its name: systems ask a leave for the name, and a café can have the same one.
+- **One more way was found while writing** `[seen]`: a word typed alone is looked for in the user's own fields as well, and the search from the house asked the same. The review had named `read:`, `rating:`, `organized:`, `added:` and a field by its name.
+- **Tests**: a network left, none, and found again; two at once; the settings; each word that must find nothing from the house and still finds the book in the window; the lists of a Mac and of Linux read from text; the window's part.
+- **Measured**: one look at the networks took 168 ms (one reading, a debug build, on a busy computer), every ten seconds while the sharing is on for the network. On the maintainer's computer, with its VPN on: the house's box found, the VPN left out.
+- **Not tried**: a real change of network (the tests have networks of their own, and open no port on one); a Mac and a Linux computer, but for the tests that read their lists; the words by a speaker of each language.
+
 ### People, in the Rust (session EV2, 2026-12-29)
 
 A library can hold several people, each with their own reading. Nothing shows yet: the window is EV3's. How it is built: [EVERYWHERE.md](EVERYWHERE.md), decisions 6 to 10 and "Changed while built".

@@ -266,6 +266,8 @@
     "connectorBadArgument": "Die Anfrage des Assistenten war nicht richtig: {{detail}}",
     "connectorEnough": "Der Assistent hat eine Grenze erreicht: {{detail}}",
     "servedPortTaken": "Ein anderes Programm auf diesem Computer verwendet diesen Port bereits. Wählen Sie einen anderen unter Einstellungen › Freigabe.",
+    "servedOtherNetwork": "Die Freigabe ist pausiert: Dieser Computer ist in einem anderen Netzwerk, in dem Sie sie nicht erlaubt haben.",
+    "servedNoNetwork": "Die Freigabe ist pausiert: Armarius erkennt hier kein Heimnetzwerk. Sie geht von selbst weiter, sobald dieser Computer wieder in Ihrem ist.",
     "servedNoPassword": "Die Freigabe braucht ein Passwort: Wählen Sie eines unter Einstellungen › Freigabe.",
     "servedPasswordShort": "Dieses Passwort ist zu kurz: Wählen Sie eines mit mindestens {{detail}} Zeichen.",
     "servedPasswordCommon": "Dieses Passwort würde man mit als Erstes ausprobieren: Wählen Sie ein anderes.",
@@ -1274,6 +1276,7 @@
     "on": "Meine Bibliothek freigeben",
     "passwordFirst": "Wählen Sie zuerst unten ein Passwort.",
     "notListening": "Die Freigabe ist eingeschaltet, aber kein Gerät kann sie erreichen. Schalten Sie sie aus und wieder ein.",
+    "here": "Auch in diesem Netzwerk freigeben",
     "notRead": "Der Stand der Freigabe konnte nicht gelesen werden.",
     "passwordHint": "Jedes Gerät muss es angeben. Wählen Sie eines, das Sie sonst nirgends verwenden. Mindestens {{least}} Zeichen.",
     "vault": "Es wird im sicheren Speicher Ihres Systems aufbewahrt, der es verschlüsselt.",
@@ -1287,7 +1290,7 @@
     },
     "reachHints": {
       "computer": "Für eine Lese-App auf diesem Computer.",
-      "network": "Beim ersten Mal fragt Ihr System vielleicht, ob es Armarius durch die Firewall lassen soll. Stimmen Sie für private Netzwerke zu, nicht für öffentliche."
+      "network": "Beim ersten Mal fragt Ihr System vielleicht, ob es Armarius durch die Firewall lassen soll. Stimmen Sie für private Netzwerke zu, nicht für öffentliche. Armarius gibt die Bibliothek in dem Netzwerk frei, in dem dieser Computer beim Einschalten der Freigabe ist. In jedem anderen ist sie pausiert, bis Sie sie dort erlauben. Um die erlaubten Netzwerke zu vergessen, schalten Sie die Freigabe aus und wieder ein."
     },
     "badPort": "Ein Port ist eine Zahl von {{least}} bis {{most}}.",
     "portHint": "Nur ändern, wenn ein anderes Programm diesen schon verwendet.",

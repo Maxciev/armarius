@@ -266,6 +266,8 @@
     "connectorBadArgument": "Het verzoek van de assistent klopte niet: {{detail}}",
     "connectorEnough": "De assistent heeft een grens bereikt: {{detail}}",
     "servedPortTaken": "Een ander programma op deze computer gebruikt deze poort al. Kies een andere in Instellingen › Delen.",
+    "servedOtherNetwork": "Delen is gepauzeerd: deze computer zit op een ander netwerk, waar je het niet hebt toegestaan.",
+    "servedNoNetwork": "Delen is gepauzeerd: Armarius herkent hier geen thuisnetwerk. Het gaat vanzelf verder zodra deze computer weer op het jouwe zit.",
     "servedNoPassword": "Voor delen is een wachtwoord nodig: kies er een in Instellingen › Delen.",
     "servedPasswordShort": "Dit wachtwoord is te kort: kies er een van minstens {{detail}} tekens.",
     "servedPasswordCommon": "Dit wachtwoord is een van de eerste die iedereen zou proberen: kies een ander.",
@@ -1274,6 +1276,7 @@
     "on": "Mijn bibliotheek delen",
     "passwordFirst": "Kies eerst een wachtwoord, hieronder.",
     "notListening": "Delen staat aan, maar geen apparaat kan je bibliotheek bereiken. Zet het uit en weer aan.",
+    "here": "Ook op dit netwerk delen",
     "notRead": "De stand van het delen kon niet worden gelezen.",
     "passwordHint": "Elk apparaat moet het opgeven. Kies er een dat je nergens anders gebruikt. Minstens {{least}} tekens.",
     "vault": "Het wordt bewaard in de beveiligde opslag van je systeem, die het versleutelt.",
@@ -1287,7 +1290,7 @@
     },
     "reachHints": {
       "computer": "Voor een leesapp op deze computer zelf.",
-      "network": "De eerste keer vraagt je systeem misschien of Armarius door de firewall mag. Zeg ja voor privénetwerken, niet voor openbare."
+      "network": "De eerste keer vraagt je systeem misschien of Armarius door de firewall mag. Zeg ja voor privénetwerken, niet voor openbare. Armarius deelt op het netwerk waarop deze computer zit wanneer je delen aanzet. Op elk ander netwerk is delen gepauzeerd tot je het toestaat. Wil je de toegestane netwerken vergeten, zet delen dan uit en weer aan."
     },
     "badPort": "Een poort is een getal van {{least}} tot en met {{most}}.",
     "portHint": "Alleen wijzigen als een ander programma deze al gebruikt.",

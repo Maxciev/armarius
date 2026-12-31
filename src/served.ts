@@ -34,7 +34,10 @@ export interface ServedCaller {
 
 export interface ServedState {
   listening: boolean;
-  /** Why it does not listen: `servedPortTaken`, `servedNoPassword`, `servedFailed`. */
+  /**
+   * Why it does not listen: `servedPortTaken`, `servedNoPassword`, `servedFailed`; on a network the
+   * user did not allow, `servedOtherNetwork`; where none is recognised, `servedNoNetwork`.
+   */
   failed: string | null;
   /** "http://192.168.1.20:8380", the one to give first. */
   addresses: string[];
@@ -44,7 +47,7 @@ export interface ServedState {
 }
 
 /** The server as it is until the user turns it on (and for a Rust side that does not say). */
-export const SERVED_OFF: Served = { on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true, armarius: true };
+export const SERVED_OFF: Served = { on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true, armarius: false };
 
 /** Where each thing is, under the server's address (docs/NETWORK.md, "The addresses"). */
 export const SERVED_AT: Record<ServedThing, string> = { catalogue: "/opds", pages: "/", koreader: "/kosync", armarius: "" };

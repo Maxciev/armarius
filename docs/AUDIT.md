@@ -4070,7 +4070,7 @@ Every write a call can cause **[seen]**: (a) on a card, the reading (its state, 
 - **Closed**: 1, 3 (the commonest passwords refused), 4, 5, 7, 8, 10 and 14 (said in the window), 12, 13, 15. Each that is code has a test that failed on `main` first.
 - **Done otherwise than proposed**: 5 (a silent connection gives its place, rather than fewer places for an address), 7 (the answer that says whether a book is here is kept to where a Kobo called from; the password is not asked), 13 (1,024 characters, not 512).
 - **Left**: 3's count for all addresses together and 6, for the reasons NETWORK.md gives.
-- **The maintainer's**: 2, 9 and 11 (M-NWR2, M-NWR5, M-NWR7). The sharing is not to be offered before 2 is decided.
+- **The maintainer's**: 2, 9 and 11 (M-NWR2, M-NWR5, M-NWR7). 2 and 9 were decided and closed on 2026-12-31 (the journal, "The sharing stays on its own network"); 11 waits for a real Kobo.
 
 ### OF1. Fields of one's own, in the Rust
 

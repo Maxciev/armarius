@@ -134,16 +134,23 @@ pub struct Served {
     pub pages: bool,
     /// The place reached, kept between KOReader's devices.
     pub koreader: bool,
-    /// The books taken by another Armarius: a phone's.
+    /// The books taken by another Armarius: a phone's. Off until there is an Armarius for a phone.
     pub armarius: bool,
 }
 
 /// The port until the user names another.
 const SERVED_PORT: u16 = 8380;
 
+impl Served {
+    /// Whether it is given to a network, and not to this computer alone.
+    pub fn on_a_network(&self) -> bool {
+        self.on && self.reach == Reach::Network
+    }
+}
+
 impl Default for Served {
     fn default() -> Self {
-        Served { on: false, port: SERVED_PORT, reach: Reach::Computer, catalogue: true, pages: true, koreader: true, armarius: true }
+        Served { on: false, port: SERVED_PORT, reach: Reach::Computer, catalogue: true, pages: true, koreader: true, armarius: false }
     }
 }
 
@@ -192,6 +199,10 @@ pub struct Settings {
     pub dictionary: bool,
     #[serde(default)]
     pub served: Served,
+    /// The networks it is given on (their prints: `served/house.rs`), the last said last: the one
+    /// it was turned on on, and those the user added since.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub served_networks: Vec<String>,
     /// The password the library is given with, kept where the keys are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub served_password: Option<String>,
@@ -542,6 +553,26 @@ pub fn set_served_with(data: &Path, served: Served, password: Option<String>, va
     Ok(settings)
 }
 
+/// The networks kept at most.
+const NETWORKS: usize = 20;
+
+/// Saves the networks the library is given on: this one alone, or, `added`, this one with those
+/// known. None: no network was recognised.
+pub fn set_served_network(data: &Path, network: Option<String>, added: bool) -> AppResult<Settings> {
+    set_served_network_with(data, network, added, vault::keys().as_ref())
+}
+
+fn set_served_network_with(data: &Path, network: Option<String>, added: bool, vault: &dyn Vault) -> AppResult<Settings> {
+    let mut settings = load_with(data, vault);
+    let mut known = if added { std::mem::take(&mut settings.served_networks) } else { Vec::new() };
+    known.retain(|one| Some(one) != network.as_ref());
+    known.extend(network);
+    known.drain(..known.len().saturating_sub(NETWORKS));
+    settings.served_networks = known;
+    save_with(data, &settings, vault)?;
+    Ok(settings)
+}
+
 /// Saves the reader's connection to Hardcover (or forgets it, with nothing): in the secure
 /// store, or in the settings file on a system without one. Returns the settings as they now are.
 pub fn set_session(data: &Path, session: Option<Session>) -> AppResult<Settings> {
@@ -786,6 +817,11 @@ mod tests {
         fs::write(path(&data), r#"{"watchFrequency": "daily"}"#).unwrap();
         let first = load_with(&data, &store).served;
         assert_eq!((first.on, first.port, first.reach), (false, 8380, Reach::Computer));
+        // what a phone would take is off until there is an Armarius for one; who chose keeps the choice
+        assert!(!first.armarius && first.catalogue && first.pages && first.koreader);
+        fs::write(path(&data), r#"{"watchFrequency": "daily", "served": {"on": true, "armarius": true}}"#).unwrap();
+        assert!(load_with(&data, &store).served.armarius);
+        fs::write(path(&data), r#"{"watchFrequency": "daily"}"#).unwrap();
 
         // turned on without a password, or with one of spaces: refused, and nothing written
         let on = Served { on: true, reach: Reach::Network, ..first.clone() };
@@ -816,6 +852,17 @@ mod tests {
 
         // it cannot be removed while the library is given; it can once it is not
         assert_eq!(set_served_with(&data, on.clone(), Some(String::new()), &store).unwrap_err().code, "servedNoPassword");
+        // the networks it is given on: the one it is turned on on, those added, and never too many
+        let networks = |network: Option<&str>, added: bool| set_served_network_with(&data, network.map(String::from), added, &store).unwrap().served_networks;
+        assert_eq!(networks(Some("home"), false), ["home"]);
+        assert_eq!(networks(Some("work"), true), ["home", "work"]);
+        assert_eq!(networks(Some("home"), true), ["work", "home"]);
+        assert_eq!(load_with(&data, &store).served_networks, ["work", "home"]);
+        assert_eq!(networks(None, false), [""; 0]);
+        for n in 0..NETWORKS + 5 {
+            networks(Some(&format!("n{n}")), true);
+        }
+        assert_eq!((load_with(&data, &store).served_networks.len(), load_with(&data, &store).served_networks[0].as_str()), (NETWORKS, "n5"));
         assert_eq!(set_served_with(&data, first, Some(String::new()), &store).unwrap().served_password, None);
         assert_eq!(store.get(SERVED_PASSWORD).unwrap(), None);
         let _ = fs::remove_dir_all(&data);
