@@ -10,7 +10,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 
 - **La 0.9.3 est la seule version publiée** (22 décembre). `main` a reçu depuis plus de 220 pull requests (156 à 378) et porte encore le numéro 0.9.3.
 - **Google a validé la connexion** le 31 décembre : plus rien n'attend de ce côté.
-- **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation »), et une session cherche pourquoi.
+- **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation ») : la cause n'est pas trouvée, et le second essai dira où la Kobo s'arrête.
 - **Huit sessions tournent depuis le 31 décembre** pour les lignes [S] (séance 12). La première a fini : les pages de confidentialité du site nomment les quatre bibliothèques nationales (M-IT1, M-DE1, M-ES2, M-PL1, cochées ; en ligne quand vous envoyez le site). Ce qu'elles mesurent vaut pour le commit où elles le font : la 1.0 n'est pas gelée. Elle sort depuis `main` (A9, oui le 31 décembre).
 - **Ce qui retient la 1.0**, d'après « la 1.0 est publiée quand » (audit) : la tournée entière (C7, en cours), chaque budget (C8, en cours), le guide en ligne pour la 1.0 (K1, K3, en cours), ce qui n'a pas été essayé écrit là où un utilisateur le lit (C17, C18 : le brouillon est prêt dans l'audit, le reste le jour du gel). Les testeurs (deux ont répondu) et Linux (« à l'essai ») ne la retiennent plus : le mainteneur l'a dit le 28 décembre.
 
@@ -120,7 +120,12 @@ Avec le build d'essai, sur votre vraie bibliothèque. Les lignes N2 à F11 ne ch
   2. Donnez le fichier. Lisez ce qu'Armarius propose **avant** d'accepter : les jours de fin, les livres abandonnés, les demi-étoiles.
   3. Acceptez, regardez deux fiches, puis Ctrl+Z.
   - **Bon si :** le chemin est juste, les propositions aussi, et Ctrl+Z remet les fiches comme avant.
-- [ ] **F26 [M]** **Hardcover pour de vrai, avec votre clé.**
+- [ ] **F25b [M]** **Se reconnecter à Hardcover, pour ouvrir vos étagères.** Demande un build plus récent que `2428f6f` : il lui faut la pull request 388 du 31 décembre.
+  1. Paramètres › « Sources », partie « Hardcover » : « Se connecter à Hardcover » (à côté de votre nom si vous êtes déjà connecté).
+  2. Dans le navigateur, la page de Hardcover montre cinq droits : acceptez, puis revenez à Armarius.
+  3. Paramètres › « Ma bibliothèque ».
+  - **Bon si :** dans « Sources », il ne reste que votre nom et « Se déconnecter », sans champ pour une clé (une clé déjà enregistrée reste dite, avec « Retirer ») ; dans « Ma bibliothèque », « Lire mes étagères Hardcover » est proposé. Personne n'a encore fait de vraie connexion avec ces droits.
+- [ ] **F26 [M]** **Hardcover pour de vrai**, après F25b, ou avec une clé personnelle.
   1. Paramètres › « Ma bibliothèque » › « Lire mes étagères Hardcover » : lisez ce qui est proposé, acceptez, puis Ctrl+Z.
   2. « Envoyer à Hardcover… » : **décochez tout sauf un ou deux livres**, dont un marqué lu ici sans jour de fin. Envoyez. (Ctrl+Z ne reprend pas un envoi.)
   3. Sur le site de Hardcover, ouvrez ces deux livres : l'état, la note, le jour de fin.
@@ -226,16 +231,20 @@ Préparez la copie comme dit plus haut. **Vérifiez à chaque lancement que le m
 
 Sur la copie d'essai, sauf N6, qui ne fait que regarder. Rien n'est envoyé à la Kobo ni retiré d'elle dans cette séance.
 
-- [ ] **F23 [M]** **La synchronisation propre du Kobo : essayée le 31 décembre, échec.** Une session (« retours-kobo ») cherche la cause et récrira cette ligne pour qu'un seul nouvel essai suffise.
-  1. **Tout de suite**, si ce n'est pas fait : rebranchez la Kobo, Paramètres › « Liseuses », « Synchronisation par Wi-Fi avec Armarius (un essai) » : « Désactiver ». Tant que c'est activé, la Kobo ne se synchronise plus avec la boutique Kobo.
-  2. Débranchez, et sur la Kobo touchez « Synchroniser » : la boutique répond de nouveau.
-  3. Dites à la session ce que la Kobo a montré au moment de l'échec (la phrase, et à quel moment), et ce que disait « Venus aujourd'hui » dans Paramètres › « Partage ».
-  4. Le nouvel essai attend la réponse de la session.
-  - **Bon si :** la boutique Kobo répond après « Désactiver ».
+- [ ] **F23 [M]** **La synchronisation propre du Kobo, second essai.** Le premier, le 31 décembre sur `2428f6f`, a dit « échec de synchronisation » : la Kobo n'a jamais reçu la liste de ses livres, et rien ne disait où elle s'est arrêtée (journal, « A real Kobo failed to sync »). La cause n'est pas trouvée ; Armarius écrit maintenant ce que la Kobo a demandé en dernier, et un seul essai doit suffire. Notez ce que disent les étapes 3 à 7.
+  1. **Tout de suite**, si ce n'est pas fait : rebranchez la Kobo, Paramètres › « Liseuses », « Synchronisation par Wi-Fi avec Armarius (un essai) » : « Désactiver ». Tant que c'est activé, la Kobo ne se synchronise plus avec la boutique Kobo. Débranchez, « Synchroniser » sur la Kobo : la boutique répond de nouveau.
+  2. **Le nouvel essai demande un build plus récent que `2428f6f`** : « refais le build d'essai ». De préférence une fois les surlignages de la Kobo sauvegardés.
+  3. Sur la Kobo, la version de son logiciel (ses Paramètres, « Informations sur l'appareil »).
+  4. Mettez en pause le VPN de l'ordinateur. Le partage activé pour « Les appareils du réseau de la maison », prenez un téléphone sur **le même Wi-Fi que la Kobo** et ouvrez l'adresse que donne Paramètres › « Partage » : le mot de passe est-il demandé ? S'il ne l'est pas, arrêtez là et dites-le : c'est le réseau, et la Kobo échouerait aussi.
+  5. Branchez la Kobo : « Configurer… », une petite étagère, « Activer ». Éjectez, débranchez, « Synchroniser » sur la Kobo : l'heure, la phrase exacte qu'elle montre, et celle d'avant.
+  6. Paramètres › « Partage », « Venus aujourd'hui » : la Kobo y est-elle, avec combien de demandes ?
+  7. **Laissez Armarius ouvert deux minutes de plus**, puis « Messages » › « Copier le journal des fautes », collé dans la session, que l'essai ait réussi ou non (M-NWR7 s'y lit aussi).
+  8. Rebranchez, « Désactiver », et vérifiez que la boutique Kobo répond.
+  - **Bon si :** les livres et leurs couvertures arrivent ; un surlignage fait avant y est encore ; un livre lu quelques pages, synchronisé, a sa part lue sur sa fiche ; un livre retiré de l'étagère disparaît de la Kobo.
 - [ ] **M-NWR7 [M]** **Ce que la Kobo envoie à Armarius, et un autre réseau.** Au moment du nouvel essai de F23.
-  1. Pendant la synchronisation, savoir si le jeton du compte Kobo passe en clair vers Armarius. La session « retours-kobo » dira comment le lire sans outil d'écoute ; sinon Wireshark sur cet ordinateur, filtre sur le port du partage.
+  1. Rien de plus à faire que l'étape 7 de F23 : si la Kobo envoie le jeton de son compte, le journal des fautes a la ligne « a Kobo sends this computer the word of its account at its maker's ». Un autre serveur dit que des Kobo l'envoient. Sans cette ligne, on sait seulement qu'il n'est pas dans l'en-tête `Authorization` : il peut être ailleurs dans ce qu'elle envoie, et le README ne se juge pas là-dessus.
   2. Avec un build fait après le 31 décembre : le portable, le partage activé à la maison, passe sur un autre réseau (le partage de connexion d'un téléphone). Regardez Paramètres › « Partage » une demi-minute, puis revenez sur le Wi-Fi de la maison.
-  - **Bon si :** à l'étape 1 le jeton n'y est pas (sinon le README, qui dit « Your Kobo account stays between the Kobo and its maker », est à corriger) ; à l'étape 2, « Le partage est en pause » s'affiche avec le bouton « Partager aussi sur ce réseau », et le partage reprend seul à la maison.
+  - **Bon si :** à l'étape 1 la ligne n'y est pas (si elle y est, le README, qui dit « Your Kobo account stays between the Kobo and its maker », est à corriger) ; à l'étape 2, « Le partage est en pause » s'affiche avec le bouton « Partager aussi sur ce réseau », et le partage reprend seul à la maison.
 - [ ] **O9 [M]** **Un livre ajouté depuis la Kobo reste sur la Kobo.** Sur la copie, avec un livre que vous avez ailleurs.
   1. Ouvrez la Kobo dans l'Explorateur, et glissez un de ses fichiers de livre dans la fenêtre d'Armarius.
   2. Lisez le rapport de l'ajout, puis regardez la Kobo dans l'Explorateur.
@@ -377,7 +386,7 @@ Avec le build d'essai et Claude Desktop. Paramètres › « Assistant », « Lai
 - [ ] **F24 [M]** **Remercier ISFDB.** Le premier point est bon (31 décembre) ; **pour vérifier que c'est bien notre fichier qui est lu** : `%APPDATA%\app.armarius\isfdb\series-v1-2026-12-26.db` (51 Mo, arrivé le 31 décembre à 09 h 15) est le fichier fait de la sauvegarde d'ISFDB du 26 décembre et téléchargé d'armarius.app ; le code ne demande plus aucune page à isfdb.org, et sans ce fichier une proposition dit « ISFDB n'a pas répondu ». Reste :
   1. Écrire à ISFDB pour les remercier, et leur demander si la mention de Paramètres › « À propos » leur convient. Ne pas leur demander d'exception à leur contrôle anti-robots.
   - **Bon si :** le message est parti. La tâche planifiée « Armarius : refaire le fichier ISFDB » refait le fichier le 1er de chaque mois, et c'est vous qui envoyez `releases/isfdb/`, `v1.json` en dernier.
-- [ ] **F25 [M]** **Les droits d'Armarius chez Hardcover.**
+- [x] **F25 [M]** **Les droits d'Armarius chez Hardcover.** Fait le 31 décembre : la page d'accord de Hardcover, ouverte par vous, montre les cinq droits demandés, `read:library` et `write:library` compris, sous le nom « Armarius ». Une session les a ajoutés à `SCOPE` (pull request 388) ; reste à se reconnecter une fois (F25b).
   1. Dans l'inscription d'Armarius chez Hardcover (celle du 27 novembre, au nom d'« Armarium »), ajoutez les droits `read:library` et `write:library`.
   2. Dites-le à une session : elle les ajoute alors à `SCOPE` (`src-tauri/src/hardcover_auth.rs`). **Dans cet ordre seulement** : demandés avant d'être accordés, ils casseraient la connexion de tout le monde.
   - **Bon si :** les deux droits paraissent dans l'inscription. D'ici là, seule une clé personnelle ouvre les étagères (F26).
@@ -427,15 +436,16 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 
 Lancées le 31 décembre, sur Opus, une pull request chacune. Chacune coche sa ligne en disant ce qu'elle a vu, et sur quel commit.
 
-- [ ] **B2 [S]** Chaque retour donné par le mainteneur est déposé dans `docs/testers/` par la session qui le reçoit, puis traité (le test qui échoue d'abord). *Session « retours-kobo » : les retours du 31 décembre, et l'échec de F23.*
+- [x] **B2 [S]** Chaque retour donné par le mainteneur est déposé dans `docs/testers/` par la session qui le reçoit, puis traité (le test qui échoue d'abord). Fait pour les retours reçus au 31 décembre : ceux de ce jour-là ([testers/2026-12-31.md](testers/2026-12-31.md)) et, relus dans le journal, ceux donnés depuis le 22 ([testers/README.md](testers/README.md)), chacun avec sa pull request et son test. Deux fautes corrigées n'ont pas de test : l'identifiant de Google dans un build (#213), le dessin de la fenêtre à côté d'une autre sous Omarchy (#244). Vu sur `cb7bd419`. La règle vaut pour chaque retour à venir ; F23 garde l'échec de la Kobo ouvert.
 - [ ] **C7 [S]** `window-run pages` en entier : clair, sombre, chêne clair, La Grille, à 1 280 × 820 et 900 × 600, les pages nouvelles comprises. *Session « tournee-fenetre ».*
 - [ ] **C9 [S]** `window-run words` : les 17 langues page par page, mots nouveaux compris. *Session « tournee-fenetre ».*
 - [ ] **C15 [S]** Terminal clair et Grimoire regardés image par image. *Session « tournee-fenetre ».*
 - [ ] **C8 [S]** `window-run time` et `memory` à 1 000 et 100 000 livres, contre la 0.9.3, en une série. *Session « mesures-c8 ».*
-- [ ] **C10 [S]** La CI verte sur les trois systèmes au commit à taguer. *Session « workflows-c10-c13 » : l'état d'aujourd'hui ; la ligne reste ouverte jusqu'au gel.*
-- [ ] **C11 [S]** Le plafond dépassé sur le Mac le 26 décembre (`07bb709`, étape « Budgets ») : une machine lente de GitHub, ou une régression. *Session « workflows-c10-c13 ».*
-- [ ] **C12 [S]** Le workflow « Window » vert ; les trois pages jamais vues dans Safari. *Session « workflows-c10-c13 ».*
-- [ ] **C13 [S]** Le workflow de publication à la main sur une branche, rien de signé. *Session « workflows-c10-c13 ».*
+- [ ] **C10 [S]** La CI verte sur les trois systèmes au commit à taguer. **État du 31 décembre** : sur `e5dc53d0`, la CI (`checks`, `budgets`, `linux`, `linux-budgets`) et les quatre tâches de « Window » sont vertes ; « Mac » n'avait pas encore reçu de machine pour ce commit, et passe, budgets compris, sur `74eb21d9`, la fusion juste avant. **Reste au jour du gel** : relire les trois sur le commit à taguer, avec `gh run list --branch main --commit <sha complet>`, puis `gh run view <numéro>` pour chacun ; pour « Mac », lire la tâche `verdict` et non la couleur, et si seul `tags-page-word` dépasse, voir C21.
+- [x] **C11 [S]** Le plafond dépassé sur le Mac le 26 décembre (`07bb709`, étape « Budgets ») : une machine lente de GitHub, ou une régression. **Une machine lente**, mesuré le 31 décembre sur 80 passages : `tags-page-word` y était à 9,27 ms pour 1,2, et le même code, à l'octet près, donne 0,20 et 10,2 ms le même jour (`cdd9a5f` à `94806f4`). Ce que ce plafond coûte est la ligne C21.
+- [x] **C12 [S]** Le workflow « Window » vert ; les trois pages jamais vues dans Safari. **Fait le 31 décembre** : vert sur `main` à `e5dc53d0` ; le tableau, le dialogue de plusieurs livres et la page de relecture regardés dans Safari à `7b1cf4cf`, en clair, sombre et chêne clair, aux deux tailles, sur l'interface seule et des livres inventés. L'échec de `linux` à `0deda40e` venait du script d'essai, pas d'Armarius : corrigé (0 blocage sur 600 ouvertures, contre 10 sur 300 avant).
+- [x] **C13 [S]** Le workflow de publication à la main sur une branche, rien de signé. **Fait le 31 décembre** sur `8db0f2fe` (passage 52995130357) : l'installateur Windows (36,7 Mo), l'image disque du Mac (83,7 Mo), l'AppImage (124,6 Mo) et le `.deb` (49,3 Mo), sans aucun vrai certificat, `LICENCES.txt` dans chacun. Non essayé : les vraies signatures, qui demandent vos secrets et un tag (I9 pour le Mac).
+- [ ] **C21 [S]** Le plafond `tags-page-word` du Mac (1,2 ms) est dépassé environ une fois sur cinq sans que rien n'ait ralenti (C11), et rend « Mac » rouge : encore le 31 décembre à `cb7bd419` (2,72 ms). Essayer d'abord si trier une petite liste sur un seul fil (`tag_list`, `src-tauri/src/folder/find.rs`) supprime les valeurs lentes ; sinon relever le plafond, avec les chiffres de dix passages. Ne retient pas la 1.0.
 - [ ] **C14 [S]** La mise à jour de 0.9.3 vers la candidate : les réglages repris, la carte des nouveautés (`src/whatIsNew.json`) une fois. *Le jour du gel : elle a besoin des notes de la 1.0.*
 - [ ] **C16 [S]** Le numéro 1.0 et « Quoi de neuf », anglais et français, vérifiés contre le journal. **Prêt** (31 décembre, sur `main` à `8db0f2fe`) : dans l'audit, « The notes of version 1.0 », ce qui est nouveau depuis la 0.9.3 (49 lignes), les fautes de la 0.9.3 corrigées (15), ce qu'il faut savoir après la mise à jour (6), et les huit lignes de la carte en anglais et en français ; ce qui dépend de A9 y est marqué. **Reste au jour du gel** : relire ce qui est entré depuis `8db0f2fe`, appliquer A9, le numéro, et coller la carte dans `src/whatIsNew.json`.
 - [ ] **C17 [S]** Le README : ce qu'est la 1.0 et sur quoi elle a été essayée. **Prêt** : le passage, dans l'audit, « The README's passage » ; et dix phrases du README qui étaient fausses de `main` sont corrigées. **Reste au jour du gel** : y mettre la date et la liste relue, le coller à la place de la ligne « Early access » (C20), et retirer les quatre « not in a published version yet ».

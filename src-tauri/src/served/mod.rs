@@ -166,6 +166,12 @@ struct Shared {
     kosync: Mutex<kosync::Kept>,
     /// What the Kobos were given.
     kobo: Mutex<kobo::Kept>,
+    /// What those that sync asked before their books.
+    kobo_trails: Mutex<kobo::Trails>,
+    /// The refusals of a question that could not be read (too long, malformed) the journal says: each
+    /// once, whoever asks. (They come before anybody knows who asks: a Kobo whose maker's mark is too
+    /// long looks as one that stopped by itself.)
+    unread: Mutex<BTreeSet<u16>>,
     told: Mutex<Telling>,
     /// Held from a state read until the window is told it: told in another order, the window would
     /// keep the older one.
@@ -231,11 +237,20 @@ impl Shared {
             return Err(Some(Response::says(401, "This e-reader does not sync with Armarius.")));
         }
         let Some((key, synced)) = known else { return Err(None) };
-        if kobo::brings(request) {
-            http::read_body(stream, request)?;
+        if lock(&self.kobo_trails).brings_an_account(request) {
+            faults::note("served", "a Kobo sends this computer the word of its account at its maker's (Authorization): it is not kept");
+        }
+        if kobo::brings(request)
+            && let Err(refused) = http::read_body(stream, request)
+        {
+            // (408: it did not say the whole of it, and is hung up on)
+            lock(&self.kobo_trails).heard(&key, request, refused.as_ref().map_or(408, |refused| refused.status));
+            return Err(refused);
         }
         let caller = kobo::Caller { key: &key, synced: &synced, at: format!("http://{reached}") };
-        Ok((kobo::answer(self, request, &caller), Some((What::Kobo, Some(synced.name.clone())))))
+        let answer = kobo::answer(self, request, &caller);
+        lock(&self.kobo_trails).heard(&key, request, answer.status);
+        Ok((answer, Some((What::Kobo, Some(synced.name.clone())))))
     }
 
     fn route(&self, request: &Request, settings: &Served) -> (Response, Option<What>) {
@@ -637,12 +652,22 @@ fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr, place: &Plac
             let answered = shared.answer(&mut stream, &mut request, from, reached);
             (request, answered)
         }
-        Err(refused) => (Request::default(), Err(refused)),
+        Err(refused) => {
+            if let Some(status) = refused.as_ref().map(|refused| refused.status)
+                && lock(&shared.unread).insert(status)
+            {
+                faults::note("served", &format!("a question that could not be read was refused: {status}"));
+            }
+            (Request::default(), Err(refused))
+        }
     };
     let whole = request.method != "HEAD";
     match answered {
         Ok((answer, came)) => {
             if let Some((what, name)) = came {
+                if what == What::Kobo {
+                    kobo::watch(shared);
+                }
                 shared.note(from, what, name, answer.wrote);
                 shared.tell_soon();
             }
@@ -700,6 +725,8 @@ impl Server {
             watched: AtomicBool::default(),
             kosync: Mutex::default(),
             kobo: Mutex::default(),
+            kobo_trails: Mutex::default(),
+            unread: Mutex::default(),
             told: Mutex::default(),
             telling: Mutex::default(),
             tell: Box::new(tell),

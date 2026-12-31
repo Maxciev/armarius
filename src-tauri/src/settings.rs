@@ -802,14 +802,24 @@ mod tests {
             let settings = Settings { hardcover_session: session, hardcover_token: key.map(str::to_string), ..Default::default() };
             saved_shelves_token(&settings, 4_000).map_err(|error| error.code)
         };
-        let all = "read:catalog read:me:content offline_access read:library write:library";
+        // what was asked until 2026-12-31: those who signed in then still have it
+        let before = "read:catalog read:me:content offline_access";
         // a sign-in without the leave gives way to a personal key, and is told apart from no key at all
-        assert_eq!(with(Some(session(Some(all))), Some("Bearer key")).as_deref(), Ok("hc_at_1"));
-        for without in [None, Some(hardcover_auth::SCOPE)] {
+        assert_eq!(with(Some(session(Some(hardcover_auth::SCOPE))), Some("Bearer key")).as_deref(), Ok("hc_at_1"));
+        assert_eq!(with(Some(session(Some(hardcover_auth::SCOPE))), None).as_deref(), Ok("hc_at_1"));
+        for without in [None, Some(before)] {
             assert_eq!(with(Some(session(without)), Some("Bearer key")).as_deref(), Ok("key"));
             assert_eq!(with(Some(session(without)), None), Err("hardcoverNoLeave"));
         }
         assert_eq!(with(None, None), Err("hardcoverNotSignedIn"));
+        // Settings offers the shelves to the one, and to sign in once more to the other
+        let shown = |scope: &str| {
+            let shown = public(&Settings { hardcover_session: Some(session(Some(scope))), ..Default::default() });
+            (shown.hardcover_signed_in, shown.hardcover_shelves)
+        };
+        if env_token().is_none() {
+            assert_eq!((shown(hardcover_auth::SCOPE), shown(before)), ((true, true), (true, false)));
+        }
         // the key just pasted is the one checked, though the catalogue is asked with the connection
         let both = Settings { hardcover_session: Some(session(None)), hardcover_token: Some("Bearer key".into()), ..Default::default() };
         assert_eq!((hardcover_key(&both).as_deref(), saved_hardcover_token(&both, 4_000).as_deref()), (Some("key"), Some("hc_at_1")));

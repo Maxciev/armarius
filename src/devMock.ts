@@ -1637,14 +1637,14 @@ export function installDevMock() {
             };
           });
           signInGivenUp = null;
-          if (approved) Object.assign(settings, { hardcoverSignedIn: true, hardcoverAccount: "lectrice", hardcoverSignInEnded: false, hasHardcoverToken: true });
+          if (approved) Object.assign(settings, { hardcoverSignedIn: true, hardcoverAccount: "lectrice", hardcoverSignInEnded: false, hasHardcoverToken: true, hardcoverShelves: true });
           return { ...settings };
         }
         case "cancel_hardcover_sign_in":
           signInGivenUp?.();
           return null;
         case "hardcover_sign_out":
-          Object.assign(settings, { hardcoverSignedIn: false, hardcoverAccount: null, hasHardcoverToken: settings.hardcoverKeySaved });
+          Object.assign(settings, { hardcoverSignedIn: false, hardcoverAccount: null, hasHardcoverToken: settings.hardcoverKeySaved, hardcoverShelves: settings.hardcoverKeySaved });
           return { ...settings };
         case "set_preferred_store":
           settings.preferredStore = (args?.store as string | null) ?? null;
