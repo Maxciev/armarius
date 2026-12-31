@@ -386,10 +386,6 @@ Avec le build d'essai et Claude Desktop. Paramètres › « Assistant », « Lai
 - [ ] **F24 [M]** **Remercier ISFDB.** Le premier point est bon (31 décembre) ; **pour vérifier que c'est bien notre fichier qui est lu** : `%APPDATA%\app.armarius\isfdb\series-v1-2026-12-26.db` (51 Mo, arrivé le 31 décembre à 09 h 15) est le fichier fait de la sauvegarde d'ISFDB du 26 décembre et téléchargé d'armarius.app ; le code ne demande plus aucune page à isfdb.org, et sans ce fichier une proposition dit « ISFDB n'a pas répondu ». Reste :
   1. Écrire à ISFDB pour les remercier, et leur demander si la mention de Paramètres › « À propos » leur convient. Ne pas leur demander d'exception à leur contrôle anti-robots.
   - **Bon si :** le message est parti. La tâche planifiée « Armarius : refaire le fichier ISFDB » refait le fichier le 1er de chaque mois, et c'est vous qui envoyez `releases/isfdb/`, `v1.json` en dernier.
-- [x] **F25 [M]** **Les droits d'Armarius chez Hardcover.** Fait le 31 décembre : la page d'accord de Hardcover, ouverte par vous, montre les cinq droits demandés, `read:library` et `write:library` compris, sous le nom « Armarius ». Une session les a ajoutés à `SCOPE` (pull request 388) ; reste à se reconnecter une fois (F25b).
-  1. Dans l'inscription d'Armarius chez Hardcover (celle du 27 novembre, au nom d'« Armarium »), ajoutez les droits `read:library` et `write:library`.
-  2. Dites-le à une session : elle les ajoute alors à `SCOPE` (`src-tauri/src/hardcover_auth.rs`). **Dans cet ordre seulement** : demandés avant d'être accordés, ils casseraient la connexion de tout le monde.
-  - **Bon si :** les deux droits paraissent dans l'inscription. D'ici là, seule une clé personnelle ouvre les étagères (F26).
 - [ ] **K2 [M]** **Publier la page du guide sur l'assistant**, après H9 : dites « oui » à la session du site, qui l'ajoute.
 - [ ] **K6 [M]** **La marque à l'INPI** : ARMARIUS, classes 9 et 42. Sur inpi.fr, « Déposer une marque ».
 - [ ] **M-IT2 [M]** **Les conditions d'OPAC SBN.**
