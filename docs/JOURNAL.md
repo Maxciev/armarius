@@ -6496,6 +6496,19 @@ The times are one run each, on a computer where other sessions were compiling: t
 
 **Not tried**: Linux and the Mac (their jobs run it); `tauri dev` and the application's window; a debugger; a release build, whose settings are not touched; how long a session takes to build in a worktree another left full, against one emptied by `cargo clean -p armarius`. A shared cache of what is compiled (`sccache`) would save time and no room: not installed, not tried.
 
+### The work folders: 549 GB, most of it copies the runs left (2026-12-31)
+
+Asked by the maintainer a day after the build folders: what is too much on D:, and whether the way of working now keeps the disk.
+
+- **The build folders, a day on** `[measured]`. 62.2 GB in 31 checkouts, where 29 held 673.4 GB the day before. The worktrees of the sessions merged since are gone with their sessions; the four the application still held weighed 2.1 to 2.5 GB each, which is what `cargo clean -p armarius` leaves: the rule of the day before is followed. 46.7 of the 62 GB were the trial build's (`work/night/src`), 42.3 of them a build of the tests that nothing there uses.
+- **`D:/Armarius/work`** `[measured]`. 13.4 million files in 122 folders, one a session: 1,996 GB by their sizes added up, **549.5 GB on the disk**, each file counted once. The 18 copies of the library of 100,000 books are hard links to `s26/w/` (sessions 36 and 43 said how they made theirs): 1,280 GB by sizes, 3.7 GB on the disk, and 4 GB a set with its data folder. What weighed was smaller and more numerous: 310 copies of the library of 1,000 books, 191.5 GB (`pages`, `look` and `first` of `window-run.mjs` take a whole copy at every run, 0.7 GB, and nothing removes it), and the data folders, the index and the thumbnails, some 190 GB by sizes.
+- **Removed**. The Rust build folders left in the work folders (the trial build's `debug`, those of `s41`, `s40` and `s34`): 40.2 GB. Then, the maintainer asked and choosing among three: the 231 copies of the library of 1,000 books that the runs of pictures left in the work folders of sessions ended before 2026-12-28, with the `data`, `measure` and `webview` folders beside each, 690 folders, **173.1 GB**. D: had 727.4 GB free before, 940.6 GB after.
+- **Left**: `s26/w/`, read and counted again afterwards (3,202 and 31,984 files at 1,000 and 10,000 books, as before); the 18 sets of 100,000 books with their index, the maintainer's choice; the 17 sets of 1,000 books laid out for `window-run.mjs`; `s27`; the trial build and its `release` folder; the 26 folders written since 2026-12-28, whose sessions may still be at work; every table, picture and log.
+
+**From now on** (CLAUDE.md, "The user's books, and what a run leaves"): the made-up libraries exist once, in `s26/w/`; a copy of the large ones is made of hard links; what a run copied is removed once the pull request is merged, the tables and the pictures kept.
+
+**Not done**: the runs still leave their copy, and it is the rule that asks the session to remove it. A run that removes its own copy when it ends well is a change to `window-run.mjs`, not made here. **Not touched**: the sessions' temporary folders on C: (25.8 GB, of which one output of a background command, 5.2 GB); seven worktrees of agents, from 2026-12-04 to 12-29; 437 local branches, 412 of them merged. **Not tried**: a start of the window on one of the 18 sets left, to see that it still opens.
+
 ### The design of the window, audited (2026-12-28 to 30)
 
 Asked by the maintainer: an audit of the design of the application, step by step, each step read by them before the next. Nothing of the application was changed. The page is [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 48 findings in eight lots, each with its correction and what was seen, measured or only thought.
