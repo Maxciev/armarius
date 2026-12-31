@@ -3686,7 +3686,7 @@ Written on 2026-12-28, on the maintainer's word of that evening: six fields of w
 
 A session reads those and the files they name, not the whole of this page nor of the journal.
 
-**What this does to version 1.0** is in AFTER-1.0.md: in `main` on the maintainer's word; the branch `before-the-six-fields` keeps the last commit before any of it; whether 1.0 holds them is the maintainer's to say (the check-list, A9).
+**What this does to version 1.0** is in AFTER-1.0.md: in `main` on the maintainer's word; the branch `before-the-six-fields` keeps the last commit before any of it; 1.0 holds them, said by the maintainer on 2026-12-31 (the check-list, A9).
 
 The rules, beside those of `CLAUDE.md`:
 
