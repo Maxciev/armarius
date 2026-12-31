@@ -6762,6 +6762,35 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `m
 
 **Not tried**: a Mac and Linux; a screen at 60 Hz; 100,000 books; a real library; the feel of it in the hand.
 
+### The leftovers of the design audit (2026-12-31)
+
+What the eight lots of [DESIGN-AUDIT.md](DESIGN-AUDIT.md) named and did not fix. Each was measured on `main` at `2924486f` first, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars; 130 % is a viewport divided by 1.3. All seven still stood.
+
+| | before | after |
+| --- | --- | --- |
+| Last star past the form at 400 px, Russian, 100 % / 130 % | 52 / 98 px | 0 / 0 |
+| Handle of a column on its head, the weakest theme | 1.26 (light) | 3.17 (light Terminal) |
+| Library's head at 400 by 600, 130 % | 180 px | 118 (126 in Korean and Chinese) |
+| Title lowered by a book begun, 400 px, 130 % | 50 px in ten languages | 0 in the 17 |
+| Series' name under a cover, light oak, first column / others | 3.28 / 3.82 | 5.25 / 5.51 |
+| Title under a cover, light oak, first column / others | 4.29 / 4.81 | 4.62 / 4.81 |
+| Foot of the selection bar from the menu, The Grid / Omarchy | 30 / 32 px under | 30 / 28 px above |
+
+- **The handles, theme by theme**: light 1.26 → 3.69, dark 1.38 → 4.03, light oak 3.22 → 3.60, Terminal 5.54 → 4.75, light Terminal 2.05 → 3.17, Omarchy 1.50 → 3.70, The Grid 4.61 → 4.28, Neon City 4.16 → 6.62, Grimoire 1.60 → 3.39. The mark was a line of the theme; it is made from its secondary ink. A test computes it in every theme there is.
+- **The form left for another page** (`leavingForm.ts`): the page says what to ask while its form is open, and `setView` asks it. So everything that shows another page asks, not the menu alone. In the search box, a refusal puts back the words that were there. Nothing is asked of a form being saved.
+- **The contrast on oak** is that of the darkest hundredth of the pixels behind the words, at three heights of the wall. The 4.29 written by lot E is the title's figure in the first column, in the upright's shadow; the names were lower. On a light bookcase of wood or metal they take the title's ink, and that shadow goes from 0.44 to 0.30. Birch and aluminium: 5.20 at the least. **Cherry**: names 4.65, but titles 4.21 (3.98 before), already in black. Left.
+- **A loop met on the way.** With the view folded, the head is 8 px lower; in Ukrainian at 400 by 600 that took the scroll bar away, the 12 px given back unfolded the head, the bar came back, and React stopped the page. The room is now held until more than a scroll bar's width is gained (`settledRoom`).
+- **axe 4.14.1** on the reader, a book open, at 1,280 and 400 px: no violation; with the landmark taken away again, `region` on the strip.
+- **Omarchy's line under a title (lot B) is not changed.** Over the wall, 437 of 462 lines are cut at 13 px. At 12 px, or at 13 px with letters closer by 0.045em, 185 of 480 (the rows drawn on the way are not quite the same from one run to the next). Pictures of both were sent to the maintainer.
+
+**Held by** tests that read the style in force or the page drawn; sixteen of them fail on the code before. The window's first file: 532.92 kB.
+
+**Looked at**: light, dark and light oak, The Grid and Omarchy, in English and German, for the form, the head and its "⋯", Settings and the selection bar, mostly at 400 by 600; the wall in light oak at the three sizes; Settings at 1,280 by 820 and 900 by 600.
+
+**Seen, and left**: the dialog that edits several books takes 1 for a first number that is none, without a word (`EditDialog.tsx`).
+
+**Not tried**: Armarius's own window, WebKit (Mac, Linux), a screen reader, a real finger.
+
 ### What is a button, and whole covers: lot B and C8 of the design audit (2026-12-30)
 
 The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `main` at `8e946391`, which is "before" below. Ten plates of pictures, before and after, were shown to the maintainer before anything was committed: a book's page, the selection bar, the reader's bar and Settings in light, dark, light oak, light Terminal and Omarchy; the links, the states and the messages; the 13 px on the wall, the table and a book's page in French and in German; the wall at three sizes. The answer was yes, as it was.

@@ -230,6 +230,20 @@ Left as decided: Enter on a cover plays the same 150 ms as the mouse (the sheet 
 - None of it plays when the system asks for less movement.
 - Not tried: a Mac, Linux, a screen at 60 Hz, 100,000 books.
 
+### Leftovers of the lots
+
+What the lots named under "Left" and did not fix.
+
+**Done on 2026-12-31**, all but the last (the [journal](JOURNAL.md), "The leftovers of the design audit"). All seven still stood on `main` at `2924486f`.
+
+1. **Lot A, the edit form.** A number of the series or of the cycle that is none is said beside its box, and nothing is sent. The menu and the search box ask before what was typed is lost. The five stars stay in the form at 400 px (52 px past it in Russian, 0 now). axe reports nothing in the reader at 1,280 and 400 px: the strip of the tabs is a landmark.
+2. **Lot C, the columns' handles**: 3.17 to 1 at the least in every theme, for 1.26.
+3. **Lot D, the small window.** At 400 by 600 and 130 %, the controls hold on one row (head 180 px high, now 118 to 126): the view goes in the "⋯" last. "Continue" says less where it has no room: the title moves by 0 px in the 17 languages, for 50 in ten of them.
+4. **Lot E, light oak**: the series' names are at 5.25 to 1 at the least (3.28), the titles at 4.62 (4.29). **Left**: in the light cherry bookcase the titles are at 4.21, already in black; its shelves' shadow would have to be lighter.
+5. **Lot F**: the text to copy for a theme stands between two lines, on the panel's ground.
+6. **Lot H, the selection bar**: 30 px above the menu in The Grid, for 30 under it; Omarchy had the same fault (32 under, 28 above now).
+7. **Lot B, Omarchy's line under a title: waits for the maintainer.** On the preview's wall, 437 of 462 are cut at 13 px. Two ways, shown in pictures, each leave 185 of 480: 12 px for that line, or 13 px with its letters closer (-0.045em). Nothing is changed.
+
 ## Decided by the maintainer (29 December 2026)
 
 1. The wall shows its covers whole (C8).
@@ -252,7 +266,7 @@ On pictures of each choice, today and changed (the change injected in the previe
 
 ## Open, for the maintainer
 
-Nothing: the six questions of the report were answered on 30 December.
+One: Omarchy's line under a title, 12 px or 13 px with closer letters (leftover 7). The six questions of the report were answered on 30 December.
 
 ## Not tried
 
