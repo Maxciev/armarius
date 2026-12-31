@@ -264,7 +264,6 @@
     .reading-panel,
     .reading-passage,
     .reading-toc-item,
-    .theme-prompt,
     .group-fold,
     .group-label,
     .filter-panel,
@@ -447,9 +446,11 @@
   max-height: 16rem;
   overflow: auto;
   margin: 0;
-  padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
-  background: var(--surface-2);
+  /* (between two lines, on the panel's own ground: a page has one level of panel) */
+  padding: var(--space-5) 0;
+  border-block: 1px solid var(--line-strong);
   font: var(--text-s)/1.5 var(--font-mono);
+}
+.theme-ai .theme-prompt {
+  margin-block: var(--space-4);
 }

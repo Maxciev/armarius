@@ -49,7 +49,7 @@ const ROOMY: Room = { over: false, before: false, after: false, tight: false };
 export function ReadingTabs({ lib, books, active, page, progress, onSelect, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
-  const strip = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLElement>(null);
   const row = useRef<HTMLDivElement>(null);
   useMoreAcross(row);
 
@@ -165,7 +165,8 @@ export function ReadingTabs({ lib, books, active, page, progress, onSelect, onCl
   const place = (at: number) => ({ gridColumn: String(at + 1), gridRow: "1" });
 
   return (
-    <div ref={strip} className="tabs" data-tight={room.tight || undefined} onBlur={onBlur}>
+    // (a landmark: what is on screen is in one, over the page as beside the menu)
+    <nav ref={strip} className="tabs" aria-label={t("reading.tabs")} data-tight={room.tight || undefined} onBlur={onBlur}>
       {room.over ? (
         <button type="button" className="tabs-more" tabIndex={-1} aria-hidden="true" disabled={!room.before} onClick={() => turn(-1)}>
           ‹
@@ -256,6 +257,6 @@ export function ReadingTabs({ lib, books, active, page, progress, onSelect, onCl
           ›
         </button>
       ) : null}
-    </div>
+    </nav>
   );
 }

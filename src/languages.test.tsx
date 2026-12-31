@@ -65,8 +65,10 @@ describe("a line written from the right", () => {
     const rules = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
     const apart = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /letter-spacing:\s*-?[\d.]*[1-9]/.test(body)).map(([, selector]) => selector.trim().replace(/\s+/g, " "));
     expect(rules).toMatch(/:root\[data-apart="all"\]:lang\(ar\) \* \{\s*letter-spacing: normal !important/);
-    // each of the others is a title or a table's head, which one rule puts right for Arabic
-    for (const selector of apart) for (const one of selector.split(",")) expect(/[^\s>]+$/.exec(one.trim())?.[0], selector).toMatch(/^(h1|h2|h3|th)$/);
+    // each of the others leaves Arabic out itself, or is a title or a table's head, which one rule
+    // puts right for Arabic
+    const leavesArabic = (selector: string) => selector.split(",").every((one) => /^:root(?:\[[^\]]*\])*:not\(:lang\(ar\)\) /.test(one.trim()));
+    for (const selector of apart.filter((selector) => !leavesArabic(selector))) for (const one of selector.split(",")) expect(/[^\s>]+$/.exec(one.trim())?.[0], selector).toMatch(/^(h1|h2|h3|th)$/);
     expect(rules).toMatch(/:root:lang\(ar\) :is\(h1, h2, h3, th\) \{\s*letter-spacing: normal/);
     // a theme's drawing sets its letters apart through named values alone, each made of one of three it takes back for Arabic
     const blocks = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
@@ -78,7 +80,7 @@ describe("a line written from the right", () => {
     const set = blocks.filter((block) => block !== back).flatMap(({ body }) => [...body.matchAll(/(--[\w-]+-tracking):\s*([^;]+);/g)].map(([, name, value]) => ({ name, value })));
     expect(set.length).toBeGreaterThan(4);
     for (const { name, value } of set) expect(value, name).toMatch(/^(?:var\(--set-[a-z]+\)|var\(--[a-z]+-tracking\)|min\(var\(--(?:title|control)-tracking\), [\d.]+em\))$/);
-    for (const { selector, body } of blocks.filter((block) => /^:root\[data-/.test(block.selector)))
+    for (const { selector, body } of blocks.filter((block) => /^:root\[data-/.test(block.selector) && !leavesArabic(block.selector)))
       for (const [, value] of body.matchAll(/letter-spacing:\s*([^;]+);/g)) expect(value, selector).toMatch(/^(?:normal( !important)?|0|(?:calc\([\d.]+ \* )?var\(--[a-z]+-tracking\)\)?)$/);
   });
 });

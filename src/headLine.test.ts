@@ -3,7 +3,7 @@
 // trial of 0.9.0 on 2026-12-20, at 900 px), and a low window keeps the head on one row (lot D of
 // `docs/DESIGN-AUDIT.md`).
 import { describe, expect, it } from "vitest";
-import { headLayout, lineWidth, WHOLE, type HeadMeasure } from "./headLine";
+import { headLayout, lineWidth, settledRoom, WHOLE, type HeadMeasure } from "./headLine";
 import { stylesheet } from "./testing/stylesheet";
 
 /** The head's parts as measured in a browser, in French. */
@@ -33,17 +33,30 @@ describe("the Library's head", () => {
     expect(headLayout(low(348, { title: 152 }))).toEqual({ rows: 2, fold: 2, plus: true, wrapped: false });
   });
 
+  it("folds the view too, last, rather than put the filters on a second row (400 by 600, the interface at 130 %)", () => {
+    expect(headLayout(low(268))).toEqual({ rows: 2, fold: 3, plus: true, wrapped: false });
+    expect(headLayout(tall(268))).toEqual({ rows: 2, fold: 3, plus: true, wrapped: false });
+  });
+
   it("goes on several rows when even the line folded is too long, instead of past the page's edge", () => {
-    expect(headLayout(low(268))).toEqual({ rows: 2, fold: 2, plus: true, wrapped: true });
+    expect(headLayout(low(268, { filters: 260 }))).toEqual({ rows: 2, fold: 3, plus: true, wrapped: true });
+  });
+
+  it("does not go back and forth with the scroll bar its own height brings and takes away", () => {
+    // (Ukrainian, 400 by 600: folded for 348 the head is shorter, the bar goes, there are 360)
+    expect(settledRoom(360, 348)).toBe(348);
+    expect(settledRoom(348, 360)).toBe(348);
+    expect(settledRoom(400, 348)).toBe(400);
+    expect(settledRoom(360, null)).toBe(360);
   });
 
   it("never asks for more room than there is", () => {
     for (const low of [true, false])
-      for (let room = 345; room < 1200; room += 7) {
+      for (let room = 270; room < 1200; room += 7) {
         const m = { ...tall(room), low };
         const { rows, fold, plus, wrapped } = headLayout(m);
         expect(wrapped, `${room}`).toBe(false);
-        const controls = lineWidth([m.view, ...(fold < 2 ? [m.order] : []), fold ? m.more : m.group, m.filters], m.between);
+        const controls = lineWidth([...(fold < 3 ? [m.view] : []), ...(fold < 2 ? [m.order] : []), fold ? m.more : m.group, m.filters], m.between);
         const add = plus ? m.plus : m.add;
         expect(rows === 1 ? lineWidth([m.title, controls, add], m.gap) : Math.max(controls, lineWidth([m.title, add], m.gap)), `${room}`).toBeLessThanOrEqual(room + 1);
       }

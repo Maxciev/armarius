@@ -21,6 +21,10 @@ use tokio_util::sync::{CancellationToken, DropGuard};
 
 /// The longest a call lasts: some assistants give one up after thirty seconds.
 pub(super) const LONGEST_CALL: Duration = Duration::from_secs(25);
+/// How long the server lets one last. The tests let it take longer: what they look at is the answer,
+/// and on a computer of GitHub's whose disk stood still, an order of sixty books, each written down
+/// to the disk, went past the twenty-five seconds. (That a call is stopped is tried in `caller.rs`.)
+const LASTS: Duration = if cfg!(test) { Duration::from_secs(120) } else { LONGEST_CALL };
 /// The most of an error's detail that is given, in characters.
 const LONGEST_DETAIL: usize = 2_000;
 /// How long an assistant may keep the list of tools: it changes with Armarius's version only.
@@ -226,7 +230,7 @@ impl ServerHandler for Server {
         };
         let caller = Caller::new(self.shared.clone(), self.connection, &self.places);
         let answer = tokio::select! {
-            answer = caller.answered(&self.places, tool, request.arguments.unwrap_or_default(), LONGEST_CALL) => answer,
+            answer = caller.answered(&self.places, tool, request.arguments.unwrap_or_default(), LASTS) => answer,
             // (the assistant says it no longer waits for it)
             () = context.ct.cancelled() => Err(AppError::new("cancelled", "")),
         };
