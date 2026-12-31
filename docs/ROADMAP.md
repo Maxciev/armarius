@@ -210,6 +210,7 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 - A book that holds several volumes and that no source knows under the title owned: said by the user, in "Organize this series".
 - Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
 - "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings (with the connector: sessions C4 and C6), a whole cycle renumbered at once (with the connector: sessions C15 and C16).
+- Wikidata asked online when organizing, for a book not in English that no source put in a series (the maintainer's yes of 2026-12-31, K14 of the check-list). With it: the rule that tells a publisher's collection from a series (5 of the 18 series of the trial were collections), and a trial on real books in Portuguese. No first title of a translation is taken from it, and no file of it is published on armarius.app (the journal, "Wikidata and Wikipedia as a file on armarius.app").
 - A converted copy made again when its source or the card changes.
 - Covers: an estimate of the time left, how many are worked on at once, one process for a whole batch, a smaller engine.
 
