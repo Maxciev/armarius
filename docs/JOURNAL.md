@@ -6496,6 +6496,30 @@ The times are one run each, on a computer where other sessions were compiling: t
 
 **Not tried**: Linux and the Mac (their jobs run it); `tauri dev` and the application's window; a debugger; a release build, whose settings are not touched; how long a session takes to build in a worktree another left full, against one emptied by `cargo clean -p armarius`. A shared cache of what is compiled (`sccache`) would save time and no room: not installed, not tried.
 
+### What was taken from gstack's way with Capy: a scorecard, and lines answered in one word (2026-12-31)
+
+Asked by the maintainer: what Capy (capy.ai: one cloud machine for each agent's thread, and a "Captain" that directs a crew of them) and gstack's page on it (`capy/README.md` in `garrytan/gstack`) would bring here. Read: Capy's site, its prices and its documentation, and that page. Capy itself was not tried.
+
+- **Not taken: Capy.** Its cloud machines are Ubuntu: the real window, the reader in a hand and the signing stay on the maintainer's computer. It takes a ChatGPT, Copilot or SuperGrok subscription and no Claude one, so Claude is paid there at the list price (Opus 5.6: $4 and $20 a million tokens). gstack's page gives a median of $30.68 a pull request: `[thought]` some $10,000 for December's here, an order of size, what a session here uses not being measured.
+- **Its rules are ours**, nearly word for word: a plan first, one branch a thread, whoever writes a change merges it at its own green head (`--match-head-commit`), a second reader for what cannot be undone. Two are looser and were not taken: a red test run once more and noted as failing now and then, and a red `main` put right by taking the change back.
+- **Taken, 1: `scripts/scorecard.mjs`**, run by hand, which asks GitHub through `gh` and writes nothing. `[measured]` on 2026-12-31, the four weeks from 2026-12-07:
+
+  | Week of | Merged | Open, median | Nine in ten under | Take another back | `main` turned red | Runs run again |
+  |---|--:|--:|--:|--:|--:|--:|
+  | 2026-12-07 | 54 | 0.6 h | 3.9 h | 0 | 0 | 0 |
+  | 2026-12-14 | 39 | 0.4 h | 1.6 h | 0 | 0 | 1 |
+  | 2026-12-21 | 117 | 0.3 h | 1.2 h | 0 | 6 | 5 |
+  | 2026-12-28 (to the 31st) | 127 | 0.9 h | 2.6 h | 0 | 2 | 1 |
+
+  What nobody had counted: `main` turned red 8 times, 3 of them by `checks`, which had been green on the pull request (4 by the Mac job, 1 by Linux), and stayed red from 0.2 h to 36.4 h. Of the 76 runs GitHub calls failed in those weeks, 51 had no job that failed: the Mac job was stopped, GitHub having no Mac to lend. The scorecard does not count those as red. gstack's page gives for its own repository, over 14 days of October, 98.5 pull requests a week and a median of 5.6 h open: not the same thing measured (its pull requests have a median of 422 changed lines; ours were not sized).
+- **Taken, 2: a line left to the maintainer is answered in one word** (CLAUDE.md, "What waits for the maintainer", and the check-list's first lines). The eight choices open in the check-list say their question, what is recommended and why, and what a yes sets off: A9, F16, K9, M-NWR2, M-NWR5 and M-EV6 written again, K12 and K13 new. The scorecard names the open choices, and its test refuses one that lacks a part. The recommendations are this session's: they decide nothing.
+- **K9, seen while writing it**: the six worktrees whose build folders it named are gone; `work\night\src` and `work\s41` remain.
+- **Left to the maintainer**: K12 (a session started each Monday by a scheduled task, for the tests that fail now and then) and K13 (five changes read by a model of another family as well, to count what it finds).
+
+**Not done.** The 71 other open lines of the maintainer are trials by hand and were left as they are: what each must show is in the audit or known to the maintainer, and a session that guessed it would have changed what they ask. The roadmap had no line for any of this and gains none.
+
+**Not tried.** The scorecard on another repository, or with `gh` signed out for real: "unavailable" is seen by its test only. A change taken back by hand under another title is not seen. Runs run again are counted on `main`, not on the pull requests. Past 1,000 pull requests or runs in the window it says "incomplete" and does not ask for the rest.
+
 ### The design of the window, audited (2026-12-28 to 30)
 
 Asked by the maintainer: an audit of the design of the application, step by step, each step read by them before the next. Nothing of the application was changed. The page is [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 48 findings in eight lots, each with its correction and what was seen, measured or only thought.
