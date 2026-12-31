@@ -137,6 +137,33 @@ describe("what is pressed", () => {
   });
 });
 
+describe("the words under the covers of a bookcase", () => {
+  it("are all in the title's ink on a light one, where they stand in the shelves' shadow", () => {
+    // (light oak, on its darkest grain in that shadow: the series was at 3.3 to 1 beside the upright,
+    // at 3.8 elsewhere, in the secondary ink made for the bare wood)
+    document.body.innerHTML = '<div class="cover-grid shelves"><span class="book-title"></span><span class="book-sub"></span></div>';
+    const root = document.documentElement;
+    const ink = () => inForce(document.querySelector(".book-sub")!, ["color"]);
+    const { theme } = root.dataset;
+    try {
+      for (const furniture of ["wood", "metal"]) {
+        Object.assign(root.dataset, { furniture, theme: "light" });
+        expect(ink(), furniture).toBe("var(--ink)");
+        root.dataset.theme = "dark";
+        expect(ink(), furniture).toBe("var(--muted)");
+      }
+      delete root.dataset.furniture;
+      root.dataset.theme = "light";
+      expect(ink()).toBe("var(--muted)");
+    } finally {
+      delete root.dataset.furniture;
+      if (theme === undefined) delete root.dataset.theme;
+      else root.dataset.theme = theme;
+      document.body.innerHTML = "";
+    }
+  });
+});
+
 describe("a book not rated", () => {
   it("is said so by its stars, in words, until it has a rating", async () => {
     const { user } = await open();

@@ -6512,13 +6512,25 @@ Asked by the maintainer: what Capy (capy.ai: one cloud machine for each agent's 
   | 2026-12-28 (to the 31st) | 127 | 0.9 h | 2.6 h | 0 | 2 | 1 |
 
   What nobody had counted: `main` turned red 8 times, 3 of them by `checks`, which had been green on the pull request (4 by the Mac job, 1 by Linux), and stayed red from 0.2 h to 36.4 h. Of the 76 runs GitHub calls failed in those weeks, 51 had no job that failed: the Mac job was stopped, GitHub having no Mac to lend. The scorecard does not count those as red. gstack's page gives for its own repository, over 14 days of October, 98.5 pull requests a week and a median of 5.6 h open: not the same thing measured (its pull requests have a median of 422 changed lines; ours were not sized).
-- **Taken, 2: a line left to the maintainer is answered in one word** (CLAUDE.md, "What waits for the maintainer", and the check-list's first lines). The eight choices open in the check-list say their question, what is recommended and why, and what a yes sets off: A9, F16, K9, M-NWR2, M-NWR5 and M-EV6 written again, K12 and K13 new. The scorecard names the open choices, and its test refuses one that lacks a part. The recommendations are this session's: they decide nothing.
-- **K9, seen while writing it**: the six worktrees whose build folders it named are gone; `work\night\src` and `work\s41` remain.
+- **Taken, 2: a line left to the maintainer is answered in one word** (CLAUDE.md, "What waits for the maintainer", and the check-list's first lines). The seven choices open in the check-list say their question, what is recommended and why, and what a yes sets off: A9, F16, M-NWR2, M-NWR5 and M-EV6 written again, K12 and K13 new. The scorecard names the open choices, and its test refuses one that lacks a part. The recommendations are this session's: they decide nothing.
+- **K9** was written so too, then closed the same day by the session of the work folders (below), at the maintainer's word: the line kept is that session's.
 - **Left to the maintainer**: K12 (a session started each Monday by a scheduled task, for the tests that fail now and then) and K13 (five changes read by a model of another family as well, to count what it finds).
 
-**Not done.** The 71 other open lines of the maintainer are trials by hand and were left as they are: what each must show is in the audit or known to the maintainer, and a session that guessed it would have changed what they ask. The roadmap had no line for any of this and gains none.
+**Not done.** The 72 other open lines of the maintainer are trials by hand and were left as they are: what each must show is in the audit or known to the maintainer, and a session that guessed it would have changed what they ask. The roadmap had no line for any of this and gains none.
 
 **Not tried.** The scorecard on another repository, or with `gh` signed out for real: "unavailable" is seen by its test only. A change taken back by hand under another title is not seen. Runs run again are counted on `main`, not on the pull requests. Past 1,000 pull requests or runs in the window it says "incomplete" and does not ask for the rest.
+### The work folders: 549 GB, most of it copies the runs left (2026-12-31)
+
+Asked by the maintainer a day after the build folders: what is too much on D:, and whether the way of working now keeps the disk.
+
+- **The build folders, a day on** `[measured]`. 62.2 GB in 31 checkouts, where 29 held 673.4 GB the day before. The worktrees of the sessions merged since are gone with their sessions; the four the application still held weighed 2.1 to 2.5 GB each, which is what `cargo clean -p armarius` leaves: the rule of the day before is followed. 46.7 of the 62 GB were the trial build's (`work/night/src`), 42.3 of them a build of the tests that nothing there uses.
+- **`D:/Armarius/work`** `[measured]`. 13.4 million files in 122 folders, one a session: 1,996 GB by their sizes added up, **549.5 GB on the disk**, each file counted once. The 18 copies of the library of 100,000 books are hard links to `s26/w/` (sessions 36 and 43 said how they made theirs): 1,280 GB by sizes, 3.7 GB on the disk, and 4 GB a set with its data folder. What weighed was smaller and more numerous: 310 copies of the library of 1,000 books, 191.5 GB (`pages`, `look` and `first` of `window-run.mjs` take a whole copy at every run, 0.7 GB, and nothing removes it), and the data folders, the index and the thumbnails, some 190 GB by sizes.
+- **Removed**. The Rust build folders left in the work folders (the trial build's `debug`, those of `s41`, `s40` and `s34`): 40.2 GB. Then, the maintainer asked and choosing among three: the 231 copies of the library of 1,000 books that the runs of pictures left in the work folders of sessions ended before 2026-12-28, with the `data`, `measure` and `webview` folders beside each, 690 folders, **173.1 GB**. D: had 727.4 GB free before, 940.6 GB after.
+- **Left**: `s26/w/`, read and counted again afterwards (3,202 and 31,984 files at 1,000 and 10,000 books, as before); the 18 sets of 100,000 books with their index, the maintainer's choice; the 17 sets of 1,000 books laid out for `window-run.mjs`; `s27`; the trial build and its `release` folder; the 26 folders written since 2026-12-28, whose sessions may still be at work; every table, picture and log.
+
+**From now on** (CLAUDE.md, "The user's books, and what a run leaves"): the made-up libraries exist once, in `s26/w/`; a copy of the large ones is made of hard links; what a run copied is removed once the pull request is merged, the tables and the pictures kept.
+
+**Not done**: the runs still leave their copy, and it is the rule that asks the session to remove it. A run that removes its own copy when it ends well is a change to `window-run.mjs`, not made here. **Not touched**: the sessions' temporary folders on C: (25.8 GB, of which one output of a background command, 5.2 GB); seven worktrees of agents, from 2026-12-04 to 12-29; 437 local branches, 412 of them merged. **Not tried**: a start of the window on one of the 18 sets left, to see that it still opens.
 
 ### The design of the window, audited (2026-12-28 to 30)
 
@@ -6778,13 +6790,44 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `m
 
 **`window-run.mjs time`** gives, with each page opened, the frames of the half second after it, and times the bar, a dialog and a message, come and gone. `--only-pages` times only these.
 
-**Tests**: `movement.test.tsx` (new, 16), which reads the style in force with lot E's tool: 10 fail on `main`'s code, the six others hold what must not break (nothing plays with less movement, nothing is left behind). Two of `systemAsks.test.tsx` were written again for the new rules.
+**Tests**: `movement.test.tsx` (new, 16), which sixteen of them fail on the code before, and the one of Omarchy's line. with lot E's tool: 10 fail on `main`'s code, the six others hold what must not break (nothing plays with less movement, nothing is left behind). Two of `systemAsks.test.tsx` were written again for the new rules.
 
 **Looked at** in the preview: light, dark, oak, The Grid and Neon City, over 1,280 by 820, 900 by 600 and 400 by 600, not every theme at every size; in English, and in German for four of them; by the mouse and by Enter.
 
 **Seen, not touched**: in The Grid at 400 by 600, the foot of the selection bar is under the menu's bar (30 px), on `main` too.
 
 **Not tried**: a Mac and Linux; a screen at 60 Hz; 100,000 books; a real library; the feel of it in the hand.
+
+### The leftovers of the design audit (2026-12-31)
+
+What the eight lots of [DESIGN-AUDIT.md](DESIGN-AUDIT.md) named and did not fix. Each was measured on `main` at `2924486f` first, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars; 130 % is a viewport divided by 1.3. All seven still stood.
+
+| | before | after |
+| --- | --- | --- |
+| Last star past the form at 400 px, Russian, 100 % / 130 % | 52 / 98 px | 0 / 0 |
+| Handle of a column on its head, the weakest theme | 1.26 (light) | 3.17 (light Terminal) |
+| Library's head at 400 by 600, 130 % | 180 px | 118 (126 in Korean and Chinese) |
+| Title lowered by a book begun, 400 px, 130 % | 50 px in ten languages | 0 in the 17 |
+| Series' name under a cover, light oak, first column / others | 3.28 / 3.82 | 5.25 / 5.51 |
+| Title under a cover, light oak, first column / others | 4.29 / 4.81 | 4.62 / 4.81 |
+| Foot of the selection bar from the menu, The Grid / Omarchy | 30 / 32 px under | 30 / 28 px above |
+
+- **The handles, theme by theme**: light 1.26 → 3.69, dark 1.38 → 4.03, light oak 3.22 → 3.60, Terminal 5.54 → 4.75, light Terminal 2.05 → 3.17, Omarchy 1.50 → 3.70, The Grid 4.61 → 4.28, Neon City 4.16 → 6.62, Grimoire 1.60 → 3.39. The mark was a line of the theme; it is made from its secondary ink. A test computes it in every theme there is.
+- **The form left for another page** (`leavingForm.ts`): the page says what to ask while its form is open, and `setView` asks it. So everything that shows another page asks, not the menu alone. In the search box, a refusal puts back the words that were there. Nothing is asked of a form being saved.
+- **The contrast on oak** is that of the darkest hundredth of the pixels behind the words, at three heights of the wall. The 4.29 written by lot E is the title's figure in the first column, in the upright's shadow; the names were lower. On a light bookcase of wood or metal they take the title's ink, and that shadow goes from 0.44 to 0.30. Birch and aluminium: 5.20 at the least. **Cherry**: names 4.65, but titles 4.21 (3.98 before), already in black. Left.
+- **A loop met on the way.** With the view folded, the head is 8 px lower; in Ukrainian at 400 by 600 that took the scroll bar away, the 12 px given back unfolded the head, the bar came back, and React stopped the page. The room is now held until more than a scroll bar's width is gained (`settledRoom`).
+- **axe 4.14.1** on the reader, a book open, at 1,280 and 400 px: no violation; with the landmark taken away again, `region` on the strip.
+- **Omarchy's line under a title (lot B)**: two ways were shown to the maintainer in pictures, 12 px, or 13 px with the letters closer by 0.045em; the second was chosen. The same 480 lines of the preview's wall, 1,280 px, French and German: 455 cut before, 185 after. At 900 px, 8 of 280 for 14; at 400 px, 14 of 144 for 17. It is asked for by `shape.size: small`, which Omarchy's dress alone has, so a theme's file that asks for small letters gets it too. Not in Arabic, whose letters join: 455, as before.
+
+**Held by** tests that read the style in force or the page drawn; sixteen of them fail on the code before. The window's first file: 532.92 kB.
+
+**Looked at**: Omarchy's wall in French and Japanese at 1,280 by 820 and in German at 400 by 600; light, dark and light oak, The Grid and Omarchy, in English and German, for the form, the head and its "⋯", Settings and the selection bar, mostly at 400 by 600; the wall in light oak at the three sizes; Settings at 1,280 by 820 and 900 by 600.
+
+**A test of the connector that failed once on GitHub**, on this very commit, whose other run was green: an assistant's order of sixty books went past the 25 seconds a call may last. In that run no test ended for 31 seconds. Each book proposed is written down to the disk, 61 files for the call: 1.6 s on this computer. Tried here with each writing held 0.43 s: the same refusal at 25.0 s; with the limit of the tests at 120 s, the call ends in 28.6 s and the test passes. The limit an assistant meets is still 25 seconds.
+
+**Seen, and left**: the dialog that edits several books takes 1 for a first number that is none, without a word (`EditDialog.tsx`).
+
+**Not tried**: Armarius's own window, WebKit (Mac, Linux), a screen reader, a real finger.
 
 ### What is a button, and whole covers: lot B and C8 of the design audit (2026-12-30)
 

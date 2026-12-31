@@ -171,6 +171,16 @@ describe("F1: one level of panel, and titles of the text's size", () => {
     expect(boxesInPanels()).toEqual([]);
   });
 
+  it("in Settings, the text to copy for a theme included", async () => {
+    await openPage(new Backend(madeUpBooks(12)), "Settings");
+    await waitFor(() => expect(document.querySelector(".panel .theme-prompt")).toBeTruthy());
+    expect(boxesInPanels().filter((name) => name.includes("theme-prompt"))).toEqual([]);
+    // (between two lines, on the panel's ground, with the panel's inks)
+    const text = document.querySelector(".theme-prompt")!;
+    expect(inForce(text, ["border-block"])).toBe("1px solid var(--line-strong)");
+    expect(inForce(text, ["background", "background-color"])).toBeNull();
+  });
+
   it("the title of a working panel is a step above its text, no more", async () => {
     await openPage(twins(new Backend(madeUpBooks(6))), "To organize");
     const title = await screen.findByRole("heading", { level: 2, name: "Duplicates" });
