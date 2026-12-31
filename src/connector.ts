@@ -14,10 +14,10 @@ import { onPhone } from "./phone";
 import type { ConnectorArea, ConnectorCall, ConnectorSettings, ConnectorState } from "./types";
 
 /** What an assistant may do, each its own switch, in the order they are shown. */
-export const CONNECTOR_AREAS: readonly ConnectorArea[] = ["library", "firstLines", "organize", "discover", "themes", "layout"];
+export const CONNECTOR_AREAS: readonly ConnectorArea[] = ["library", "firstLines", "fields", "organize", "discover", "themes", "layout"];
 
 /** The connector as it is until the user turns it on (and for a Rust side that does not say). */
-export const CONNECTOR_OFF: ConnectorSettings = { on: false, areas: { library: true, firstLines: true, organize: false, discover: false, themes: false, layout: false } };
+export const CONNECTOR_OFF: ConnectorSettings = { on: false, areas: { library: true, firstLines: true, fields: false, organize: false, discover: false, themes: false, layout: false } };
 
 // ---- Who is connected, and what was asked
 

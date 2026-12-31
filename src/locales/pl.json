@@ -1282,6 +1282,7 @@
     "areas": {
       "library": "Czytać bibliotekę",
       "firstLines": "Czytać pierwsze wiersze książki",
+      "fields": "Czytać zawartość Twoich własnych pól",
       "organize": "Porządkować książki",
       "discover": "Proponować książki do czytania",
       "themes": "Tworzyć motywy",
@@ -1290,6 +1291,7 @@
     "areaHints": {
       "library": "To, co jest na karcie każdej książki: tytuł, autorzy, seria, etykiety, daty. Nigdy sam plik.",
       "firstLines": "Aby sprawdzić, czy plik to właściwa książka. Te wiersze, najwyżej czterdzieści, trafiają do producenta asystenta.",
+      "fields": "To, co jest w nich zapisane przy każdej książce: miejsce, imię, notatka. Trafia to do producenta asystenta. Dopóki jest to wyłączone, asystent widzi najwyżej nazwy pól i może według nich szukać książek.",
       "organize": "Proponuje tytuły, autorów, serie i ich kolejność. Każdą propozycję przyjmujesz lub odrzucasz w „Do uporządkowania”. Źródła internetowe są pytane słowami, które on wybiera.",
       "discover": "Książki, których nie ma w Twojej bibliotece, pokazywane w „Brakujące książki”. Źródła internetowe są pytane słowami, które on wybiera.",
       "themes": "Wypróbowuje motyw w tym oknie. Zachowujesz go lub nie.",
@@ -1669,7 +1671,7 @@
   },
   "collect": {
     "title": "Uporządkuj książki z mojej biblioteki",
-    "limits": "Na razie źródła są przeszukiwane po angielsku: książki w innych językach dostają mniej odpowiedzi. Armarius pyta Hardcover tylko wtedy, gdy w ustawieniach jest zapisany klucz.",
+    "limits": "Każda książka jest wyszukiwana w swoim języku. Niektóre języki mają mniej źródeł i dostają mniej odpowiedzi. Armarius pyta Hardcover tylko wtedy, gdy jest połączony w Ustawieniach.",
     "needLibrary": "Aby uporządkować książki ze swojej biblioteki, najpierw utwórz swoją bibliotekę Armarius.",
     "name": "Nazwa tej partii",
     "defaultName": "Partia z {{date}}",

@@ -1172,6 +1172,7 @@
     "areas": {
       "library": "De bibliotheek lezen",
       "firstLines": "De eerste regels van een boek lezen",
+      "fields": "Lezen wat er in je eigen velden staat",
       "organize": "Boeken ordenen",
       "discover": "Boeken om te lezen voorstellen",
       "themes": "Thema’s maken",
@@ -1180,6 +1181,7 @@
     "areaHints": {
       "library": "Wat er op de kaart van elk boek staat: titel, auteurs, reeks, labels, datums. Nooit het bestand zelf.",
       "firstLines": "Om na te gaan of het bestand het juiste boek is. Deze regels, hooguit veertig, gaan naar de maker van de assistent.",
+      "fields": "Wat je er bij elk boek in hebt geschreven: een plaats, een naam, een notitie. Het gaat naar de maker van de assistent. Zolang dit uit staat, ziet de assistent hooguit de namen van de velden en kan hij er boeken mee zoeken.",
       "organize": "Hij stelt titels, auteurs, reeksen en hun volgorde voor. Jij aanvaardt of weigert elk voorstel in ‘Te ordenen’. De onlinebronnen worden geraadpleegd met de woorden die hij kiest.",
       "discover": "Boeken die je bibliotheek niet heeft, getoond onder ‘Ontbrekende boeken’. De onlinebronnen worden geraadpleegd met de woorden die hij kiest.",
       "themes": "Hij probeert een thema in dit venster. Jij houdt het of niet.",
@@ -1531,7 +1533,7 @@
   },
   "collect": {
     "title": "Boeken uit mijn bibliotheek ordenen",
-    "limits": "Voorlopig worden de bronnen in het Engels doorzocht: boeken in andere talen krijgen minder antwoorden. Hardcover wordt alleen geraadpleegd als er in Instellingen een sleutel is opgeslagen.",
+    "limits": "Elk boek wordt in zijn eigen taal gezocht. Voor sommige talen zijn er minder bronnen en dus minder antwoorden. Hardcover wordt alleen geraadpleegd als het in Instellingen is gekoppeld.",
     "needLibrary": "Maak eerst je Armarius-bibliotheek aan om boeken uit je bibliotheek te ordenen.",
     "name": "Naam van deze batch",
     "defaultName": "Batch van {{date}}",

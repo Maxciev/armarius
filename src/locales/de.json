@@ -1172,6 +1172,7 @@
     "areas": {
       "library": "Die Bibliothek lesen",
       "firstLines": "Die ersten Zeilen eines Buches lesen",
+      "fields": "Lesen, was in Ihren eigenen Feldern steht",
       "organize": "Bücher ordnen",
       "discover": "Bücher zum Lesen vorschlagen",
       "themes": "Themen erstellen",
@@ -1180,6 +1181,7 @@
     "areaHints": {
       "library": "Was auf der Karte jedes Buches steht: Titel, Autoren, Reihe, Schlagwörter, Daten. Nie die Datei selbst.",
       "firstLines": "Damit er prüfen kann, ob die Datei das richtige Buch ist. Diese Zeilen, höchstens vierzig, gehen an den Hersteller des Assistenten.",
+      "fields": "Was Sie dort zu jedem Buch eingetragen haben: ein Ort, ein Name, eine Notiz. Es geht an den Hersteller des Assistenten. Solange dies aus ist, sieht der Assistent höchstens die Namen der Felder und kann Bücher danach suchen.",
       "organize": "Er schlägt Titel, Autoren, Reihen und ihre Reihenfolge vor. Sie nehmen jeden Vorschlag unter „Zu ordnen“ an oder lehnen ihn ab. Die Online-Quellen werden mit den Worten befragt, die er wählt.",
       "discover": "Bücher, die Ihrer Bibliothek fehlen, unter „Fehlende Bücher“ gezeigt. Die Online-Quellen werden mit den Worten befragt, die er wählt.",
       "themes": "Er probiert ein Thema in diesem Fenster aus. Sie behalten es oder nicht.",
@@ -1531,7 +1533,7 @@
   },
   "collect": {
     "title": "Bücher meiner Bibliothek ordnen",
-    "limits": "Vorerst werden die Quellen auf Englisch durchsucht: Bücher in anderen Sprachen erhalten weniger Antworten. Hardcover wird nur gefragt, wenn in den Einstellungen ein Schlüssel gespeichert ist.",
+    "limits": "Jedes Buch wird in seiner eigenen Sprache gesucht. Für manche Sprachen gibt es weniger Quellen und daher weniger Antworten. Hardcover wird nur gefragt, wenn es in den Einstellungen verbunden ist.",
     "needLibrary": "Um Bücher Ihrer Bibliothek zu ordnen, legen Sie zuerst Ihre Armarius-Bibliothek an.",
     "name": "Name dieses Stapels",
     "defaultName": "Stapel vom {{date}}",

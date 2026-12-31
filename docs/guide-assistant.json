@@ -159,6 +159,7 @@
         "The books’ cards: title, authors, series, tags, publisher, identifiers, languages, summary, your rating, the names and sizes of the files, and the dates.",
         "What you have read, by searching for it as the search box does.",
         "A book’s first lines, forty at most. They have a switch of their own.",
+        "With “Read what your own fields hold” on: what you wrote in the fields you added to your books. While it is off, as it is at first, the assistant is not given it, but it can still search for books by these fields.",
         "With “Organize books” on: what the online sources answered about the books it chose, and your own rules.",
         "With “Propose books to read” on: the books already proposed to you, and those you said were not for you.",
         "With “Make themes” or “Arrange the window” on: how your window is set, and pictures of made-up books, never of yours."
@@ -406,6 +407,7 @@
         "Les fiches des livres : titre, auteurs, série, étiquettes, éditeur, identifiants, langues, résumé, votre note, les noms et tailles des fichiers, et les dates.",
         "Ce que vous avez lu, en le cherchant comme le fait la case de recherche.",
         "Les premières lignes d'un livre, quarante au plus. Elles ont leur propre interrupteur.",
+        "Avec « Lire ce que contiennent vos propres champs » allumé : ce que vous avez écrit dans les champs que vous avez ajoutés à vos livres. Tant qu'il est éteint, comme au départ, l'assistant ne le reçoit pas, mais il peut toujours chercher des livres par ces champs.",
         "Avec « Organiser des livres » allumé : ce que les sources en ligne ont répondu sur les livres qu'il a choisis, et vos propres règles.",
         "Avec « Proposer des livres à lire » allumé : les livres déjà proposés, et ceux que vous avez dits « Pas pour moi ».",
         "Avec « Faire des thèmes » ou « Disposer la fenêtre » allumé : comment votre fenêtre est réglée, et des images de livres inventés, jamais des vôtres."
