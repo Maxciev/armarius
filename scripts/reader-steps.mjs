@@ -62,8 +62,8 @@ function book(title = TITLE, language = "en") {
   ]);
 }
 
-/** What the page is given: where the words of the book are, in the window's own pixels. */
-function hands() {
+/** What the page is given: where the words of the book are, in the window's own pixels (`guide.mjs` gives it too). */
+export function hands() {
   /* global window, document */
   const R = (window.__reader = {});
   R.view = () => document.querySelector(".reading-layer:not([data-away]) foliate-view");

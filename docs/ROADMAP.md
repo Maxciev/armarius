@@ -73,7 +73,6 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 
 ### With the announcement (carried over)
 
-- The website: conversion, sharper covers and the reader shown with the rest.
 - The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42).
 
 ## Version 1.0: everyday use
@@ -153,7 +152,6 @@ On the maintainer's word, from a tester's note (a Kindle his Mac does not see by
 - Done: **M1**, the mail account and the sending, in the Rust; **M2**, the same in the window; **M3**, the two joined, tried in the application's own window on a mail server of the computer's, and said in the README.
 - Tried by the maintainer by 2026-12-28: a real account with a password made for one application, a book received on a real Kindle, an address not approved at Amazon, a provider that refuses. Left: a PocketBook, and books near the sizes Gmail takes (the check-list, G5, G8 and G11).
 - After 1.0: Proton's Bridge, refused until then (MAIL.md, "Left for the maintainer"). GMX's and WEB.DE's own switch is said under the form since 2026-12-28. Signing in without a password (Gmail, Outlook.com) has its own section, next.
-- Left to write: the guide's page on sending by mail, in the website's repository (`armarius-site`).
 
 ## Signing in to the mailbox without a password (started 2026-12-23)
 

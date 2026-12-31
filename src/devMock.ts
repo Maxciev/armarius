@@ -557,7 +557,7 @@ export function installDevMock() {
         case "licences_text":
           return (await import("../src-tauri/LICENCES.txt?raw")).default;
         case "plugin:app|version":
-          return "0.9.0";
+          return new URLSearchParams(location.search).get("version") ?? "0.9.0";
         case "plugin:updater|check":
           await new Promise((done) => setTimeout(done, 600));
           return new URLSearchParams(location.search).has("update")
