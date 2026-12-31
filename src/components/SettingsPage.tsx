@@ -858,6 +858,12 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
           ) : settings.hardcoverSignedIn ? (
             <div className="key-form">
               <p>{settings.hardcoverAccount ? t("settings.signedInAs", { name: settings.hardcoverAccount }) : t("settings.signedIn")}</p>
+              {settings.hardcoverShelves ? null : (
+                // (signed in before their shelves were asked for: once more, and they are given)
+                <button type="button" className="primary" onClick={startSignIn}>
+                  {t("settings.signIn")}
+                </button>
+              )}
               <button type="button" className="secondary" onClick={signOut}>
                 {t("settings.signOut")}
               </button>
@@ -884,7 +890,7 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
               </button>
             </div>
           ) : settings.hardcoverShelves ? null : (
-            // (their own shelves are not among what the sign-in is given: `hardcover_auth::SCOPE`)
+            // (not signed in, or before their own shelves were asked for: `hardcover_auth::SCOPE`)
             <>
               <p className="muted">
                 {t("settings.keyForShelves")} {getKey}
