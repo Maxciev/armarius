@@ -7087,6 +7087,25 @@ The survey of the entry below found it: ten of the seventeen languages of the wi
 - **Tests**: three more, failing on `main`. Looked at in a browser with made-up offers: dark at 1,280 by 820 in French, light oak at 900 by 600 in English; at 400 wide, light, in German, nothing passes the edge, measured and not seen.
 - **Not tried**: Armarius's own window, with Apple's real answers.
 
+### The website's privacy pages name the national libraries (2026-12-31)
+
+Lines M-IT1, M-DE1, M-ES2 and M-PL1 of the check-list. The code of `main` at `8db0f2fe` was read first, and the pages say what it does.
+
+| Books in | Asked | How | What is sent `[seen]` |
+|---|---|---|---|
+| Italian | `opac.sbn.it`, port 3950 or 2100 | Z39.50, **not encrypted** | the title, the last word of the first author's name, the ISBN |
+| German | `services.dnb.de` | https | the same |
+| Spanish | `catalogo.bne.es` | https | the title, the last word of the first author's name and at times the second, the ISBN |
+| Polish | `data.bn.org.pl` | https | the title, the last word of the first author's name; the ISBN when the title did not lead to the book, or to too many editions |
+
+- **The website** (`armarius-site`): OPAC SBN was there since pull request 20, right in the seven languages. Pull request 22 adds the three others after it, "from version 1.0". No difference in substance with the check-list. The Spanish line says "one or two words of its author's name", not "names": the second word asked may be a first name.
+- **The window** names none of them, and has no fault to put right: it holds no privacy text of its own. Settings › About and the sign-in to a mail account open the website's page (`Privacy.tsx`), in English for the ten languages the website does not have. The README's "Privacy" named the five catalogues already.
+- **Seen, and left**: the pages do not name the BnF, asked about books in French since before 1.0; they lead to the README's list, which does. The page that starts "Organize books in my library" still says that the sources are searched in English "for now" (`collect.limits`, 17 languages), which the national catalogues have made untrue.
+
+**Checked**: the website's build (161 pages) and `seo-check.mjs` ("Nothing to put right."); the hosts in each of the seven pages built; no other page has a new mark in `lastmod.json`. Looked at in a browser, in dark: French at 1,024 wide, German at 400.
+
+**Not done**: the website is not sent, this is the maintainer's (L4): online that day, the seven pages name OPAC SBN and not yet the three others. What leaves was read in the code, not watched on the network. The German, Spanish, Italian, Portuguese and Chinese sentences were read by nobody who speaks them. Nobody has read the BNE's terms (M-ES1): if they forbid this use, its line leaves the seven pages with it.
+
 ### Books in Polish, asked of the Biblioteka Narodowa (2026-12-30)
 
 The last of the three catalogues the survey named, the same day: the fifth in use. The other sources are all asked as before.
