@@ -159,7 +159,7 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [ ] **G10 [M]** Déconnexion sans réseau : une demi-minute au plus, puis le formulaire.
 - [ ] **G11 [T]** Un PocketBook par son adresse.
 
-## H. Le connecteur (build d'essai de `c5e540d`)
+## H. Le connecteur (essayé sur le build de `c5e540d` ; le build d'essai est depuis le 31 décembre celui de `2428f6f`, dans `armarius-with-connector-next`)
 
 - [x] **H1 [M]** Claude Desktop : Armarius s'ouvre à la première question, pas avant.
 - [ ] **H2 [M]** « Tout éteindre » coupe bien ; l'interrupteur des premières lignes aussi.
@@ -282,6 +282,6 @@ Relevé le 31 décembre, sur `main` à `a96f7b9`, dans les 123 entrées du journ
 - [ ] **O10 [M]** « Où acheter », avec les vraies réponses d'Apple : sur un livre français, « Apple Books (FR) » puis « Apple Books (US) », chacun avec son prix ; sur un livre anglais, Apple Books seul, sans pays. Vu avec des offres inventées (journal, « Where to buy: two of Apple's stores… »).
 - [ ] **O11 [M]** Un livre allemand, un espagnol, un italien et un polonais rangés dans « À organiser », dans la vraie fenêtre (les quatre catalogues sont entrés le 30 décembre et n'ont répondu qu'à un outil) : la série, le numéro, la date, et la source nommée. Les livres d'essai sont dans `D:\Armarius\work\german-trial`, `spanish-trial`, `italian-trial` et `polish-trial` ; à ajouter à une copie de bibliothèque. Un livre allemand dont le fichier se dit « en » est-il bien demandé à la DNB ? (Journal, les quatre entrées « Books in …, asked of … », et « The language of a book, told from its text ».) Les lignes M-DE2, M-ES3, M-IT3 et M-PL2 restent aux lecteurs de ces langues.
 - [ ] **O12 [M]** Le Narrateur et un thème de contraste de Windows, de nouveau : E5 a été coché avant le lot E de l'audit du design (30 décembre), qui a changé les noms dits, l'ordre du clavier et les contours. Cinq pages au Narrateur (le mur, une fiche, « À organiser », les Paramètres, le lecteur), puis les mêmes sous un thème de contraste (journal, « The debts of accessibility, lot E of the design audit »).
-- [ ] **O13 [M]** Le connecteur sur un build de `main`, et non sur celui de `c5e540d` (bloc H) : ce qu'Armarius dit à un assistant a été récrit le 29 décembre (« The connector's English, read again ») et n'a été lu par aucun vrai assistant depuis. Avec H2 à H7 : une question sur la bibliothèque, trois livres à ranger, une série à mettre en ordre.
+- [ ] **O13 [M]** Le connecteur sur le build de `2428f6f` (`D:\Armarius\work\night\armarius-with-connector-next\Armarius.exe`), et non sur celui de `c5e540d` (bloc H) : ce qu'Armarius dit à un assistant a été récrit le 29 décembre (« The connector's English, read again ») et n'a été lu par aucun vrai assistant depuis. Avec H2 à H7 : une question sur la bibliothèque, trois livres à ranger, une série à mettre en ordre.
 - [ ] **O14 [M]** Paramètres › « Copier le journal des fautes », après un envoi par courrier refusé : collé dans un éditeur, aucune adresse de courrier ne s'y lit (elles sont écrites `<address>`). Vu dans les tests seulement (journal, « No address in the journal of faults »).
 
