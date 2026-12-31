@@ -394,7 +394,7 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 - [ ] **D1 [M]** **Installée par-dessus la 0.9.3.**
   1. Lancez l'installateur d'essai sur l'ordinateur où la 0.9.3 est installée.
   2. Ouvrez Armarius, fermez-le, rouvrez-le.
-  - **Bon si :** les mêmes livres, les mêmes réglages ; « Quoi de neuf » une fois, pas à la seconde ouverture.
+  - **Bon si :** les mêmes livres, les mêmes réglages ; la carte « Les nouveautés d'Armarius 1.0 », en bas de la fenêtre, une fois, pas à la seconde ouverture.
 - [ ] **D2 [M]** **La mémoire sur la vraie bibliothèque.**
   1. Gestionnaire des tâches, le groupe « Armarius » : notez la mémoire dès le mur affiché, puis trente secondes après sans toucher à rien.
   - **Bon si :** moins de 700 Mo au repos.
@@ -417,7 +417,7 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 - [ ] **L2 [M]** Le tag sur le commit mesuré et essayé, pas sur ce que `main` est devenu depuis.
 - [ ] **L3 [M]** « Approve and deploy » : Windows d'abord, le Mac quand son programme est compilé.
 - [ ] **L4 [M]** `publish … -Check`, puis sans `-Check` ; la pull request du site fusionnée (K1, K3, K4, K7, K10), `node build.mjs`, `dist` envoyé par FileZilla.
-- [ ] **L5 [M]** armarius.app montre la 1.0 ; une 0.9.3 installée se met à jour sur les trois systèmes ; « Quoi de neuf » une fois.
+- [ ] **L5 [M]** armarius.app montre la 1.0 ; une 0.9.3 installée se met à jour sur les trois systèmes ; la carte « Les nouveautés d'Armarius 1.0 » une fois.
 
 ## 12. Ce que font les sessions
 
@@ -433,8 +433,8 @@ Lancées le 31 décembre, sur Opus, une pull request chacune. Chacune coche sa l
 - [ ] **C11 [S]** Le plafond dépassé sur le Mac le 26 décembre (`07bb709`, étape « Budgets ») : une machine lente de GitHub, ou une régression. *Session « workflows-c10-c13 ».*
 - [ ] **C12 [S]** Le workflow « Window » vert ; les trois pages jamais vues dans Safari. *Session « workflows-c10-c13 ».*
 - [ ] **C13 [S]** Le workflow de publication à la main sur une branche, rien de signé. *Session « workflows-c10-c13 ».*
-- [ ] **C14 [S]** La mise à jour de 0.9.3 vers la candidate : les réglages repris, « Quoi de neuf » une fois. *Le jour du gel : elle a besoin des notes de la 1.0.*
-- [ ] **C16 [S]** Le numéro 1.0 et « Quoi de neuf », anglais et français, vérifiés contre le journal. *Session « notes-1-0 » : le brouillon vérifié, dans l'audit ; le numéro et la carte, le jour du gel.*
+- [ ] **C14 [S]** La mise à jour de 0.9.3 vers la candidate : les réglages repris, la carte des nouveautés (`src/whatIsNew.json`) une fois. *Le jour du gel : elle a besoin des notes de la 1.0.*
+- [ ] **C16 [S]** Le numéro 1.0 et la carte des nouveautés (`src/whatIsNew.json`), anglais et français, vérifiés contre le journal. *Session « notes-1-0 » : le brouillon vérifié, dans l'audit ; le numéro et la carte, le jour du gel.*
 - [ ] **C17 [S]** Le README : ce qu'est la 1.0 et sur quoi elle a été essayée. *Session « notes-1-0 » : le brouillon.*
 - [ ] **C18 [S]** « Ce qui n'a pas été essayé », dans les notes, le README et le guide. *Session « notes-1-0 » : la liste, tirée des lignes ouvertes de cette page.*
 - [ ] **C19 [S]** La feuille de route et l'audit remis à jour. *Session « notes-1-0 » : ce qui est faux aujourd'hui ; le reste à la publication.*
