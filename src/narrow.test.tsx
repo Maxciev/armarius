@@ -189,7 +189,8 @@ describe("the stylesheet in a tile", () => {
     for (const selector of [".edit-books", ".reader-colors li", ".composer, .composer-row", ".sign-in-ways"]) expect(said(stacked, selector)["grid-template-columns"], selector).toBe("minmax(0, 1fr)");
     expect(said(stacked, ".book-side")["grid-template-columns"]).toBe("min(130px, 38%) minmax(0, 1fr)");
     expect(said(stacked, ".book-side > .book-do")["grid-template-columns"]).toBe("minmax(0, 1fr)");
-    expect(said(stacked, ".book-side .book-read")["flex-wrap"]).toBe("wrap");
+    // ("Continue (41 %)" says less there rather than put "⋯" under it: `readButton.test.tsx`)
+    expect(said(stacked, ".book-side .book-read")?.["flex-wrap"]).toBeUndefined();
     expect(said(stacked, ".edit-books-row")["flex-wrap"]).toBe("wrap");
     // the reader's buttons in one row that wraps; those of a cover in large, what a click does under them
     expect(said(stacked, ".reading-tools").display).toBe("contents");

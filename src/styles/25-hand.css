@@ -17,7 +17,7 @@
 }
 /* (a page that is a window of its own, in The Grid and in Omarchy, keeps its gap above the bar) */
 :root[data-window-layout="apart"] .app:not(.reading-wide):has(> .sidebar.hand) {
-  padding-block-end: calc(var(--hand-bar) + min(var(--window-gap), var(--space-2)));
+  padding-block-end: calc(var(--hand-bar) + var(--window-gap));
 }
 :root .sidebar.hand {
   position: absolute;
