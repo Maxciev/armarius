@@ -251,13 +251,13 @@ describe("the shelves at Hardcover", () => {
     screen.getByRole("button", { name: "Read my Hardcover shelves" });
   });
 
-  it("are not offered to someone who has no key for them", async () => {
+  it("are not offered to someone who is not signed in and has no key", async () => {
     await openHardcover(() => undefined, false);
-    screen.getByText("This needs a personal key from Hardcover, saved in Settings › Sources.");
+    screen.getByText("This needs you to be signed in to Hardcover, in Settings › Sources. If you already are, sign in once more.");
     expect(screen.queryByRole("button", { name: /Hardcover/ })).toBeNull();
   });
 
-  it("open with a personal key, pasted under the sign-in that does not give them", async () => {
+  it("open with a personal key, pasted under a sign-in made before they were asked for", async () => {
     const { user, backend } = await openHardcover((backend) => {
       const own = { ...(backend.settings() as Settings), hardcoverSignIn: true, hardcoverSignedIn: true, hasHardcoverToken: true };
       backend.answer("get_settings", () => own);
@@ -265,15 +265,34 @@ describe("the shelves at Hardcover", () => {
       backend.answer("check_hardcover_token", () => true);
     }, false);
     await user.click(screen.getByRole("button", { name: "Sources" }));
-    screen.getByText(/signing in does not give access to them yet/);
+    screen.getByText(/sign in, once more if you already are\. A personal key works too/);
     // (signed in, and no key: nothing to remove)
     const part = within(screen.getByRole("region", { name: "Hardcover" }));
     expect(part.queryByRole("button", { name: "Remove" })).toBeNull();
     await user.type(part.getByLabelText("Hardcover key"), "a-key{Enter}");
-    await part.findByText("A personal key is saved. It is used for your own shelves at Hardcover.");
+    await part.findByText("A personal key is saved. It is used when signing in is not enough, or has ended.");
     expect(backend.asked("set_hardcover_token")).toEqual([{ token: "a-key" }]);
     await screen.findByText("Hardcover accepts this key.");
     expect(part.queryByLabelText("Hardcover key")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "My library" }));
+    await screen.findByRole("button", { name: "Read my Hardcover shelves" });
+  });
+
+  it("open once signed in again, for someone who signed in before they were asked for", async () => {
+    const { user, backend } = await openHardcover((backend) => {
+      const own = { ...(backend.settings() as Settings), hardcoverSignIn: true, hardcoverSignedIn: true, hasHardcoverToken: true };
+      backend.answer("get_settings", () => own);
+      backend.answer("hardcover_sign_in", () => ({ ...own, hardcoverShelves: true }));
+    }, false);
+    await user.click(screen.getByRole("button", { name: "Sources" }));
+    const part = within(screen.getByRole("region", { name: "Hardcover" }));
+    part.getByText(/only when you ask for it, in Settings › My library/);
+    await user.click(part.getByRole("button", { name: "Sign in to Hardcover" }));
+    await waitFor(() => expect(part.queryByRole("button", { name: "Sign in to Hardcover" })).toBeNull());
+    expect(backend.asked("hardcover_sign_in")).toHaveLength(1);
+    // signed in with their shelves: no key is asked for, and signing out stays
+    expect(part.queryByLabelText("Hardcover key")).toBeNull();
+    part.getByRole("button", { name: "Sign out" });
     await user.click(screen.getByRole("button", { name: "My library" }));
     await screen.findByRole("button", { name: "Read my Hardcover shelves" });
   });

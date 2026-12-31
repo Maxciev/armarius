@@ -5828,6 +5828,21 @@ The website's guide has its pictures in German and Spanish since its lot D. They
 
 **Not tried**: the parts `calibre` and `reader` with this change here (the website's session ran them in both languages on 0.9.3); English; a real e-reader (none was plugged in). The German and the Spanish were read by nobody who speaks them.
 
+### The sign-in to Hardcover opens the member's own shelves (2026-12-31)
+
+Line F25 of the check-list. Until then only a personal key opened them: the registration at Hardcover had neither `read:library` nor `write:library`, and asking for more than it has refuses the whole sign-in.
+
+- **Seen first** `[seen]`: Hardcover's consent page, opened by the maintainer with the five leaves (the catalogue, the public profile, reading the library, writing in it, access in the background), lists them all, under the name "Armarius". A program cannot tell: the page answers 200 to any leave, an invented one too.
+- **What is asked** (`SCOPE`, `hardcover_auth.rs`): the two leaves more. Lists and notifications are not asked: Armarius has no use for them.
+- **Whoever signed in before** keeps what they had: the catalogue goes on, and the kept connection says that it has no shelves. Settings › Sources then shows "Sign in to Hardcover" beside their name, and the field for a personal key under it. Once signed in again, both are gone.
+- **The words**, in the 17 languages: the sign-in says that Armarius reads or changes the shelves only when asked to; the messages that wanted a personal key name the sign-in first.
+
+**Changed in the tests**: `the_shelves_at_hardcover_ask_for_a_leave` took `SCOPE` for a sign-in without the shelves, which it no longer is; it now writes out what was asked before.
+
+**Looked at**, in a browser: signed in before, in English, light at 1,024 by 768 and dark at 400 by 600; not signed in, in German, light at both sizes. Not the light oak bookcase.
+
+**Not tried**: a real sign-in with the five leaves, and real shelves read or written through it (lines F25b and F26); the renewal of a real connection made before. The 15 languages other than English and French were read by no native speaker.
+
 ### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
 
 Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").

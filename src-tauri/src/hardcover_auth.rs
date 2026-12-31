@@ -28,13 +28,13 @@ const CLIENT_ID: &str = "653f06ac-2b9f-4c88-b9d2-a3a6af69670c";
 
 /// What Armarius asks for: the public catalogue (series, books, editions, search), the reader's
 /// public profile (their name, to show who is signed in), and renewing the access in the
-/// background, for the check of new releases at startup.
+/// background, for the check of new releases at startup; and the member's own shelves
+/// ([`READ_SHELVES`], [`WRITE_SHELVES`]), read and written only when they press for it.
 ///
-/// The member's own shelves ([`READ_SHELVES`], [`WRITE_SHELVES`]) are not among them: Hardcover lets
-/// an application ask no more than it was registered for, and refuses the whole sign-in otherwise.
-/// Once the maintainer has added the two to the registration, they are added here, and those who are
-/// signed in sign in once more. Until then the shelves are for who gives a personal key.
-pub const SCOPE: &str = "read:catalog read:me:content offline_access";
+/// Hardcover lets an application ask no more than it was registered for, and refuses the whole sign-in
+/// otherwise: a leave is added to the registration first, here after. These five were seen on its
+/// consent page on 2026-12-31. Whoever signed in before has the first three until they sign in again.
+pub const SCOPE: &str = "read:catalog read:me:content read:library write:library offline_access";
 
 /// The leave to read the member's shelves, and the one to write there.
 pub const READ_SHELVES: &str = "read:library";
@@ -277,7 +277,7 @@ mod tests {
         // the tab says so, in the words given, safely
         assert!(tab.contains("Signed in &lt;ok&gt;") && !tab.contains("<ok>"));
         // what they allowed is kept, renewed or not
-        assert!(session.allows("read:catalog") && !session.allows(READ_SHELVES) && !session.allows("read"));
+        assert!(session.allows("read:catalog") && session.allows(READ_SHELVES) && session.allows(WRITE_SHELVES) && !session.allows("read"));
         assert!(!Session { scope: None, ..session.clone() }.allows("read:catalog"));
         // the local address is the one Hardcover is told to register, whatever the port
         let redirect = seen.lock().unwrap().redirect_uri.clone();
