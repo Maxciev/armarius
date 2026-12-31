@@ -5839,6 +5839,8 @@ Line F25 of the check-list. Until then only a personal key opened them: the regi
 
 **Changed in the tests**: `the_shelves_at_hardcover_ask_for_a_leave` took `SCOPE` for a sign-in without the shelves, which it no longer is; it now writes out what was asked before.
 
+**Looked at**, in a browser: signed in before, in English, light at 1,024 by 768 and dark at 400 by 600; not signed in, in German, light at both sizes. Not the light oak bookcase.
+
 **Not tried**: a real sign-in with the five leaves, and real shelves read or written through it (lines F25b and F26); the renewal of a real connection made before. The 15 languages other than English and French were read by no native speaker.
 
 ### Google's checklist, and a privacy page that says 1.0 (2026-12-29)

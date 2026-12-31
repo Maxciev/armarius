@@ -414,7 +414,7 @@
     "signInDone": "Sie sind angemeldet. Sie können diesen Tab schließen und zu Armarius zurückkehren.",
     "signInFailed": "Die Anmeldung hat nicht funktioniert. Kehren Sie zu Armarius zurück und versuchen Sie es erneut.",
     "keyStill": "Ein persönlicher Schlüssel ist gespeichert. Er dient, wenn die Anmeldung nicht ausreicht oder beendet ist.",
-    "keyForShelves": "Für Ihre eigenen Regale dort (Einstellungen › Meine Bibliothek) melden Sie sich an, auch wenn Sie es schon sind, dann noch einmal. Ein persönlicher Schlüssel geht ebenfalls.",
+    "keyForShelves": "Für Ihre eigenen Regale dort (Einstellungen › Meine Bibliothek) melden Sie sich an; sind Sie es schon, dann noch einmal. Ein persönlicher Schlüssel geht ebenfalls.",
     "readerOwner": "Wem gehört es?",
     "readerOwnerPlaceholder": "Vorname",
     "accent": "Akzentfarbe",
