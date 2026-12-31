@@ -7088,6 +7088,52 @@ The survey of the entry below found it: ten of the seventeen languages of the wi
 - **Tests**: three more, failing on `main`. Looked at in a browser with made-up offers: dark at 1,280 by 820 in French, light oak at 900 by 600 in English; at 400 wide, light, in German, nothing passes the edge, measured and not seen.
 - **Not tried**: Armarius's own window, with Apple's real answers.
 
+### Wikidata and Wikipedia as a file on armarius.app: sized, tried, not built (2026-12-31)
+
+The maintainer asked whether Wikipedia and Wikidata could be made into a file published on armarius.app, as ISFDB's is, what that would bring, and what many readers fetching it would cost the site. Nothing was written in the program.
+
+- **The sizes** `[measured]`, as dumps.wikimedia.org announces them on 2026-12-31. Wikidata whole: 104.8 GB (JSON, bz2), 158.4 (gz); its simple statements alone, 44.0 GB. The articles of Wikipedia: 27.1 GB in English, 8.3 in German, 7.4 in French, 5.5 in Spanish, 4.5 in Italian. All packed.
+- **What is about books there** `[measured]`, counted by Wikidata's own query service: 569,227 literary works, 175,184 written works, 882,764 editions, 482,790 writers, 10,700 book series and 1,942 series of novels, 386,987 items with an ISBN-13. 25,251 literary works are said part of a series. 74,491 have an article in English, 24,540 in French. One count had no answer in 70 s: the works whose series gives them a number.
+- **A file of it** `[thought]`: 5 to 15 MB for the series, their works and the titles in the 17 languages, made by some dozens of queries, without the whole archive; 200 to 400 MB for every work, edition and writer, which needs the 105 GB read each month. Wikidata is under CC0. Wikipedia's text is under CC BY-SA: each summary would name its article and keep that licence, and the archive holds wiki markup, not clean text.
+- **What the site carries today** `[seen]` (`releases/isfdb/file.rs`): each Armarius reads a small announcement once a day at most, and takes the file, 25 MB, only when it changed, once a month. A thousand readers are 25 GB a month; ten thousand with a file of 300 MB would be 3 TB, on the host that also serves the site and the installer.
+
+**The trial**: what such a file would answer, by author and title. For each author of a list, the people Wikidata knows by that name, then every item they are the author of (`P50`), with its series and number (`P179` and its `P1545`, or the series' own `P527`), its official title (`P1476`), its language and its names in seven languages. A book is the item of one of its authors that bears its title. 564 questions, one a second. The same plain matching was used for ISFDB's file, so the two are compared fairly and both are counted low: 217 of the 1,704 books are found by neither, some of Terry Brooks and Glen Cook among them, which ISFDB has.
+
+On the 1,704 titles of `public/dev/library.json` (1,660 in English, most of them science fiction and fantasy; 1,599 have a series and a number, the maintainer's own), against ISFDB's file of 2026-12-26 alone:
+
+| | Wikidata | ISFDB |
+|---|--:|--:|
+| The author known | 1,425 | 1,600 |
+| The book found | 1,020 | 1,452 |
+| A series | 671 | 1,431 |
+| A series and a number | 539 | 1,105 |
+| The number the library has | 350 | 597 |
+| A series, the other giving none | 24 | 784 |
+| A number, the other giving none | 58 (29 the library's) | 624 |
+
+- Where both give a number (480 books), they are worth the same: 321 are the library's for Wikidata, 315 for ISFDB; 9 where Wikidata alone is right, 3 where ISFDB alone is.
+- Of the 105 books without a series, Wikidata gives one to 27, and nearly all are not series: publishers' collections (*Animal Farm*, number 45 of "The Heritage of Literature Series"; *1984* in "Edice světových autorů"), and the collections a story was printed in (*Sandkings*, eight of them). Right and new: Brandon Sanderson's "Secret Projects".
+
+On 164 books in German, Polish, Spanish and French (the lists of `D:/Armarius/work/german-trial`, `polish-trial`, `spanish-trial`, and the fifteen French and English ones of `italian-trial`), against what the program answered in those trials: every source for 96 of them, the national catalogue alone for the 68 harder ones.
+
+| | The sources of today | Wikidata |
+|---|--:|--:|
+| The book found | | 124 |
+| A series | 91 | 71 |
+| A series, the other giving none | 38 | 18 |
+| The same number, where both give one | | 47 of 49 |
+| The first title of a translation | 68 | 56 |
+| The same first title, where both give one | | 42 of 45 |
+| A first title, the other giving none | 23 | 11 |
+
+- **The 18 series, read one by one**: 13 are right (*Erbarmen* in "Department Q", *Narrenturm* first of the Hussite trilogy, *Limpieza de sangre* second of "Captain Alatriste", *Ogniem i mieczem* first of "The Trilogy", *El juego del ángel*, *Die Zwerge*), 5 are a publisher's collection or an edition's (*Faust* number 215 of "Máj", *Solaris* number 90 of "Présence du futur", *Les Misérables* in "Biblioteca Salvatella"). Of the 96 books asked of every source, 11 of the 18.
+- **The 11 first titles are all wrong**: a subtitle ("Der nasse Fisch. Gereon Raths erster Fall"), the title of another translation ("Snow White Must Die" for a German novel, "Jméno větru" for *The Name of the Wind*), the name of the series ("Tintenwelt-Tetralogie"). The first title of a translation was what Wikidata was thought to bring most `[thought]`: it brings none the sources of today lack.
+- The series are named in English ("The Dwarves" for *Die Zwerge*), and some have no name in the seven languages asked.
+
+**Not built.** The reason ISFDB became a file is that it refuses programs; Wikidata answers them, without a key, and is asked already for the missing books. A file would add speed alone, for 1.4 books in a hundred of an English library and 8 in a hundred elsewhere, 5 of 18 of them wrong before anything is written to tell a publisher's collection from a series. Nothing of Wikipedia's text was found worth carrying: the first paragraph of an article is not a publisher's summary. What is left is a choice, K14 of the check-list: Wikidata asked online when organizing, for a book not in English that no source put in a series.
+
+**Not tried**: Portuguese, Turkish and Arabic, the three languages CATALOGUES.md keeps Wikidata for, where no catalogue answers and the share would be larger `[thought]`; the 25 books in Italian (their list has no authors); the program's own matching, which finds more than this one; Hardcover, Open Library and the others on the 1,704 titles, where Wikidata's 24 and 58 are therefore the most it adds; right and wrong among the 18 and the 11 were read by the session, not checked by a test; no file was made, so its size is not measured. The scripts and the tables: `D:/Armarius/work/wikidata-trial` (7 MB; `foreign-table.txt` has the 164 books line by line).
+
 ### The website's privacy pages name the national libraries (2026-12-31)
 
 Lines M-IT1, M-DE1, M-ES2 and M-PL1 of the check-list. The code of `main` at `8db0f2fe` was read first, and the pages say what it does.
