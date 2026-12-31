@@ -18,6 +18,9 @@ import { takeDrops } from "../dropOnto";
 import { sayPut, type Shelves } from "../finding";
 import { NameForm } from "./Shelves";
 import { usePlugged } from "../plugged";
+import { ReadButton } from "./ReadButton";
+import { useLatest } from "../latest";
+import { freeForm, guardForm } from "../leavingForm";
 import { offerOpenBook, type OpenBook } from "../openBook";
 import { onPhone } from "../phone";
 import { useEscape } from "../popover";
@@ -165,11 +168,18 @@ function isPublished(text: string): boolean {
   return !!year && within(year, 2999) && within(month, 12) && within(day, 31);
 }
 
-/** The boxes that keep the form from being saved, in its order, each with what is wrong (a key of the translations). */
-function wrongIn(form: Form, d: BookDetails, fields: readonly Field[]): { title?: string; published?: string } {
+/** The boxes that can keep the form from being saved, in its order. */
+const CHECKED = ["title", "seriesIndex", "cycleIndex", "published"] as const;
+type Checked = (typeof CHECKED)[number];
+
+/** Those that do keep it from being saved, each with what is wrong (a key of the translations). */
+function wrongIn(form: Form, d: BookDetails, fields: readonly Field[]): Partial<Record<Checked, string>> {
   const date = form.published.trim();
+  const noNumber = (text: string) => text.trim() !== "" && number(text) === null;
   return {
     ...(form.title.trim() ? {} : { title: "book.formTitleMissing" }),
+    ...(noNumber(form.seriesIndex) ? { seriesIndex: "fields.badNumber" } : {}),
+    ...(noNumber(form.cycleIndex) ? { cycleIndex: "fields.badNumber" } : {}),
     // (a date left as the card holds it is sent back as it is)
     ...(!date || date === toForm(d, fields).published || isPublished(date) ? {} : { published: "fields.badDate" }),
   };
@@ -253,7 +263,7 @@ export function BookPage({
   const formId = useId();
   // the boxes whose fault is said: those left, and all of them once "Save" was pressed (a word
   // half typed is no fault yet)
-  const [left, setLeft] = useState<{ title?: boolean; published?: boolean }>({});
+  const [left, setLeft] = useState<Partial<Record<Checked, boolean>>>({});
   const [working, setBusy] = useState(false);
   // (while the folder is being taken in, what would write in it waits: session N3 of the audit)
   const busy = working || !!lib.takingIn;
@@ -353,12 +363,20 @@ export function BookPage({
     if (!editing) page.current?.querySelector<HTMLElement>(".book-edit")?.focus();
     else if (!onPhone()) page.current?.querySelector<HTMLElement>(".book-form input")?.focus();
   }, [editing]);
+  /** Whether the form may go: true at once when nothing was typed in it, else what is answered. */
+  const mayLeave = (): true | Promise<boolean> =>
+    form && details && typedIn(form, details, fields) ? confirmFirst(t("book.formLeave"), { yes: t("book.formLeaveYes"), no: t("book.formLeaveNo"), danger: true }) : true;
   /** Puts the form away, or asks first when something was typed in it; false when it stays. */
   const leaveForm = async (): Promise<boolean> => {
-    if (form && details && typedIn(form, details, fields) && !(await confirmFirst(t("book.formLeave"), { yes: t("book.formLeaveYes"), no: t("book.formLeaveNo"), danger: true }))) return false;
+    if (!(await mayLeave())) return false;
     setForm(null);
+    freeForm();
     return true;
   };
+  // (another page asked for, by the menu or the search: the same question; not of a form being saved)
+  const mayLeaveNow = useLatest(mayLeave);
+  const guarded = editing && !working;
+  useEffect(() => (guarded ? guardForm(() => mayLeaveNow.current()) : undefined), [guarded, mayLeaveNow]);
   // (not of a form under the book being read, nor while it is being saved)
   useEscape(editing && !working, () => {
     if (!page.current?.closest("[inert]")) void leaveForm();
@@ -505,14 +523,15 @@ export function BookPage({
   const save = async () => {
     if (!form) return;
     // (what is wrong is said beside its box, where the keyboard goes)
-    const first = wrong.title ? "title" : wrong.published ? "published" : null;
+    const first = CHECKED.find((key) => wrong[key]);
     if (first) {
-      setLeft({ title: true, published: true });
+      setLeft(Object.fromEntries(CHECKED.map((key) => [key, true])));
       document.getElementById(`${formId}-${first}`)?.focus();
       return;
     }
     if (await change(() => invoke("book_update", { id, edit: toEdit(form, details, fields) }), t("book.saved"))) {
       setForm(null);
+      freeForm();
       onSaved(form.title.trim());
     }
   };
@@ -729,7 +748,7 @@ export function BookPage({
     const value = String(form?.[key] ?? "");
     const type = (text: string) => setForm((f) => (f ? { ...f, [key]: text } : f));
     const id = `${formId}-${key}`;
-    const checked = key === "title" || key === "published" ? key : null;
+    const checked = CHECKED.find((one) => one === key);
     const said = checked && left[checked] ? wrong[checked] : undefined;
     const own = {
       id,
@@ -829,9 +848,11 @@ export function BookPage({
           ) : null}
           <div className="book-do">
             <div className="book-read">
-              <button type="button" className="primary" onClick={() => onRead(b)} disabled={editing || !readableFormat(b)}>
-                {readAt && readAt > 0 && readAt < 1 ? t("reading.resume", { percent: new Intl.NumberFormat(i18n.language, { style: "percent" }).format(readAt) }) : t("reading.read")}
-              </button>
+              <ReadButton
+                percent={readAt && readAt > 0 && readAt < 1 ? new Intl.NumberFormat(i18n.language, { style: "percent" }).format(readAt) : null}
+                disabled={editing || !readableFormat(b)}
+                onRead={() => onRead(b)}
+              />
               <button
                 type="button"
                 className="chip book-more"

@@ -3,7 +3,7 @@
 // measured, and folded again before the window is painted.
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { headLayout, WHOLE, type HeadLayout } from "./headLine";
+import { headLayout, settledRoom, WHOLE, type HeadLayout, type HeadMeasure } from "./headLine";
 import { useShort } from "./narrow";
 
 const PARTS = ["title", "view", "order", "group", "filters", "add"] as const;
@@ -18,6 +18,8 @@ export function useHeadLayout(head: RefObject<HTMLElement | null>, actions: RefO
   const low = useShort();
   const [layout, setLayout] = useState(WHOLE);
   const known = useRef(new Map<string, number>());
+  // the room the layout in force was made for, and the widths of its parts
+  const laid = useRef<{ parts: string; room: number } | null>(null);
   const said = JSON.stringify(words);
   useLayoutEffect(() => {
     const room = head.current;
@@ -34,22 +36,26 @@ export function useHeadLayout(head: RefObject<HTMLElement | null>, actions: RefO
       const wide = (part: string) => known.current.get(nameOf(part));
       const [title, view, order, group, filters, add] = PARTS.map(wide);
       const all = [title, view, order, group, filters, add];
-      const next = all.includes(undefined)
-        ? WHOLE
-        : headLayout({
-            low,
-            room: room.clientWidth,
-            gap: parseFloat(getComputedStyle(room).columnGap) || 0,
-            between: parseFloat(getComputedStyle(box).columnGap) || 0,
-            title: title!,
-            view: view!,
-            order: order!,
-            group: group!,
-            filters: filters!,
-            add: add!,
-            more: wide("more") ?? SMALL,
-            plus: wide("plus") ?? SMALL,
-          });
+      let next = WHOLE;
+      if (!all.includes(undefined)) {
+        const sizes: Omit<HeadMeasure, "room"> = {
+          low,
+          gap: parseFloat(getComputedStyle(room).columnGap) || 0,
+          between: parseFloat(getComputedStyle(box).columnGap) || 0,
+          title: title!,
+          view: view!,
+          order: order!,
+          group: group!,
+          filters: filters!,
+          add: add!,
+          more: wide("more") ?? SMALL,
+          plus: wide("plus") ?? SMALL,
+        };
+        const parts = JSON.stringify(sizes);
+        const held = settledRoom(room.clientWidth, laid.current?.parts === parts ? laid.current.room : null);
+        laid.current = { parts, room: held };
+        next = headLayout({ ...sizes, room: held });
+      }
       setLayout((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
     };
     measure();

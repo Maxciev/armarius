@@ -47,19 +47,12 @@
   .book-side > .book-change-cover {
     justify-self: start;
   }
-  /* (no wider than the room beside the cover: "Als gelesen markieren" on two lines at 360, and
-     "⋯" under "Weiterlesen (0 %)" where the two have no room side by side) */
+  /* (no wider than the room beside the cover: "Als gelesen markieren" on two lines at 360) */
   .book-side > .book-do {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     min-width: 0;
     margin-top: 0;
-  }
-  .book-side .book-read {
-    flex-wrap: wrap;
-  }
-  .book-side .book-read .primary {
-    flex-basis: auto;
   }
 }
 /* (a short window: the cover no higher than leaves what is done with the book in sight under it) */
@@ -127,11 +120,18 @@
   display: flex;
   gap: var(--space-3);
 }
-/* (its words on one line, "Seguir leyendo (99 %)" the longest: 160 pixels beside "⋯" in a window of 900) */
+/* (its words on one line, "Seguir leyendo (99 %)" the longest: 160 pixels beside "⋯" in a window of
+   900. Where they have less, `ReadButton.tsx` says fewer: the page under does not move once begun) */
 .book-read .primary {
   flex: 1;
   min-width: 0;
   padding-inline: var(--space-5);
+}
+.book-read .primary > span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .book-more {
   flex: none;
@@ -511,9 +511,9 @@ span.book-tag {
 .book-field [aria-invalid="true"] {
   border-color: var(--error-ink);
 }
-/* (a date and its calendar do not fit in half of a narrow window) */
+/* (a date and its calendar do not fit in half of a narrow window, nor do five stars made for a finger) */
 @media (max-width: 699.98px) {
-  .book-field:has(input[type="date"]) {
+  .book-field:has(input[type="date"], .stars-choice) {
     grid-column: 1 / -1;
   }
 }
@@ -662,7 +662,8 @@ span.book-tag {
 .table-head-cell > .table-cell {
   flex: 1;
 }
-/* the edge between two columns: dragged to change their widths */
+/* the edge between two columns: dragged to change their widths. Its mark at 3 to 1 on the head in
+   every theme, as what is acted on must be (a line of the theme was 1.3 to 2) */
 .col-resize {
   position: absolute;
   inset-block: 0;
@@ -679,7 +680,7 @@ span.book-tag {
   inset-inline-start: 4px;
   width: 2px;
   border-radius: var(--radius-s);
-  background: var(--line-strong);
+  background: color-mix(in srgb, var(--muted) 80%, var(--surface-2));
 }
 .col-resize:hover::after,
 .col-resize:focus-visible::after {

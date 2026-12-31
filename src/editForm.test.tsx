@@ -114,6 +114,55 @@ describe("the form of a book, by the keyboard", () => {
   });
 });
 
+describe("the form left for another page", () => {
+  const menu = () => within(screen.getByRole("navigation", { name: "Main navigation" }));
+
+  it("the menu asks before what was typed is lost, and goes there once agreed to", async () => {
+    const { user, backend } = await editing();
+    await user.type(box("Title"), " bis");
+    await user.click(menu().getByRole("button", { name: /^Authors/ }));
+    expect(await questionAsked()).toEqual({ says: "Leave without saving? What you typed will be lost.", buttons: ["Keep editing", "Don’t save"] });
+    await answer(user, "Keep editing");
+    expect(box("Title").value).toBe(`${TITLE} bis`);
+    await user.click(menu().getByRole("button", { name: /^Authors/ }));
+    await answer(user, "Don’t save");
+    expect(await screen.findByRole("heading", { level: 1, name: "Authors" })).toBeTruthy();
+    expect(layer()).toBeNull();
+    expect(backend.asked("book_update")).toEqual([]);
+  });
+
+  it("asks nothing when nothing was typed, nor once it is saved or put away", async () => {
+    const { user, backend } = await editing();
+    await user.click(menu().getByRole("button", { name: /^Series/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Series" })).toBeTruthy();
+    expect(document.querySelector(".confirming")).toBeNull();
+
+    await user.click(menu().getByRole("button", { name: /^Library/ }));
+    await user.click(await screen.findByRole("button", { name: new RegExp(`^(Read)?${TITLE}(?!\\d)`) }));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.type(box("Title"), " bis");
+    await user.click(button("Save"));
+    await waitFor(() => expect(backend.asked("book_update")).toHaveLength(1));
+    // (saved, the page is left for the one it was opened from: no question then either)
+    await waitFor(() => expect(layer()).toBeNull());
+    expect(document.querySelector(".confirming")).toBeNull();
+  });
+
+  it("words typed in the search box ask too: the form kept, the box holds what it held", async () => {
+    const { user } = await editing();
+    await user.type(box("Title"), " bis");
+    const search = screen.getByRole<HTMLInputElement>("searchbox");
+    await user.type(search, "A");
+    await answer(user, "Keep editing");
+    await waitFor(() => expect(search.value).toBe(""));
+    expect(box("Title").value).toBe(`${TITLE} bis`);
+    await user.type(search, "A");
+    await answer(user, "Don’t save");
+    await waitFor(() => expect(layer()).toBeNull());
+    expect(search.value).toBe("A");
+  });
+});
+
 describe("what keeps the form from being saved", () => {
   /** What is said beside a box, as a screen reader has it: described by it. */
   const saidOf = (input: HTMLElement) =>
@@ -164,6 +213,35 @@ describe("what keeps the form from being saved", () => {
   });
 });
 
+describe("a number of the form", () => {
+  it.each([
+    ["Number in the series", "Series"],
+    ["Number in the cycle", "Cycle"],
+  ])("“%s” that is none is said beside its box, and nothing is sent", async (name) => {
+    const { user, backend } = await editing();
+    await user.clear(box(name));
+    await user.type(box(name), "three");
+    // (not while it is typed: once the box is left)
+    expect(box(name).hasAttribute("aria-invalid")).toBe(false);
+    await user.tab();
+    expect(box(name).getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(box(name).getAttribute("aria-describedby")!.split(" ")[0])?.textContent).toBe("This is not a number.");
+    await user.click(button("Save"));
+    expect(document.activeElement).toBe(box(name));
+    expect(backend.asked("book_update")).toEqual([]);
+    for (const good of ["3", "2.5", "2,5"]) {
+      await user.clear(box(name));
+      await user.type(box(name), good);
+      expect(box(name).hasAttribute("aria-invalid"), good).toBe(false);
+    }
+    // (none: in the series, without a number)
+    await user.clear(box(name));
+    expect(box(name).hasAttribute("aria-invalid")).toBe(false);
+    await user.click(button("Save"));
+    await waitFor(() => expect(backend.asked("book_update")).toHaveLength(1));
+  });
+});
+
 describe("the page around the form", () => {
   it("what is done with the book waits while it is edited", async () => {
     const backend = new Backend(madeUpBooks(24));
@@ -187,6 +265,14 @@ describe("the page around the form", () => {
     expect(box("Number in the series")).toBeTruthy();
     expect(box("Number in the cycle")).toBeTruthy();
     expect(within(form()!).queryAllByRole("textbox", { name: "Number" })).toEqual([]);
+  });
+
+  it("the five stars have the form's whole width in a narrow window, as the date and its calendar", async () => {
+    await editing();
+    const narrow = rulesOf(stylesheet()).filter((rule) => rule.media === "@media (max-width: 699.98px)" && rule.decls["grid-column"] === "1 / -1");
+    const across = (element: Element) => narrow.some((rule) => element.matches(rule.selector));
+    expect(across(form()!.querySelector(".stars-choice")!.closest(".book-field")!)).toBe(true);
+    expect(across(box("Number in the series").closest(".book-field")!)).toBe(false);
   });
 
   it("the form is in the page's main part, under a heading that names the book", async () => {
