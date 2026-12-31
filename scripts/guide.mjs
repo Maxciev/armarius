@@ -9,6 +9,9 @@
 // - `reader`: a folder standing for a Kobo; books sent, added, removed. Never a real e-reader: the
 //   run stops when another one is there, and never presses "Eject" (which would ask Windows to
 //   eject the disk the folder is on).
+// - `mail`: a mail account set up, a Kindle added by its address, a book sent to it. Every message
+//   goes to a mail server of the run (`mail-stand-in.mjs`): nothing leaves the computer.
+// - `read`: a book read in Armarius: a passage highlighted, a note, a bookmark, a word looked for.
 // - `folder`: what is on the disk after all that; a book removed and brought back; the library's
 //   own bin, on the same folder reached as a network share.
 //
@@ -21,7 +24,9 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join, relative, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileName, makeBooks } from "./guide-books.mjs";
+import { mailStandIn } from "./mail-stand-in.mjs";
 import { ownReader, readerAlone } from "./own-reader.mjs";
+import { hands } from "./reader-steps.mjs";
 
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const CALIBREDB = "C:/Program Files/Calibre2/calibredb.exe";
@@ -247,14 +252,14 @@ export async function guide(options, tools) {
   const library = join(shown, folderName);
   const seen = `${drive}\\${folderName}`;
   const data = join(here, "data-first");
-  // `reader` and `folder` begin with the library as `first` left it, whichever of them ran before
+  // `reader`, `mail`, `read` and `folder` begin with the library as `first` left it, whichever of them ran before
   const kept = join(here, "after-first");
   const keep = (from, name) => {
     rmSync(join(kept, name), { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
     cpSync(from, join(kept, name), { recursive: true, preserveTimestamps: true });
   };
   const asFirstLeftIt = () => {
-    must(existsSync(join(kept, "data")), "run `first` before `reader` and `folder`");
+    must(existsSync(join(kept, "data")), "run `first` before `reader`, `mail`, `read` and `folder`");
     for (const [name, to] of [
       ["library", library],
       ["data", data],
@@ -300,11 +305,8 @@ export async function guide(options, tools) {
         await until(`document.querySelector(".folder-plan")`, "no plan");
         await picture("first-plan", [".folder-plan", ".chooser .folder-actions"]);
         await press(".folder-actions button.primary", "welcome.use");
-        await until(`document.querySelector(".first-look")`, "no question of the theme");
         await until(`document.querySelector(".add-result")`, "the taking in did not end", 60_000);
         await sleep(1500);
-        await picture("first-theme", ".first-look");
-        await press(".first-look button", "add.close");
         await picture("first-ready", ".add-result");
         note(`taken in: ${await page.eval(`document.querySelector(".add-result p").textContent`)}`);
         const left = filesOf(library).filter((f) => !f.startsWith("."));
@@ -314,7 +316,12 @@ export async function guide(options, tools) {
           left.filter((f) => f.endsWith(".epub")).every((f) => f.split("/").length === 3),
           "a book is not in a folder of its own",
         );
+        // (what was taken in is read and closed first, then the theme is asked in its place)
         await press(".add-result button", "add.close");
+        await until(`document.querySelector(".first-look")`, "no question of the theme");
+        await sleep(1500);
+        await picture("first-theme", ".first-look");
+        await press(".first-look button", "add.close");
         await w.quiet();
         await sleep(800);
         await picture("first-wall", "body", { pad: 0 });
@@ -344,7 +351,7 @@ export async function guide(options, tools) {
         // a book added with the button
         await until(`document.querySelector(".cover-grid .book-card")`, "no wall");
         await w.willChoose([`${drive}\\Downloads\\${fileName(late)}`]);
-        await press(".head-actions button", "add.button");
+        await press(".head-add button", "add.button");
         await until(`document.querySelector(".said-place .toast")`, "nothing said after the adding");
         await sleep(700);
         must(!existsSync(join(downloads, fileName(late))), "the file added is still in Downloads");
@@ -436,6 +443,7 @@ export async function guide(options, tools) {
         await press(".folder-actions button.primary", "welcome.use");
         await until(`document.querySelector(".add-result")`, "the taking in did not end", 60_000);
         // a theme chosen, as the first minute asks (then the system's again, for the pictures)
+        await press(".add-result button", "add.close");
         await until(`document.querySelector(".first-look .theme-card")`, "no question of the theme");
         await page.clickOn(".first-look .theme-card:nth-child(2)");
         await until(`localStorage.getItem("armarius.theme") === "dark"`, "the theme was not taken");
@@ -626,6 +634,165 @@ export async function guide(options, tools) {
       });
     });
 
+    // ================================================================ A book sent by mail
+    await step("mail", async () => {
+      asFirstLeftIt();
+      const server = await mailStandIn();
+      const KINDLE = "someone@kindle.com";
+      await session(data, { ARMARIUS_MAIL_AT: server.at }, async (w) => {
+        const { page, until, press, picture } = w;
+        const PART = 'section[aria-labelledby="t-mail"]';
+        const fill = async (selector, text) => {
+          must(await page.clickOn(selector), `no field ${selector}`);
+          await page.key("a", { modifiers: 2, commands: ["selectAll"] });
+          await page.send("Input.insertText", { text });
+          await sleep(200);
+        };
+        const toPart = (block) => page.eval(`(document.querySelector('${PART}').scrollIntoView({ block: "${block}" }), 0)`);
+        const said = async (key) => {
+          await until(`${W}.find(".said-place .toast", ${JSON.stringify(words.like(key).slice(1))})`, `no message “${words.text(key)}”`, 30_000);
+          await sleep(400);
+        };
+        await until(`document.querySelector(".sidebar .settings-entry")`, "no menu");
+        await w.quiet();
+        await w.part("readers");
+        await until(`document.querySelector("#t-mail")`, "no part “By e-mail”");
+        // an address of Gmail's: its sign-in is offered, and a password
+        await fill(`${PART} input[type="email"]`, "someone@gmail.com");
+        await toPart("end");
+        await sleep(300);
+        await picture("mail-google", PART);
+        // one of GMX's: what it asks for first; saved, tried
+        const address = { en: "someone@gmx.com", fr: "someone@gmx.fr", de: "someone@gmx.net", es: "someone@gmx.com" }[lang];
+        await fill(`${PART} input[type="email"]`, address);
+        await fill(`${PART} input[type="password"]`, "a-made-up-password");
+        await toPart("end");
+        await sleep(300);
+        await picture("mail-gmx", PART);
+        await press(`${PART} button[type="submit"]`);
+        await said("mail.works");
+        must(server.messages.length === 1 && server.messages[0].to.join() === address, "the trial did not come to the run's server");
+        note(`account tried: ${(await page.eval(`${W}.toasts()`)).join(" / ")}`);
+        await w.quiet();
+        // a Kindle, by its address
+        await press("main.content button", "mail.addReader");
+        const form = 'form.mail-form:has(input[placeholder="someone@kindle.com"])';
+        await fill(`${form} input[type="email"]`, KINDLE);
+        await page.eval(`(document.activeElement.blur(), document.querySelector(${JSON.stringify(form)}).scrollIntoView({ block: "center" }), 0)`);
+        await sleep(300);
+        await picture("mail-kindle", `section:has(> ${form})`);
+        await press(`${form} button[type="submit"]`);
+        await until(`${W}.invoke("readers_known").then((rs) => rs.some((r) => r.address === "${KINDLE}"))`, "the Kindle was not added");
+        const { key } = (await page.eval(`${W}.invoke("readers_known")`)).find((r) => r.address === KINDLE);
+        // the book sent from its cover's menu
+        await w.nav("nav.library");
+        await until(`document.querySelector(".cover-grid .book-card")`, "no wall");
+        await w.quiet();
+        const book = await w.named(mine[5].title);
+        await w.menu(book.id);
+        must(await page.eval(`!!document.querySelector('.context-menu [data-key="send-${key}"]')`), "the menu does not offer the Kindle");
+        await picture("mail-menu", [`[data-book="${book.id}"]`, ".context-menu"], { pad: 16 });
+        await press(`.context-menu [data-key="send-${key}"]`);
+        await said("mail.sent_one");
+        const message = server.messages.at(-1);
+        must(server.messages.length === 2 && message.to.join() === KINDLE && /\.epub$/.test(message.file?.name), "the book did not come to the run's server");
+        note(`sent: “${message.subject}”, ${message.file.name}; said: ${(await page.eval(`${W}.toasts()`)).join(" / ")}`);
+        await picture("mail-sent", ".said-place");
+        // (nothing of it stays: the password was in the system's own store)
+        await w.quiet();
+        await w.part("readers");
+        await press(`${PART} button`, "settings.remove");
+        await until(`${W}.invoke("get_settings").then((s) => s.mail === null && !s.hasMailPassword)`, "the account is still kept");
+      }).finally(() => server.close());
+    });
+
+    // ================================================================ A book read
+    await step("read", async () => {
+      asFirstLeftIt();
+      const { story, title } = mine[0];
+      const LAYER = ".reading-layer:not([data-away])";
+      const R = "window.__reader";
+      await session(data, {}, async (w) => {
+        const { page, until, press, picture } = w;
+        await until(`document.querySelector(".sidebar .settings-entry")`, "no menu");
+        await w.nav("nav.library");
+        await until(`document.querySelector(".cover-grid .book-card")`, "no wall");
+        await w.quiet();
+        await page.eval(`(${hands.toString()})(), 0`);
+        const book = await w.named(title);
+        const folder = join(
+          library,
+          mine[0].author,
+          readdirSync(join(library, mine[0].author)).find((d) => readCard(join(library, mine[0].author, d)).title === title),
+        );
+        const kept = () => (existsSync(join(folder, "notes.json")) ? JSON.parse(readFileSync(join(folder, "notes.json"), "utf8")).notes : []);
+        const held = async (is, why) => {
+          for (let i = 0; i < 100 && !is(kept()); i++) await sleep(100);
+          must(is(kept()), `${why}: ${JSON.stringify(kept())}`);
+        };
+        await page.clickOn(`[data-book="${book.id}"] .cover`);
+        await press(".book-page .book-read button", null);
+        await until(`${R}.view()?.lastLocation && ${R}.text().trim()`, "the reader shows nothing", 30_000);
+        await sleep(900);
+        for (let i = 0; i < 10 && !(await page.eval(`${R}.seen(${JSON.stringify(story.marked)})`)); i++) {
+          await page.key("PageDown");
+          await sleep(500);
+        }
+        /** The mouse drawn over these words, from their first letter to their last. */
+        const over = async (passage) => {
+          const boxes = await page.eval(`${R}.seen(${JSON.stringify(passage)})`);
+          must(boxes, `“${passage}” is not on the page`);
+          const [first, last] = [boxes[0], boxes.at(-1)];
+          await page.drag([first.left + 1, (first.top + first.bottom) / 2], [last.right - 1, (last.top + last.bottom) / 2]);
+          await until(`document.querySelector("${LAYER} .reading-passage button")`, "no bar beside the passage");
+          await sleep(400);
+        };
+        await over(story.marked);
+        await picture("read-passage", `${LAYER}`, { pad: 0 });
+        await page.clickOn(`${LAYER} .reading-passage .reading-swatch-yellow`);
+        await held((all) => all.length === 1, "the highlight");
+        // a note, on other words
+        await over(story.noted);
+        await press(`${LAYER} .reading-passage button`, "reader.notes.write");
+        await until(`document.querySelector("${LAYER} .reading-note-box textarea")`, "no box for the note");
+        await page.clickOn(`${LAYER} .reading-note-box textarea`);
+        const thought = { en: "The boat comes back in volume 3.", fr: "Le bateau revient dans le tome 3.", de: "Das Boot kommt in Band 3 wieder.", es: "El barco vuelve en el tomo 3." }[lang];
+        await page.send("Input.insertText", { text: thought });
+        await held((all) => all.some((one) => one.words === thought), "the note");
+        await sleep(400);
+        await picture("read-note", `${LAYER}`, { pad: 0 });
+        await page.key("Escape");
+        await page.key("b", { modifiers: 2 });
+        await held((all) => all.length === 3, "the bookmark");
+        await w.quiet();
+        await page.key("N", { modifiers: 2 | 8 });
+        await until(`document.querySelectorAll("${LAYER} .reading-notes .reading-noted").length === 3`, "the panel does not have the three");
+        await sleep(500);
+        await picture("read-notes", `${LAYER}`, { pad: 0 });
+        note(
+          `notes.json: ${kept()
+            .map((one) => one.kind)
+            .join(", ")}`,
+        );
+        await page.key("N", { modifiers: 2 | 8 });
+        await sleep(300);
+        // a word looked for
+        await page.key("f", { modifiers: 2 });
+        await until(`document.activeElement?.matches?.("${LAYER} .reading-search input")`, "no search");
+        await page.send("Input.insertText", { text: { en: "bell", fr: "cloche", de: "Glocke", es: "campan" }[lang] });
+        await page.key("Enter");
+        await until(`document.querySelectorAll("${LAYER} .reading-search-place").length > 3`, "nothing found");
+        await sleep(700);
+        await picture("read-search", `${LAYER}`, { pad: 0 });
+        await press(`${LAYER} .reading-search-close`, null);
+        // how it is shown
+        await press(`${LAYER} .reading-bar button`, "reading.look");
+        await until(`document.querySelector("${LAYER} .reading-look")`, "no panel of the display");
+        await sleep(500);
+        await picture("read-look", `${LAYER}`, { pad: 0 });
+      });
+    });
+
     // ================================================================ What the folder holds
     await step("folder", async () => {
       asFirstLeftIt();
@@ -706,7 +873,9 @@ export async function guide(options, tools) {
         await press(".folder-actions button.primary", "welcome.use");
         await until(`document.querySelector(".cover-grid .book-card")`, "no wall", 60_000);
         await sleep(1500);
-        if (await page.eval(`!!document.querySelector(".first-look")`)) await press(".first-look button", "add.close");
+        await until(`document.querySelector(".add-result")`, "the taking in did not end", 60_000);
+        await press(".add-result button", "add.close");
+        await press(".first-look button", "add.close");
         await w.quiet();
         const bell = await w.named(mine[21].title);
         await w.menu(bell.id, "remove");
