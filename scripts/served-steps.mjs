@@ -3,7 +3,7 @@
 // run's own Kobo sync; the players of `served-run.mjs` then call the program it drives, on 127.0.0.1
 // alone (`ARMARIUS_SERVE_AT`), whatever reach the window chooses.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { STEPS, ask, endpointOf, must, settingsOf } from "./served-run.mjs";
 import { unzipped } from "./mail-stand-in.mjs";
@@ -62,8 +62,14 @@ async function played(kit) {
   /** The card of a line of the window's. */
   const cardAt = (line) => [...folders].find(([, folder]) => folder === join(copy.library, line.path))?.[0];
 
+  // (once a library had several people, `life-people`, a name nobody there has writes on no card:
+  // the KOReaders are then the first person's, by their name)
+  const people = join(copy.library, ".armarius", "people.json");
+  const first = existsSync(people) ? JSON.parse(readFileSync(people, "utf8")).people.find((person) => person.id === "first")?.name : null;
+
   const world = {
     server,
+    ...(first ? { user: first } : {}),
     password: PASSWORD,
     fileOf: (address) => {
       const [, , id, format] = address.split("/");
@@ -104,6 +110,11 @@ async function played(kit) {
   for (const { name, what, needs, run } of STEPS) if (!needs) await step(`served-${name}`, what, () => run(world));
 
   await step("served-kobo", "the run's own Kobo told to sync with a shelf, in Settings: its settings file, its sync, then all put back", async () => {
+    // (the step `mail-reader-page` unplugged it: plugged in again)
+    if (!existsSync(reader) && existsSync(`${reader}-unplugged`)) {
+      renameSync(`${reader}-unplugged`, reader);
+      must(await until(`${W}.invoke("devices").then((all) => all.length > 0)`), "the run's own folder is not found once plugged in again");
+    }
     const devices = await page.eval(`${W}.invoke("devices")`);
     readerAlone({ devices, others: await page.eval(`${W}.invoke("devices_other")`), shown: devices[0]?.root }, reader);
     const known = await page.eval(`${W}.invoke("readers_known")`);

@@ -321,21 +321,23 @@ export const STEPS = [
     name: "koreader",
     what: "two KOReaders: the one leaves its place in the book taken, the other finds it; another person has none; a wrong password",
     run: async (world) => {
-      const [first, second] = ["Boox", "Kobo"].map((device) => new KOReader(world.server, world.password, "Ada", device));
+      // (any name does, unless the library has several people: `user` is then one of theirs)
+      const { user = "Ada" } = world;
+      const [first, second] = ["Boox", "Kobo"].map((device) => new KOReader(world.server, world.password, user, device));
       must((await first.call("/users/auth")).status === 200, "KOReader is not let in");
-      const wrong = await new KOReader(world.server, `${world.password}?`, "Ada", "Boox").call("/users/auth");
+      const wrong = await new KOReader(world.server, `${world.password}?`, user, "Boox").call("/users/auth");
       must(wrong.status === 401, "a wrong password was taken", wrong.status);
       const document = printOf(world.taken);
       must((await first.says(document, 0.42)).status === 200, "the place was not taken");
       const place = (await second.call(`/syncs/progress/${document}`)).json();
       must(place.percentage === 0.42 && place.device === "Boox", "the other KOReader does not find the place", place);
       const other = (await new KOReader(world.server, world.password, "Grace", "Boox").call(`/syncs/progress/${document}`)).json();
-      must(other.percentage === undefined, "another person was given Ada's place", other);
+      must(other.percentage === undefined, `another person was given ${user}'s place`, other);
       if (world.readingOf) {
         const reading = await world.readingOf(world.takenAt.split("/")[2]);
         must(reading?.status === "reading" && reading.percent === 42, "the part read is not on the card", reading);
       }
-      return `42 % left on one, found on the other${world.readingOf ? ", and on the card" : ""}`;
+      return `42 % left on one by “${user}”, found on the other${world.readingOf ? ", and on the card" : ""}`;
     },
   },
   {
