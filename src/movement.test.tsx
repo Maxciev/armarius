@@ -135,6 +135,9 @@ describe("a book's page comes in around its cover", () => {
 
   it("in the window: from the cover pressed, by the mouse and by Enter", async () => {
     new Backend(madeUpBooks(24)).install();
+    // (a page that waited more than `HELD_MS` for its book comes in without moving, and a busy
+    // machine takes longer than that to read one: the clock the page asks stands still here)
+    vi.spyOn(performance, "now").mockReturnValue(0);
     const user = userEvent.setup();
     const { container } = render(<App />);
     await screen.findByText(/^\d+ books? · /);

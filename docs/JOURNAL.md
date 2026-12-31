@@ -4068,6 +4068,16 @@ The maintainer's word, with a picture: the cover of a book of the real library i
 
 **Not tried**: the built application and its window on this change (the sentence is seen by the tests only); other real covers that came as pages; the Mac and Linux.
 
+### The trial build is of `2428f6f`, in `armarius-with-connector-next` (2026-12-31)
+
+The build the maintainer tries by hand is now of `main` at `2428f6f`, pull request 371 the last in it, and it is in `D:\Armarius\work\night\armarius-with-connector-next\Armarius.exe`: the maintainer asked for it there. Since the build of `2924486f` they had started that morning: the leftovers of the design audit (#369) and "e-mail" in the window's English, after Google's approval (#371); the four other pull requests change no code of the application. CONNECTOR.md, "What only hands can do", names it in step 1.
+
+- **Built** with `pnpm tauri build --no-bundle` in `D:\Armarius\work\night\src`, set on that commit: 24 min 28 s, another session building for release at the same time. 77,222,400 bytes, SHA-256 `75cc32a4…efe19a74`, the same file in the build folder and in place; `commit.txt` beside it, 41 bytes.
+- **Seventeen relays were running from that folder** (`Armarius.exe --mcp`), after the maintainer had closed Armarius and turned the connector off in the Claude application: those of the Claude Code sessions open on the computer, whose settings (`~/.claude.json`, the server `armarius`) name this very file. Windows does not let a running program be written over, and lets it be renamed: the file of `c5e540d` is beside the new one as `Armarius-c5e540d-en-marche.exe`, and no relay was stopped. The sessions open then keep the relay of `c5e540d` until they end; a session opened since starts the new one.
+- **Removed**, at the maintainer's word, to Windows' recycle bin: the builds of `bfd229f`, `e46dab4`, `c5e540d` (the folder `armarius-with-connector\`, which every entry before this one names) and `2924486f`, and the Mac disk image of `9cbfa5e` (`mac-9cbfa5e\`). Two relays ran from `armarius-with-connector\` before the maintainer turned the connector off: `[thought]` the Claude application's own setting named that folder, and has to name the new one.
+
+**Checked**: on disk, the size, `commit.txt` and the SHA-256; the Window workflow on `main` at `2428f6f`: `connector-run.mjs` passed on Windows and on the Intel Mac, and the Linux job; its Mac job had not ended. **Not tried**: the build itself, which no session starts; an older relay speaking to the new window; `Armarius-c5e540d-en-marche.exe` is still there, and can go once no relay runs from it.
+
 ### "Sharper cover" takes a cover from between two bands, white or black (2026-12-27)
 
 The maintainer's question, the day after the white page: should black margins not be looked for as well? Tried on the real library, only read, before anything was written.
@@ -6618,7 +6628,7 @@ Asked by the maintainer: the list of what is left to try by hand before 1.0, amo
 
 - **What the check-list already asks** `[seen]`: 79 lines of the maintainer, 7 of them a choice. The trials of block D were said done on 2026-12-27, on the build of `c5e540d`; 135 pull requests were merged since that build.
 - **What it did not ask**: fourteen trials, now its block O. Most are of one kind: a change seen by its tests, or in the preview, that touches the user's files or what a reader does every day. Ctrl+Z on files (thirteen entries, the system's bin always a stand-in), a file held open by another program, a batch written over a card changed since, an edit made while a book is converted, the file to read chosen on a book's page, the search in a book, a note shown in its place, the boxes that complete themselves, a book added from an e-reader, "Where to buy" with Apple's real answers, one book of each of the four catalogues of 30 December, the Narrator again after lot E, the connector's new words read by a real assistant, the journal of faults copied.
-- **A build on the disk that nobody was told of here** `[seen]`: `D:\Armarius\work\night\armarius-with-connector-2924486\Armarius.exe`, of 2026-12-31 08:59, with a `commit.txt` that says `2924486f`. The folder the maintainer starts is still the build of `c5e540d`. Four pull requests were merged after `2924486f`; one of them changes the window (#369, the leftovers of the design audit).
+- **A build on the disk that nobody was told of here** `[seen]`: `D:\Armarius\work\night\armarius-with-connector-2924486\Armarius.exe`, of 2026-12-31 08:59, with a `commit.txt` that says `2924486f`. The folder the maintainer starts is still the build of `c5e540d`. (Wrong, seen the same day: the maintainer had been running this build of `2924486f` since 09:14, so six pull requests were not in what they tried, not 135. See "The trial build is of `2428f6f`".) Four pull requests were merged after `2924486f`; one of them changes the window (#369, the leftovers of the design audit).
 
 **Not done**: no build was made, and none was started: whether the one above has the real identifier was not looked at, and a build that has it opens the maintainer's own library. The fourteen lines say what must be seen from what each entry says it did; none was tried by this session. The lines of blocks D to N were not written again. Left out on purpose: what the entries say of a Mac, of Linux, of a phone and of the languages nobody has read, which blocks I, J, M and B already hold. The audit and the roadmap have no line for this and gain none.
 
@@ -6900,6 +6910,15 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `m
 **Seen, not touched**: in The Grid at 400 by 600, the foot of the selection bar is under the menu's bar (30 px), on `main` too.
 
 **Not tried**: a Mac and Linux; a screen at 60 Hz; 100,000 books; a real library; the feel of it in the hand.
+
+### The test of the cover that travels failed on a slow machine (2026-12-31)
+
+On a pull request that changed documents alone (#376), `checks` failed at "Interface, tests": `movement.test.tsx`, "in the window: from the cover pressed, by the mouse and by Enter", `mouse: expected undefined to be 'cover'`, after the five seconds a test waits. The 1,769 tests passed on this computer.
+
+- **The cause** `[seen]`, then played again: a page that waited more than 100 ms for its book comes in without moving (`pageComes`, `HELD_MS`), and says so by having no `data-comes`. The test opens a book in the whole window and measures those 100 ms on the real clock: on a machine busy enough to take longer to read a made-up book, the page is right and the test is wrong. With a clock that goes 200 ms forward each time it is asked, the test fails here with the same words.
+- **The fix** is in the test: the clock the page asks (`performance.now`) stands still for that test. That a page long to read does not move has its own test already ("a book long to read"). Nothing of the application changed.
+
+**Not tried**: GitHub's machine made slow on purpose; the half second after which the mark is taken off again (`OVER_MS`) is still real time, and a machine that stood still that long between the mark and the test's look would fail the same way `[thought]`.
 
 ### The leftovers of the design audit (2026-12-31)
 
