@@ -6063,6 +6063,7 @@ The maintainer answered M-NWR2, M-NWR5 and M-EV6: yes to the three. NETWORK.md, 
 - **One more way was found while writing** `[seen]`: a word typed alone is looked for in the user's own fields as well, and the search from the house asked the same. The review had named `read:`, `rating:`, `organized:`, `added:` and a field by its name.
 - **Tests**: a network left, none, and found again; two at once; the settings; each word that must find nothing from the house and still finds the book in the window; the lists of a Mac and of Linux read from text; the window's part.
 - **Measured**: one look at the networks took 168 ms (one reading, a debug build, on a busy computer), every ten seconds while the sharing is on for the network. On the maintainer's computer, with its VPN on: the house's box found, the VPN left out.
+- **The job `budgets` was cut at its 30 minutes, twice**: three more features of `windows-sys` had nearly every crate built again (23 minutes, where `main` took 12), and a run that is cut keeps no cache. It has 45 now, as `checks`; every ceiling held. On the Mac, by hand on the branch, the tests passed and two ceilings of the tags' page did not (5.8 ms for 1.2, 21 for 6.4): `main` had passed the first the same day without this change (2.7 ms), and Linux holds both.
 - **Not tried**: a real change of network (the tests have networks of their own, and open no port on one); a Mac and a Linux computer, but for the tests that read their lists; the words by a speaker of each language.
 
 ### People, in the Rust (session EV2, 2026-12-29)
