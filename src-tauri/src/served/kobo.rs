@@ -289,7 +289,7 @@ impl Trails {
     }
 
     /// A Kobo that began and that nobody waits for yet: whoever asks this does.
-    fn to_watch(&mut self) -> Option<String> {
+    fn unwatched(&mut self) -> Option<String> {
         let (key, trail) = self.of.iter_mut().find(|(_, trail)| trail.since.is_some() && !trail.watched)?;
         trail.watched = true;
         Some(key.clone())
@@ -338,7 +338,7 @@ fn sort_of(parts: &[&str]) -> String {
 
 /// Waits for the Kobo that just began, if one did, and writes in the journal that it stopped.
 pub fn watch(shared: &Arc<Shared>) {
-    let Some(key) = lock(&shared.kobo_trails).to_watch() else { return };
+    let Some(key) = lock(&shared.kobo_trails).unwatched() else { return };
     let (shared, watched) = (Arc::downgrade(shared), key.clone());
     let begun = std::thread::Builder::new().name("served-kobo".into()).spawn(move || {
         loop {
