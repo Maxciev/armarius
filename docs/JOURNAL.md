@@ -6388,7 +6388,7 @@ The lines C10 to C13 of the check-list, read or run on GitHub's computers. The f
 - **The same Rust gives both.** Six runs of 2026-12-28 have the same `src-tauri`, byte for byte (`cdd9a5f` to `94806f4`): 10.2, 0.47, 10.1, 7.93, 0.20 and 1.08 ms. Two of 2026-12-29 (`d060da1`, `ec1c600`): 9.04, then 0.21. No commit is where it begins to rise.
 - **The run just before that day's and those after**: 10.1 (`6158397`), 9.27 (`07bb709`), then 0.69, 0.22, 0.18, 0.96, 0.72, 0.21, 0.21, 0.27, 0.24 and 0.85.
 - **The slow ones gather near 10 ms**, whichever the measure. A page of tags sorts its few hundred names on several threads (`tag_list`, `find.rs`), and three cores lent to several can make one of them wait its turn: `[thought]`, not tried.
-- **What it costs**: 22 of the 80 runs had a measure above a ceiling, so `verdict` is red more than one time in four when a Mac is lent, with nothing wrong. The last eleven all held; an 81st, the same day (`cb7bd419`, run 53006861748), failed on `tags-page-word` again, 2.72 ms. Nothing was changed here: the ceilings stay, and the check-list has a line for it (C21).
+- **What it costs**: 22 of the 80 runs had a measure above a ceiling, so `verdict` is red more than one time in four when a Mac is lent, with nothing wrong. The last eleven all held; two more the same day, `cb7bd419` (run 53006861748) failed on `tags-page-word` again, 2.72 ms, and `74eb21d9`, two merges later, held at 0.225. Nothing was changed here: the ceilings stay, and the check-list has a line for it (C21).
 
 **C12: "Window", and three pages of Safari.**
 
@@ -6412,7 +6412,7 @@ The lines C10 to C13 of the check-list, read or run on GitHub's computers. The f
 - **`LICENCES.txt` is in the installer**, read with 7-Zip (624 KB), with the licences of the engine that enlarges covers; and in the Mac's application, the AppImage and the `.deb` (612 KB: the lines end otherwise).
 - The AppImage started, and took an update; it started too on Fedora, openSUSE, Debian 12 and Debian 13; the Mac's application started.
 
-**C10: the state of `main` that day.** @@C10@@
+**C10: the state of `main` that day.** The CI on `e5dc53d0` (run 53014540628): `checks`, `budgets`, `linux` and `linux-budgets` pass. "Window" on the same commit (run 53014540678): its four jobs pass. "Mac": no computer had been lent for that commit yet; on `74eb21d9`, the merge just before it, its job `macos` passes, budgets included (run 53014120671), and the one before that failed on C11's ceiling alone (`cb7bd419`). Over the four weeks to that day `main` turned red 8 times (`node scripts/scorecard.mjs`, before `cb7bd419`): four on the Mac, three in `checks`, one on Linux. The line stays open: it is the commit to be tagged that counts.
 
 **Not tried**: the installer was not run (a build with the true identifier is not started by a session). The signing of Windows (Azure), Apple's certificate and the notarization (I9), and the updater's key: they need the maintainer's secrets, on a tag. The three pages in Safari with a real library: they are drawn with the interface's stand-in, there is no Armarius there. Why the driver leaves Armarius there one time in thirty and not each time.
 
