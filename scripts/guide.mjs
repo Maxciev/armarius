@@ -328,6 +328,8 @@ export async function guide(options, tools) {
 
         // a book looked for
         await page.clickOn(".sidebar .search input, .search input");
+        // (the words of a made-up title are not in the system's dictionary: no red line under them)
+        await page.eval(`(document.querySelector(".search input").spellcheck = false, 0)`);
         await page.send("Input.insertText", { text: { en: "lamplighters", fr: "allumeurs", de: "Laternenanzünder", es: "faroleros" }[lang] });
         await until(`${W}.wall().length === 5`, "the search did not find the five volumes");
         await picture("first-search", "body", { pad: 0, tall: 520 });
@@ -356,6 +358,9 @@ export async function guide(options, tools) {
         await sleep(700);
         must(!existsSync(join(downloads, fileName(late))), "the file added is still in Downloads");
         note(`added: ${(await page.eval(`${W}.toasts()`)).join(" / ")}`);
+        note(
+          `the message: ${await page.eval(`(() => { const e = document.querySelector(".said-place .said-body"); return e.scrollHeight + " px in " + e.clientHeight + ", at " + devicePixelRatio; })()`)}`,
+        );
         await picture("first-added", ".said-place");
         must((await w.named(late.title)).title === late.title, "the book added is not on the wall");
         await w.quiet();
@@ -550,7 +555,7 @@ export async function guide(options, tools) {
         const alone = async () =>
           readerAlone(
             await page.eval(
-              `(async () => ({ devices: await ${W}.invoke("devices"), others: await ${W}.invoke("devices_other"), shown: document.querySelector('main.content p.muted > span[dir="ltr"]')?.textContent ?? null }))()`,
+              `(async () => ({ devices: await ${W}.invoke("devices"), others: await ${W}.invoke("devices_other"), shown: document.querySelector('main.content .reader-facts > li > span[dir="ltr"]')?.textContent ?? null }))()`,
             ),
             plugged,
           );
@@ -680,7 +685,8 @@ export async function guide(options, tools) {
         await fill(`${form} input[type="email"]`, KINDLE);
         await page.eval(`(document.activeElement.blur(), document.querySelector(${JSON.stringify(form)}).scrollIntoView({ block: "center" }), 0)`);
         await sleep(300);
-        await picture("mail-kindle", `section:has(> ${form})`);
+        await page.eval(`(document.querySelector(${JSON.stringify(form)}).closest("section").dataset.run = "readers", 0)`);
+        await picture("mail-kindle", 'section[data-run="readers"]');
         await press(`${form} button[type="submit"]`);
         await until(`${W}.invoke("readers_known").then((rs) => rs.some((r) => r.address === "${KINDLE}"))`, "the Kindle was not added");
         const { key } = (await page.eval(`${W}.invoke("readers_known")`)).find((r) => r.address === KINDLE);
@@ -731,15 +737,18 @@ export async function guide(options, tools) {
           must(is(kept()), `${why}: ${JSON.stringify(kept())}`);
         };
         await page.clickOn(`[data-book="${book.id}"] .cover`);
+        // (the cover travels to its place: a press too soon opens its picture)
+        await until(`document.querySelector(".book-page .book-read button")`, "no page of the book");
+        await sleep(900);
         await press(".book-page .book-read button", null);
         await until(`${R}.view()?.lastLocation && ${R}.text().trim()`, "the reader shows nothing", 30_000);
         await sleep(900);
-        for (let i = 0; i < 10 && !(await page.eval(`${R}.seen(${JSON.stringify(story.marked)})`)); i++) {
-          await page.key("PageDown");
-          await sleep(500);
-        }
-        /** The mouse drawn over these words, from their first letter to their last. */
+        /** The mouse drawn over these words, from their first letter to their last; the pages turned up to them. */
         const over = async (passage) => {
+          for (let i = 0; i < 10 && !(await page.eval(`${R}.seen(${JSON.stringify(passage)})`)); i++) {
+            await page.key("PageDown");
+            await sleep(700);
+          }
           const boxes = await page.eval(`${R}.seen(${JSON.stringify(passage)})`);
           must(boxes, `“${passage}” is not on the page`);
           const [first, last] = [boxes[0], boxes.at(-1)];
