@@ -2,7 +2,7 @@
 
 What comes next for Armarius, in the order it will be done. What works today is in the [README](../README.md); what was done, tried and decided so far, day by day, is in the [journal](JOURNAL.md); what each session of work has to do is in the [audit](AUDIT.md).
 
-Brought up to date on 2026-12-22, version 0.9.3 built and not yet published; 0.9.1 and 0.9.2 were never published on their own, 0.9.3 holds them. On 2026-12-20, after version 0.9.0: the roadmap, the audit and the pictures of the release were looked at again (the audit, "Review of 2026-12-20"), and the way to 1.0 is cut into sessions, 59 to 76 with T, W and L (the audit, "The sessions of version 1.0"). What versions 0.8.1 and 0.9 did is in the journal.
+Brought up to date on 2026-12-31. **Version 0.9.3 is the one published**, since 2026-12-22, on Windows, the Mac and Linux; 0.9.1 and 0.9.2 were never published on their own, 0.9.3 holds them. What entered `main` since then is in no version yet: the draft of 1.0's notes, checked line by line, is in the audit, "The notes of version 1.0". On 2026-12-20, after version 0.9.0: the roadmap, the audit and the pictures of the release were looked at again (the audit, "Review of 2026-12-20"), and the way to 1.0 is cut into sessions, 59 to 76 with T, W and L (the audit, "The sessions of version 1.0"). What versions 0.8.1 and 0.9 did is in the journal.
 
 On 2026-12-28 the features were set beside what other libraries do (the journal, "The features set beside other libraries"): seven things this page did not have are added after 1.0 and under "Later", each marked (2026-12-28). None is in a session yet.
 
@@ -34,8 +34,7 @@ Nothing here shows on screen; all of it is what the rest stands on.
 
 Written through, one writer per book, one identity per book, a bin where the disk has none: done, and Armarius killed while it writes 1,250 times lost nothing (the journal, 2026-12-02 to 12-07). Left, and only hands can do it:
 
-- The power cut for real; a disk without a recycle bin; a real sync tool on two computers.
-- "To organize" batches and covers on an index left by 0.4.0.
+- A disk without a recycle bin; a USB stick with "move"; a real sync tool on two computers. (The power cut for real: done by the maintainer on 2026-12-28, no error and the original file still in its place. What 0.4.0 left: closed, no installation of it remains.)
 
 ### Checked at every change
 
@@ -89,16 +88,16 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.9 | Beautiful, and for everyone (with 0.8.1, never published on its own) | published 2026-12-20 |
 | 0.9.1 | Finished: what 0.9.0 leaves where people look, themes ready made, the woods drawn again | done 2026-12-21, never published on its own: 0.9.2 holds it |
 | 0.9.2 | Three systems: Linux built, the window seen on WebKit, the Mac measured | built and measured 2026-12-21, never published on its own: 0.9.3 holds it |
-| **0.9.3** | **What the review before the freeze found** (75a to 75g) | built and measured 2026-12-22; to be published by the maintainer |
+| **0.9.3** | **What the review before the freeze found** (75a to 75g) | published 2026-12-22, on the three systems, Linux as a trial |
 | 1.0 | Tried by others, said plainly, published | sessions 73 to 76, and the testers' weeks |
 
 What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults and the three systems.
 
 This is way C of three the audit weighed ("Three ways, weighed"), chosen by the maintainer on 2026-12-20. Some twenty sessions; the long part is not theirs but the testers' weeks, which begin the day the call is sent.
 
-### Version 0.9.3: to be published
+### Version 0.9.3: published on 2026-12-22
 
-Built, measured and tried on 2026-12-22 (session 75h), with all that 0.9.1 and 0.9.2 held and the faults the review of 2026-12-21 found (75a to 75g), on Windows, the Mac and, as a trial, Linux. The steps are the maintainer's: in the [audit](AUDIT.md), under "75h", with the ten things only they can try. From here nothing new is drawn.
+Built, measured and tried on 2026-12-22 (sessions 75h and 75i), with all that 0.9.1 and 0.9.2 held and the faults the review of 2026-12-21 found (75a to 75g), and published by the maintainer the same day at 15:03 UTC, on Windows, the Mac and, as a trial, Linux. "From here nothing new is drawn" was written then and did not hold: books sent by mail, the connector, "You might like", then six fields of work entered `main` after it, each on the maintainer's word. Whether the six fields are in 1.0 is line A9 of the [check-list](CHECKLIST-1.0.md).
 
 ### Version 1.0: tried by others, said plainly
 
@@ -110,13 +109,10 @@ Built, measured and tried on 2026-12-22 (session 75h), with all that 0.9.1 and 0
 
 None needs a session; most can begin today (the audit, "What only the maintainer can do").
 
-- **Publish 0.9.3**, by the steps of the audit ("75h"): the tag, the update signed, the website sent with its guide. 0.9.1 and 0.9.2 are not published on their own: 0.9.3 holds them. The run is the tag's, not the last run (75e). The commit tagged is the merge commit of pull request 155 (75i's second: the fault 75h found put right, and the name Neon City), no longer `e3e86b8` (the audit, "Which commit to tag").
-- **In GitHub's settings, before the tag**: yourself as the reviewer of the environment `release`, and a rule that lets only you make a tag `v*` (the audit, "Questions left to the maintainer", 2, where each box is named).
-- **Send the call for testers**, once 0.9.3 is there: its text is in the journal, "Version 0.9.2, built here", with 0.9.3 for 0.9.2. Everything else waits on it.
-- A Mac: 0.9.0 updated to 0.9.3, and the disk image on a Mac that never had Armarius. A computer with Linux: either file.
+- **Done**: 0.9.3 published (2026-12-22), on the merge commit of pull request 155, with GitHub's two settings for the tag and the signing; two testers have written back; someone other than the maintainer has used it a week and updated it on Windows and on a Mac, where the disk image was opened too. **Left**: a computer with Linux, either file.
 - Decided on 2026-12-27 and 28: the first reading's budget is the wall shown; the bookcase's titles stay under the cover, a label on the wood to be tried after 1.0. (Decided on 2026-12-21: the themes are The Grid, Night City (named Neon City since 2026-12-22), the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
-- Narrator on five pages, and Windows' contrast theme.
-- Done or said not done before 1.0: the power cut, a USB stick with "move", two computers and a sync tool, a real Kindle.
+- Narrator on five pages and Windows' contrast theme, once more: done by 2026-12-28, before the design audit changed the names said, the order of the keyboard and the outlines.
+- Done or said not done before 1.0: a USB stick with "move", two computers and a sync tool, a real Kindle by its cable. (The power cut is done, and a book sent by mail was received on a real Kindle.)
 - The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42); the website brought up to date with it.
 
 ### Noted by the maintainer on 2026-12-19
@@ -129,14 +125,14 @@ Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 
 ### macOS and Linux
 
-- macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 or a later one on a Mac. The budgets are measured there too, and the release workflow starts the application on another Mac: the cover engine, "Open with", the menu and its keys (71). Left: the ten things only a Mac in someone's hands can show (the [journal](JOURNAL.md), "The Mac, measured and whole").
-- Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. The cover engine, "Open with", the update and the bin are tried there too (70). Nobody has started it on a computer of their own: what only a person can try is in the audit, under "70"; it goes out as a trial with 0.9.2. ARM computers: not built.
+- macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. A tester has used 0.9.3 on a Mac for a week, opened its disk image and updated it. The budgets are measured there too, and the release workflow starts the application on another Mac: the cover engine, "Open with", the menu and its keys (71). Left: most of the ten things only a Mac in someone's hands can show (the [journal](JOURNAL.md), "The Mac, measured and whole"; the check-list, I3 to I8).
+- Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. The cover engine, "Open with", the update and the bin are tried there too (70). The maintainer started the AppImage on Omarchy in a virtual machine (2026-12-28); nobody has started it on a computer of their own: what only a person can try is in the audit, under "70". It is out as a trial since 0.9.3. ARM computers: not built.
 - The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69, done); what the review of 2026-12-21 still saw there (the table's heads, a chosen part of Settings, the shortcuts, a column on Safari) put right in 75f. Nobody has looked at it on a computer of their own.
 - To try on each, by someone who uses it: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, an update from one version to the next.
 
 ### To try in the application's window
 
-Done in the code, checked in a browser or on made-up libraries (the journal has each): Alt+Left, the mouse's side buttons and the menu key; the folder watched (books put back from the recycle bin, a folder moved out and back, a synced folder, a network share, a disk unplugged; on a Mac); a book converted, on a real reader.
+Tried by the maintainer by 2026-12-28: Alt+Left, the mouse's side buttons and the menu key; the folder watched (the recycle bin, a folder moved out and back, a network share, a disk unplugged); a book converted, read on a real reader. What entered `main` since 0.9.3 and waits for a hand is in the [check-list](CHECKLIST-1.0.md), blocks F, M, N and O. Not tried: the folder watched on a Mac.
 
 ### The design audit of 2026-12-30
 
@@ -145,17 +141,17 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 ### Before it is called 1.0
 
 - **Other people.** One person uses Armarius every day and one has a Mac. Some ten testers whose libraries are unlike the maintainer's (see "How the work is ordered", 3), five at least who have written back: each fault real use found so far, no reading and no test had found.
-- **The update seen working** by the updater itself: on Windows it was, from 0.8.0 to 0.9.0 (2026-12-20); on Linux in the workflow only, for both files (2026-12-21); on a Mac it has not been.
+- **The update seen working** by the updater itself: on Windows it was, from 0.8.0 to 0.9.0 (2026-12-20), and on a tester's Mac (said on 2026-12-27); on Linux in the workflow only, for both files (2026-12-21).
 - **The 17 languages** read by someone who speaks them: English and French are; Settings says of the fifteen others that no speaker has read them yet, until one has.
 - **Said where a user reads it**: which systems, which e-readers and which languages were tried, and which were not (74).
 - What "What only the maintainer can do" lists above, done or said as not done.
 
-## Books sent by mail (done 2026-12-22, a real account left to try)
+## Books sent by mail (done 2026-12-22, tried with real accounts)
 
 On the maintainer's word, from a tester's note (a Kindle his Mac does not see by USB), and before 1.0 is published: what it is and what was decided is in [MAIL.md](MAIL.md); the sessions are in the [audit](AUDIT.md), "The sessions of the mail account".
 
 - Done: **M1**, the mail account and the sending, in the Rust; **M2**, the same in the window; **M3**, the two joined, tried in the application's own window on a mail server of the computer's, and said in the README.
-- Left to try, by hand: a real account, a real Kindle and Amazon's answer (the list is in MAIL.md, "What only hands can do").
+- Tried by the maintainer by 2026-12-28: a real account with a password made for one application, a book received on a real Kindle, an address not approved at Amazon, a provider that refuses. Left: a PocketBook, and books near the sizes Gmail takes (the check-list, G5, G8 and G11).
 - After 1.0: Proton's Bridge, refused until then (MAIL.md, "Left for the maintainer"). GMX's and WEB.DE's own switch is said under the form since 2026-12-28. Signing in without a password (Gmail, Outlook.com) has its own section, next.
 - Left to write: the guide's page on sending by mail, in the website's repository (`armarius-site`).
 
@@ -167,21 +163,21 @@ On the maintainer's word: Gmail is among the mailboxes most used, and the passwo
 - **The sessions**: **M4**, in the Rust, **M5**, in the window, then **M6**, the two joined, tried in the application's window against stand-ins of the two providers, and said in the README: all done (2026-12-23). Nothing shows in a build that has no identifier, so no release changes until one is put in.
 - **The maintainer's, beside the sessions**: Armarius registered at Microsoft (no review: the first to work) and at Google; each identifier put in the source; for Google, the website's privacy page, then the review (a reason, a video, "up to 10 days"). MAIL.md has the page's lines, the reason and the video step by step, ready to be used. **All done**: Google's review passed on 2026-12-31, and its warning screen no longer shows.
 - **To be said by the maintainer** (MAIL.md has the seven): whose accounts hold the registrations; work and school accounts at Microsoft, left out for now. Those on Google's review are closed: it passed.
-- **Left to try, by hand**: a real sign-in at each provider, a book received on a Kindle that way (MAIL.md, "What only hands can do").
+- **Tried by the maintainer**: a real sign-in at Google and at Microsoft, a book received that way from each. Left: the leave taken back at the provider, and signing out with no network (the check-list, G9 and G10).
 - **Left out**: several accounts; a leave to read the mailbox, which nothing here needs.
 
 ## A connector for an assistant (started 2026-12-22)
 
 On the maintainer's word: an assistant the user already has (Claude first, then the others that run on the computer, then a model on the computer) works with Armarius through MCP. Off until turned on; it proposes, the user validates in the window; no tool writes the library. What it is, what was read of each assistant, the decisions and the tools are in [CONNECTOR.md](CONNECTOR.md); the sessions are in the [audit](AUDIT.md), "The sessions of the connector".
 
-- **The door** (C1 to C3, then CR, its review): `Armarius --mcp`, the switch in Settings, the library read. After it, Claude Desktop reads the library. C1 to C3 are done (2026-12-23), tried with a client of our own; the first real assistant is the maintainer's to try (CONNECTOR.md, "What only hands can do").
-- **"To organize"** (C4 to C7, C15, C16): the engine takes an assistant's guess before the sources and its words after them, marked as its own; the user's rules (a series' other names, tags kept) as settings, with or without an assistant; a large saga put in order as a whole, from what several sources list and what the assistant read, shown as one list and kept in one gesture; then measured on books whose right card is known, the engine alone beside the engine with an assistant. C4 to C7, C15 and C16 are done (2026-12-23): an assistant proposes, the review screen shows it, and a bench measures it, so far with a script in the assistant's place. The maintainer's word: it may not go faster, it should come out better. **What the connector is held to**, on the same books: more of them right whole than by the engine alone, no field worse, under 6,000 characters read a book. A change to the tools' words gives the two series; a real assistant is measured on twenty books first, on the maintainer's word.
+- **The door** (C1 to C3, then CR, its review): `Armarius --mcp`, the switch in Settings, the library read. After it, Claude Desktop reads the library. C1 to C3 are done (2026-12-23), tried with a client of our own, then with Claude Code (measured on 2026-12-23) and Claude Desktop (the maintainer, by 2026-12-28); the others are left (CONNECTOR.md, "What only hands can do").
+- **"To organize"** (C4 to C7, C15, C16): the engine takes an assistant's guess before the sources and its words after them, marked as its own; the user's rules (a series' other names, tags kept) as settings, with or without an assistant; a large saga put in order as a whole, from what several sources list and what the assistant read, shown as one list and kept in one gesture; then measured on books whose right card is known, the engine alone beside the engine with an assistant. C4 to C7, C15 and C16 are done (2026-12-23): an assistant proposes, the review screen shows it, and a bench measures it, with a script in the assistant's place and once with Claude Code. The maintainer's word: it may not go faster, it should come out better. **What the connector is held to**, on the same books: more of them right whole than by the engine alone, no field worse, under 6,000 characters read a book. A change to the tools' words gives the two series; a real assistant is measured on twenty books first, on the maintainer's word.
 - **A theme to measure** (C8, C9): the assistant tries a theme, sees the window wear it, tries again; then what a theme's file can say, grown, by the maintainer's eye. C8 and C9 are done (2026-12-24).
 - **What the review asked for** (CR1 to CR3, done 2026-12-23): a card's file is the book's own, what is read is said to be read, and the relay is tried on the three systems. The guide says what the README does of what an assistant can be made to do: its page is written (`docs/guide-assistant.json`, C10), to be published in `armarius-site`.
 - **The other assistants** (C10 to C12): each one that runs on the computer is said, and Claude Desktop has one file to open (C10, done on 2026-12-23; the real assistants are left to hands); a model on the computer (C12). HTTP on the computer is not built (C11).
 - **The layout** (C13, C14): what the window keeps of the user's setup under one description, saved and brought back as a file; then tried by an assistant.
 - Said by the maintainer on 2026-12-22 (CONNECTOR.md, "Said by the maintainer"): into `main` now; the books an assistant settled accepted by a gesture of their own; a book's first lines given to it; a theme to measure as proposed; the websites' assistants not built. Still theirs: C9's pictures, any run that spends with a real assistant, and each real assistant, which only hands can try.
-- **"You might like"** (D1 to D3, done 2026-12-26; its review is still to come): under "Missing books", books the library does not have, proposed by the assistant from what the library holds, checked by Armarius against its sources, with the shops' links (those that pay Armarius first) and "Not for me". The sessions are in the audit, "The sessions of "You might like"".
+- **"You might like"** (D1 to D3, done 2026-12-26, its two tools reviewed the same day): under "Missing books", books the library does not have, proposed by the assistant from what the library holds, checked by Armarius against its sources, with the shops' links (those that pay Armarius first) and "Not for me". The sessions are in the audit, "The sessions of "You might like"".
 - Not built: an assistant that lives on a website (it asks for a public address); a model called by Armarius itself; TasteDive as a second source of "You might like" (tried on 2026-12-31, the journal: about half of the titles that are not English are not known or are taken for other books, and a proposal has no author).
 - **To do, later** (the maintainer's note of 2026-12-25): the assistant inside Armarius, called with the user's own key (and a model on the computer), so that "To organize", a theme and "You might like" start from a button of the window. Weighed that day and not built now: a model paid by Armarius for every user is not the maintainer's to pay, and a key asks the user for an account at the model's maker. The tools of the connector are what such an assistant would be given.
 

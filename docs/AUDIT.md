@@ -1736,7 +1736,7 @@ The rules:
 | 75e | What is published, and the keys (**done**, 2026-12-21) | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
 | 75f | What the pictures show (**done**, 2026-12-22) | `src/styles/`, `HistoryKept.tsx` | 73 |
 | 75g | The words (**done**, 2026-12-22) | `src/locales/`, `AuthorsList.tsx`, `folder/edit.rs` | 75a to 75e |
-| 75h | Version 0.9.3 (as 72 was) (**done**, 2026-12-22, but for the publishing: the maintainer's) | the version, the run, the documents | 75a to 75g, and the maintainer's word |
+| 75h | Version 0.9.3 (as 72 was) (**done**, 2026-12-22, and published by the maintainer the same day) | the version, the run, the documents | 75a to 75g, and the maintainer's word |
 | 75i | "Use it as an e-reader" for one place alone (75h's fault), and the maintainer's answers of the same day: "Neon City" (**done**, 2026-12-22) | `device.rs`; the theme's name (`src/locales/`, `whatIsNew.json`, `src/readyMade/`) | 75h |
 | Mac | The Mac when GitHub has none to lend (**done**, 2026-12-23) | `release.yml`, `.github/actions/mac-tools/`, `scripts/release.mjs` | before the 1.0 tag |
 | 75j… | What the testers found (one session a list) | what each list names | each on a list given by the maintainer |
@@ -2293,7 +2293,7 @@ Done when: `words.test.mjs` passes; the run `words` lists nothing in the 17 lang
 
 On the maintainer's word (question 1), after 75a to 75g: as session 72 was. The version and its notes, in a user's words, from the list below; measured against 0.9.2 in one series; the run whole in three themes and two sizes; the workflow's three systems; the steps to publish, the build named by its tag. The seven days of "Version 1.0 is published when" are counted on it.
 
-**Done on 2026-12-22, but for the publishing** (the journal, "Version 0.9.3, built here"), the maintainer away; merged, nothing tagged, signed or published.
+**Done on 2026-12-22** (the journal, "Version 0.9.3, built here"), the maintainer away; merged, nothing tagged, signed or published by the session. ***Published by the maintainer the same day, at 15:03 UTC***, on the three systems, from the tag `v0.9.3` on the merge commit of pull request 155 (`6020401`): the steps below are done, and are kept for the next version.
 
 - **The version is 0.9.3 everywhere** (`release.mjs prepare`), measured and built from **`e3e86b8`**; what follows it is documents. Its eight notes, in English and French, are five lines of what 75a to 75g closed, each checked against the journal, and three of 0.9.2's and 0.9.1's, never published on their own.
 - **Against 0.9.2** (session 72's build), in turn: `time`, six starts each at 1,000 and 100,000 books in light and light oak: the same, but in light oak a letter answers in 60 ms (46 on 0.9.2; budget 200) and shows in the box in 23 (15; budget 33). `memory`, 1,000 books, 2×: 30 s after, 342 MB in light, 392 in light oak, 430 in The Grid (396, 390, 435 on 0.9.2); at its highest 591, 728 and 767 (577, 737 and 879). `pages` whole in light, dark, light oak and The Grid, at 1,280 by 820 and 900 by 600, on both (sixteen runs, no error in the page; 65 and 69 pictures, light oak at 900 68 on both sides, none on one side only): each picture that differs looked at beside 0.9.2's, each an intended change (the calibre cover page whole, 75f's styles, 75g's words, "AZW3 file attached"). 0.9.2's window, built before 75e, read the maintainer's own keys: its pictures of Settings › Sources name their Hardcover account and stay on this computer; 0.9.3's names none.
@@ -3581,7 +3581,7 @@ Five sessions, each on the last Opus in its own branch, by the rules of "The ses
 
 | | Session | Touches | Before 1.0 |
 |---|---|---|---|
-| R1 | What a batch writes, and what taking back takes | `folder/apply.rs`, `folder/undo.rs`, `folder/merge.rs`, `folder/edit.rs`, `book_attach` in `lib.rs` | **yes** |
+| R1 | What a batch writes, and what taking back takes (**done**, 2026-12-28) | `folder/apply.rs`, `folder/undo.rs`, `folder/merge.rs`, `folder/edit.rs`, `book_attach` in `lib.rs` | **yes** |
 | R2 | "To organize" writes what is on the screen (**done**, 2026-12-28) | `SortPage.tsx`, `SortBook.tsx`, `useBatch.ts`, `OrderView.tsx` | **yes** |
 | R3 | A comic whole, and an edit kept while converting (**done**, 2026-12-28) | `convert/pdf/cbz.rs`, `convert/pdf/pictures.rs`, `convert/cbr.rs`, `convert/mod.rs`, `bookfile/text.rs` | **yes** |
 | R4 | Two books, two files on the reader (**done**, 2026-12-28) | `device.rs` | **yes** |
