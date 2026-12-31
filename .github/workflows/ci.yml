@@ -157,8 +157,15 @@ jobs:
       # The library and the program only: the examples are tools run by hand against real
       # libraries and readers, and linking all of them at once has run a computer out of memory.
       # They are compiled below, not linked.
+      # The tests make their libraries in the system's temporary folder, and wait for the disk at
+      # each file they write, as the program does. On this runner that folder is on the system's
+      # disk; the runner's own (`runner.temp`) is on its other disk, which answers sooner. See
+      # docs/JOURNAL.md, "The Rust tests wait less for the runner's disk", for the figures.
       - name: Rust, tests
         working-directory: src-tauri
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: cargo test --lib --bins
 
       - name: Rust, clippy
