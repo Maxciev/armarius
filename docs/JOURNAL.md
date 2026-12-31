@@ -5247,6 +5247,21 @@ Session OF3 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md)). OF1's Rust and OF2's 
 
 **Not tried**: a real library of a user's; two computers with a sync tool; the Mac and Linux windows, whose date box is drawn otherwise; a real assistant (the run's own client stood for one); Armarius 0.9.3 on a library with fields; the speed when 10,000 books have values.
 
+### What the fields hold, given to an assistant that is allowed it (2026-12-31)
+
+The maintainer said yes to line F16 of the check-list. Written on `main` at `8db0f2f`; what it answers, field by field, is in [CONNECTOR.md](CONNECTOR.md), "What the user's own fields hold".
+
+- **A seventh switch** in Settings › Assistant, "Read what your own fields hold", off until it is ticked, in the 17 languages. Its words say that what is in the fields goes to the assistant's maker, and what the assistant has while it is off: at most the names, and a search by them.
+- **On**, `book_get` gives `fields: [{ name, kind, value }]`, and `writtenByOthers` names their names and their values. **Off**, the answer of `book_get` is what it was before. Its description says that the fields may be missing for want of the switch, so that an assistant asked for one can tell the user.
+- **What a search already told with the switch off** `[seen]`: no value is in an answer, but `books_find` says how many books match and which. `pages:>311 pages:<313` finds the book whose 312 pages were typed in a field; a word typed alone is looked for in the fields' texts too. So an assistant that guesses is told whether it is right, and one that asks again closes in on a number or a date. It has been so since the fields came (OF3), and this session did not change it. The values are not given in clear, so nothing was asked of the maintainer; the switch's words, the guide and the README say that books are searched by these fields.
+- **What else names them with the switch off**, as before: `book_get` says of each value when it was changed and where it came from, under the field's identity (`fields.f-3a9c01de`), with calibre's label for a column brought in; `layout_get`, behind its own switch, gives the fields' names.
+- **"Turn everything off"** turns the connector off, and the seven with it. The ticks are kept, as they were for the six: turned on again, the connector allows what it allowed.
+- **Long values are cut, and seen to be**: 8,000 characters for all the fields of a book. Fifty fields of 1,500 characters come as fifty beginnings, each ending with "…", and the summary stays.
+- **Tests**: four of the Rust (no value in any answer of the four tools that read the library while the switch is off, a field of each kind once it is on, a field removed and one unknown never given; a `fields.json` that cannot be read; the cuts; fifty long fields), the hostile library with two fields whose names and values are written to steer, and the switch in the window.
+- **Looked at** in a browser, on stand-ins: light, dark and the light oak bookcase, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German: 18 views, nothing cut, nothing wider than the window.
+
+**Not tried**: a real assistant (line F28 of the check-list); the application built for release, and its relay; Armarius's own window, on any system. The words of 15 of the 17 languages were read by no native speaker. After the 18 views, a few words of the sentence under the switch were changed ("sees at most the names", for "knows only the names"), and it was not looked at again.
+
 ### A reading life, in the Rust (2026-12-29)
 
 Session RL1 of the audit, against the contract of [READING-LIFE.md](READING-LIFE.md). Nothing of it shows yet: the window is RL2's. What changed in the contract is there, under "Changed while built".

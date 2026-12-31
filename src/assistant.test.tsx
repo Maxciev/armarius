@@ -89,14 +89,17 @@ describe("the connector", () => {
     const names = {
       library: "Read the library",
       firstLines: "Read a book’s first lines",
+      fields: "Read what your own fields hold",
       organize: "Organize books",
       discover: "Propose books to read",
       themes: "Make themes",
       layout: "Arrange the window",
     };
-    expect(Object.values(names).map((name) => area(name).checked)).toEqual([true, true, false, false, false, false]);
+    expect(Object.values(names).map((name) => area(name).checked)).toEqual([true, true, false, false, false, false, false]);
     const why = document.getElementById(area(names.firstLines).getAttribute("aria-describedby")!)!;
     expect(why.textContent).toMatch(/check that the file is the right book.*go to the assistant’s maker/);
+    const held = document.getElementById(area(names.fields).getAttribute("aria-describedby")!)!;
+    expect(held.textContent).toMatch(/What you wrote in them.*goes to the assistant’s maker.*off, the assistant sees at most the names/);
     for (const [key, name] of Object.entries(names)) {
       const before = backend.connector;
       await user.click(area(name));
@@ -326,8 +329,12 @@ describe("what an assistant asks", () => {
   it("one button turns it all off at once, and what was asked today stays to be read", async () => {
     const { backend, user } = await openPart(on({ hosts: [CLAUDE], calls: [{ at: today(1), tool: "book_get", summary: "Ada", books: 1 }] }));
     await screen.findByRole("list", { name: "Assistants connected" });
+    const held = () => area("Read what your own fields hold");
+    await user.click(held());
+    await waitFor(() => expect([held().checked, held().disabled]).toEqual([true, false]));
     await user.click(screen.getByRole("button", { name: "Turn everything off" }));
-    await waitFor(() => expect(backend.connector).toEqual({ ...ON, on: false }));
+    await waitFor(() => expect(backend.connector).toEqual({ on: false, areas: { ...ON.areas, fields: true } }));
+    expect(held().disabled).toBe(true);
     await waitFor(() => expect(screen.queryByRole("list", { name: "Assistants connected" })).toBeNull());
     expect(theSwitch().checked).toBe(false);
     expect(calls()).toEqual([expect.stringContaining("Ada")]);
