@@ -4242,6 +4242,26 @@ From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 gr
 
 **Seen, not touched**: the eight ceilings passed on the Mac, from 2026-12-23 to 26, are each time `tags-page-word` (a page of tags, for a word): 3.6 to 10.2 ms, for 1.2 at most, four of them with `tags-page-tag` above its own (9.5 to 13.2, for 6.4). Some runs between pass, and the seven after 2026-12-26 at 10:21 all do. **[thought]** GitHub's Macs, uneven, rather than the program: to be looked at in the figures of ten runs before anything is changed.
 
+### The Rust tests wait less for the runner's disk (2026-12-31)
+
+The job `checks` came close to its limit of 45 minutes. On pull request 369 one commit ran twice: 34 min 42 s, then cancelled at 45 minutes during clippy, every test having passed. In the 14 runs that passed before this change (2026-12-30 and 31), the step "Rust, tests" took 24 min 52 s to 33 min 12 s and the job 32 to 41 min 8 s.
+
+- **Where the time went.** The tests of `folder/merge.rs` take 62 to 65% of it (read in the logs of three runs): those that kill a program at each step make a library again for each step, and each book written waits for the disk (`durable.rs`).
+- **The cause, measured** on GitHub's Windows runners, `folder::merge` alone (63 tests), one run each (52954070765):
+
+| | Time | Processor idle |
+|---|--:|--:|
+| As it was, the libraries in the system's temporary folder (`C:`) | 914 s | 82% |
+| The same on the runner's other disk (`D:`), same processor | 460 s | 73% |
+| On `C:`, the writes not forced onto the disk (a build for the trial only; another processor) | 217 s | 20% |
+
+- **What was changed**: the step gives the tests the runner's own temporary folder (`TEMP` and `TMP` set to `runner.temp`), which is on `D:`. No test, no kill point, no assertion and nothing of the program was touched; the writes are still forced onto the disk. The limit stays at 45 minutes.
+- **The whole suite on `D:`**: 424, 431 and 707 s in three trials (run 52956313926), for 1,514 to 2,082 s in three runs before (1,327 tests passed each time). In the job itself (run 52957142603): 713 s, the step 14 min 41 s, the job **23 min 9 s**. GitHub lends machines of more than one kind, whose disks differ: the slowest is the figure to count on.
+- **Tried and left out**: telling Windows not to empty the cache of `D:` (605, 687 and 692 s: nothing gained on the same processor); compiling with optimisation, on `C:` (985 s with the crates optimised, 1,033 s with everything, for 914 s without; and 20 to 24 minutes to build without a cache, for 6).
+- **Not done, not being needed**: work shared by the kill points of a test, the tests split into several jobs.
+
+**Not tried**: the same on Linux and on the Mac, whose jobs still use the system's folder. On Linux the tests took 1,668 s on 2026-12-31, for a limit of 45 minutes too, and spend as large a part of it in `folder/merge.rs`; that the disk is the cause there is only `[thought]`.
+
 ### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
 
 On a desktop that lays its windows out, the window is given any size since pull request 244. The pages were drawn for 900 by 600 and more. Each was looked at at 480, 600, 735 and 880 wide, in the light theme and in Omarchy's, some 120 states (the pages, the tabs of Settings, the first minute, the dialogs, the menus, the messages), then at 300 high. What broke, and what was done:
