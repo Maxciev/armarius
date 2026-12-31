@@ -3298,6 +3298,7 @@ pub fn run() {
             commands::served::set_served,
             #[cfg(desktop)]
             commands::served::served_state,
+            #[cfg(desktop)]
             commands::served::served_here,
             #[cfg(desktop)]
             commands::served::reader_sync

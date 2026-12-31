@@ -548,7 +548,13 @@ pub fn set_served_with(data: &Path, served: Served, password: Option<String>, va
         settings = set_secret_with(data, Secret::ServedPassword, password, vault)?;
     }
     // (no port is a port of the system's choosing, which no reading application could keep)
+    let was = settings.served.on_a_network();
     settings.served = Served { port: if served.port == 0 { SERVED_PORT } else { served.port }, ..served };
+    // (turned off, or on again: the networks said before are forgotten in the same save, so that a stop
+    // before the new one is kept leaves the sharing paused, not open where it was)
+    if !(was && settings.served.on_a_network()) {
+        settings.served_networks.clear();
+    }
     save_with(data, &settings, vault)?;
     Ok(settings)
 }
@@ -853,6 +859,15 @@ mod tests {
         // it cannot be removed while the library is given; it can once it is not
         assert_eq!(set_served_with(&data, on.clone(), Some(String::new()), &store).unwrap_err().code, "servedNoPassword");
         // the networks it is given on: the one it is turned on on, those added, and never too many
+        // the networks said last as long as the sharing on the network does
+        let away = on.clone();
+        let said = |served: &Served| set_served_with(&data, served.clone(), None, &store).unwrap().served_networks;
+        for ends in [Served { on: false, ..away.clone() }, Served { reach: Reach::Computer, ..on.clone() }] {
+            said(&away);
+            set_served_network_with(&data, Some("home".into()), false, &store).unwrap();
+            assert_eq!(said(&Served { pages: false, ..away.clone() }), ["home"]);
+            assert!(said(&ends).is_empty() && said(&away).is_empty());
+        }
         let networks = |network: Option<&str>, added: bool| set_served_network_with(&data, network.map(String::from), added, &store).unwrap().served_networks;
         assert_eq!(networks(Some("home"), false), ["home"]);
         assert_eq!(networks(Some("work"), true), ["home", "work"]);
