@@ -6890,6 +6890,15 @@ The lot is in [DESIGN-AUDIT.md](DESIGN-AUDIT.md). Each finding still stood on `m
 
 **Not tried**: a Mac and Linux; a screen at 60 Hz; 100,000 books; a real library; the feel of it in the hand.
 
+### The test of the cover that travels failed on a slow machine (2026-12-31)
+
+On a pull request that changed documents alone (#376), `checks` failed at "Interface, tests": `movement.test.tsx`, "in the window: from the cover pressed, by the mouse and by Enter", `mouse: expected undefined to be 'cover'`, after the five seconds a test waits. The 1,769 tests passed on this computer.
+
+- **The cause** `[seen]`, then played again: a page that waited more than 100 ms for its book comes in without moving (`pageComes`, `HELD_MS`), and says so by having no `data-comes`. The test opens a book in the whole window and measures those 100 ms on the real clock: on a machine busy enough to take longer to read a made-up book, the page is right and the test is wrong. With a clock that goes 200 ms forward each time it is asked, the test fails here with the same words.
+- **The fix** is in the test: the clock the page asks (`performance.now`) stands still for that test. That a page long to read does not move has its own test already ("a book long to read"). Nothing of the application changed.
+
+**Not tried**: GitHub's machine made slow on purpose; the half second after which the mark is taken off again (`OVER_MS`) is still real time, and a machine that stood still that long between the mark and the test's look would fail the same way `[thought]`.
+
 ### The leftovers of the design audit (2026-12-31)
 
 What the eight lots of [DESIGN-AUDIT.md](DESIGN-AUDIT.md) named and did not fix. Each was measured on `main` at `2924486f` first, in the preview (`pnpm dev`, the stand-in, 1,704 books), in headless Chromium with its scroll bars; 130 % is a viewport divided by 1.3. All seven still stood.
