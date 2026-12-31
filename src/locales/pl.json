@@ -1671,7 +1671,7 @@
   },
   "collect": {
     "title": "Uporządkuj książki z mojej biblioteki",
-    "limits": "Na razie źródła są przeszukiwane po angielsku: książki w innych językach dostają mniej odpowiedzi. Armarius pyta Hardcover tylko wtedy, gdy w ustawieniach jest zapisany klucz.",
+    "limits": "Każda książka jest wyszukiwana w swoim języku. Niektóre języki mają mniej źródeł i dostają mniej odpowiedzi. Armarius pyta Hardcover tylko wtedy, gdy jest połączony w Ustawieniach.",
     "needLibrary": "Aby uporządkować książki ze swojej biblioteki, najpierw utwórz swoją bibliotekę Armarius.",
     "name": "Nazwa tej partii",
     "defaultName": "Partia z {{date}}",

@@ -1602,7 +1602,7 @@
   },
   "collect": {
     "title": "Riordina libri della mia biblioteca",
-    "limits": "Per ora le fonti vengono interrogate in inglese: i libri in altre lingue ricevono meno risposte. Hardcover viene interrogato solo se nelle impostazioni è salvata una chiave.",
+    "limits": "Ogni libro viene cercato nella propria lingua. Alcune lingue hanno meno fonti e ricevono meno risposte. Hardcover viene interrogato solo se è collegato nelle Impostazioni.",
     "needLibrary": "Per riordinare libri della tua biblioteca, crea prima la tua biblioteca Armarius.",
     "name": "Nome di questo lotto",
     "defaultName": "Lotto del {{date}}",
