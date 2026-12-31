@@ -5828,6 +5828,21 @@ The website's guide has its pictures in German and Spanish since its lot D. They
 
 **Not tried**: the parts `calibre` and `reader` with this change here (the website's session ran them in both languages on 0.9.3); English; a real e-reader (none was plugged in). The German and the Spanish were read by nobody who speaks them.
 
+### The sign-in to Hardcover opens the member's own shelves (2026-12-31)
+
+Line F25 of the check-list. Until then only a personal key opened them: the registration at Hardcover had neither `read:library` nor `write:library`, and asking for more than it has refuses the whole sign-in.
+
+- **Seen first** `[seen]`: Hardcover's consent page, opened by the maintainer with the five leaves (the catalogue, the public profile, reading the library, writing in it, access in the background), lists them all, under the name "Armarius". A program cannot tell: the page answers 200 to any leave, an invented one too.
+- **What is asked** (`SCOPE`, `hardcover_auth.rs`): the two leaves more. Lists and notifications are not asked: Armarius has no use for them.
+- **Whoever signed in before** keeps what they had: the catalogue goes on, and the kept connection says that it has no shelves. Settings › Sources then shows "Sign in to Hardcover" beside their name, and the field for a personal key under it. Once signed in again, both are gone.
+- **The words**, in the 17 languages: the sign-in says that Armarius reads or changes the shelves only when asked to; the messages that wanted a personal key name the sign-in first.
+
+**Changed in the tests**: `the_shelves_at_hardcover_ask_for_a_leave` took `SCOPE` for a sign-in without the shelves, which it no longer is; it now writes out what was asked before.
+
+**Looked at**, in a browser: signed in before, in English, light at 1,024 by 768 and dark at 400 by 600; not signed in, in German, light at both sizes. Not the light oak bookcase.
+
+**Not tried**: a real sign-in with the five leaves, and real shelves read or written through it (lines F25b and F26); the renewal of a real connection made before. The 15 languages other than English and French were read by no native speaker.
+
 ### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
 
 Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").
@@ -6067,8 +6082,8 @@ The maintainer's first trial of "A Kobo's own sync" on their Kobo, by the build 
 - **Ruled out** [seen]: Windows' firewall, which lets that very program in on private and public networks; the address, which is the house's although a VPN is on; the port, open on every network card.
 - **Left, in the order they are thought likely** `[thought]`: the computer's VPN, on during the trial or not, which can keep the house's devices away whatever the firewall says; the Kobo's Wi-Fi on another network than the computer's; the Kobo's software 6, on which other servers' users fail too, one of them for no reason found yet.
 - **The check-list's line F23** is written again for one trial to be enough.
-- **A Kobo sends its account's own word to the address it is given**, by one of those reports: the README says otherwise, and line M-NWR7 of the check-list is to see it on a real one.
-- **Tests**: five in the Rust; the Kobo of `scripts/served-run.mjs` makes these calls too. The whole Rust, run while other sessions compiled (684 s): 1,334 passed and two failed for want of time (`each_refusal_of_gmail_is_told_for_what_it_is`, `a_silent_catalogue_is_left_and_a_cancel_is_heard`), in code not touched here; run alone three times, both pass.
+- **A Kobo sends its account's own word to the address it is given**, by one of those reports: the README says otherwise, and line M-NWR7 of the check-list is to see it on a real one. The first call that brings that word, told from those Armarius gives, has a line in the journal of faults, so that the next trial answers without a tool that listens to the network.
+- **Tests**: six in the Rust; the Kobo of `scripts/served-run.mjs` makes these calls too. The whole Rust, run while other sessions compiled (684 s): 1,334 passed and two failed for want of time (`each_refusal_of_gmail_is_told_for_what_it_is`, `a_silent_catalogue_is_left_and_a_cancel_is_heard`), in code not touched here; run alone three times, both pass.
 
 **Not tried**: a Kobo. The line in the journal was seen outside the tests too: written two minutes to the second after the scripted Kobo stopped, by `serve_library`, which now writes the journal of its data folder as the application does. The window was not run again. Nothing was called on the maintainer's Armarius, and nothing on the house's network.
 
@@ -6664,6 +6679,19 @@ Asked by the maintainer: the list of what is left to try by hand before 1.0, amo
 - **A build on the disk that nobody was told of here** `[seen]`: `D:\Armarius\work\night\armarius-with-connector-2924486\Armarius.exe`, of 2026-12-31 08:59, with a `commit.txt` that says `2924486f`. The folder the maintainer starts is still the build of `c5e540d`. (Wrong, seen the same day: the maintainer had been running this build of `2924486f` since 09:14, so six pull requests were not in what they tried, not 135. See "The trial build is of `2428f6f`".) Four pull requests were merged after `2924486f`; one of them changes the window (#369, the leftovers of the design audit).
 
 **Not done**: no build was made, and none was started: whether the one above has the real identifier was not looked at, and a build that has it opens the maintainer's own library. The fourteen lines say what must be seen from what each entry says it did; none was tried by this session. The lines of blocks D to N were not written again. Left out on purpose: what the entries say of a Mac, of Linux, of a phone and of the languages nobody has read, which blocks I, J, M and B already hold. The audit and the roadmap have no line for this and gain none.
+
+### The check-list holds only what is left, by sitting, each trial step by step (2026-12-31)
+
+Asked by the maintainer the same day, with their answers to the list above: start every session a line [S] waits for, take out what was checked, and write a new list of what is left, each trial with its steps.
+
+- **The maintainer's answers of 2026-12-31**: "ok" to E2, F4, F6, F7, F8, F9, F10, F12, F13, F14 and the first point of F24; "yes" to the choice F16; **F23 failed** ("échec de synchronisation", nothing more said yet). Their question on F24, how to know that Armarius read its own file of ISFDB, is answered in the line: the data folder holds `isfdb\series-v1-2026-12-26.db` `[seen]` (50,913,280 bytes, of 2026-12-31 09:15, one minute after the build of that morning was started), and the code asks no page of isfdb.org (`releases/isfdb/file.rs`).
+- **`docs/CHECKLIST-1.0.md` is written again.** The lines ticked (69, with those of today, N1, whose five lots are done, and those other pull requests ticked while this one waited: the four of the site's privacy pages, F16 done, K14 answered yes) went to `docs/CHECKLIST-1.0-FAIT.md`, word for word, under their blocks, with what the maintainer said on 27 and 28 December. What is left keeps its identifier and is put **by sitting**, not by block: on the real library, the reader, a copy of the library, the Kobo plugged in, the phone and the home network, two computers, the mail, the assistant, what is read or written outside the window, the day of the candidate. Each trial has numbered steps and a "Bon si". The six choices are word for word as they were.
+- **Words of the window put right in the lines** `[seen]` in `src/locales/fr.json`: the check-list said "Tout éteindre", "Vous aimerez peut-être", "Où acheter", "Qui s'est connecté aujourd'hui", "Ranger", "Réglages"; the window says "Tout désactiver", "Vous pourriez aimer", "Où l'acheter", "Venus aujourd'hui", "Organiser…", "Paramètres".
+- **How a copy of the library is tried by hand** is written once, at the head: Armarius closed (an installed one and a built one are one program to Windows, and the second start only brings the first window forward, on the real library), some twenty folders copied with `armarius.json`, the trial build started with `ARMARIUS_DATA_DIR`, and the wall looked at before any gesture. A book added is moved into the library (`add.dropHere`): the lines say to copy a file before adding it, the trial books of `german-trial` and the three others too.
+- **Eight sessions started**, on Opus, each with its pull request: the returns of the day and the failure of F23 (B2); the switch of F16; the whole run in the window (C7, C9, C15), told to wait for the session that is putting `first` and `pages` of `window-run.mjs` right; time and memory against 0.9.3 (C8); the workflows (C10 to C13); the national catalogues on the site's privacy pages (M-DE1, M-ES2, M-PL1; M-IT1 is the site's pull request 20); the guide and the pages of the site for 1.0, in a pull request of the site left open until the day (K1, K3, K4, K7, K10); the notes of 1.0 as a draft checked against the journal (C16 to C19).
+- **Not started, and why**: the version number, `src/whatIsNew.json` and C14 (the update from 0.9.3) wait for the freeze. The maintainer tries builds of `main` on their own data: a card "What is new" of 1.0 would be shown there before its day, and not on the day of the installer. A9 (does 1.0 come from `main` with the six fields) is not answered: what the sessions measure is said of the commit they measure. M-EV5b waits for a phone application.
+
+**Not tried**: none of the trials. The steps were written from what each line and its entry of the journal say, and from the window's French words; no step was done in the window, and a label a line names without quotation marks was not looked up. The recipe of the copy was read in the code (`lib.rs`, the single instance and `ARMARIUS_DATA_DIR`) and in `docs/CONNECTOR.md` ("one variable is enough"), not started: a build with the real identifier is never started by a session. With eight sessions at work the computer took more than two minutes for a search; the documents were checked with `scorecard.mjs` and its test only.
 
 ### The notes of 1.0, drafted before the freeze (2026-12-31)
 

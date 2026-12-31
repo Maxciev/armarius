@@ -240,11 +240,13 @@ fn print_of(parts: &[&str]) -> String {
 pub struct Trails {
     of: HashMap<String, Trail>,
     pub begins: Duration,
+    /// One of them brought its maker's word, and the journal says so.
+    account: bool,
 }
 
 impl Default for Trails {
     fn default() -> Trails {
-        Trails { of: HashMap::new(), begins: BEGINS }
+        Trails { of: HashMap::new(), begins: BEGINS, account: false }
     }
 }
 
@@ -262,6 +264,13 @@ struct Trail {
 }
 
 impl Trails {
+    /// Whether this call is the first to bring the word of the account at its maker's: it goes over
+    /// the house's network in clear. (Those of `signed_in` are 32 letters without a dot.)
+    pub fn brings_an_account(&mut self, request: &Request) -> bool {
+        let theirs = request.header("authorization").and_then(|said| said.split_once(' ')).is_some_and(|(_, word)| word.len() != 32 || word.contains('.'));
+        theirs && !std::mem::replace(&mut self.account, true)
+    }
+
     /// A call of this Kobo's was answered, or refused.
     pub fn heard(&mut self, key: &str, request: &Request, status: u16) {
         let parts = request.parts();

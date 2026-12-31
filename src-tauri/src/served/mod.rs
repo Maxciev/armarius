@@ -215,6 +215,9 @@ impl Shared {
             return Err(Some(Response::says(401, "This e-reader does not sync with Armarius.")));
         }
         let Some((key, synced)) = known else { return Err(None) };
+        if lock(&self.kobo_trails).brings_an_account(request) {
+            faults::note("served", "a Kobo sends this computer the word of its account at its maker's (Authorization): it is not kept");
+        }
         if kobo::brings(request)
             && let Err(refused) = http::read_body(stream, request)
         {

@@ -243,6 +243,19 @@ fn a_kobo_that_stopped_is_waited_for_then_written() {
     assert!(written);
 }
 
+/// Whether real ones bring it is not known: the first that does is written, and never what it says.
+#[test]
+fn the_word_of_its_makers_account_is_told_from_the_one_given_here() {
+    let asks = |word: &str| Request::with_headers(&[("authorization", word)]);
+    let mut trails = crate::served::kobo::Trails::default();
+    let house = house("kobo-account", 1);
+    let given = kobo(&house, None).json(&house, "POST", "/v1/auth/device", &json!({ "UserKey": "abc" }));
+    assert!(!trails.brings_an_account(&Request::default()));
+    assert!(!trails.brings_an_account(&asks(&format!("Bearer {}", given["AccessToken"].as_str().unwrap()))));
+    assert!(trails.brings_an_account(&asks("Bearer eyJhbGciOiJub25lIn0.eyJhIjoxfQ.c2ln")));
+    assert!(!trails.brings_an_account(&asks("Bearer eyJhbGciOiJub25lIn0.eyJhIjoxfQ.c2ln")), "said once");
+}
+
 /// Its maker's mark comes in a header: past what is read, the refusal is written, for nothing else
 /// tells it from a Kobo that stopped by itself.
 #[test]
