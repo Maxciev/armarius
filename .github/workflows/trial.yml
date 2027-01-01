@@ -1,0 +1,44 @@
+name: Trial
+on:
+  push:
+    branches: [claude/c21-tags-trial]
+permissions:
+  contents: read
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, n: 1 }
+          - { os: macos-latest, n: 2 }
+          - { os: macos-latest, n: 3 }
+          - { os: macos-latest, n: 4 }
+          - { os: ubuntu-latest, n: 1 }
+          - { os: windows-latest, n: 1 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          save-if: false
+      - working-directory: src-tauri
+        run: cargo build --release --example make_library --example measure --example tags_trial
+      - run: |
+          E=src-tauri/target/release/examples
+          W="$(echo "$RUNNER_TEMP" | tr '\\' '/')"
+          $E/make_library "$W/library" 10000 > /dev/null
+          $E/measure "$W/library" "$W/measure" --only fast | grep -E "A page of 120 tags" | sed 's/^/MEASURE /'
+          for i in 1 2 3; do $E/tags_trial "$W/library" "$W/measure/data" "pass$i" 100; done
+          # as many busy programs as cores: the neighbours of a lent machine
+          P=""; for i in $(seq 1 "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"); do (while :; do :; done) & P="$P $!"; done
+          $E/tags_trial "$W/library" "$W/measure/data" busy 30
+          kill $P

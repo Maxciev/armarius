@@ -2903,12 +2903,7 @@ pub fn tag_list(data: &Path, library: Option<&Path>, question: &GroupQuestion, n
         tags.retain(|(name, _)| named_by(name, &words));
     }
     let made = keys(&conn);
-    let mut keyed: Vec<(Vec<u8>, String, i64)> = tags.into_par_iter().map(|(name, books)| (made.key(&name), name, books)).collect();
-    if by_size {
-        keyed.par_sort_unstable_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
-    } else {
-        keyed.par_sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    }
+    let keyed = trial_sorted(&made, tags, by_size, TRIAL_ONE.load(std::sync::atomic::Ordering::Relaxed));
     let total = keyed.len();
     let page = keyed.into_iter().skip(question.from).take(question.count.unwrap_or(usize::MAX));
     // three books of each, read backwards from the labels' index (no book sorted): the last given
@@ -5056,4 +5051,36 @@ mod tests {
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
+}
+
+/// Trial only: one thread or several.
+pub static TRIAL_ONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn trial_sorted(made: &order::Keys, tags: Vec<(String, i64)>, by_size: bool, one: bool) -> Vec<(Vec<u8>, String, i64)> {
+    if one {
+        let mut keyed: Vec<(Vec<u8>, String, i64)> = tags.into_iter().map(|(name, books)| (made.key(&name), name, books)).collect();
+        if by_size {
+            keyed.sort_unstable_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
+        } else {
+            keyed.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        }
+        keyed
+    } else {
+        let mut keyed: Vec<(Vec<u8>, String, i64)> = tags.into_par_iter().map(|(name, books)| (made.key(&name), name, books)).collect();
+        if by_size {
+            keyed.par_sort_unstable_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
+        } else {
+            keyed.par_sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        }
+        keyed
+    }
+}
+
+/// Trial only: the names keyed and sorted, milliseconds.
+pub fn trial_size(data: &Path, tags: Vec<(String, i64)>, by_size: bool, one: bool) -> f64 {
+    let conn = index::open(data).unwrap();
+    let made = keys(&conn);
+    let started = std::time::Instant::now();
+    std::hint::black_box(trial_sorted(&made, tags, by_size, one));
+    started.elapsed().as_secs_f64() * 1000.0
 }
