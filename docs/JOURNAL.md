@@ -4128,6 +4128,16 @@ The build the maintainer tries by hand is now of `main` at `2428f6f`, pull reque
 
 **Checked**: on disk, the size, `commit.txt` and the SHA-256; the Window workflow on `main` at `2428f6f`: `connector-run.mjs` passed on Windows and on the Intel Mac, and the Linux job; its Mac job had not ended. **Not tried**: the build itself, which no session starts; an older relay speaking to the new window; `Armarius-c5e540d-en-marche.exe` is still there, and can go once no relay runs from it.
 
+### The trial build is of `6a4cf96` (2027-01-01)
+
+Asked by the maintainer once the eight sessions of 31 December had ended: a build "up to date with the last pull requests". It is of `main` at `6a4cf96`, pull request 399 the last in it, in the same place, `D:\Armarius\work\night\armarius-with-connector-next\Armarius.exe`. Since the build of `2428f6f`, pull requests 375 to 399; those that change the application: the switch for an assistant to read one's own fields (#382), what a Kobo asked last written to the log of faults (#387), the sign-in to Hardcover that opens the shelves (#388), the sharing kept to the network it was turned on at (#390), what the whole run in the window put right (#394), the page of tags on one thread (#396), the watching that no longer takes Armarius's own change for another program's (#398). CONNECTOR.md, "What only hands can do", names it in step 1, and the check-list no longer sends F23, F25b and F28 to "a newer build".
+
+- **Built** with `pnpm tauri build --no-bundle` in `D:\Armarius\work\night\src`, set on that commit: 18 min 31 s for the Rust part, on a warm build folder. 77,315,584 bytes, SHA-256 `12e02641…84f2a94f`, the same file in the build folder and in place; `commit.txt` beside it, 41 bytes.
+- **Two relays were running from the file** (`Armarius.exe --mcp`), and no window: the file of `2428f6f` was renamed `Armarius-2428f6f-en-marche.exe` and no relay was stopped. `Armarius-c5e540d-en-marche.exe` is still beside it; nothing runs from it any more, and nothing was removed.
+- **The check-list** loses the two lines ticked since its tidying (C8, C21, moved word for word to the page of what is done): 115 open lines, 83 of them the maintainer's, 14 a session's, 18 a tester's.
+
+**Checked**: on disk, the size, `commit.txt` and the SHA-256; the workflow CI on `main` at `6a4cf96` passed; "Mac" had not ended; "Window" did not run on this commit. **Not tried**: the build itself, which no session starts; the two renamed files can go once no relay runs from them.
+
 ### "Sharper cover" takes a cover from between two bands, white or black (2026-12-27)
 
 The maintainer's question, the day after the white page: should black margins not be looked for as well? Tried on the real library, only read, before anything was written.
