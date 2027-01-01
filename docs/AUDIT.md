@@ -2503,9 +2503,9 @@ When "Version 1.0 is published when" holds, and on the maintainer's word. The RE
 
 #### To know after the update
 
-- **U1** The first start reads the details of every book again to make its index (`SEARCH_VERSION` went from 4 to 7). On 0.9.3 with 100,000 made-up books, a reading after an update took 47 s more than a first one (A3); The index of 10,000 made-up books took 6.7 and 7.5 s on the maintainer's computer, busy, and 4.2 s on GitHub's. **C8 measures 100,000 again**.
+- **U1** The first start reads the details of every book again to make its index (`SEARCH_VERSION` went from 4 to 7). On 0.9.3 with 100,000 made-up books, a reading after an update took 47 s more than a first one (A3); The index of 10,000 made-up books took 6.7 and 7.5 s on the maintainer's computer, busy, and 4.2 s on GitHub's. **Measured again on 2027-01-01** (C8), 100,000 books, `main` on 0.9.3's index: the wall after 143 and 153 s, for 74 and 125 s on a first reading.
 - **U2** On a library of 100,000 books read for the first time, the wall is there in 2.4 minutes and all the covers in 7.0, in the background (A2).
-- **U3** Memory: 700 MB at rest, thirty seconds after a gesture, is the ceiling. For a moment, while a wall opens or scrolls, 0.9.3 went to 767 MB in The Grid and 728 in the light oak bookcase. C8 measures 1.0.
+- **U3** Memory: 700 MB at rest, thirty seconds after a gesture, is the ceiling. For a moment, while a wall opens or scrolls, 0.9.3 went to 767 MB in The Grid and 728 in the light oak bookcase. `main` at `8db0f2fe`, in light (C8, 2027-01-01): 425 MB at rest at 1,000 books and 584 at 100,000, 518 and 713 at most for a moment.
 - **U4** One library, several computers: update them all. 0.9.3 does not know what 1.0 writes; whether it keeps your own fields when it changes a book is F12, not tried.
 - **U5** In every list of shops, the links that pay Armarius now come right after the shop you prefer. 0.9.3 had them in another order. The window says so.
 - **U6** Two testers have written back, and Linux goes out as a trial (B1, B5).
@@ -2647,7 +2647,7 @@ From the journal since 0.9.3, not to be announced:
 - **In the tests only**: the themes Herbarium, Poster and Grand Hotel.
 - **Overtaken**: "ISFDB refuses Armarius" (its file is read since); Google's sign-in limited to testers (its review passed on 2026-12-31); "one file to open" for Claude Desktop (it is dragged into its settings); 900 by 600 as the smallest window; "By mail", "Validate", "journal of faults", "Sharper cover", names the window no longer uses.
 - **Repairs of what 0.9.3 never had**: they are inside the lines above, not faults a user met.
-- **Claims not to be made**: "faster" (nothing was measured against 0.9.3 yet: C8), "accessible", "nothing else looks like it" of the bookcase, "certain" of what the catalogues answer.
+- **Claims not to be made**: "faster" (measured against 0.9.3 on 2027-01-01, C8: the start is some 75 ms slower to the page's head and 100 to the covers, a letter and a page some 15 to 25 ms quicker), "accessible", "nothing else looks like it" of the bookcase, "certain" of what the catalogues answer.
 
 ### What session 76 can do tonight, and what must wait
 
@@ -2658,7 +2658,7 @@ From the journal since 0.9.3, not to be announced:
 | Line | Today |
 |---|---|
 | the run passes whole in three themes and two sizes | **holds** at `8db0f2fe` (C7, 2026-12-31: six themes, two sizes); what is merged after it is for the session of the freeze to pass again |
-| every budget holds on Windows at 100,000 books, and at 10,000 in the workflow on the Mac and on Linux | held for 0.9.3; **to measure again** (C8, C10, and the ceiling passed once on the Mac: C11). Two lines were settled by the maintainer: the first reading is counted to the wall shown (A2), and 47 s more after an update is accepted (A3) |
+| every budget holds on Windows at 100,000 books, and at 10,000 in the workflow on the Mac and on Linux | held for 0.9.3, and for `main` at `8db0f2fe` by what `window-run time` and `memory` measure (C8, 2027-01-01; again on the frozen commit if it differs); **to read again** in the workflow (C10, and the ceiling passed once on the Mac: C11). Two lines were settled by the maintainer: the first reading is counted to the wall shown (A2), and 47 s more after an update is accepted (A3) |
 | on each of the three systems someone other than the maintainer has installed it, used it a week and updated it | **holds** on Windows and on the Mac (B3, B4); on Linux it does not, and **the maintainer lifted it**: Linux goes out as a trial, and it is written (B5) |
 | five testers at least have written back, each of their faults that loses, hides or misnames a book closed with its test | two have; **lifted by the maintainer**, and to be written (B1) |
 | seven days have passed on the last 0.9 with no such fault found | **holds**: none was reported since 2026-12-22 (B6, written on the 28th). It says nothing of what entered `main` since |
