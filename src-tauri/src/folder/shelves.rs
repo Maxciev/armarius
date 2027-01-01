@@ -525,7 +525,8 @@ pub(crate) fn remove_with(library: &Path, id: &str, system: &dyn Fn(&Path) -> Re
         return Ok(None);
     }
     let name = read(library, id).map(|kept| kept.name).unwrap_or_default();
-    // (not under the shelves' lock: a system can take seconds to answer, and every shelf would wait)
+    // (not under the shelves' lock: a system can take seconds to answer, and every shelf would wait.
+    // The watching that looks before `told` then has the window ask for its shelves once more)
     let gone = bin::away(library, &file, bin::Kind::Shelf, &name, system).map(Some).map_err(|e| AppError::new("shelfRemoveFailed", e))?;
     told(library, id);
     Ok(gone)
@@ -538,34 +539,33 @@ mod tests {
     use crate::folder::ensure_marker;
 
     /// The watching of the folder may look at any moment, between the new name of a shelf's file and
-    /// the note of who wrote it too: nothing Armarius writes is news.
+    /// the note of who wrote it too: a shelf Armarius writes is no news. (One it removes may be.)
     #[test]
-    fn what_armarius_writes_on_the_shelves_is_no_news() {
+    fn a_shelf_armarius_writes_is_no_news() {
         let library = std::env::temp_dir().join(format!("armarius-shelves-writing-{}", std::process::id()));
         let _ = fs::remove_dir_all(&library);
         let kept = |n: i64| Kept { id: format!("s{n}"), name: format!("Shelf {n}"), ..Default::default() };
         write(&library, &kept(0)).unwrap();
         assert_eq!((news(&library), news(&library)), (true, false));
-        let ended = std::sync::atomic::AtomicBool::new(false);
         let taken = std::thread::scope(|s| {
-            let watching = s.spawn(|| {
-                let mut taken = 0;
-                while !ended.load(std::sync::atomic::Ordering::SeqCst) {
-                    taken += usize::from(news(&library));
+            let writing = s.spawn(|| {
+                for n in 1..60 {
+                    write(&library, &kept(n)).unwrap();
+                    rewrite(&library, "s0", n, |kept| {
+                        kept.name = format!("Renamed {n}");
+                        Ok(())
+                    })
+                    .unwrap();
                 }
-                taken
+                make_to_read(&library, None, 60).unwrap();
             });
-            for n in 1..60 {
-                write(&library, &kept(n)).unwrap();
-                rewrite(&library, "s0", n, |kept| {
-                    kept.name = format!("Renamed {n}");
-                    Ok(())
-                })
-                .unwrap();
+            let mut taken = 0;
+            while !writing.is_finished() {
+                taken += usize::from(news(&library));
+                // (the lock has no queue: the writer is given its turn)
+                std::thread::sleep(std::time::Duration::from_micros(200));
             }
-            make_to_read(&library, None, 60).unwrap();
-            ended.store(true, std::sync::atomic::Ordering::SeqCst);
-            watching.join().unwrap()
+            taken
         });
         assert_eq!(taken, 0, "times Armarius's own writing was taken for another program's");
         assert!(!news(&library));
