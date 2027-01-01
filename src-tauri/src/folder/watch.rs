@@ -1042,7 +1042,8 @@ mod tests {
             let _ = send.send(matches!(told, Told::Fields));
         })
         .unwrap();
-        std::thread::sleep(Duration::from_millis(500));
+        fields::trace("WATCHED");
+        std::thread::sleep(Duration::from_millis(std::env::var("TRIAL_SLEEP").ok().and_then(|ms| ms.parse().ok()).unwrap_or(500)));
         while heard.try_recv().is_ok() {}
         // this Armarius's own change is no news
         fields::trace("OWN CHANGE");

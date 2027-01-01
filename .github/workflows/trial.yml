@@ -30,6 +30,10 @@ jobs:
           T=$(cat "$RUNNER_TEMP/test-path"); mkdir -p "$RUNNER_TEMP/load"
           for i in 1 2 3; do ( while [ ! -e "$RUNNER_TEMP/stop" ]; do "$T" folder:: --skip folder::watch >> "$RUNNER_TEMP/load/$i" 2>&1; done ) & done
           sleep 20
-          bash trial.sh 25 suite
-          touch "$RUNNER_TEMP/stop"; grep -h "^test result" "$RUNNER_TEMP"/load/* | cut -c1-90
-          grep -h "FAILED" "$RUNNER_TEMP"/load/* | sort | uniq -c | head
+          bash trial.sh 12 suite
+          bash trial.sh 20 sweep
+          # as in the red run: every test of the watching in one program
+          for r in 1 2 3 4; do for i in 1 2 3 4; do ( "$T" folder::watch > "$RUNNER_TEMP/load/w$r-$i" 2>&1 ) & W="$W $!"; done; wait $W; W=""; done
+          touch "$RUNNER_TEMP/stop"
+          grep -h "^test folder::watch.*\(ok\|FAILED\)$" "$RUNNER_TEMP"/load/w* | sort | uniq -c | sed "s/^/TOGETHER /"
+          grep -h "panicked" -A2 "$RUNNER_TEMP"/load/w* | head -40 || true
