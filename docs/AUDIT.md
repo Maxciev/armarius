@@ -2647,7 +2647,7 @@ From the journal since 0.9.3, not to be announced:
 - **In the tests only**: the themes Herbarium, Poster and Grand Hotel.
 - **Overtaken**: "ISFDB refuses Armarius" (its file is read since); Google's sign-in limited to testers (its review passed on 2026-12-31); "one file to open" for Claude Desktop (it is dragged into its settings); 900 by 600 as the smallest window; "By mail", "Validate", "journal of faults", "Sharper cover", names the window no longer uses.
 - **Repairs of what 0.9.3 never had**: they are inside the lines above, not faults a user met.
-- **Claims not to be made**: "faster" (measured against 0.9.3 on 2027-01-01, C8: the start is some 75 ms slower to the page's head and 100 to the covers, a letter and a page some 15 to 25 ms quicker), "accessible", "nothing else looks like it" of the bookcase, "certain" of what the catalogues answer.
+- **Claims not to be made**: "faster" (measured against 0.9.3 on 2027-01-01, C8: the start is some 75 ms slower to the page's head and 100 to the covers, 20 to 56 without the run's tools attached, a letter and a page some 15 to 25 ms quicker), "accessible", "nothing else looks like it" of the bookcase, "certain" of what the catalogues answer.
 
 ### What session 76 can do tonight, and what must wait
 
