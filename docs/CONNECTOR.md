@@ -186,6 +186,7 @@ Nothing of it writes the library: the suggestions are a small file of the data f
 | `connectorNotYet`, `connectorUnknownKind` | the window's answers to the bridge: a kind not built yet, a kind it does not know |
 | `connectorNoTrial` | nothing is being tried: `theme_keep` or `layout_keep` (which ask) after the end of a trial; `detail` says how it ended (kept, dropped by the user, its assistant gone), or that what is being tried is another assistant's (the two drops say this one too) |
 | `connectorClosed` | Armarius was closed, or its connector turned off, before it answered this call, which may have been done or not. It says to ask the user before calling again, since that opens Armarius again. Armarius says it as it closes, the relay in its place when it had no time to |
+| `connectorNoProgram` | the own word of the plugin's program (`plugins/armarius/server.mjs`, "By a plugin" below), on its error output: Armarius's data folder is not on this computer, or nothing is at the place Armarius said it was. It says `connectorOff` too, when Armarius said nowhere where it is: its connector is off, or it is from before the connector |
 | `connectorNoDoor`, `connectorNotYours` | the relay's own: said to the assistant in answer to its call, and on the relay's error output (`connectorOff` too). No door, and the sentence says which: another Armarius is open, on another data folder; Armarius is open and its connector could not be; it was started and ended at once, or did not answer; no window can be opened from here (Linux). The door is another user's |
 
 ### Changed while built
@@ -553,6 +554,31 @@ Read by C2 on 2026-12-22 on the makers' own pages, and again by C10 on the 23rd;
 
 Open WebUI is not among Settings' names: the guide says its way, and "Another assistant" gives the command.
 
+### By a plugin, for Claude's directory
+
+Added on 2027-01-01, on the maintainer's question: how Armarius comes to be listed among Claude's connectors.
+
+**What the directory takes**, read that day on its maker's pages ([submitting a connector](https://claude.com/docs/connectors/building/submission), [publishing](https://claude.com/docs/directory/publish), [the check-list of a plugin](https://claude.com/docs/plugins/pre-submission-checklist), [where each part loads](https://claude.com/docs/plugins/platform-support), [Claude Code's page](https://code.claude.com/docs/en/plugins/publish)):
+
+- **A bundle (`.mcpb`) is no longer listed**: "desktop extension listings in the directory are deprecated". It is still installed by hand in Claude Desktop, as C10 made it.
+- **A server that runs on the computer is listed only inside a plugin**: a folder of a public repository with `.claude-plugin/plugin.json`, submitted at `claude.ai/directory/manage` by somebody on a paid plan.
+- **A plugin that holds such a server is refused to an organization that is not "Verified"**: a paid plan and a proven domain are asked, and a person at Anthropic decides. The pages do not say whether one developer is given it.
+- **Its server is started "by running a file in the plugin with plain arguments"**, and every file it uses is in the plugin's folder. Nothing is said of a file that starts a program installed beside it. **[thought]** their reader will look at it: the plugin's page says what it starts, and why.
+- **Listed, it serves Claude Code and Cowork on the computer.** The chat (claude.ai, Claude Desktop, a phone) ignores a plugin's local server, and takes only a server at a public address, which Armarius will not be ("What it will not do").
+
+**What is built**: `plugins/armarius`, and `.claude-plugin/marketplace.json` at the root, which makes the repository a list of plugins of its own (`/plugin install armarius --marketplace Maxciev/armarius`, with nobody's leave).
+
+- **`server.mjs`, run by Node, under a hundred lines**: it reads `connector.json` in Armarius's data folder, starts the program named there with `--mcp` on its own input and output, and ends with that program's code. It holds no tool and answers nothing. What it cannot do it says as the relay does, a code then a few words: `connectorOff` (Armarius said nowhere where it is), `connectorNoProgram` (no data folder, or nothing at the place said).
+- **Armarius says where it is** (`hosts::tell_where`, called by `Connector::follow_chosen`): `connector.json`, `{"program": "<its whole path>"}`, written in the data folder as Armarius opens with its connector on and when the user turns it on; removed when they turn it off; left when Armarius closes, so that the next question opens it again. The AppImage is named, not the program inside it. A Mac's folder of the moment is not said. The file is not written again when it says the same. Two Armarius on one data folder: the last one opened is the one started.
+- **Why a file, and not the folders an installer uses.** **[seen]** on the maintainer's computer on 2027-01-01: the Armarius installed (`%LOCALAPPDATA%\Armarius`) is 0.9.3, from before the connector, and the settings say the connector is on, turned on by the trial build. A program that looked in the usual folders and read the settings (the first one written here did) would have started 0.9.3 with `--mcp`, which it does not know: its window would open at each start of the assistant. An Armarius that never wrote the file is never started. It also finds an AppImage and an Armarius installed elsewhere, which no list of folders holds.
+- **The plugin is the same on every computer**: it names no path, asks the user nothing, and reaches no host (`network.hosts` is empty).
+
+**Tried** (2027-01-01, Windows 11, Claude Code 2.1.358): `claude plugin validate plugins/armarius --profile directory --strict` finds nothing to report, and says itself that the directory runs more (a safety scan, a policy review); the same on the repository's list. In a Claude Code with a settings folder of the session's own: the list added from the folder, the plugin installed, its server listed, "Not checked (folder not trusted)", as C3 saw of a line. `scripts/plugin.test.mjs`, 17 tests: the program against stand-ins (Node in Armarius's place: what it is started with, its input and output, its code), and the plugin's files against what the directory's check-list asks. In the Rust: the file written, left as Armarius closes, removed once turned off (`hosts.rs`, `tests.rs`). On the application as it is built: the step `plugin` of `connector-run.mjs` (Armarius said where it is; the plugin's program reads the library through it, starts one relay and no second Armarius), run by the workflow "Window" on GitHub's Windows machine and Mac; it needs the application built under an identifier of its own, and was not run on this computer.
+
+**Not tried**: the directory itself (the request to be Verified, the submission, its scan, its reader); the plugin's server started by a real Claude Code or by Cowork (the check-list, H11); a computer without Node; a Mac and Linux by hand; an Armarius put back to a version from before the connector in the same folder (the file then names a program that does not know `--mcp`); what becomes of the relay when an assistant ends the plugin's program without a word on Windows (**[thought]** it ends when its input closes, as it does when started directly).
+
+**The maintainer's**: to ask for the status and to submit (the check-list, H10); the trial in Claude Code, with a trial build that has this in it (H11).
+
 ## What it will not do
 
 - **Write the library by itself**, in any version of this page.
@@ -593,6 +619,8 @@ Said with these answers: organizing may not go faster, and it should come out be
 **Said on 2026-12-24**, on C9's pictures (Herbarium, Poster and Grand Hotel): **merge**. The three themes were shown as proofs of what a file can say; this word does not make them themes ready made of Armarius. The same morning they asked that a published Armarius no longer erase the themes of version 2 from the list; then, the same day, that it spoil only a copy of a theme and keep the choice of one of version 2, knowing the price: a theme removed in an older Armarius comes back in this one. Both are done, "By C9" above.
 
 The same day, trying the connector with Claude Desktop, they saw Armarius open with it, and come back each time they closed it. Asked whether the relay should open Armarius at the first call of a tool only: **"Corrige le relais"** (correct the relay). Done, "By the relay" above.
+
+**Asked on 2027-01-01**: how the connector comes to be listed among Claude's own; and, told that the directory lists a local server only inside a plugin, and only for a Verified organization: **"Prépare le plugin"**. Done, "By a plugin, for Claude's directory" above. To ask for the status and to submit are theirs.
 
 **Still theirs**: HTTP on the computer (C11), not decided (they asked how hard it is to build); each real assistant, which only hands can try, and after it whether version 1.0 holds the connector; a second account of the computer. **A version may hold the connector since session CR5** (until it, one assistant could stop the connector for every other and hold the window under its trials).
 

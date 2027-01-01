@@ -34,8 +34,8 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
-    // The tools run by Node: the build's settings and the scripts.
-    files: ["*.{js,ts}", "scripts/**/*.mjs"],
+    // The tools run by Node: the build's settings, the scripts, and the program of the plugin.
+    files: ["*.{js,ts}", "scripts/**/*.mjs", "plugins/**/*.mjs"],
     languageOptions: { globals: globals.node },
   },
 );

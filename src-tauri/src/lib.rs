@@ -2349,7 +2349,7 @@ async fn set_connector(app: AppHandle, connector: settings::ConnectorSettings) -
         let mut current = settings::load(data);
         current.connector = connector;
         settings::save(data, &current)?;
-        door.follow(&current.connector);
+        door.follow_chosen(&current.connector);
         Ok(settings::public(&current))
     })
     .await
@@ -3012,7 +3012,7 @@ pub fn run() {
             let door = app.handle().clone();
             #[cfg(desktop)]
             drop(tauri::async_runtime::spawn(in_turn(data_dir(app.handle()), move |data| {
-                connector_of(&door, &door.state::<ConnectorHeld>(), data).follow(&settings::load_file(data).connector);
+                connector_of(&door, &door.state::<ConnectorHeld>(), data).follow_chosen(&settings::load_file(data).connector);
                 Ok(())
             })));
             // the library given to the house, when the user turned it on

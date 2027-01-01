@@ -67,6 +67,34 @@ pub(super) fn program() -> PathBuf {
     image.or_else(|| std::env::current_exe().ok()).unwrap_or_else(|| "Armarius".into())
 }
 
+/// The file of the data folder that says where this Armarius is, while its connector is on: for a
+/// program that has to start `Armarius --mcp` and was told of no path (the plugin of Claude's
+/// directory, `plugins/armarius`, which is the same for every computer). An Armarius from before
+/// the connector never wrote it, and so is never started that way: it would open its window.
+pub const WHERE: &str = "connector.json";
+
+/// Says where this Armarius is, or takes it back once the connector is off. Said again by each
+/// Armarius that opens with its connector on: the last one opened is the one started. Nothing is
+/// written when the file says it already, nor of a place that will not be there tomorrow.
+pub fn tell_where(data: &Path, on: bool) -> std::io::Result<()> {
+    told(data, on.then(program).filter(|program| !fleeting(program)).as_deref())
+}
+
+fn told(data: &Path, program: Option<&Path>) -> std::io::Result<()> {
+    let file = data.join(WHERE);
+    let Some(program) = program else {
+        return match std::fs::remove_file(&file) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+            _ => Ok(()),
+        };
+    };
+    let said = json!({ "program": program.to_string_lossy() }).to_string();
+    if std::fs::read_to_string(&file).is_ok_and(|there| there == said) {
+        return Ok(());
+    }
+    crate::durable::write(&file, said.as_bytes())
+}
+
 fn written(kind: &str, command: &str, data: Option<&Path>, home: &Path, claude: Option<&Path>) -> Launch {
     let mut args = vec!["--mcp".to_string()];
     if let Some(data) = data {
@@ -129,6 +157,35 @@ mod tests {
         assert_eq!(of("grok", None).text, format!("grok mcp add armarius -- \"{PROGRAM}\" --mcp"));
         assert_eq!(of("codex", None).text, format!("[mcp_servers.armarius]\ncommand = '{PROGRAM}'\nargs = ['--mcp']"));
         assert!(of("codex", None).file.unwrap().ends_with("config.toml"));
+    }
+
+    #[test]
+    fn where_armarius_is_is_said_while_the_connector_is_on() {
+        let data = std::env::temp_dir().join(format!("armarius-where-{}", std::process::id()));
+        std::fs::create_dir_all(&data).unwrap();
+        let file = data.join(WHERE);
+        let read = || std::fs::read_to_string(&file).ok().map(|text| serde_json::from_str::<serde_json::Value>(&text).unwrap());
+        // off, and nothing to take back: nothing is said, and it is no fault
+        tell_where(&data, false).unwrap();
+        assert_eq!(read(), None);
+        tell_where(&data, true).unwrap();
+        assert_eq!(read(), Some(json!({ "program": program().to_string_lossy() })));
+        // said already: the file is left as it is
+        let written = std::fs::metadata(&file).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        tell_where(&data, true).unwrap();
+        assert_eq!(std::fs::metadata(&file).unwrap().modified().unwrap(), written);
+        // another Armarius opened since: the last one is the one said
+        told(&data, Some(Path::new(PROGRAM))).unwrap();
+        assert_eq!(read(), Some(json!({ "program": PROGRAM })));
+        assert!(std::fs::read_dir(&data).unwrap().flatten().all(|entry| entry.file_name() == WHERE), "nothing else is left there");
+        tell_where(&data, false).unwrap();
+        assert_eq!(read(), None);
+        // a place of the moment is not said, and what was said before is taken back
+        told(&data, Some(Path::new(PROGRAM))).unwrap();
+        told(&data, None).unwrap();
+        assert_eq!(read(), None);
+        let _ = std::fs::remove_dir_all(&data);
     }
 
     #[test]

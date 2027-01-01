@@ -4169,6 +4169,19 @@ Three remarks of the automatic review (Capy) on pull requests 234 to 236, each f
 
 **Not tried**: the built application and its window; a real cover found online on a white page.
 
+### A plugin for Claude's directory, and Armarius says where it is (2027-01-01)
+
+The maintainer asked how the connector comes to be listed among Claude's connectors, then: "Prépare le plugin".
+
+- **What the directory takes** (its maker's pages, read that day): no `.mcpb` any more; a server on the computer only inside a plugin, a folder of a public repository; and such a plugin only from an organization that is "Verified" (a paid plan, a proven domain, a person at Anthropic who decides). Listed, it serves Claude Code and Cowork, not the chat. CONNECTOR.md, "By a plugin, for Claude's directory", has the pages.
+- **Built**: `plugins/armarius` (a manifest, `.mcp.json`, a page, the licence, the icon, and one program of 92 lines run by Node) and `.claude-plugin/marketplace.json`, by which the repository is a list of plugins of its own.
+- **The first program was wrong, and the maintainer's computer showed it.** It looked for Armarius where an installer puts it and started it when the settings said the connector was on. **[seen]** there: the Armarius installed is 0.9.3, which does not know `--mcp` and opens its window, and the settings say "on", turned on by the trial build. It would have opened 0.9.3's window at each start of Claude Code. Nothing was started: it was read before it was tried.
+- **So Armarius says where it is**: `connector.json` in the data folder, written while the connector is on (as Armarius opens, and when it is turned on), removed when it is turned off, left when Armarius closes. The plugin's program starts what that file names and looks nowhere else: an Armarius from before the connector is never started, and an AppImage is found. Two lines of `lib.rs` call `follow_chosen` where they called `follow`; the door closed as Armarius ends still calls `follow`, and takes nothing back.
+- **The figures**: 17 tests of the plugin (`scripts/plugin.test.mjs`), 2 of the Rust (112 of the connector pass, where there were 110); `claude plugin validate --profile directory --strict` finds nothing to report (Claude Code 2.1.358).
+- **A step `plugin` in `connector-run.mjs`**, on the application as built: Armarius said where it is, and the plugin's program reads the sixty books through it, with one relay and no second Armarius. The workflow "Window" now also runs when `plugins/` changes.
+
+**Not tried**: the directory (the status, the submission, its scan and its reader); the plugin started by a real Claude Code or by Cowork, which starts nothing from a folder its user has not said they trust; the step `plugin` on this computer (it is GitHub's, on the pull request); a computer without Node; a Mac and Linux by hand. The trial build of `6a4cf96` does not write the file: the maintainer's trial (check-list, H11) needs a new one. The guide's page (`docs/guide-assistant.json`) does not speak of the plugin yet.
+
 ### The trial build is of `c5e540d` (2026-12-27)
 
 The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-connector\Armarius.exe`) is now of `main` at `c5e540d`, pull request 237 the last in it. Since `e46dab4`: "Sharper cover" on a cover in a white page or between two bands, with the engine asked for only when it is needed, Stop, and the offer back after Undo; a cover deleted from "To organize" too; the words of the home page's volumes not owned, above the row's line. The connector's own code did not change. The maintainer asked for it. CONNECTOR.md, "What only hands can do", names it in step 1.

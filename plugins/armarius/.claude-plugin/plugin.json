@@ -1,0 +1,18 @@
+{
+  "name": "armarius",
+  "displayName": "Armarius",
+  "version": "0.1.0",
+  "description": "Works with your e-book library in Armarius, on this computer: finds books, proposes how to organize them, tries themes. You decide in Armarius what is kept.",
+  "author": {
+    "name": "Maxime Cievet-Bonfils",
+    "url": "https://armarius.app"
+  },
+  "homepage": "https://armarius.app",
+  "repository": "https://github.com/Maxciev/armarius",
+  "license": "GPL-3.0-or-later",
+  "keywords": ["e-books", "library", "epub", "e-reader", "calibre"],
+  "icon": "./icon.png",
+  "network": {
+    "hosts": []
+  }
+}

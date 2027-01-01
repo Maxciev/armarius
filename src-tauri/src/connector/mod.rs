@@ -485,6 +485,17 @@ impl Connector {
         let _ = self.shared.takes.set(Box::new(takes));
     }
 
+    /// `follow`, for the settings the user chose: as Armarius opens, and when they change. Where
+    /// Armarius is is said for as long as the connector is left on (`hosts::WHERE`), for what has
+    /// to start it without having been told. Not for the door closed as Armarius ends: what was
+    /// said stays, and the next question opens Armarius again.
+    pub fn follow_chosen(&self, settings: &ConnectorSettings) {
+        if let Err(error) = hosts::tell_where(&self.shared.data, settings.on) {
+            faults::note("connector", &format!("where Armarius is could not be said: {error}"));
+        }
+        self.follow(settings);
+    }
+
     /// Takes the settings as they now are: opens the door, or closes it. An area turned on or off
     /// counts from the next call. A door that cannot be opened is written in the journal of
     /// faults, and the state says that nothing listens.

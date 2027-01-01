@@ -46,7 +46,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -385,6 +385,15 @@ function memoryOf(pid) {
   return Number(asked.stdout.trim()) / (windows ? 1 << 20 : 1024);
 }
 
+/** The program of the plugin for Claude's directory, which starts the Armarius that said where it is. */
+const PLUGIN = fileURLToPath(new URL("../plugins/armarius/server.mjs", import.meta.url));
+
+/** Whether two paths are one file, however each is written. */
+function sameFile(one, other) {
+  const whole = (path) => (process.platform === "win32" ? realpathSync.native(path).toLowerCase() : realpathSync.native(path));
+  return existsSync(one) && existsSync(other) && whole(one) === whole(other);
+}
+
 const alive = (pid) => {
   try {
     process.kill(pid, 0);
@@ -719,6 +728,28 @@ const STEPS = [
     async (t) => {
       const took = await t.open({ on: true, areas: EVERY_AREA });
       return `its first answer after ${took} ms`;
+    },
+  ],
+  [
+    "plugin",
+    "Armarius said where it is, and the plugin's program starts it from there",
+    async (t) => {
+      // (written by the Armarius the step before opened, its connector on)
+      const where = join(t.place.data, "connector.json");
+      must(existsSync(where), "Armarius did not say where it is");
+      const { program } = JSON.parse(readFileSync(where, "utf8"));
+      must(sameFile(program, t.app), "it is not the Armarius that was started", program);
+      const from = performance.now();
+      const assistant = await Assistant.start([process.execPath, PLUGIN], t.how());
+      const { books } = await assistant.call("library_overview");
+      const took = Math.round(performance.now() - from);
+      must(books === 60, "the library through the plugin", books);
+      // one relay, which joined the Armarius that is open
+      const relays = startedBy(assistant.child.pid).filter(({ name }) => /armarius/i.test(name));
+      must(relays.length === 1 && !startedBy(relays[0].pid).some(({ name }) => /armarius/i.test(name)), "the plugin's program did not start one relay and no more", relays);
+      const end = await assistant.leave();
+      must(end.code === 0, "the plugin's program did not end as the relay does", end);
+      return `answered after ${took} ms`;
     },
   ],
   [
