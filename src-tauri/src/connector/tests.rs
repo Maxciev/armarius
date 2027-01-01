@@ -425,6 +425,29 @@ fn turned_off_the_door_closes_at_once() {
 }
 
 #[test]
+fn where_armarius_is_stays_said_once_it_is_closed_and_not_once_turned_off() {
+    let made = made("where");
+    let (connector, _) = connector(&made.data);
+    let said = || std::fs::read_to_string(made.data.join(super::hosts::WHERE)).ok().map(|text| serde_json::from_str::<Value>(&text).unwrap());
+    let here = |said: Option<Value>| said.is_some_and(|said| said["program"] == json!(super::hosts::program().to_string_lossy()) && said["size"].as_u64().is_some_and(|size| size > 0));
+    // an Armarius whose connector was never turned on says nothing of itself
+    connector.follow_chosen(&ConnectorSettings::default());
+    assert_eq!(said(), None);
+    connector.follow_chosen(&everything_on());
+    assert!(connector.state().listening);
+    assert!(here(said()), "{:?}", said());
+    // Armarius ends: its door closes, and what has to open it again still finds where it is
+    connector.follow(&ConnectorSettings::default());
+    assert!(!connector.state().listening);
+    assert!(here(said()), "{:?}", said());
+    // opened again, then turned off by the user
+    connector.follow_chosen(&everything_on());
+    connector.follow_chosen(&ConnectorSettings { on: false, ..everything_on() });
+    assert!(!connector.state().listening);
+    assert_eq!(said(), None);
+}
+
+#[test]
 fn what_was_asked_is_kept_for_the_day_and_told() {
     let made = made("calls");
     let (connector, told) = connector(&made.data);

@@ -1,0 +1,15 @@
+{
+  "name": "armarius",
+  "description": "Armarius, a library for your e-books, for an assistant that runs on the same computer.",
+  "owner": {
+    "name": "Maxime Cievet-Bonfils",
+    "url": "https://armarius.app"
+  },
+  "plugins": [
+    {
+      "name": "armarius",
+      "source": "./plugins/armarius",
+      "description": "Works with your e-book library in Armarius, on this computer: finds books, proposes how to organize them, tries themes. You decide in Armarius what is kept."
+    }
+  ]
+}

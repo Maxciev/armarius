@@ -43,6 +43,7 @@ on:
       - "scripts/hostile*"
       - "scripts/sources-stand-in.mjs"
       - "scripts/connector-run.mjs"
+      - "plugins/**"
       - ".github/workflows/window.yml"
   pull_request:
     paths: *what
