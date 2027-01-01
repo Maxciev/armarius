@@ -135,6 +135,7 @@ fn read_as_is(library: &Path, id: &str) -> AppResult<(Kept, Vec<u8>)> {
 
 fn write(library: &Path, kept: &Kept) -> AppResult<()> {
     fs::create_dir_all(library.join(SHELVES_DIR))?;
+    let _writing = lock::hold([lock::shelves(library)]);
     card::write_json(&path(library, &kept.id)?, kept)?;
     told(library, &kept.id);
     Ok(())
@@ -152,6 +153,7 @@ fn rewrite(library: &Path, id: &str, now: i64, change: impl Fn(&mut Kept) -> App
         let (mut kept, seen) = read_as_is(library, id)?;
         change(&mut kept)?;
         kept.changed = card::iso(now);
+        let _writing = lock::hold([lock::shelves(library)]);
         if card::write_json_unless_changed(&path(library, id)?, &kept, Some(&seen))? {
             told(library, id);
             return Ok(kept);
@@ -232,6 +234,8 @@ fn told(library: &Path, id: &str) {
 /// Whether the shelves are not as the window knows them: true once for each change that came from
 /// outside.
 pub(super) fn news(library: &Path) -> bool {
+    // (what Armarius is writing is looked at once `told` is said of it, as in `fields::news`)
+    let _written = lock::hold([lock::shelves(library)]);
     let now = files(library);
     let mut told = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
     told.get_or_insert_default().insert(library.to_path_buf(), now.clone()).as_ref() != Some(&now)
@@ -518,6 +522,7 @@ pub(crate) fn remove_with(library: &Path, id: &str, system: &dyn Fn(&Path) -> Re
         return Ok(None);
     }
     let name = read(library, id).map(|kept| kept.name).unwrap_or_default();
+    let _writing = lock::hold([lock::shelves(library)]);
     let gone = bin::away(library, &file, bin::Kind::Shelf, &name, system).map(Some).map_err(|e| AppError::new("shelfRemoveFailed", e))?;
     told(library, id);
     Ok(gone)
@@ -528,6 +533,31 @@ mod tests {
     use super::*;
     use crate::folder::card::{CARD_FORMAT, Card};
     use crate::folder::ensure_marker;
+
+    /// As for the library's fields: the watching of the folder that looks between the file's new
+    /// name and the note of who wrote it waits for the writer.
+    #[test]
+    fn a_shelf_armarius_is_still_writing_is_no_news() {
+        let library = std::env::temp_dir().join(format!("armarius-shelves-writing-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&library);
+        let mut kept = Kept { id: "summer".into(), name: "Summer".into(), ..Default::default() };
+        write(&library, &kept).unwrap();
+        assert_eq!((news(&library), news(&library)), (true, false));
+        let (send, looked) = std::sync::mpsc::channel();
+        std::thread::scope(|s| {
+            let writing = lock::hold([lock::shelves(&library)]);
+            kept.name = "Winter".into();
+            card::write_json(&path(&library, "summer").unwrap(), &kept).unwrap();
+            let library = &library;
+            s.spawn(move || send.send(news(library)));
+            let early = looked.recv_timeout(std::time::Duration::from_millis(300));
+            told(library, "summer");
+            drop(writing);
+            assert!(early.is_err(), "answered while the file was being written: {early:?}");
+            assert_eq!(looked.recv(), Ok(false));
+        });
+        let _ = fs::remove_dir_all(&library);
+    }
 
     #[test]
     fn keeps_shelves_with_the_library() {

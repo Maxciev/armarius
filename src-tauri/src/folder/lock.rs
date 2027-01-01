@@ -40,6 +40,12 @@ pub fn shelf(shelf_id: &str) -> String {
     format!("shelf:{shelf_id}")
 }
 
+/// The name of the lock of a library's shelves while the file of one is written and what the window
+/// knows of it noted. (Taken after a shelf's, never before.)
+pub fn shelves(library: &Path) -> String {
+    format!("shelves:{}", library.display())
+}
+
 /// The name of the lock of a batch of "To organize": its proposals and the user's choices.
 pub fn batch(data: &Path, batch_id: &str) -> String {
     format!("batch:{}:{batch_id}", data.display())
