@@ -6478,6 +6478,30 @@ The lines C10 to C13 of the check-list, read or run on GitHub's computers. The f
 
 **Not tried**: the installer was not run (a build with the true identifier is not started by a session). The signing of Windows (Azure), Apple's certificate and the notarization (I9), and the updater's key: they need the maintainer's secrets, on a tag. The three pages in Safari with a real library: they are drawn with the interface's stand-in, there is no Armarius there. Why the driver leaves Armarius there one time in thirty and not each time.
 
+### A page of tags waited for threads it did not need (2027-01-01)
+
+C21 of the check-list: the Mac's ceiling `tags-page-word` (a page of tags, for a word, 1.2 ms at most) was passed by 17 runs of 80 with nothing slower in the program (C11, the entry above). It was the program after all, on a busy machine: what was `[thought]` there is now `[measured]`.
+
+**The cause.** `tag_list` (`find.rs`) gave its names to rayon's threads, to make their keys and to sort them, however few they were: six for the word measured. The thread that asks sleeps until the others have been woken and have answered, and on a Mac with more to do than it has cores that alone takes 4 ms.
+
+**Tried on GitHub's computers** on a branch made for it, never merged (`claude/c21-tags-trial`, run 53071936310): four Macs, one Linux, one Windows, the made-up library of 10,000 books. The same page asked with several threads and with one, in turn, then nothing at all given to the threads; then the same with as many programs turning idly as the computer has cores. Milliseconds, the usual value (least and most of the Macs):
+
+| | Several threads | One | Nothing given to the threads |
+|---|--:|--:|--:|
+| Mac, 6 tags | 0.21 to 0.29 | 0.18 to 0.23 | 0.02 |
+| Mac, 400 tags | 0.65 to 1.26 | 0.61 to 0.94 | 0.02 to 0.06 |
+| Busy Mac, 6 tags | 4.2 to 6.1 | 0.23 to 0.31 | 4.0 to 6.0 |
+| Busy Mac, 400 tags | 5.4 to 6.9 | 0.67 to 0.86 | 3.6 to 4.0 |
+| Linux, 6 and 400 tags | 0.24 and 0.75 | 0.20 and 0.73 | 0.03 |
+| Windows, 6 and 400 tags | 0.46 and 1.03 | 0.36 and 0.98 | 0.06 |
+
+- **Against the ceiling**, in medians of eleven as `measure` takes them, on the Macs left alone: 47 of 1,200 above 1.2 ms with several threads (11.6 at most), none of 1,200 with one (0.66 at most). On the busy Macs: 119 of 120, and none of 120.
+- **Why not several threads above some number of names.** Keys and sort alone, 5,000 names: 1.6 ms with several and 3.0 with one on Linux, 2.2 and 3.9 on Windows; 20,000 names: 6.2 and 12.5, 8.5 and 16.5. So one thread costs 2 ms more in a library of 5,000 tags on a computer at rest, and on a busy Mac it is the quicker at every number tried (5,000 names: 3.3 to 4.3 ms, for 31 to 39). No number was worth a second road through the code.
+
+**What was done.** The keys and the sort are made on the thread that asks. The ceiling stays at 1.2 ms. The test holds every thread of the pool and asks a page: it fails on the code before, which waits for them.
+
+**Not tried**: a true Mac in someone's hands; a library of thousands of tags in the window. **Left as they are**: the other ceilings of the Mac, which a slow machine can still pass (`groups-tag` at 3.62 ms for 3.6, once, on 2026-12-31 at `37226f24`), and that of a page of tags with no word (27.8 ms), set from a run this fault had slowed: to be taken again from ten runs.
+
 ### A book whose place leads nowhere opens at the part read (2026-12-29)
 
 **The fault.** A book is opened again at the very place it was left. When that place is not in the file any more, the reader said "This book cannot be shown", each time, instead of opening at the part read. Two ways to it, both seen with the true engine in a browser:

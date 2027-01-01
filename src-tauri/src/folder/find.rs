@@ -2903,11 +2903,14 @@ pub fn tag_list(data: &Path, library: Option<&Path>, question: &GroupQuestion, n
         tags.retain(|(name, _)| named_by(name, &words));
     }
     let made = keys(&conn);
-    let mut keyed: Vec<(Vec<u8>, String, i64)> = tags.into_par_iter().map(|(name, books)| (made.key(&name), name, books)).collect();
+    // (on this thread: a few hundred names take a fraction of a millisecond, and giving work to the
+    // other threads costs several on a busy Mac, were it six names: see the journal, "A page of
+    // tags waited for threads it did not need")
+    let mut keyed: Vec<(Vec<u8>, String, i64)> = tags.into_iter().map(|(name, books)| (made.key(&name), name, books)).collect();
     if by_size {
-        keyed.par_sort_unstable_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
+        keyed.sort_unstable_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
     } else {
-        keyed.par_sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        keyed.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     }
     let total = keyed.len();
     let page = keyed.into_iter().skip(question.from).take(question.count.unwrap_or(usize::MAX));
@@ -4849,6 +4852,46 @@ mod tests {
         assert_eq!(page.rows.iter().find(|r| r.name == "Humour").map(|r| r.firsts.len()), Some(1));
         assert_eq!((tag_count(&data, "Fantasy").unwrap(), tag_count(&data, "fantasy").unwrap(), tag_count(&data, "Nothing").unwrap()), (3, 1, 0));
         assert!(tag_list(&data, Some(&library), &GroupQuestion { order: "largest".into(), ..Default::default() }, NOW).is_err());
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A page of tags waits for no other thread: every thread of the pool held, it still answers.
+    /// (On a busy Mac, handing six names to the pool cost 4 ms, for a page made in 0.2.)
+    #[test]
+    fn the_list_of_tags_waits_for_no_other_thread() {
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        use std::time::Duration;
+        let (tmp, library, data) = library("tags-alone");
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let ask = |order: &str| GroupQuestion { order: order.into(), language: Some("en".into()), count: Some(120), ..Default::default() };
+        // (the order of the language is made by this first question)
+        let before = tag_list(&data, Some(&library), &ask("name"), NOW).unwrap().rows;
+        assert!(before.len() > 1, "one name alone is never shared between threads");
+
+        let (held, free) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicBool::new(false)));
+        let (counted, freed) = (held.clone(), free.clone());
+        rayon::spawn_broadcast(move |_| {
+            counted.fetch_add(1, Ordering::SeqCst);
+            while !freed.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+        while held.load(Ordering::SeqCst) < rayon::current_num_threads() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let (say, hear) = std::sync::mpsc::channel();
+        let (its_library, its_data, questions) = (library.clone(), data.clone(), [ask("name"), ask("size")]);
+        let asking = std::thread::spawn(move || {
+            let pages = questions.map(|question| tag_list(&its_data, Some(&its_library), &question, NOW).unwrap().rows);
+            let _ = say.send(pages);
+        });
+        let answered = hear.recv_timeout(Duration::from_secs(5));
+        // (let go before anything is asserted: the other tests use these threads too)
+        free.store(true, Ordering::SeqCst);
+        asking.join().unwrap();
+        let [by_name, by_size] = answered.expect("the page of tags waited for the threads held");
+        assert_eq!((by_name, by_size.len()), (before.clone(), before.len()));
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
