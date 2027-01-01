@@ -201,8 +201,11 @@ fn rewrite<T>(library: &Path, change: impl Fn(&mut Kept) -> AppResult<T>) -> App
             return Ok((kept, out));
         }
         fs::create_dir_all(library.join(DIR))?;
+        trace("write begins");
         if card::write_json_unless_changed(&path, &kept, seen.as_deref())? {
+            trace("write done");
             told(library, fs::read(&path).ok());
+            trace("own write noted");
             return Ok((kept, out));
         }
     }
@@ -222,6 +225,8 @@ fn told(library: &Path, bytes: Option<Vec<u8>>) {
 /// Whether the file is another than the one this Armarius wrote or already said: true once for
 /// each change that came from outside.
 pub fn news(library: &Path) -> bool {
+    let _held = std::env::var_os("TRIAL_AFTER").map(|_| lock::hold([lock::fields(library)]));
+    trace("news asked");
     let bytes = fs::read(path(library)).ok();
     let mut known = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
     let known = known.get_or_insert_default();
@@ -229,7 +234,13 @@ pub fn news(library: &Path) -> bool {
         return false;
     }
     known.insert(library.to_path_buf(), bytes);
+    trace("news: YES");
     true
+}
+
+pub fn trace(what: &str) {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    eprintln!("{:>9.1} ms {what}", START.get_or_init(std::time::Instant::now).elapsed().as_secs_f64() * 1000.0);
 }
 
 // ---------------------------------------------------------------- The fields changed

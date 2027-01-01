@@ -562,7 +562,10 @@ fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Eve
                 // stops between two looks would make a quiet of its own, with events waiting)
                 let now = Instant::now();
                 match got {
-                    Ok(Ok(event)) => settle.note_under(&roots, &event, now),
+                    Ok(Ok(event)) => {
+                        fields::trace(&format!("event {:?} rescan={} {:?}", event.kind, event.need_rescan(), event.paths.iter().map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).collect::<Vec<_>>()));
+                        settle.note_under(&roots, &event, now)
+                    }
                     Ok(Err(error)) => {
                         // (the folder went, or the system lost track: one reading of it all, tried
                         // again after a pause while it fails)
@@ -584,6 +587,7 @@ fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Eve
                     continue;
                 };
                 let gathered = places.clone();
+                fields::trace(&format!("reading {places:?}"));
                 let (notes, reached) = (&gathered.notes, &gathered.reached);
                 // (the fields first: the books that come may have values in one that comes with them)
                 let of_fields = if places.fields { read_fields(&folder, &data_dir) } else { Ok(false) };
@@ -1034,14 +1038,17 @@ mod tests {
             bin: no_bin,
         };
         let watching = watch(&library, &data, timing, move |told| {
+            fields::trace(&format!("TOLD {}", format!("{told:?}").chars().take(300).collect::<String>()));
             let _ = send.send(matches!(told, Told::Fields));
         })
         .unwrap();
         std::thread::sleep(Duration::from_millis(500));
         while heard.try_recv().is_ok() {}
         // this Armarius's own change is no news
+        fields::trace("OWN CHANGE");
         fields::create(&library, "Lent", fields::Kind::YesNo, None, 100).unwrap();
-        assert!(heard.recv_timeout(Duration::from_secs(2)).is_err());
+        let first = heard.recv_timeout(Duration::from_secs(2));
+        assert!(first.is_err(), "FIRST {first:?}");
         // another computer's is
         let text = std::fs::read_to_string(fields::path(&library)).unwrap();
         std::fs::write(fields::path(&library), text.replace("Bought", "Bought at")).unwrap();

@@ -1,0 +1,30 @@
+name: Trial
+on:
+  push:
+    branches: [claude/watch-test-trial]
+permissions:
+  contents: read
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4]
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          save-if: false
+      - working-directory: src-tauri
+        run: cargo test --lib --no-run
+      - shell: bash
+        run: |
+          bash trial.sh 10 alone
+          P=""; for i in 1 2 3 4 5 6; do (while :; do :; done) & P="$P $!"; done
+          ( while :; do dd if=/dev/zero of="$RUNNER_TEMP/load" bs=1m count=200 2>/dev/null; sync; done ) & P="$P $!"
+          bash trial.sh 15 busy
+          kill $P
