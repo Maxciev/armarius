@@ -6,9 +6,9 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 
 **Une ligne [M] se répond d'un mot.** Un choix commence par « **À décider.** » : la question, puis « **Recommandé :** » avec sa raison, « **Si oui :** » ce qui se passe ensuite, et « **Si non :** » quand cela ne va pas de soi. « Oui », « non » ou « rec » suffit. La recommandation est celle de la session qui a écrit la ligne : elle ne décide rien. Un essai donne ses étapes, puis « **Bon si :** » ce qui doit se voir : « bon » suffit, ou ce qui cloche. `node scripts/scorecard.mjs` compte ce qui attend et nomme les choix ouverts.
 
-## Où on en est (31 décembre 2026)
+## Où on en est (1er janvier 2027)
 
-- **La 0.9.3 est la seule version publiée** (22 décembre). `main` a reçu depuis plus de 220 pull requests (156 à 378) et porte encore le numéro 0.9.3.
+- **La 0.9.3 est la seule version publiée** (22 décembre). `main` a reçu depuis plus de 240 pull requests (156 à 399) et porte encore le numéro 0.9.3.
 - **Google a validé la connexion** le 31 décembre : plus rien n'attend de ce côté.
 - **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation ») : la cause n'est pas trouvée, et le second essai dira où la Kobo s'arrête.
 - **Des huit sessions lancées le 31 décembre pour les lignes [S], sept ont fini** ; ce qu'elles ont coché est parti dans le fichier des lignes faites (B2, C7, C9, C11, C12, C13, C15, F25, et M-IT1, M-DE1, M-ES2, M-PL1 : les pages de confidentialité du site nomment les quatre bibliothèques nationales, en ligne quand vous envoyez le site). **La huitième, C8** (les temps et la mémoire contre la 0.9.3), a fini le 1er janvier : les budgets mesurés tiennent ; les deux économiseurs d'écran, celui de Windows et « OLED Care » d'ASUS, peuvent être remis. Elles ont laissé des lignes nouvelles : pour vous, les choix C20, C24, C25 et C26 (séance 1), F25b (séance 2), F28 (séance 9) et K15 (séance 11) ; pour une session, C22 et C23 (séance 12). Ce qu'elles ont mesuré vaut pour le commit où elles l'ont fait : la 1.0 n'est pas gelée. Elle sort depuis `main` (A9, oui le 31 décembre).
@@ -18,9 +18,9 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 
 ### Le build d'essai
 
-`D:\Armarius\work\night\armarius-with-connector-next\Armarius.exe`, fait de `main` à `2428f6f` le 31 décembre. **Il ouvre votre vraie bibliothèque**, avec vos vrais réglages. Fermez d'abord tout autre Armarius : pour Windows, l'installé et celui-ci sont le même programme, et le second ne fait que ramener la fenêtre du premier.
+`D:\Armarius\work\night\armarius-with-connector-next\Armarius.exe`, fait de `main` à `6a4cf96` le 1er janvier 2027, la pull request 399 la dernière dedans. **Il ouvre votre vraie bibliothèque**, avec vos vrais réglages. Fermez d'abord tout autre Armarius : pour Windows, l'installé et celui-ci sont le même programme, et le second ne fait que ramener la fenêtre du premier.
 
-Ce qui entre dans `main` après `2428f6f` n'y est pas (l'interrupteur de F16, ce que les huit sessions corrigent). Quand une ligne demande un build plus récent, elle le dit : demandez-le à une session (« refais le build d'essai »), vingt minutes.
+Il porte tout ce que les sessions du 31 décembre ont fusionné : l'interrupteur des champs à soi (F28), la connexion à Hardcover qui ouvre vos étagères (F25b), ce qu'Armarius écrit quand une Kobo échoue (F23), le partage qui se met en pause hors de la maison (M-NWR7). Ce qui entre dans `main` après `6a4cf96` n'y est pas : pour un build plus récent, demandez-le à une session (« refais le build d'essai »), vingt minutes.
 
 ### La copie d'essai
 
@@ -123,7 +123,7 @@ Avec le build d'essai, sur votre vraie bibliothèque. Les lignes N2 à F11 ne ch
   2. Donnez le fichier. Lisez ce qu'Armarius propose **avant** d'accepter : les jours de fin, les livres abandonnés, les demi-étoiles.
   3. Acceptez, regardez deux fiches, puis Ctrl+Z.
   - **Bon si :** le chemin est juste, les propositions aussi, et Ctrl+Z remet les fiches comme avant.
-- [ ] **F25b [M]** **Se reconnecter à Hardcover, pour ouvrir vos étagères.** Demande un build plus récent que `2428f6f` : il lui faut la pull request 388 du 31 décembre.
+- [ ] **F25b [M]** **Se reconnecter à Hardcover, pour ouvrir vos étagères.** Le build d'essai de `6a4cf96` le permet (pull request 388).
   1. Paramètres › « Sources », partie « Hardcover » : « Se connecter à Hardcover » (à côté de votre nom si vous êtes déjà connecté).
   2. Dans le navigateur, la page de Hardcover montre cinq droits : acceptez, puis revenez à Armarius.
   3. Paramètres › « Ma bibliothèque ».
@@ -236,7 +236,7 @@ Sur la copie d'essai, sauf N6, qui ne fait que regarder. Rien n'est envoyé à l
 
 - [ ] **F23 [M]** **La synchronisation propre du Kobo, second essai.** Le premier, le 31 décembre sur `2428f6f`, a dit « échec de synchronisation » : la Kobo n'a jamais reçu la liste de ses livres, et rien ne disait où elle s'est arrêtée (journal, « A real Kobo failed to sync »). La cause n'est pas trouvée ; Armarius écrit maintenant ce que la Kobo a demandé en dernier, et un seul essai doit suffire. Notez ce que disent les étapes 3 à 7.
   1. **Tout de suite**, si ce n'est pas fait : rebranchez la Kobo, Paramètres › « Liseuses », « Synchronisation par Wi-Fi avec Armarius (un essai) » : « Désactiver ». Tant que c'est activé, la Kobo ne se synchronise plus avec la boutique Kobo. Débranchez, « Synchroniser » sur la Kobo : la boutique répond de nouveau.
-  2. **Le nouvel essai demande un build plus récent que `2428f6f`** : « refais le build d'essai ». De préférence une fois les surlignages de la Kobo sauvegardés.
+  2. **Le nouvel essai se fait sur le build d'essai de `6a4cf96`**, qui écrit ce que la Kobo demande. De préférence une fois les surlignages de la Kobo sauvegardés.
   3. Sur la Kobo, la version de son logiciel (ses Paramètres, « Informations sur l'appareil »).
   4. Mettez en pause le VPN de l'ordinateur. Le partage activé pour « Les appareils du réseau de la maison », prenez un téléphone sur **le même Wi-Fi que la Kobo** et ouvrez l'adresse que donne Paramètres › « Partage » : le mot de passe est-il demandé ? S'il ne l'est pas, arrêtez là et dites-le : c'est le réseau, et la Kobo échouerait aussi.
   5. Branchez la Kobo : « Configurer… », une petite étagère, « Activer ». Éjectez, débranchez, « Synchroniser » sur la Kobo : l'heure, la phrase exacte qu'elle montre, et celle d'avant.
@@ -246,7 +246,7 @@ Sur la copie d'essai, sauf N6, qui ne fait que regarder. Rien n'est envoyé à l
   - **Bon si :** les livres et leurs couvertures arrivent ; un surlignage fait avant y est encore ; un livre lu quelques pages, synchronisé, a sa part lue sur sa fiche ; un livre retiré de l'étagère disparaît de la Kobo.
 - [ ] **M-NWR7 [M]** **Ce que la Kobo envoie à Armarius, et un autre réseau.** Au moment du nouvel essai de F23.
   1. Rien de plus à faire que l'étape 7 de F23 : si la Kobo envoie le jeton de son compte, le journal des fautes a la ligne « a Kobo sends this computer the word of its account at its maker's ». Un autre serveur dit que des Kobo l'envoient. Sans cette ligne, on sait seulement qu'il n'est pas dans l'en-tête `Authorization` : il peut être ailleurs dans ce qu'elle envoie, et le README ne se juge pas là-dessus.
-  2. Avec un build fait après le 31 décembre : le portable, le partage activé à la maison, passe sur un autre réseau (le partage de connexion d'un téléphone). Regardez Paramètres › « Partage » une demi-minute, puis revenez sur le Wi-Fi de la maison.
+  2. Avec le build d'essai de `6a4cf96` : le portable, le partage activé à la maison, passe sur un autre réseau (le partage de connexion d'un téléphone). Regardez Paramètres › « Partage » une demi-minute, puis revenez sur le Wi-Fi de la maison.
   - **Bon si :** à l'étape 1 la ligne n'y est pas (si elle y est, le README, qui dit « Your Kobo account stays between the Kobo and its maker », est à corriger) ; à l'étape 2, « Le partage est en pause » s'affiche avec le bouton « Partager aussi sur ce réseau », et le partage reprend seul à la maison.
 - [ ] **O9 [M]** **Un livre ajouté depuis la Kobo reste sur la Kobo.** Sur la copie, avec un livre que vous avez ailleurs.
   1. Ouvrez la Kobo dans l'Explorateur, et glissez un de ses fichiers de livre dans la fenêtre d'Armarius.
@@ -341,7 +341,7 @@ Avec le build d'essai, Paramètres › « Liseuses », « Par e-mail ». Il faut
 
 Avec le build d'essai et Claude Desktop. Paramètres › « Assistant », « Laisser un assistant travailler avec Armarius » activé. Le détail de chaque geste est dans [CONNECTOR.md](CONNECTOR.md), « What only hands can do » : les numéros entre parenthèses sont ses étapes.
 
-- [ ] **O13 [M]** **Le connecteur sur le build de `2428f6f`** : ce qu'Armarius dit à un assistant a été récrit le 29 décembre et n'a été lu par aucun vrai assistant depuis. À faire d'abord, il sert de fond aux lignes H.
+- [ ] **O13 [M]** **Le connecteur sur le build d'essai** : ce qu'Armarius dit à un assistant a été récrit le 29 décembre et n'a été lu par aucun vrai assistant depuis. À faire d'abord, il sert de fond aux lignes H.
   1. Demandez à Claude : « Combien de livres dans ma bibliothèque Armarius, et dans quelles langues ? »
   2. « Organise ces trois livres » (nommez-en trois pas encore organisés), puis regardez « À organiser ».
   3. « Mets la série X dans l'ordre », pour une série que vous avez.
@@ -373,7 +373,7 @@ Avec le build d'essai et Claude Desktop. Paramètres › « Assistant », « Lai
   1. Paramètres › « Assistant » › « Connecter un assistant » : choisissez-le, et faites ce que la page dit.
   2. Les trois questions de O13, puis H2, puis H5.
   - **Bon si :** les mêmes réponses qu'avec Claude Desktop. Notez ce qui diffère.
-- [ ] **F28 [M]** **Les champs à soi lus par un vrai assistant.** Sur un build d'essai plus récent que `2428f6f`, qui n'a pas l'interrupteur : demandez « refais le build d'essai ».
+- [ ] **F28 [M]** **Les champs à soi lus par un vrai assistant.** Le build d'essai de `6a4cf96` a l'interrupteur.
   1. Paramètres › « Ma bibliothèque » : créez un champ « Acheté à », et écrivez « Paris » dans ce champ pour un livre.
   2. Paramètres › « Assistant » : le connecteur activé, « Lire ce que contiennent vos propres champs » laissé désactivé.
   3. Demandez à l'assistant, sans lui dire la réponse : « Dans Armarius, lis la fiche de [ce livre] : où l'ai-je acheté ? »
@@ -439,11 +439,9 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 
 ## 12. Ce que font les sessions
 
-Lancées le 31 décembre, sur Opus, une pull request chacune. Toutes ont fini (« Où on en est »). Ce qui reste ici : ce qui attend le jour du gel ou de la sortie (C10, C14, C16 à C19, K1, K3, K4, K7, K10), et ce que la tournée a laissé à une session à venir (C22, C23), que rien ne lance sans votre mot.
+Lancées le 31 décembre, sur Opus, une pull request chacune. Toutes ont fini (« Où on en est ») ; C8 et C21, cochées le 1er janvier, sont dans le fichier des lignes faites. Ce qui reste ici : ce qui attend le jour du gel ou de la sortie (C10, C14, C16 à C19, K1, K3, K4, K7, K10), et ce que la tournée a laissé à une session à venir (C22, C23), que rien ne lance sans votre mot.
 
-- [x] **C8 [S]** `window-run time` et `memory` à 1 000 et 100 000 livres, contre la 0.9.3, en une série. **Fait le 1er janvier 2027**, sur `main` à `8db0f2fe`, en thème clair : chaque budget que ces deux mesures regardent tient aux deux tailles (à 100 000 livres : les couvertures en 0,93 s pour 1,5 ; une lettre en 43 ms pour 200 ; 584 Mo au repos pour 700). Le démarrage est un peu plus lent que celui de la 0.9.3 (0,82 → 0,93 s) : les notes ne disent pas « plus rapide ». **À refaire sur le commit gelé** s'il diffère par ce qui pèse sur ces mesures. Le détail et ce qui n'a pas été essayé : journal, « `main` against 0.9.3: the times and the memory ».
 - [ ] **C10 [S]** La CI verte sur les trois systèmes au commit à taguer. **État du 31 décembre** : sur `e5dc53d0`, la CI (`checks`, `budgets`, `linux`, `linux-budgets`) et les quatre tâches de « Window » sont vertes ; « Mac » n'avait pas encore reçu de machine pour ce commit, et passe, budgets compris, sur `74eb21d9`, la fusion juste avant. **Reste au jour du gel** : relire les trois sur le commit à taguer, avec `gh run list --branch main --commit <sha complet>`, puis `gh run view <numéro>` pour chacun ; pour « Mac », lire la tâche `verdict` et non la couleur, et si un plafond y dépasse de peu, relancer une fois : une machine lente de GitHub peut encore le faire (`groups-tag` à 3,62 ms pour 3,6 le 31 décembre), mais plus pour `tags-page-word` (C21).
-- [x] **C21 [S]** Le plafond `tags-page-word` du Mac (1,2 ms), dépassé environ une fois sur cinq. **Corrigé le 1er janvier** : la page des étiquettes confiait ses noms, même six, à tous les fils du processeur, et les réveiller prend 4 ms sur un Mac occupé. Elle travaille maintenant sur un seul fil : sur les Mac de GitHub, aucun dépassement sur 1 200 mesures, pour 47 avant. Le plafond n'a pas bougé.
 - [ ] **C22 [S]** **Ce que la tournée a vu dans tous les thèmes** (dessin, court ; images dans `D:/Armarius/work/c7-tournee/<thème>-<taille>/`, listes dans `regards/`). Chaque point se montre en image avant/après au mainteneur avant la fusion :
   1. Trois couleurs du système restent bleues : la barre d'attente des couvertures (`.book-covers-progress`, `src/styles/10-book.css`), la croix du champ de recherche du lecteur, et dans La Grille le curseur de défilement des messages.
   2. Deux encres se lisent mal : le mot trouvé dans le lecteur (3,1 pour 1 ; `src/reader/marks.ts`), l'icône de l'étagère survolée pendant qu'on y glisse un livre (1,1 à 1,8 pour 1 ; `.nav-icon` sous `[data-drop="over"]`, `src/styles/03-sidebar.css`).

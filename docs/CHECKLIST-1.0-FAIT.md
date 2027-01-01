@@ -49,6 +49,8 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
 - [x] **C12 [S]** Le workflow « Window » vert ; les trois pages jamais vues dans Safari. **Fait le 31 décembre** : vert sur `main` à `e5dc53d0` ; le tableau, le dialogue de plusieurs livres et la page de relecture regardés dans Safari à `7b1cf4cf`, en clair, sombre et chêne clair, aux deux tailles, sur l'interface seule et des livres inventés. L'échec de `linux` à `0deda40e` venait du script d'essai, pas d'Armarius : corrigé (0 blocage sur 600 ouvertures, contre 10 sur 300 avant).
 - [x] **C13 [S]** Le workflow de publication à la main sur une branche, rien de signé. **Fait le 31 décembre** sur `8db0f2fe` (passage 52995130357) : l'installateur Windows (36,7 Mo), l'image disque du Mac (83,7 Mo), l'AppImage (124,6 Mo) et le `.deb` (49,3 Mo), sans aucun vrai certificat, `LICENCES.txt` dans chacun. Non essayé : les vraies signatures, qui demandent vos secrets et un tag (I9 pour le Mac).
 - [x] **C15 [S]** Terminal clair et Grimoire regardés image par image. **Fait le 31 décembre**, sur `8db0f2fe` : 88 étapes et 187 à 197 images par passage, aux deux tailles. Tout se lit ; ce qui cloche attend votre mot en C25 (Terminal clair) et C26 (Grimoire, qui n'a pas été redessiné).
+- [x] **C8 [S]** `window-run time` et `memory` à 1 000 et 100 000 livres, contre la 0.9.3, en une série. **Fait le 1er janvier 2027**, sur `main` à `8db0f2fe`, en thème clair : chaque budget que ces deux mesures regardent tient aux deux tailles (à 100 000 livres : les couvertures en 0,93 s pour 1,5 ; une lettre en 43 ms pour 200 ; 584 Mo au repos pour 700). Le démarrage est un peu plus lent que celui de la 0.9.3 (0,82 → 0,93 s) : les notes ne disent pas « plus rapide ». **À refaire sur le commit gelé** s'il diffère par ce qui pèse sur ces mesures. Le détail et ce qui n'a pas été essayé : journal, « `main` against 0.9.3: the times and the memory ».
+- [x] **C21 [S]** Le plafond `tags-page-word` du Mac (1,2 ms), dépassé environ une fois sur cinq. **Corrigé le 1er janvier** : la page des étiquettes confiait ses noms, même six, à tous les fils du processeur, et les réveiller prend 4 ms sur un Mac occupé. Elle travaille maintenant sur un seul fil : sur les Mac de GitHub, aucun dépassement sur 1 200 mesures, pour 47 avant. Le plafond n'a pas bougé.
 
 ## D. À la main sous Windows, sur l'installateur de la candidate
 
@@ -94,7 +96,7 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
 - [x] **G6 [M]** Connecté chez Google : un livre reçu sur le Kindle.
 - [x] **G7 [M]** Connecté chez Microsoft, adresse Outlook.com : un livre reçu.
 
-## H. Le connecteur (essayé sur le build de `c5e540d` ; le build d'essai est depuis le 31 décembre celui de `2428f6f`, dans `armarius-with-connector-next`)
+## H. Le connecteur (essayé sur le build de `c5e540d` ; le build d'essai est depuis le 1er janvier 2027 celui de `6a4cf96`, dans `armarius-with-connector-next`)
 
 - [x] **H1 [M]** Claude Desktop : Armarius s'ouvre à la première question, pas avant.
 - [x] **H8 [M]** « À organiser » mesuré avec un vrai assistant.
