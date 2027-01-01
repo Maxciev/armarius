@@ -15,6 +15,6 @@ for arm in before after; do
   ran=$(cat "$out"/$arm-*.log | grep -c "running 1 test")
   echo "RESULT $2 $arm ok=$ok failed=$ko ran=$ran"
   for c in "$out"/$arm-*.code; do [ "$(cat $c)" = 0 ] || grep -h "panicked" -A1 "${c%.code}.log"; done | sed 's/([0-9]*)//' | sort | uniq -c | sed "s/^/CAUSE $2 $arm /"
-  cat "$out"/$arm-*.log | awk '/write begins/{b=$1} /write done/{w=$1} /own write noted/{print $1-b}' | sort -n | awk -v l="$2 $arm" '{a[NR]=$1} END{print "WRITE ms", l, "median", a[int((NR+1)/2)], "most", a[NR]}'
+  cat "$out"/$arm-*.log | awk '/ named/{b=$1} /own write noted/{print $1-b}' | sort -n | awk -v l="$2 $arm" '{a[NR]=$1; if ($1>300) n++} END{print "NAMED TO NOTED ms", l, "median", a[int((NR+1)/2)], "most", a[NR], a[NR-1], a[NR-2], "above 300:", n}'
   n=0; for c in "$out"/$arm-*.code; do [ "$(cat $c)" = 0 ] && continue; n=$((n+1)); [ $n -gt 3 ] && break; echo "--- $2 $arm $c"; grep -v "^$" "${c%.code}.log" | cut -c1-260 | head -70; done
 done

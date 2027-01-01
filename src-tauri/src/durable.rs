@@ -104,6 +104,9 @@ pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
 #[cfg(not(windows))]
 pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
     fs::rename(from, to)?;
+    if to.ends_with(".armarius/fields.json") {
+        crate::folder::fields::trace("named");
+    }
     // the name is kept in the folder, which is written out in its turn; a folder that cannot be
     // opened for that (some network disks) is left to the system
     if let Some(folder) = to.parent() {

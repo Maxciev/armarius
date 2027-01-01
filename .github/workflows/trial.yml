@@ -27,8 +27,9 @@ jobs:
           cat "$RUNNER_TEMP/test-path"; $(cat "$RUNNER_TEMP/test-path") --list 2>/dev/null | grep told_once
       - shell: bash
         run: |
-          bash trial.sh 10 alone
-          P=""; for i in 1 2 3 4 5 6; do (while :; do :; done) & P="$P $!"; done
-          ( while :; do dd if=/dev/zero of="$RUNNER_TEMP/load" bs=1m count=200 2>/dev/null; sync; done ) & P="$P $!"
-          bash trial.sh 15 busy
-          kill $P
+          T=$(cat "$RUNNER_TEMP/test-path"); mkdir -p "$RUNNER_TEMP/load"
+          for i in 1 2 3; do ( while [ ! -e "$RUNNER_TEMP/stop" ]; do "$T" folder:: --skip folder::watch >> "$RUNNER_TEMP/load/$i" 2>&1; done ) & done
+          sleep 20
+          bash trial.sh 25 suite
+          touch "$RUNNER_TEMP/stop"; grep -h "^test result" "$RUNNER_TEMP"/load/* | cut -c1-90
+          grep -h "FAILED" "$RUNNER_TEMP"/load/* | sort | uniq -c | head
