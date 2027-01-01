@@ -20,7 +20,11 @@ jobs:
           workspaces: src-tauri
           save-if: false
       - working-directory: src-tauri
-        run: cargo test --lib --no-run
+        shell: bash
+        run: |
+          cargo test --lib --no-run --message-format=json > "$RUNNER_TEMP/built.json"
+          grep -o "\"executable\":\"[^\"]*" "$RUNNER_TEMP/built.json" | tail -1 | cut -d\" -f4 > "$RUNNER_TEMP/test-path"
+          cat "$RUNNER_TEMP/test-path"; $(cat "$RUNNER_TEMP/test-path") --list 2>/dev/null | grep told_once
       - shell: bash
         run: |
           bash trial.sh 10 alone

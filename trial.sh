@@ -1,5 +1,5 @@
 # $1 rounds, $2 label ; 10 at once, the two arms turn by turn
-T=$(ls -t src-tauri/target/debug/deps/armarius_lib-* | grep -v '\.' | head -1)
+T=$(cat "$RUNNER_TEMP/test-path"); [ -x "$T" ] || { echo "no test program: $T"; exit 1; }
 N=folder::watch::tests::the_fields_changed_from_outside_are_told_once
 out=$(mktemp -d)
 for r in $(seq 1 $1); do for arm in before after; do
