@@ -222,6 +222,9 @@ fn told(library: &Path, bytes: Option<Vec<u8>>) {
 /// Whether the file is another than the one this Armarius wrote or already said: true once for
 /// each change that came from outside.
 pub fn news(library: &Path) -> bool {
+    // (a file Armarius is writing has its new name before `told` is said of it: on a Mac, the time
+    // its disk takes. Looked at in between, it would be taken for another's)
+    let _held = lock::hold([lock::fields(library)]);
     let bytes = fs::read(path(library)).ok();
     let mut known = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
     let known = known.get_or_insert_default();
@@ -484,6 +487,8 @@ fn free_name(kept: &Kept, name: &str, but: Option<&str>) -> String {
 /// values with it. A version that does not read has none to add.
 pub fn add_missing(library: &Path, other: &[u8]) -> AppResult<()> {
     let Ok(other) = serde_json::from_slice::<Kept>(other) else { return Ok(()) };
+    // (held to the end: `news` in between would find nothing new, and nothing would ask it again)
+    let _held = lock::hold([lock::fields(library)]);
     rewrite(library, |kept| {
         for field in &other.fields {
             if kept.fields.iter().any(|f| f.id == field.id) {
@@ -814,6 +819,27 @@ mod tests {
         assert!(!news(&library));
         fs::write(path(&library), r#"{"version":1,"fields":[]}"#).unwrap();
         assert_eq!((news(&library), news(&library)), (true, false));
+        let _ = fs::remove_dir_all(&library);
+    }
+
+    /// The new file has its name a moment before Armarius notes that it wrote it (a Mac first waits
+    /// for its disk): the watching of the folder that looks then waits for the writer.
+    #[test]
+    fn a_change_armarius_is_still_writing_is_no_news() {
+        let library = tmp("writing");
+        create(&library, "Bought", Kind::Text, None, 100).unwrap();
+        let (send, looked) = std::sync::mpsc::channel();
+        std::thread::scope(|s| {
+            let writing = lock::hold([lock::fields(&library)]);
+            fs::write(path(&library), r#"{"version":1,"fields":[]}"#).unwrap();
+            let library = &library;
+            s.spawn(move || send.send(news(library)));
+            let early = looked.recv_timeout(std::time::Duration::from_millis(300));
+            told(library, fs::read(path(library)).ok());
+            drop(writing);
+            assert!(early.is_err(), "answered while the file was being written: {early:?}");
+            assert_eq!(looked.recv(), Ok(false));
+        });
         let _ = fs::remove_dir_all(&library);
     }
 

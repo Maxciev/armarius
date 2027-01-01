@@ -4552,6 +4552,33 @@ The first of the three gaps left by "A book added from an e-reader not yet allow
 
 **Not tried**: the application's window; a real sync tool; a Mac and Linux before the merge. A single edit made in the application holds no reading: on a disk that takes more than 1.5 s between the card and the index, the window would be told of a change it already has [thought].
 
+### Armarius's own change taken for another's (2027-01-01)
+
+`the_fields_changed_from_outside_are_told_once` failed once on a Mac of GitHub (`d660ac61`, run 53078821696): a field Armarius had just made was told to the window as changed by another program. The test was right; the watching was not.
+
+**The cause** `[measured]`. The file of the fields is given its new name, then the disk is asked to keep that name, then Armarius notes what it wrote (`told`). The watching of the folder that looked between the name and the note (`fields::news`) found a file it did not know, and said it came from elsewhere. Any change a moment before can make it look just then: in the test, the field made before the watching began, told late by the system. One of the failures, in milliseconds: 561.0 the file has its name, 561.8 the watching asks whose it is, 572.1 Armarius notes that it is its own.
+
+**Tried on GitHub's Macs**, on a branch made for it, never merged (`claude/watch-test-trial`), the code as it was and the code put right in turn on the same computer, ten tests at once:
+
+| | As it was | Put right |
+|---|--:|--:|
+| Programs turning idly and a file written without end beside (run 53121947210) | 0 of 1,000 | 0 of 1,000 |
+| The folder's other tests beside, as in the run that failed (53122988428, 53124110527) | 3 of 1,480 | 0 of 1,480 |
+| The same, the own change made 0.24 to 0.44 s after the start and not 0.5 (53124110527) | 16 of 800 | 0 of 800 |
+
+- The 19 failures are all this one. Between the name and the note: 2 to 30 ms as a rule, 974 at most. That the run of the day before failed of it too is `[thought]`: it kept no such trace, only the same line of the test.
+- **For a user**: the window asked for its fields once more than it had to. Nothing was lost, and no file was wrong.
+
+**What was done.** `fields::news` takes the lock its writers hold, and so looks once the note is made. The shelves had the same gap: they have a lock of their own for the writing of a file and its note (`lock::shelves`). The test that failed is unchanged.
+
+**Two tests**, both failing on the code before, on any computer: the watching that looks while a field is being written waits for the writer; a shelf written 119 times while the watching looks without end is never news (37 to 53 times it was, with one of the two locks taken away).
+
+**Read by someone else** before the merge: `PASS` twice. Put right after the first: the shelf "To read" was made without a note; fields added from another version of the file could have gone untold, by this very change; a shelf on its way to the recycle bin held all the others while the system answered. After the second: the shelves' test could have hung instead of failing. **Left**: a shelf that is removed can still be taken for another's change, for one needless question of the window; a sync tool that replaces the file between Armarius's writing and its note has its own version noted as Armarius's, as before, and the window sees it the next time it asks; nothing fails if the lock is taken out of `add_missing` or of the making of "To read".
+
+**Checked**: `cargo test --lib --bins` (1,346), clippy, `cargo fmt`.
+
+**Not tried**: the application's window; a true Mac in someone's hands. **Seen in the code, not touched**: the notes of a book have the same gap (`notes::told_already`), for a question of the window more.
+
 ### Sent under the name it has by then (2026-12-28)
 
 What session R3 had left, found by its reader. A book sent to a reader may be converted first, which can take minutes, the book free meanwhile. The sending went on with the folder and the details it had read before.
