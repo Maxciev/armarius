@@ -2988,6 +2988,43 @@ Session 75h of the audit ([AUDIT.md](AUDIT.md), "75h"), the maintainer away, on 
 - **Not tried**: a real e-reader (the Kobo was not plugged in; the guide's reader is a folder); a Mac or a computer with Linux in someone's hands; the signed and notarized Mac application with the cover engine in it, which only a tag makes; the update from an installed 0.9.0, which needs 0.9.3 published; `release.mjs publish` itself; the memory on the real library; the installer, not installed here. Why light oak answers a letter more slowly was not looked into, and the `subst` fault was not put right.
 - **The call for testers** is the one of "Version 0.9.2, built here", with 0.9.3 for 0.9.2, for the maintainer to send once 0.9.3 is published.
 
+### `main` against 0.9.3: the times and the memory (2027-01-01)
+
+Line C8 of [the check-list](CHECKLIST-1.0.md). `main` at `8db0f2fe` against the tag `v0.9.3` (`60204011`), each built for release on this computer with an identifier of its own, each with its own copy of the made-up libraries of 1,000 and 100,000 books, and `main`'s `window-run.mjs` driving both. Light theme, the laptop's screen at 2×. The two builds in turn, one leading a round and the other the next, no Rust build running and the processor under 25 % before each run. **Every budget these runs time holds. 1.0 is neither frozen nor tagged: this is true of `8db0f2fe`**, and is to be done again on the frozen commit if what was merged since weighs on it (fifteen commits touch the code between `8db0f2fe` and `49fa4b62`).
+
+- **`window-run time`**, 0.9.3 → `main`, medians, and the largest `main` gave; 12 starts each at 1,000 books, 6 at 100,000:
+  | | Budget | 1,000 | 100,000 | `main`'s largest | |
+  |---|--:|--:|--:|--:|---|
+  | The page's head | 1 s | 654 → 730 ms | 646 → 717 | 894 | holds |
+  | Every cover of the first screen | 1.5 s | 795 → 894 ms | 815 → 927 | 1,076 | holds |
+  | One letter, to its list | 200 ms | 28 → 23 ms | 60 → 43 | 65 | holds |
+  | A word's last key, to its list | 250 ms | 24 → 20 ms | 27 → 19 | 31 | holds |
+  | A letter shown in the box, the slowest | 33 ms | 15 → 14 ms | 15 → 16 | 19 | holds |
+  | A book marked read | 100 ms | 39 → 34 ms | 40 → 32 | 79 | holds |
+  | Frames over 50 ms late, the wall and the table | none | 0 → 0 | 0 → 0 | 0 | holds |
+  | The program, once open | 100 MB | 22 → 29 MB | 53 → 78 | 81 | holds |
+  | The page's process, once open | 150 MB | 42 → 50 MB | 47 → 55 | 57 | holds |
+
+- **`window-run memory`**, the group, 1,440 by 840, 0.9.3 → `main`, MB, medians of two starts each (a screen every 400 ms at 1,000 books, every 150 at 100,000: 17 minutes down, 17 up):
+  | | Budget | 1,000 | 100,000 | |
+  |---|--:|--:|--:|---|
+  | Once open | | 399 → 465 | 411 → 508 | |
+  | At the wall's end | | 435 → 493 | 555 → 588 | |
+  | Back at the top | | 439 → 445 | 623 → 630 | |
+  | 30 s later | 700 | 405 → 425 | 570 → 584 | holds (600 at most) |
+  | The highest | | 509 → 507 | 691 → 703 | 713 at most, for a moment |
+
+  At 100,000 books the two starts of a build differ by more than the two builds do (30 s later: 565 and 576 for 0.9.3, 567 and 600 for `main`). It is the first time this run is written down at 100,000 books. The program itself reaches 98 and 100 MB while the whole wall is scrolled and is at 74 and 83 thirty seconds later; its budget of 100 is counted once open.
+- **`main` starts a little more slowly than 0.9.3**: 71 to 76 ms to the page's head, 99 to 112 to the covers (20 or 21 of them where 0.9.3 draws 17 or 18). At 100,000 books the ranges do not meet (593–658 against 690–743 ms). Where it goes **[measured]**: the page begins to load sooner (480 → 409 ms), and its own script takes 294 ms in place of 155 before it asks for the library. Why, **[thought]**: the application's files weigh 1.7 MB in place of 1.2. Not looked into, the budget being far.
+- **`main` is a little quicker once open**: the list after a letter at 100,000 books, a series' page (58 → 31 ms at 1,000, 47 → 26 at 100,000), a book's page (46 → 33, 49 → 36), the table (50 → 34, 54 → 39). Nobody sees 20 ms: **"faster" is not to be said of 1.0**, whose start is slower.
+- **The program takes 25 MB more at 100,000 books** once open, and its file went from 47 to 77 MB. Not looked into.
+- **The first opening after the update**, `main` on the index 0.9.3 left, 100,000 books, twice: the wall after **153 and 143 s**, the thumbnails kept, nothing left to do a second later. The same library read for the first time by `main`, twice: the wall after **74 and 125 s**, the covers all made after 392 and 448. So the update takes 18 to 79 s more than a first reading, where 47 was accepted (A3), and two starts of a side are too few to say better. During the reading the window says that it reads the library's folder. Every file was in the system's cache.
+- **Two things disturbed a run.** The first round at 1,000 books began as the computer was still busy: 0.9.3's starts took 1.3 to 2.1 s. Two rounds were added and everything is counted, the medians being little moved by it. A Rust build of another session came during `main`'s third round there; the next run waited for its end. Two screen savers were in the way, Windows's and ASUS's "OLED Care", which covers the screen although Windows's is off: the maintainer turned both off, and `time` waited for their word. Four memory runs were thrown away, a fault of this session's script having given them one name.
+- **The figures are not to be read beside session 75h's**: 0.9.3 showed its head in 494 ms that night, in 654 in this one. Only a series compares.
+- **Not timed by these two runs**, so not measured here: a search answered by the index, a gesture noted, the pages of series, authors and tags answered by the program, the wall grouped (`examples/measure.rs`; the workflow holds their ceilings at 10,000 books).
+- **Not tried**: any theme but the light one (session 75h's 0.9.3 was heavier in light oak and The Grid: 728 and 767 MB for a moment at 1,000 books), 10,000 books, a 1× screen, the memory on the real library, files the system does not have in its cache, a Mac or Linux.
+- The tables and logs are on this computer, `D:/Armarius/work/c8-mesures/results/`.
+
 ### One place, not the whole disk (2026-12-22)
 
 Session 75i of the audit ([AUDIT.md](AUDIT.md), "75i"): the fault session 75h found in 0.9.3's window and left, a version's session putting nothing right. **The version is not this session's**: 0.9.3's number and notes are unchanged, its measured commit is still `e3e86b8`, and nothing was tagged, signed nor published.
