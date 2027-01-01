@@ -487,6 +487,8 @@ fn free_name(kept: &Kept, name: &str, but: Option<&str>) -> String {
 /// values with it. A version that does not read has none to add.
 pub fn add_missing(library: &Path, other: &[u8]) -> AppResult<()> {
     let Ok(other) = serde_json::from_slice::<Kept>(other) else { return Ok(()) };
+    // (held to the end: `news` in between would find nothing new, and nothing would ask it again)
+    let _held = lock::hold([lock::fields(library)]);
     rewrite(library, |kept| {
         for field in &other.fields {
             if kept.fields.iter().any(|f| f.id == field.id) {

@@ -414,7 +414,10 @@ fn make_to_read(library: &Path, person: Option<&str>, now: i64) -> AppResult<()>
     let kept = Kept { id, name, kind: Some(TO_READ_KIND.into()), of: person.map(str::to_string), pinned: true, created: when.clone(), changed: when, ..Default::default() };
     fs::create_dir_all(library.join(SHELVES_DIR))?;
     // (one a sync tool brings at this moment is not written over)
-    card::write_json_unless_changed(&file, &kept, None)?;
+    let _writing = lock::hold([lock::shelves(library)]);
+    if card::write_json_unless_changed(&file, &kept, None)? {
+        told(library, &kept.id);
+    }
     Ok(())
 }
 
@@ -522,7 +525,7 @@ pub(crate) fn remove_with(library: &Path, id: &str, system: &dyn Fn(&Path) -> Re
         return Ok(None);
     }
     let name = read(library, id).map(|kept| kept.name).unwrap_or_default();
-    let _writing = lock::hold([lock::shelves(library)]);
+    // (not under the shelves' lock: a system can take seconds to answer, and every shelf would wait)
     let gone = bin::away(library, &file, bin::Kind::Shelf, &name, system).map(Some).map_err(|e| AppError::new("shelfRemoveFailed", e))?;
     told(library, id);
     Ok(gone)
@@ -534,28 +537,40 @@ mod tests {
     use crate::folder::card::{CARD_FORMAT, Card};
     use crate::folder::ensure_marker;
 
-    /// As for the library's fields: the watching of the folder that looks between the file's new
-    /// name and the note of who wrote it waits for the writer.
+    /// The watching of the folder may look at any moment, between the new name of a shelf's file and
+    /// the note of who wrote it too: nothing Armarius writes is news.
     #[test]
-    fn a_shelf_armarius_is_still_writing_is_no_news() {
+    fn what_armarius_writes_on_the_shelves_is_no_news() {
         let library = std::env::temp_dir().join(format!("armarius-shelves-writing-{}", std::process::id()));
         let _ = fs::remove_dir_all(&library);
-        let mut kept = Kept { id: "summer".into(), name: "Summer".into(), ..Default::default() };
-        write(&library, &kept).unwrap();
+        let kept = |n: i64| Kept { id: format!("s{n}"), name: format!("Shelf {n}"), ..Default::default() };
+        write(&library, &kept(0)).unwrap();
         assert_eq!((news(&library), news(&library)), (true, false));
-        let (send, looked) = std::sync::mpsc::channel();
-        std::thread::scope(|s| {
-            let writing = lock::hold([lock::shelves(&library)]);
-            kept.name = "Winter".into();
-            card::write_json(&path(&library, "summer").unwrap(), &kept).unwrap();
-            let library = &library;
-            s.spawn(move || send.send(news(library)));
-            let early = looked.recv_timeout(std::time::Duration::from_millis(300));
-            told(library, "summer");
-            drop(writing);
-            assert!(early.is_err(), "answered while the file was being written: {early:?}");
-            assert_eq!(looked.recv(), Ok(false));
+        let ended = std::sync::atomic::AtomicBool::new(false);
+        let taken = std::thread::scope(|s| {
+            let watching = s.spawn(|| {
+                let mut taken = 0;
+                while !ended.load(std::sync::atomic::Ordering::SeqCst) {
+                    taken += usize::from(news(&library));
+                }
+                taken
+            });
+            for n in 1..60 {
+                write(&library, &kept(n)).unwrap();
+                rewrite(&library, "s0", n, |kept| {
+                    kept.name = format!("Renamed {n}");
+                    Ok(())
+                })
+                .unwrap();
+            }
+            make_to_read(&library, None, 60).unwrap();
+            ended.store(true, std::sync::atomic::Ordering::SeqCst);
+            watching.join().unwrap()
         });
+        assert_eq!(taken, 0, "times Armarius's own writing was taken for another program's");
+        assert!(!news(&library));
+        fs::write(path(&library, "s1").unwrap(), "{}").unwrap();
+        assert!(news(&library), "another program's is news");
         let _ = fs::remove_dir_all(&library);
     }
 
