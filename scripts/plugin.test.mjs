@@ -3,6 +3,7 @@
 // Armarius that said where it is, and its files as the directory asks for them
 // (claude.com/docs/plugins/pre-submission-checklist, read on 2027-01-01).
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +12,8 @@ import { carry, dataFolder, plan, said } from "../plugins/armarius/server.mjs";
 
 const PLUGIN = "plugins/armarius";
 const SERVER = join(PLUGIN, "server.mjs");
+/** The version of the plugin, and the first figures of the SHA-256 of what it runs (see the test that reads it). */
+const RUNS = { version: "0.1.0", runs: "1f36c56089c0cb2d" };
 
 let folder;
 beforeAll(() => (folder = mkdtempSync(join(tmpdir(), "armarius-plugin-"))));
@@ -28,11 +31,15 @@ describe("where Armarius says it is", () => {
     expect(dataFolder("linux", { ARMARIUS_DATA_DIR: "/a trial" }, "/home/ada")).toBe("/a trial");
   });
 
-  it("is a whole path, or nothing", () => {
+  it("is a whole path, with the program's size and date when Armarius read them, or nothing", () => {
     // as Armarius writes it (`hosts::tell_where`)
-    expect(said("win32", '{"program":"C:\\\\Program Files\\\\Armarius\\\\Armarius.exe"}')).toBe("C:\\Program Files\\Armarius\\Armarius.exe");
-    expect(said("darwin", '{"program":"/Applications/Armarius.app/Contents/MacOS/Armarius"}')).toBe("/Applications/Armarius.app/Contents/MacOS/Armarius");
-    expect(said("linux", '{"program":"/home/ada/Armarius.AppImage"}')).toBe("/home/ada/Armarius.AppImage");
+    expect(said("win32", '{"modified":1798761600123,"program":"C:\\\\Program Files\\\\Armarius\\\\Armarius.exe","size":46963712}')).toEqual({
+      program: "C:\\Program Files\\Armarius\\Armarius.exe",
+      size: 46963712,
+      modified: 1798761600123,
+    });
+    expect(said("darwin", '{"program":"/Applications/Armarius.app/Contents/MacOS/Armarius"}')).toEqual({ program: "/Applications/Armarius.app/Contents/MacOS/Armarius" });
+    expect(said("linux", '{"program":"/home/ada/Armarius.AppImage","size":"big","modified":null}')).toEqual({ program: "/home/ada/Armarius.AppImage" });
     // a name the system would look for where it pleases, another thing than a text, a file cut short
     for (const nothing of [
       '{"program":"Armarius"}',
@@ -57,7 +64,8 @@ describe("what the plugin starts", () => {
   const WHERE = `${DATA}\\connector.json`;
   const PROGRAM = "D:\\Books\\Armarius\\Armarius.exe";
   const HERE = JSON.stringify({ program: PROGRAM });
-  const of = (env, files) => plan({ platform: "win32", env, home: "C:\\Users\\ada", exists: (path) => path in files, read: (path) => files[path] || null });
+  const MARKS = { size: 46963712, modified: 1798761600123 };
+  const of = (env, files, marks = () => MARKS) => plan({ platform: "win32", env, home: "C:\\Users\\ada", exists: (path) => path in files, read: (path) => files[path] || null, marks });
 
   it("starts the Armarius that said where it is, wherever that is", () => {
     expect(of({}, { [DATA]: "", [WHERE]: HERE, [PROGRAM]: "" })).toEqual({ program: PROGRAM });
@@ -73,6 +81,22 @@ describe("what the plugin starts", () => {
     };
     expect(of({ LOCALAPPDATA: "C:\\Users\\ada\\AppData\\Local", ProgramFiles: "C:\\Program Files" }, old)).toMatchObject({ code: "connectorOff", why: expect.stringContaining("Settings, Assistant") });
     expect(of({}, { [DATA]: "", [WHERE]: "{", [PROGRAM]: "" })).toMatchObject({ code: "connectorOff" });
+  });
+
+  it("starts nothing of a program put in the place of the one that said where it is", () => {
+    const files = { [DATA]: "", [WHERE]: JSON.stringify({ program: PROGRAM, ...MARKS }), [PROGRAM]: "" };
+    expect(of({}, files)).toEqual({ program: PROGRAM });
+    // (a date read by two programs may differ by what each leaves of a millisecond)
+    expect(of({}, files, () => ({ ...MARKS, modified: MARKS.modified + 1 }))).toEqual({ program: PROGRAM });
+    // an older Armarius installed over it: another size, or another date
+    for (const other of [
+      { ...MARKS, size: 41000000 },
+      { ...MARKS, modified: MARKS.modified - 86_400_000 },
+    ]) {
+      expect(of({}, files, () => other)).toMatchObject({ code: "connectorNoProgram", why: expect.stringContaining("was replaced since it said where it is: open it once") });
+    }
+    // what cannot be read of the program is no reason to refuse it
+    expect(of({}, files, () => null)).toEqual({ program: PROGRAM });
   });
 
   it("says that Armarius is not there, and where to get it", () => {
@@ -93,7 +117,8 @@ describe("the program as an assistant starts it", () => {
   const data = () => join(folder, "data");
   const started = () =>
     spawnSync(process.execPath, [SERVER], { env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, ARMARIUS_DATA_DIR: data() }, input: "", encoding: "utf8", timeout: 20_000 });
-  const where = (program) => writeFileSync(join(data(), "connector.json"), JSON.stringify({ program }));
+  const where = (program, marks = {}) => writeFileSync(join(data(), "connector.json"), JSON.stringify({ program, ...marks }));
+  const marksOf = (file) => ({ size: statSync(file).size, modified: Math.floor(statSync(file).mtimeMs) });
 
   it("says in one line that Armarius was never there, and ends with 1", () => {
     const ended = started();
@@ -115,10 +140,27 @@ describe("the program as an assistant starts it", () => {
     expect(ended.stderr).toMatch(/^connectorNoProgram: Armarius is no longer at .*Armarius\.exe: open it once from where it is now\n$/);
   });
 
+  it("says in one line that the program there is another one", () => {
+    where(process.execPath, { ...marksOf(process.execPath), size: 1 });
+    const ended = started();
+    expect([ended.status, ended.stdout]).toEqual([1, ""]);
+    expect(ended.stderr).toMatch(/^connectorNoProgram: the Armarius at .* was replaced since it said where it is: open it once\n$/);
+  });
+
+  it("says in one line that what is there could not be started", () => {
+    // a file that is no program: some systems refuse it at once, others a moment later
+    const file = join(folder, "Armarius.exe");
+    writeFileSync(file, "not a program");
+    where(file, marksOf(file));
+    const ended = started();
+    expect([ended.status, ended.stdout]).toEqual([1, ""]);
+    expect(ended.stderr).toMatch(/^io: Armarius could not be started: .*\n$/);
+  });
+
   it("starts the program with --mcp, and ends as it ends", () => {
     // Node stands for Armarius. It knows no `--mcp`: it says so and ends with 9, which shows what
     // it was started with
-    where(process.execPath);
+    where(process.execPath, marksOf(process.execPath));
     const ended = started();
     expect(ended.stderr).toContain("--mcp");
     expect(ended.status).toBe(9);
@@ -165,6 +207,15 @@ describe("the plugin's files, as the directory asks for them", () => {
     expect(readFileSync(SERVER, "utf8")).not.toMatch(/node:(https?|net|tls|dgram|dns)|fetch\(/);
   });
 
+  // Claude Code keeps an installed plugin by its version: a change merged under the same one
+  // reaches nobody who has it. So what the plugin runs goes with its version, here: whoever
+  // changes one of the two files raises `version` in plugin.json, then writes both below.
+  it("takes a new version with each change of what it runs", () => {
+    const hash = createHash("sha256");
+    for (const file of ["server.mjs", ".mcp.json"]) hash.update(readFileSync(join(PLUGIN, file), "utf8").replaceAll("\r\n", "\n"));
+    expect({ version: manifest.version, runs: hash.digest("hex").slice(0, 16) }).toEqual(RUNS);
+  });
+
   it("starts one file of the plugin with plain arguments, and is given nothing else", () => {
     expect(read(join(PLUGIN, ".mcp.json"))).toEqual({ mcpServers: { armarius: { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/server.mjs"] } } });
     expect(existsSync(SERVER)).toBe(true);
@@ -176,6 +227,9 @@ describe("the plugin's files, as the directory asks for them", () => {
     // what it says of the program is what the program does, and how it is installed
     for (const word of [
       "connector.json",
+      "0.9.3",
+      "ARMARIUS_DATA_DIR",
+      "XDG_DATA_HOME",
       "%APPDATA%\\app.armarius",
       "~/Library/Application Support/app.armarius",
       "~/.local/share/app.armarius",

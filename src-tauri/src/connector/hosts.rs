@@ -70,29 +70,49 @@ pub(super) fn program() -> PathBuf {
 /// The file of the data folder that says where this Armarius is, while its connector is on: for a
 /// program that has to start `Armarius --mcp` and was told of no path (the plugin of Claude's
 /// directory, `plugins/armarius`, which is the same for every computer). An Armarius from before
-/// the connector never wrote it, and so is never started that way: it would open its window.
+/// the connector never wrote it, and would open its window if it were started that way. The
+/// program's size and the date it was written are said beside its path: another one put in its
+/// place since (an older version installed over it) is not taken for it.
 pub const WHERE: &str = "connector.json";
 
 /// Says where this Armarius is, or takes it back once the connector is off. Said again by each
-/// Armarius that opens with its connector on: the last one opened is the one started. Nothing is
-/// written when the file says it already, nor of a place that will not be there tomorrow.
+/// Armarius that opens with its connector on: the last one opened is the one started.
 pub fn tell_where(data: &Path, on: bool) -> std::io::Result<()> {
-    told(data, on.then(program).filter(|program| !fleeting(program)).as_deref())
+    let program = program();
+    say_where(data, on, &program, fleeting(&program))
 }
 
-fn told(data: &Path, program: Option<&Path>) -> std::io::Result<()> {
+/// Nothing is written when the file says it already. A place that will not be there tomorrow is
+/// not said, and takes nothing back: what an Armarius in its own place said before still holds.
+fn say_where(data: &Path, on: bool, program: &Path, of_the_moment: bool) -> std::io::Result<()> {
     let file = data.join(WHERE);
-    let Some(program) = program else {
+    if !on {
         return match std::fs::remove_file(&file) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
             _ => Ok(()),
         };
-    };
-    let said = json!({ "program": program.to_string_lossy() }).to_string();
+    }
+    if of_the_moment {
+        return Ok(());
+    }
+    let mut said = json!({ "program": program.to_string_lossy() });
+    if let Some((size, modified)) = marks(program) {
+        said["size"] = json!(size);
+        said["modified"] = json!(modified);
+    }
+    let said = said.to_string();
     if std::fs::read_to_string(&file).is_ok_and(|there| there == said) {
         return Ok(());
     }
     crate::durable::write(&file, said.as_bytes())
+}
+
+/// What tells a program from another put in its place: its size, and when it was written, in
+/// milliseconds since 1970.
+fn marks(program: &Path) -> Option<(u64, u64)> {
+    let file = std::fs::metadata(program).ok()?;
+    let written = file.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some((file.len(), u64::try_from(written.as_millis()).ok()?))
 }
 
 fn written(kind: &str, command: &str, data: Option<&Path>, home: &Path, claude: Option<&Path>) -> Launch {
@@ -169,21 +189,32 @@ mod tests {
         tell_where(&data, false).unwrap();
         assert_eq!(read(), None);
         tell_where(&data, true).unwrap();
-        assert_eq!(read(), Some(json!({ "program": program().to_string_lossy() })));
+        // this program, with what tells it from another put in its place
+        let (size, modified) = marks(&program()).unwrap();
+        assert!(size > 0 && modified > 1_600_000_000_000, "{size} bytes, written at {modified}");
+        let here = json!({ "program": program().to_string_lossy(), "size": size, "modified": modified });
+        assert_eq!(read(), Some(here.clone()));
         // said already: the file is left as it is
         let written = std::fs::metadata(&file).unwrap().modified().unwrap();
         std::thread::sleep(std::time::Duration::from_millis(30));
         tell_where(&data, true).unwrap();
         assert_eq!(std::fs::metadata(&file).unwrap().modified().unwrap(), written);
-        // another Armarius opened since: the last one is the one said
-        told(&data, Some(Path::new(PROGRAM))).unwrap();
+        // another Armarius opened since: the last one is the one said (this one is not on the disk:
+        // its path alone is said)
+        say_where(&data, true, Path::new(PROGRAM), false).unwrap();
         assert_eq!(read(), Some(json!({ "program": PROGRAM })));
         assert!(std::fs::read_dir(&data).unwrap().flatten().all(|entry| entry.file_name() == WHERE), "nothing else is left there");
         tell_where(&data, false).unwrap();
         assert_eq!(read(), None);
-        // a place of the moment is not said, and what was said before is taken back
-        told(&data, Some(Path::new(PROGRAM))).unwrap();
-        told(&data, None).unwrap();
+        // one opened from a folder of the moment says nothing of itself, and takes nothing back
+        // of what the one in its own place said; turned off, it is taken back all the same
+        let moment = Path::new("/private/var/folders/zz/AppTranslocation/0B1C/d/Armarius.app/Contents/MacOS/Armarius");
+        say_where(&data, true, moment, true).unwrap();
+        assert_eq!(read(), None);
+        tell_where(&data, true).unwrap();
+        say_where(&data, true, moment, true).unwrap();
+        assert_eq!(read(), Some(here));
+        say_where(&data, false, moment, true).unwrap();
         assert_eq!(read(), None);
         let _ = std::fs::remove_dir_all(&data);
     }
