@@ -63,6 +63,9 @@ export const ZONES = {
     "src-tauri/tauri.linux.conf.json",
     "src-tauri/capabilities/",
     `${RUST}vault.rs`,
+    // the plugin for Claude's directory: once in `main`, anybody installs it from the repository
+    "plugins/",
+    ".claude-plugin/",
   ],
 };
 

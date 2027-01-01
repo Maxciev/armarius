@@ -11,6 +11,9 @@ describe("what has to be read by someone else", () => {
       "an e-reader": ["src-tauri/src/device/mtp.rs"],
     });
     expect(atRisk([".github/actions/mac-tools/action.yml"])).toEqual({ "what is published": [".github/actions/mac-tools/action.yml"] });
+    // the plugin, which is installed from the repository as it is in `main`
+    const plugin = ["plugins/armarius/server.mjs", "plugins/armarius/.mcp.json", ".claude-plugin/marketplace.json"];
+    expect(atRisk([...plugin, "scripts/plugin.test.mjs"])).toEqual({ "what is published": plugin });
     // who the library is given to, which file, and what a caller may write
     const served = ["src-tauri/src/served/guard.rs", "src-tauri/src/served/tests/kobo.rs", "src-tauri/src/commands/served.rs"];
     expect(atRisk([...served, "src/served.ts"])).toEqual({ "what the house is given": served });
