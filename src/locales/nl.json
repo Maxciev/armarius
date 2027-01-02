@@ -1083,6 +1083,7 @@
       "noneOnPages": "Er is nog niets genoteerd in dit boek.",
       "fixed": "De tekst van dit boek heeft een vaste opmaak: een notitie hoort bij een pagina en er kan geen passage worden gemarkeerd.",
       "notFound": "Niet gevonden in dit bestand",
+      "near": "rond {{percent}}",
       "notRead": "De notities van dit boek konden niet worden gelezen.",
       "notSaved": "De notitie is niet opgeslagen.",
       "notRemoved": "De notitie is niet verwijderd.",

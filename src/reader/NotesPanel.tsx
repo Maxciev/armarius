@@ -15,6 +15,8 @@ function Row({ note, kept, reader }: { note: Note; kept: NotesKept; reader: Read
   // (a page of a PDF has no chapter to be told by)
   const place = kept.places.get(note.id);
   const name = note.chapter ?? (reader.fixed && place ? t("reader.search.page", { n: new Intl.NumberFormat(i18n.language).format(place.index + 1) }) : null);
+  // (a page noted in another format of the book has no words to be found by here: the same part of the book is)
+  const near = place === null && !note.text;
   const leave = (then: () => Promise<void>) => () => {
     reader.open(null);
     void then();
@@ -34,7 +36,7 @@ function Row({ note, kept, reader }: { note: Note; kept: NotesKept; reader: Read
               <bdi>{name}</bdi> ·{" "}
             </>
           ) : null}
-          {percent}
+          {near ? t("reader.notes.near", { percent }) : percent}
         </span>
         {note.text || note.after ? (
           <span className={note.text ? `reading-noted-text reading-noted-${note.colour ?? "plain"}` : "reading-noted-text muted"} dir="auto">
@@ -46,7 +48,7 @@ function Row({ note, kept, reader }: { note: Note; kept: NotesKept; reader: Read
             {note.words}
           </span>
         ) : null}
-        {place === null ? <span className="muted small">{t("reader.notes.notFound")}</span> : null}
+        {place === null && !near ? <span className="muted small">{t("reader.notes.notFound")}</span> : null}
       </button>
       <span className="reading-noted-do">
         {note.kind === "bookmark" ? null : (

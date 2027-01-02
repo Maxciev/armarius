@@ -13,12 +13,15 @@ import { applyTheme, storedTheme } from "./theme";
 import { applyDesign, storedDesign } from "./design";
 import { decodeAvifWhenAsked } from "./avif";
 import { forgetEarlyFrame } from "./frame";
+import { holdPinch } from "./pinch";
 
 // before the first drawing, so the window does not flash in the other theme (`index.html` painted
 // the frame in the colours last shown meanwhile: they give way to the theme's own)
 forgetEarlyFrame();
 applyTheme(storedTheme());
 applyDesign(storedDesign());
+// (two fingers spread on a touchpad are for what reads them: the reader, a wall of covers)
+holdPinch();
 
 if (import.meta.env.DEV) installDevMock();
 

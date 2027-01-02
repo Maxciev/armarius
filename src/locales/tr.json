@@ -1083,6 +1083,7 @@
       "noneOnPages": "Bu kitapta henüz not alınmamış.",
       "fixed": "Bu kitabın metni sabit düzenli: not bir sayfaya aittir ve hiçbir bölüm vurgulanamaz.",
       "notFound": "Bu dosyada bulunamadı",
+      "near": "{{percent}} dolaylarında",
       "notRead": "Bu kitabın notları okunamadı.",
       "notSaved": "Not kaydedilmedi.",
       "notRemoved": "Not kaldırılmadı.",

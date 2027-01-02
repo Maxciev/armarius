@@ -1,11 +1,13 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { useLatest } from "../latest";
 import { wheelZooms } from "../mac";
+import { pinched } from "../pinch";
 import { SIZE_MAX, SIZE_MIN, SIZE_STEP, fitAfter, type BookLook, type ReadingLook } from "../reading";
 import type { Reader } from "./reader";
 import { atEdge } from "./scrolled";
 import type { Hear } from "./useEngine";
 import type { Touched } from "./useFinger";
+import { usePinch } from "./usePinch";
 
 /** The wheel left alone that long, in milliseconds: what it does next is another gesture. */
 const RESTED = 200;
@@ -34,9 +36,10 @@ interface Options {
   onTurned: () => void;
 }
 
-/** The wheel, which turns the page, scrolls the chapter, or makes the letters or the page larger, and a click near an edge of the page; a tap in its middle. */
+/** The wheel, which turns the page, scrolls the chapter, or makes the letters or the page larger (as two fingers spread on a touchpad do), and a click near an edge of the page; a tap in its middle. */
 export function usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed, scrolled, panel, side, turn, line, finger, onTap, onTurned }: Options) {
   const wheeled = useRef(0);
+  const pinch = usePinch({ view, fixed, look, onLook, own, onOwn });
   /**
    * A chapter scrolled, or a page larger than the window: the web view moves it. At its end, the
    * wheel leads to the next one, by another gesture than the one that came there, so that no end is
@@ -55,12 +58,21 @@ export function usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed,
     } else if (rested && atEdge(view.renderer, by)) turn(by);
   };
   const onWheel = (e: WheelEvent) => {
+    const by = pinched(e);
+    if (by) {
+      e.preventDefault();
+      pinch.by(by);
+      // (the fingers let go of, the wheel does not turn the page at once)
+      wheeled.current = performance.now();
+      return;
+    }
     // Ctrl and the wheel: larger or smaller letters, as a zoom; or the page, when it does not flow
     if (wheelZooms(e)) {
       e.preventDefault();
       const now = performance.now();
       if (Math.abs(e.deltaY) < 1 || now - wheeled.current < 120) return;
       wheeled.current = now;
+      pinch.stop();
       if (fixed) {
         const fit = fitAfter(view?.renderer.times ?? 1, e.deltaY < 0 ? 1 : -1);
         if (fit !== own.fit) onOwn({ ...own, fit });

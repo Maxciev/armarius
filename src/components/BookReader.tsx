@@ -18,6 +18,7 @@ import { useFullScreen } from "../reader/useFullScreen";
 import { useKeys } from "../reader/useKeys";
 import { usePassage } from "../reader/usePassage";
 import { usePointer } from "../reader/usePointer";
+import { usePull } from "../reader/usePull";
 
 interface Props {
   book: Book;
@@ -169,6 +170,7 @@ export function BookReader({
   const finger = useFinger({ hear, view, stage, side, turn, onTurned });
   // (a computer's window as narrow as a phone, its screen touched: the menu and the tabs step aside)
   const onTap = () => (phone ? setBars(!bars) : hand && !full && onWide(!wide));
+  usePull({ hear, view, stage });
   usePointer({ finger, onTap, onTurned, hear, view, stage, look, onLook, own, onOwn, fixed, scrolled, panel: !!opened && !opened.panel?.beside, side, turn, line });
 
   useEffect(readPartsAhead, []);

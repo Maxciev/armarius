@@ -1083,6 +1083,7 @@
       "noneOnPages": "In diesem Buch ist noch nichts notiert.",
       "fixed": "Der Text dieses Buches hat ein festes Layout: Eine Notiz gehört zu einer Seite, und keine Stelle kann markiert werden.",
       "notFound": "In dieser Datei nicht gefunden",
+      "near": "bei etwa {{percent}}",
       "notRead": "Die Notizen dieses Buches konnten nicht gelesen werden.",
       "notSaved": "Die Notiz wurde nicht gespeichert.",
       "notRemoved": "Die Notiz wurde nicht entfernt.",

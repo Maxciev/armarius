@@ -217,6 +217,7 @@ describe("a passage selected", () => {
   it("is copied", async () => {
     const { user, page, backend } = await reading();
     await user.click(within(await select(page.doc, "The lamp")).getByRole("button", { name: "Copy" }));
+    await user.click(screen.getByRole("button", { name: "Notes" }));
     await waitFor(async () => expect(await navigator.clipboard.readText()).toBe("The lamp"));
     expect(puts(backend)).toEqual([]);
   });
@@ -472,6 +473,54 @@ describe("a note made in another file of the book", () => {
     await waitFor(() => expect(engine.gone).toHaveLength(1));
     expect(engine.gone[0]).not.toBe(note.cfi);
     expect(view.resolveCFI(engine.gone[0] as string).anchor!(page.doc)!.toString()).toBe("Nobody had lit it");
+  });
+});
+
+describe("a page noted in another format of the book", () => {
+  const rows = () =>
+    within(screen.getByRole("group", { name: "Notes" }))
+      .getAllByRole("listitem")
+      .map((row) => row.textContent);
+  const parts = (view: FakeView) => vi.spyOn(view, "goToFraction");
+
+  it("in a PDF, leads in the EPUB to the same part of the book, and says so; a passage that is not there is still not found", async () => {
+    const page: Partial<Note> = { format: "PDF", cfi: "epubcfi(/6/86)", fraction: 0.42, text: "", chapter: null };
+    const { user, view, backend } = await reading({
+      notes: [
+        { ...page, kind: "note", words: "Seen on paper" },
+        { ...page, kind: "bookmark", fraction: 0.7 },
+        { format: "PDF", text: "a passage that this file does not have at all", fraction: 0.9 },
+      ],
+    });
+    const gone = parts(view);
+    await user.click(screen.getByRole("button", { name: "Notes" }));
+    await waitFor(() =>
+      expect(rows()).toEqual([expect.stringMatching(/^around 42%Seen on paper/), expect.stringMatching(/^Bookmark · around 70%/), expect.stringMatching(/^90%a passage.*Not found in this file/)]),
+    );
+    expect(screen.getAllByText("Not found in this file")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: /Seen on paper/ }));
+    await waitFor(() => expect(gone.mock.calls).toEqual([[0.42]]));
+    // (gone to, not written again: its place is the PDF's)
+    expect(puts(backend)).toEqual([]);
+  });
+
+  it("in an EPUB, leads in the PDF to the page that has the same words, else to the same part of the book", async () => {
+    engine.fixed = true;
+    const made: Partial<Note> = { format: "EPUB", cfi: "epubcfi(/6/4!/4/2/1:0)", text: "", chapter: "Two" };
+    const { user, view } = await reading({
+      format: "PDF",
+      notes: [
+        { ...made, kind: "bookmark", before: "", after: "In the morning the boats came back.", fraction: 0.34 },
+        { ...made, kind: "note", before: "", after: "Words this printing left out of it", fraction: 0.5, words: "Which edition?" },
+        { ...made, kind: "bookmark", fraction: 0.66 },
+      ],
+    });
+    const gone = parts(view);
+    await user.click(screen.getByRole("button", { name: "Notes" }));
+    await waitFor(() => expect(rows()).toEqual([expect.stringMatching(/^Bookmark · Two · 34%/), expect.stringMatching(/^Two · around 50%/), expect.stringMatching(/^Bookmark · Two · around 66%/)]));
+    expect(screen.queryByText("Not found in this file")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Which edition/ }));
+    await waitFor(() => expect(gone.mock.calls).toEqual([[0.5]]));
   });
 });
 
