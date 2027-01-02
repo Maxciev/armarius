@@ -27,9 +27,20 @@ const acceptNode = node => {
     return NodeFilter.FILTER_ACCEPT
 }
 
-// Armarius: two pieces of text are apart when they are not in the same paragraph, title, cell…
-const BLOCK = 'p, div, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, blockquote, pre, figcaption, caption, section, article, aside, body'
+// Armarius: two pieces of text are apart when they are not in the same paragraph, title, cell…, or
+// when a line ends between them (the same marks as `plain` in `bookfile.rs`, which reads the words
+// of the index)
+const BLOCK = 'p, div, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, blockquote, pre, figcaption, caption, section, article, aside, body, '
+    + 'address, center, details, fieldset, figure, footer, form, header, legend, main, nav, summary, table, ul, ol, dl'
 const blockOf = node => node.parentElement?.closest(BLOCK) ?? null
+const LINE_ENDS = ['br', 'hr']
+const lineEndsBetween = (root, before, after) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
+    walker.currentNode = before
+    for (let node = walker.nextNode(); node && node !== after; node = walker.nextNode())
+        if (node.nodeType === 1 && LINE_ENDS.includes(node.localName.toLowerCase())) return true
+    return false
+}
 
 export const textWalker = function* (x, func, filterFunc) {
     const root = x.commonAncestorContainer ?? x.body ?? x
@@ -37,8 +48,8 @@ export const textWalker = function* (x, func, filterFunc) {
     const walk = x.commonAncestorContainer ? walkRange : walkDocument
     const nodes = walk(x, walker)
     const strs = nodes.map(node => node.nodeValue ?? '')
-    // Armarius: whether a piece begins another paragraph than the one before it, for the words around a place
-    strs.apart = i => blockOf(nodes[i]) !== blockOf(nodes[i - 1])
+    // Armarius: whether a piece begins another paragraph, or another line, than the one before it
+    strs.apart = i => blockOf(nodes[i]) !== blockOf(nodes[i - 1]) || lineEndsBetween(root, nodes[i - 1], nodes[i])
     const makeRange = (startIndex, startOffset, endIndex, endOffset) => {
         const range = document.createRange()
         range.setStart(nodes[startIndex], startOffset)

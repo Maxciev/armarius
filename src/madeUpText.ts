@@ -96,8 +96,11 @@ function placesIn(book: Book, wanted: Wanted[]): TextPlace[] {
   return parts.flatMap((part, n): TextPlace[] => {
     const holds = (w: Wanted) => part.sentences.some((sentence) => foundIn(sentence, w));
     if (!kept.every(holds) || out.some(holds)) return [];
-    const at = part.sentences.findIndex((sentence) => foundIn(sentence, kept[0]));
-    const [from, to] = foundIn(part.sentences[at], kept[0])!;
+    // (the words that follow each other are one place, marked whole; else the first of them is)
+    const all: Wanted = { words: kept.flatMap((w) => w.words), negate: false };
+    const marked = part.sentences.some((sentence) => foundIn(sentence, all)) ? all : kept[0];
+    const at = part.sentences.findIndex((sentence) => foundIn(sentence, marked));
+    const [from, to] = foundIn(part.sentences[at], marked)!;
     const sentence = part.sentences[at];
     return [
       {

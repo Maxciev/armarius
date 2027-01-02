@@ -11,7 +11,7 @@
 //! PDF is read by the converter's engine (see `bookfile::text`). Not read: comics (CBZ, CBR:
 //! pictures), DjVu, LIT and KFX.
 
-use super::plain;
+use super::{plain, unmarked};
 use std::fs::File;
 use std::io::{BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::Path;
@@ -139,13 +139,13 @@ fn whole_characters(bytes: &mut Vec<u8>) {
 
 /// The words of a DOCX or an ODT, from `most` bytes of its XML.
 fn office<R: Read + Seek>(archive: R, format: &str, most: usize) -> Option<String> {
-    let (inner, ends, spaces): (&str, &[&str], &[&str]) = match format {
-        "DOCX" => ("word/document.xml", &["</w:p>"], &["<w:tab/>", "<w:br/>", "<w:cr/>"]),
-        _ => ("content.xml", &["</text:p>", "</text:h>"], &["<text:tab/>", "<text:line-break/>", "<text:s/>"]),
+    let (inner, paragraphs, spaces): (&str, &[&str], &[&str]) = match format {
+        "DOCX" => ("word/document.xml", &["w:p"], &["w:tab", "w:br", "w:cr"]),
+        _ => ("content.xml", &["text:p", "text:h"], &["text:tab", "text:line-break", "text:s"]),
     };
     let mut xml = zipped(archive, most, |name| name == inner)?;
     whole_marks(&mut xml);
-    Some(marked_up(&xml, ends, spaces))
+    Some(unmarked(&String::from_utf8_lossy(&xml), paragraphs, spaces))
 }
 
 /// Takes away a mark that begins and does not end, at the end of a text cut anywhere.
@@ -155,18 +155,6 @@ fn whole_marks(xml: &mut Vec<u8>) {
     {
         xml.truncate(open);
     }
-}
-
-/// XML where a paragraph ends with one of `ends` and some empty elements stand for a space.
-fn marked_up(xml: &[u8], ends: &[&str], spaces: &[&str]) -> String {
-    let mut text = String::from_utf8_lossy(xml).into_owned();
-    for end in ends {
-        text = text.replace(end, "\n");
-    }
-    for space in spaces {
-        text = text.replace(space, " ");
-    }
-    plain(&text)
 }
 
 /// Plain text whose lines were cut at a fixed width: a paragraph ends at an empty line, not at
@@ -203,7 +191,7 @@ fn fb2(bytes: &[u8]) -> Option<String> {
 
 /// The words of a FictionBook's XML; `cut`: it may stop anywhere.
 fn fb2_words(bytes: &[u8], cut: bool) -> String {
-    fb2_plain(fb2_xml(bytes, cut))
+    fb2_plain(&fb2_xml(bytes, cut))
 }
 
 /// A FictionBook's XML without its pictures nor its record.
@@ -226,11 +214,8 @@ fn fb2_xml(bytes: &[u8], cut: bool) -> String {
 }
 
 /// The words of that XML, or of a piece of it.
-fn fb2_plain(mut text: String) -> String {
-    for end in ["</v>", "</subtitle>", "</text-author>", "</stanza>"] {
-        text = text.replace(end, "\n");
-    }
-    plain(&text)
+fn fb2_plain(xml: &str) -> String {
+    unmarked(xml, &["v", "subtitle", "text-author", "stanza"], &[])
 }
 
 /// A piece of a book: where it starts in the whole (0 to 1), its title, its words.
@@ -243,8 +228,8 @@ pub(super) fn fb2_parts(path: &Path) -> Option<Vec<Piece>> {
     let bytes = if bytes.starts_with(b"PK") { zipped(Cursor::new(&bytes), MAX_TEXT * 4, is_fb2)? } else { bytes };
     let xml = fb2_xml(&bytes, false);
     let mut cuts: Vec<(usize, Option<String>)> = vec![(0, None)];
-    cuts.extend(TITLED.captures_iter(&xml).map(|found| (found.get(0).map_or(0, |whole| whole.start()), super::parts::name_of(&fb2_plain(found[1].to_string())))));
-    Some(pieces(&xml, &cuts, |piece| fb2_plain(piece.to_string())))
+    cuts.extend(TITLED.captures_iter(&xml).map(|found| (found.get(0).map_or(0, |whole| whole.start()), super::parts::name_of(&fb2_plain(&found[1])))));
+    Some(pieces(&xml, &cuts, fb2_plain))
 }
 
 /// What stands between each cut and the next, made into words by `words`.
@@ -875,6 +860,13 @@ mod tests {
         assert_eq!(read(&dir.join("a.docx"), "DOCX").unwrap().trim(), "First line.\nSecond <one>.");
         zip_of("a.odt", "content.xml", "<office:text><text:h>Title</text:h><text:p>One<text:line-break/>two.</text:p></office:text>");
         assert_eq!(read(&dir.join("a.odt"), "ODT").unwrap().trim(), "Title\nOne two.");
+        // what stands for a space, with something said of it
+        zip_of("b.docx", "word/document.xml", r#"<w:p><w:r><w:t>One</w:t><w:br w:type="page"/><w:t>two</w:t><w:br /><w:t>three</w:t></w:r></w:p>"#);
+        assert_eq!(read(&dir.join("b.docx"), "DOCX").unwrap().trim(), "One two three");
+        zip_of("b.odt", "content.xml", r#"<text:p>One<text:s text:c="3"/>two<text:tab text:tab-ref="1"/>three.</text:p>"#);
+        assert_eq!(read(&dir.join("b.odt"), "ODT").unwrap().trim(), "One two three.");
+        std::fs::write(dir.join("b.fb2"), "<FictionBook><body><section><p>One</p><v>two</v><subtitle>three</subtitle>four<empty-line/>five</section></body></FictionBook>").unwrap();
+        assert_eq!(read(&dir.join("b.fb2"), "FB2").unwrap().split_whitespace().collect::<Vec<_>>(), ["One", "two", "three", "four", "five"]);
 
         // RTF: commands dropped, paragraphs kept, characters by their number
         std::fs::write(dir.join("a.rtf"), br"{\rtf1\ansi{\fonttbl{\f0 Times New Roman;}}{\*\generator Riched20;}\f0\fs24 Caf\'e9 \u8220?noir\u8221?.\par Second line \{here\}.\par}").unwrap();

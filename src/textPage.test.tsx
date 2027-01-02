@@ -15,7 +15,7 @@ import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { engine, FakeView, resetEngine } from "./testing/foliate";
 import type { Reader } from "./reader/reader";
 import type { TextAnswer, TextQuestion } from "./textSearch";
-import { asksField, worthAsking } from "./textSearch";
+import { asksField, toFind, worthAsking } from "./textSearch";
 
 vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);
 /** A tool of the reader that says which words it was opened with. */
@@ -64,6 +64,27 @@ describe("the words worth looking for", () => {
     for (const query of ["", "  ", "a", "of it", "-dragon", '""', "…!?"]) expect(worthAsking(query), query).toBe(false);
     for (const query of ["author:lark", "bought:paris", "#tags:lark"]) expect(asksField(query), query).toBe(true);
     expect(asksField("lantern")).toBe(false);
+  });
+});
+
+describe("what the reader looks for", () => {
+  const place = (before: string, match: string, after: string) => ({ format: "EPUB", part: 0, name: null, href: null, fraction: 0, before, match, after });
+  it("is what was marked, when that is all that was asked", () => {
+    for (const [query, match] of [
+      ["lamp", "lamps"],
+      ["lamp -oil", "lamp"],
+      ['"the old lamp"', "the old lamp"],
+      ["l'ete chaud ", "l’e\u0301te\u0301 chaud"],
+      ["cerf-volant", "cerf-volant"],
+      ["lamp —", "lamp"],
+    ])
+      expect(toFind(place("before ", match, " after it all"), query), query).toBe(match);
+    expect(toFind(place("", "", ""), "the lamp")).toBeUndefined();
+  });
+  it("is the passage itself, when the words asked are apart in it", () => {
+    expect(toFind(place("", "of the", " old men who kept the lamp"), '"of the" lamp')).toBe("of the old men who kept");
+    expect(toFind(place("一", "我", "喜欢海边的房子，他走了。"), "我 走 他")).toMatch(/^我喜欢海边/);
+    expect(toFind(place("", "the", ""), "the lamp")).toBe("the");
   });
 });
 
@@ -318,6 +339,27 @@ describe("a place found", () => {
     await backToThem(at);
     await at.user.click(placesOf(found()[0])[1]);
     expect(await screen.findByText("handed over: nothing")).toBeTruthy();
+  });
+
+  it("hands over the whole of a sentence marked whole, and never one of its words alone", async () => {
+    const at = await open({ ready: true });
+    const [first, second, third] = await search(at);
+    Object.assign(first, { before: "Through the Mist, ", match: "the Island of Gont", after: ", a single mountain." });
+    // (its words are in this part, and do not follow each other)
+    Object.assign(second, { before: "He slept. ", match: "the", after: " men of the island, and Gont far behind them, in the rain." });
+    Object.assign(third, { before: "He saw Gont, an island of ", match: "the", after: " sea." });
+    at.backend.answer("text_find", () => ({ books: [{ id: 1, places: [first, second, third], more: 0 }], total: 1, next: null, corrected: [] }));
+    await at.user.type(box(), " island of gont");
+    await waitFor(() => expect(found()[0]?.querySelector("mark")?.textContent).toBe("the Island of Gont"));
+    await at.user.click(placesOf(found()[0])[0]);
+    expect(await screen.findByText("handed over: the Island of Gont")).toBeTruthy();
+    // the passage is found by its own words: those that come after, or before at the end of a part
+    await backToThem(at);
+    await at.user.click(placesOf(found()[0])[1]);
+    expect(await screen.findByText("handed over: the men of the island, and")).toBeTruthy();
+    await backToThem(at);
+    await at.user.click(placesOf(found()[0])[2]);
+    expect(await screen.findByText("handed over: Gont, an island of the sea")).toBeTruthy();
   });
 
   it("whose address is not in the file opens it as far in the book as the part starts", async () => {

@@ -36,6 +36,8 @@ Each is marked `Armarius:` in the code.
    one that no letter touches ("été" in "l’été"), but in the languages written with no space between
    words, whose words are still the segmenter's; the words around a place are taken from the pieces
    of text beside it too (`text-walker.js` says which are of another paragraph), and those of a place over several pieces are all there.
+   Two words that a line's end (`<br>`), a paragraph's or a cell's parts are two words, though the
+   file has no space between them: "lasers fills" is found, and "lasersfills" is not.
 6. `view.js`: each place found by a search of the book says its own chapter, and each group which part
    of the book it is in.
 7. `pdf.js`, `pdf-text.js` (Armarius's own): the text of a PDF's page is asked of pdf.js without

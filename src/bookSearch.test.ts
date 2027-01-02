@@ -66,6 +66,28 @@ describe("the engine's search in an EPUB", () => {
     expect(await search(view, { words: "漢字" })).toHaveLength(1);
   });
 
+  it("keeps two words apart that the page shows apart: over the end of a line, a paragraph, a cell", async () => {
+    const view = await open(
+      await epub(
+        [
+          '<p><b>THE BLAST OF LASERS</b><br class="calibre1"/><span>FILLS EVERY PAGE</span></p>',
+          "<h1>The lamp</h1><p>went out.</p><table><tr><td>One</td><td>two</td></tr></table><center>Three</center>",
+          "<p>La<i>ser</i>s <b>fi</b>ll<sup>1</sup> it.</p>",
+        ],
+        ["d0.xhtml|One"],
+      ),
+    );
+    expect(words(await search(view, { words: "the blast of lasers fills every" }))).toEqual(["[THE BLAST OF LASERS FILLS EVERY] PAGE"]);
+    expect(await search(view, { words: "lasersfills" })).toEqual([]);
+    expect(words(await search(view, { words: "lamp went" }))).toEqual(["The [lamp went] out. One two Three"]);
+    expect(words(await search(view, { words: "out. one two three" }))).toEqual(["The lamp went [out. One two Three]"]);
+    // (what only dresses a part of a word does not cut it)
+    expect(words(await search(view, { words: "lasers fill1" }))).toEqual(["[Lasers fill1] it."]);
+    // the place is the one the page shows
+    const [place] = await search(view, { words: "lasers fills" });
+    expect(String(view.resolveCFI(place.cfi).anchor!(await view.book.sections[0].createDocument!()))).toBe("LASERSFILLS");
+  });
+
   it("leaves out the notes the page hides", async () => {
     const view = await open(await epub(['<p>A lamp.</p><aside epub:type="footnote"><p>A lamp of oil.</p></aside><aside><p>A lamp aside.</p></aside>'], ["d0.xhtml|One"]));
     expect(words(await search(view, { words: "lamp of" }))).toEqual([]);
