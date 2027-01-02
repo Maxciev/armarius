@@ -1191,6 +1191,7 @@
       "noneOnPages": "W tej książce nic jeszcze nie zanotowano.",
       "fixed": "Tekst tej książki ma stały układ: notatka dotyczy strony, a żadnego fragmentu nie można wyróżnić kolorem.",
       "notFound": "Nie znaleziono w tym pliku",
+      "near": "około {{percent}}",
       "notRead": "Nie udało się odczytać notatek tej książki.",
       "notSaved": "Notatka nie została zapisana.",
       "notRemoved": "Notatka nie została usunięta.",

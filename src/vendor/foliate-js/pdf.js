@@ -20,6 +20,9 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc
 
 // Armarius: the most a page is drawn at, in points: made larger still, its picture is stretched
 const MOST_POINTS = 32e6
+// Armarius: a size asked so soon after another is one of many (two fingers spread on a touchpad ask
+// some sixty a second): the page is stretched to each, and drawn once no other comes, in milliseconds
+const MANY = 150
 // Armarius: the size each page is drawn at, or being drawn at, and what stops that
 const drawings = new WeakMap()
 
@@ -34,13 +37,19 @@ const render = async (page, doc, zoom) => {
     if (before?.scale === scale && before.ratio === ratio) return
     before?.task?.cancel()
     before?.text?.cancel()
-    const drawing = { scale, ratio }
+    const drawing = { scale, ratio, asked: performance.now() }
     drawings.set(doc, drawing)
     const over = () => drawings.get(doc) !== drawing || !doc.defaultView
     doc.documentElement.style.transform = `scale(${1 / ratio})`
     doc.documentElement.style.transformOrigin = 'top left'
     doc.documentElement.style.setProperty('--scale-factor', scale)
     const viewport = page.getViewport({ scale })
+    for (const old of doc.querySelectorAll('#canvas img'))
+        Object.assign(old.style, { width: `${viewport.width}px`, height: `${viewport.height}px` })
+    if (before && drawing.asked - before.asked < MANY) {
+        await new Promise(resolve => setTimeout(resolve, MANY))
+        if (over()) return
+    }
 
     // the canvas must be in the `PDFDocument`'s `ownerDocument`
     // (`globalThis.document` by default); that's where the fonts are loaded
@@ -48,8 +57,6 @@ const render = async (page, doc, zoom) => {
     canvas.height = viewport.height
     canvas.width = viewport.width
     const canvasContext = canvas.getContext('2d')
-    for (const old of doc.querySelectorAll('#canvas img'))
-        Object.assign(old.style, { width: `${viewport.width}px`, height: `${viewport.height}px` })
     drawing.task = page.render({ canvasContext, viewport })
     try {
         await drawing.task.promise

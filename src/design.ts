@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { wheelZooms } from "./mac";
+import { ofWindow } from "./pinch";
 import { tellTrial, themeOptions } from "./theme";
 import { DENSITIES, SETTINGS, keepSettings, windowSettings, type WindowSettings } from "./windowSettings";
 
@@ -175,7 +176,7 @@ export function useWheelZoom(scrollRef: RefObject<HTMLElement | null>) {
     if (!element) return;
     let last = 0;
     const wheel = (e: WheelEvent) => {
-      if (!wheelZooms(e)) return;
+      if (!wheelZooms(e) || ofWindow(e)) return;
       e.preventDefault();
       const now = performance.now();
       if (Math.abs(e.deltaY) < 1 || now - last < 160) return;

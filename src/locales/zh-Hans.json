@@ -1029,6 +1029,7 @@
       "noneOnPages": "这本书还没有任何笔记。",
       "fixed": "这本书的文字是固定版式：笔记只能写在页面上，无法高亮文字。",
       "notFound": "在此文件中未找到",
+      "near": "约 {{percent}} 处",
       "notRead": "无法读取这本书的笔记。",
       "notSaved": "笔记未保存。",
       "notRemoved": "笔记未移除。",

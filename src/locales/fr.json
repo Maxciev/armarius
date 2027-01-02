@@ -1137,6 +1137,7 @@
       "noneOnPages": "Rien n’est encore noté dans ce livre.",
       "fixed": "Le texte de ce livre a une mise en page fixe : une note va avec une page, et aucun passage ne peut être surligné.",
       "notFound": "Introuvable dans ce fichier",
+      "near": "vers {{percent}}",
       "notRead": "Les notes de ce livre n’ont pas pu être lues.",
       "notSaved": "La note n’a pas été enregistrée.",
       "notRemoved": "La note n’a pas été retirée.",

@@ -149,7 +149,8 @@ class CursorAutohider {
         this.#state.hidden = true
     }
     show() {
-        this.#el.style.removeProperty('cursor')
+        // Armarius: only what it hid: another cursor was given by the reader (`usePull.ts`)
+        if (this.#el.style.cursor === 'none') this.#el.style.removeProperty('cursor')
         this.#state.hidden = false
     }
 }

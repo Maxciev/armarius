@@ -1029,6 +1029,7 @@
       "noneOnPages": "這本書還沒有任何筆記。",
       "fixed": "這本書的文字是固定版面：筆記只能寫在頁面上，無法標示文字。",
       "notFound": "在此檔案中找不到",
+      "near": "約 {{percent}} 處",
       "notRead": "無法讀取這本書的筆記。",
       "notSaved": "筆記未儲存。",
       "notRemoved": "筆記未移除。",

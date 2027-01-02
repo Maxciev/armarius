@@ -1083,6 +1083,7 @@
       "noneOnPages": "Nothing noted in this book yet.",
       "fixed": "The text of this book does not flow: a note goes with a page, and no passage can be highlighted.",
       "notFound": "Not found in this file",
+      "near": "around {{percent}}",
       "notRead": "The notes of this book could not be read.",
       "notSaved": "The note was not saved.",
       "notRemoved": "The note was not removed.",

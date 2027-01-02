@@ -69,6 +69,8 @@ pub mod titles;
 pub mod vault;
 #[cfg(windows)]
 mod window_picture;
+#[cfg(windows)]
+mod window_pinch;
 #[cfg(desktop)]
 pub mod window_place;
 pub mod z3950;
@@ -2971,6 +2973,8 @@ pub fn run() {
             // its screen, at a share of it), then shown
             #[cfg(desktop)]
             if let Some(window) = app.get_webview_window("main") {
+                #[cfg(windows)]
+                window_pinch::let_through(&window);
                 window_place::open(&window, data_dir(app.handle()).ok());
             }
             // a reading of the library folder made to open it (the first opening after an update)

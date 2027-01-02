@@ -1137,6 +1137,7 @@
       "noneOnPages": "In questo libro non c’è ancora nulla di annotato.",
       "fixed": "Il testo di questo libro ha un’impaginazione fissa: una nota va con una pagina e nessun passo può essere evidenziato.",
       "notFound": "Non trovato in questo file",
+      "near": "verso il {{percent}}",
       "notRead": "Non è stato possibile leggere le note di questo libro.",
       "notSaved": "La nota non è stata salvata.",
       "notRemoved": "La nota non è stata rimossa.",

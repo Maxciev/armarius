@@ -6,6 +6,9 @@
 // - Each is chosen in "Display", given to the engine, and kept for that book alone.
 // - A comic's own details give the direction until one is chosen; the keys and the strips follow it.
 // - A page larger than the window is moved by the wheel and the arrows, and turned from its edges.
+// - Two fingers spread on a touchpad make it larger as they go (what WebView2 sends for it was measured
+//   on 2027-01-02: some thirty small turns of a wheel held with Ctrl, one every 8 ms); pressed with the
+//   mouse, a page larger than the window is pulled.
 // - The foot counts the two pages shown, and a comic read to its last two is read.
 import "./testing/window";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +20,7 @@ import { BookReader } from "./components/BookReader";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { engine, layPage, resetEngine, viewOf } from "./testing/foliate";
-import { fitAfter, readBookLook, readMemory, type BookLook, type ReadingPlace } from "./reading";
+import { fitAfter, readBookLook, readMemory, type BookLook, type ReadingLook, type ReadingPlace } from "./reading";
 
 vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);
 
@@ -50,8 +53,13 @@ async function reading({ format = "CBZ", own: chosen = {}, hint = null }: Given 
   const owns: BookLook[] = [];
   const places: ReadingPlace[] = [];
   const nothing = () => {};
-  const look = readMemory(null).look;
+  const looks: ReadingLook[] = [];
   function Shown() {
+    const [look, setLook] = useState(readMemory(null).look);
+    const onLook = (next: ReadingLook) => {
+      looks.unshift(next);
+      setLook(next);
+    };
     const [own, setOwn] = useState(chosen);
     const onOwn = (next: BookLook) => {
       owns.unshift(next);
@@ -59,8 +67,7 @@ async function reading({ format = "CBZ", own: chosen = {}, hint = null }: Given 
     };
     return (
       <BookReader
-        {...{ book, format, place: null, start: null, look, own, onOwn, wide: false, shown: true }}
-        onLook={nothing}
+        {...{ book, format, place: null, start: null, look, onLook, own, onOwn, wide: false, shown: true }}
         onArrived={nothing}
         onPlace={(place) => places.unshift(place)}
         onBookChanged={nothing}
@@ -72,7 +79,7 @@ async function reading({ format = "CBZ", own: chosen = {}, hint = null }: Given 
   const { container, unmount } = render(<Shown />);
   await waitFor(() => expect(container.querySelector<HTMLInputElement>(".reading-progress")!.disabled).toBe(false));
   const view = viewOf(container);
-  return { user: userEvent.setup(), container, view, given: view.renderer.attributes, owns, places, backend, unmount };
+  return { user: userEvent.setup(), container, view, given: view.renderer.attributes, owns, looks, places, backend, unmount };
 }
 
 const open = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Display" }));
@@ -88,7 +95,7 @@ const last = () => engine.turned[engine.turned.length - 1];
 const rest = () => new Promise((done) => setTimeout(done, 230));
 /** The page is larger than the window: 900 of its 2,000 pixels show; `aside`: how many times it can be moved each way. */
 function larger(view: ReturnType<typeof viewOf>, aside = { left: 0, right: 0 }) {
-  Object.defineProperty(view.renderer, "scrolled", { value: true });
+  Object.defineProperty(view.renderer, "scrolled", { value: true, configurable: true });
   Object.assign(view.renderer, { size: 900, viewSize: 2000, start: 0, aside: (to: "left" | "right") => aside[to]-- > 0 });
 }
 
@@ -279,6 +286,174 @@ describe("a page made larger", () => {
     expect(engine.turned).toEqual([]);
     fireEvent.click(doc.querySelector("img")!, { clientX: 2900 });
     expect(engine.turned).toEqual(["next"]);
+  });
+});
+
+describe("two fingers spread on a touchpad", () => {
+  const WEBVIEW2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0";
+  beforeEach(() => void vi.spyOn(navigator, "userAgent", "get").mockReturnValue(WEBVIEW2));
+  afterEach(() => void vi.restoreAllMocks());
+
+  /** The gesture as the web view sends it: `times` larger in all, in thirty steps one after the other. */
+  const spread = async (on: EventTarget, times: number) => {
+    for (let n = 0; n < 30; n++) {
+      expect(fireEvent.wheel(on as Element, { deltaY: (-100 * Math.log(times)) / 30, ctrlKey: true })).toBe(false);
+      await new Promise((done) => setTimeout(done, 4));
+    }
+  };
+
+  it("make the page larger as they go, and what is reached is kept once they are still", async () => {
+    const { container, view, given, owns } = await reading();
+    const doc = layPage(view, "<img>");
+    const seen: number[] = [];
+    const set = view.renderer.setAttribute.bind(view.renderer);
+    view.renderer.setAttribute = (name, value) => {
+      if (name === "zoom") seen.push(Number(value));
+      set(name, value);
+    };
+    await spread(doc, 1.6);
+    // (no jump: each size a little over the one before)
+    expect(seen.length).toBeGreaterThan(5);
+    expect(seen.every((size, n) => size > (seen[n - 1] ?? 1) && size / (seen[n - 1] ?? 1) < 1.25)).toBe(true);
+    expect(owns).toEqual([]);
+    await waitFor(() => expect(owns).toEqual([{ fit: 1.6 }]));
+    expect(given.get("zoom")).toBe("1.6");
+
+    // brought together, over the paper around the page too: the whole page, and no smaller
+    view.renderer.times = 1.6;
+    await spread(container.querySelector(".reading-stage")!, 0.4);
+    await waitFor(() => expect(owns[0]).toEqual({ fit: undefined }));
+    expect([given.get("zoom"), owns.length]).toEqual(["fit-page", 2]);
+    expect(engine.turned).toEqual([]);
+  });
+
+  it("lose nothing of it when the web view puts several of its turns together, the page being busy", async () => {
+    const { view, owns } = await reading();
+    const doc = layPage(view, "<img>");
+    fireEvent.wheel(doc, { deltaY: -100 * Math.log(1.1), ctrlKey: true });
+    fireEvent.wheel(doc, { deltaY: -100 * Math.log(2), ctrlKey: true });
+    await waitFor(() => expect(owns).toEqual([{ fit: 2.2 }]));
+  });
+
+  it("are left to the window when it is the window that was made larger", async () => {
+    const { view, owns } = await reading();
+    const doc = layPage(view, "<img>");
+    vi.stubGlobal("visualViewport", { scale: 1.9 });
+    expect(fireEvent.wheel(doc, { deltaY: 2, ctrlKey: true })).toBe(true);
+    vi.unstubAllGlobals();
+    await rest();
+    expect([owns, engine.turned]).toEqual([[], []]);
+  });
+
+  it("stop at the largest size there is; a notch of the wheel held with Ctrl is still a step", async () => {
+    const { view, given, owns } = await reading();
+    const doc = layPage(view, "<img>");
+    await spread(doc, 9);
+    await waitFor(() => expect(owns).toEqual([{ fit: 4 }]));
+    view.renderer.times = 1;
+    fireEvent.wheel(doc, { deltaY: -100, ctrlKey: true });
+    await waitFor(() => expect(given.get("zoom")).toBe("1.25"));
+    expect(owns[0]).toEqual({ fit: 1.25 });
+  });
+
+  it("make the letters of a book that flows larger, by its own steps", async () => {
+    engine.fixed = false;
+    const { view, looks } = await reading({ format: "EPUB" });
+    const doc = layPage(view, "<p>A page</p>");
+    await spread(doc, 1.55);
+    await waitFor(() => expect(looks[0]?.size).toBe(170));
+    expect(looks.every(({ size }, n) => size % 10 === 0 && size > (looks[n + 1]?.size ?? 110))).toBe(true);
+  });
+
+  it("are left to the steps of the wheel where the web view sends no such thing", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)");
+    const { view, owns } = await reading();
+    const doc = layPage(view, "<img>");
+    fireEvent.wheel(doc, { deltaY: -4, metaKey: true });
+    expect(owns).toEqual([{ fit: 1.25 }]);
+  });
+});
+
+describe("a page larger than the window, pressed with the mouse", () => {
+  /** A page that is moved by its scrolling, as the engine's; `offsetWidth` and the like are 0 in jsdom. */
+  const pulled = async (html: string, given: Given = { own: { fit: 2 } }) => {
+    const shown = await reading(given);
+    larger(shown.view);
+    Object.assign(shown.view.renderer, { scrollLeft: 300, scrollTop: 400, clientWidth: 900, clientHeight: 900, getBoundingClientRect: () => new DOMRect(0, 0, 915, 915) });
+    return { ...shown, doc: layPage(shown.view, html) };
+  };
+  const at = ({ renderer }: ReturnType<typeof viewOf>) => {
+    const { scrollLeft, scrollTop } = renderer as unknown as HTMLElement;
+    return [scrollLeft, scrollTop];
+  };
+  const mouse = (on: Element, type: string, clientX: number, clientY: number, more: MouseEventInit & { pointerType?: string } = {}) => {
+    const { pointerType = "mouse", ...init } = more;
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, buttons: type === "pointerup" ? 0 : 1, ...init });
+    Object.defineProperty(event, "pointerType", { value: pointerType });
+    return on.dispatchEvent(event);
+  };
+
+  it("is pulled, and let go of without turning the page", async () => {
+    const { doc, view } = await pulled("<img>");
+    const img = doc.querySelector("img")!;
+    mouse(img, "pointerdown", 500, 500);
+    // (the web view would carry the picture away, as it does any other)
+    expect(mouse(img, "dragstart", 500, 500)).toBe(false);
+    mouse(img, "pointermove", 498, 501);
+    expect(at(view)).toEqual([300, 400]);
+    mouse(img, "pointermove", 450, 470);
+    expect(at(view)).toEqual([350, 430]);
+    mouse(img, "pointermove", 20, 560);
+    expect(at(view)).toEqual([780, 340]);
+    mouse(img, "pointerup", 20, 560);
+    fireEvent.click(img, { clientX: 20, clientY: 560 });
+    expect(engine.turned).toEqual([]);
+    mouse(img, "pointermove", 300, 300, { buttons: 0 });
+    expect(at(view)).toEqual([780, 340]);
+    // a click that pulled nothing turns the page, as before (the page is 1,024 wide here)
+    vi.spyOn(document.querySelector(".reading-page")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 900, 900));
+    mouse(img, "pointerdown", 20, 560);
+    mouse(img, "pointerup", 21, 560);
+    fireEvent.click(img, { clientX: 21, clientY: 560 });
+    expect(engine.turned).toEqual(["prev"]);
+  });
+
+  it("leaves the words of a PDF to be selected, its links to be followed, and its own bars", async () => {
+    const { doc, view, container } = await pulled(`<div class="textLayer"><span>Some words</span></div><a href="https://x.test"><b></b></a>`, { format: "PDF", own: { fit: 2 } });
+    for (const on of [doc.querySelector("span")!, doc.querySelector("b")!]) {
+      mouse(on, "pointerdown", 500, 500);
+      expect(mouse(on, "selectstart", 500, 500)).toBe(true);
+      mouse(on, "pointermove", 400, 400);
+      mouse(on, "pointerup", 400, 400);
+    }
+    const bar = container.querySelector("foliate-view, .reading-page > *") ?? container.querySelector(".reading-page")!;
+    mouse(bar, "pointerdown", 910, 300);
+    mouse(bar, "pointermove", 910, 500);
+    mouse(bar, "pointerup", 910, 500);
+    expect(at(view)).toEqual([300, 400]);
+    // beside the words, and on the paper around the page, it is pulled, and no word is selected
+    for (const [n, on] of [doc.querySelector(".textLayer")!, bar].entries()) {
+      mouse(on, "pointerdown", 500, 500);
+      expect(mouse(on, "selectstart", 500, 500)).toBe(false);
+      mouse(on, "pointermove", 490, 480);
+      mouse(on, "pointerup", 490, 480);
+      expect(at(view)).toEqual([310 + 10 * n, 420 + 20 * n]);
+    }
+  });
+
+  it("is not pulled by a finger, by another button, nor when it is no larger than the window", async () => {
+    const { doc, view } = await pulled("<img>");
+    const img = doc.querySelector("img")!;
+    for (const more of [{ pointerType: "touch" }, { button: 2, buttons: 2 }]) {
+      mouse(img, "pointerdown", 500, 500, more);
+      mouse(img, "pointermove", 400, 400, more);
+      mouse(img, "pointerup", 400, 400, more);
+    }
+    Object.defineProperty(view.renderer, "scrolled", { value: false, configurable: true });
+    mouse(img, "pointerdown", 500, 500);
+    expect(mouse(img, "dragstart", 500, 500)).toBe(true);
+    mouse(img, "pointermove", 400, 400);
+    expect(at(view)).toEqual([300, 400]);
   });
 });
 

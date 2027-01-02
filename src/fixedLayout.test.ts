@@ -316,4 +316,13 @@ describe("a page larger than the window", () => {
     expect(pages.aside!("right")).toBe(false);
     expect([pages.aside!("left"), pages.scrollLeft]).toEqual([true, 1920]);
   });
+
+  it("keeps the hand shown over it as the mouse moves", async () => {
+    const { pages } = await opened(1);
+    // (the first page is alone, on the right: a blank is beside it)
+    const page = pages.getContents().find(({ index }) => index === 0)!.doc.documentElement;
+    page.style.cursor = "grab";
+    page.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, screenX: 10, screenY: 10 }));
+    expect(page.style.cursor).toBe("grab");
+  });
 });
