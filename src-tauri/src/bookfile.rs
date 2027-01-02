@@ -374,11 +374,10 @@ pub(crate) fn plain(html: &str) -> String {
 
 /// The marks of a paragraph: each ends a line.
 const PARAGRAPHS: [&str; 12] = ["p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "title"];
-/// The others that stand on lines of their own.
-const BLOCKS: [&str; 34] = [
+/// The others that stand on lines of their own; the last two are the FictionBook's.
+const BLOCKS: [&str; 33] = [
     "address", "article", "aside", "body", "caption", "center", "dd", "details", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "hr", "html", "legend", "main",
-    "mbp:pagebreak", "nav", "ol", "pre", "section", "summary", "table", "tbody", "tfoot", "thead", "ul", // (the FictionBook's)
-    "empty-line", "epigraph", "stanza",
+    "mbp:pagebreak", "nav", "ol", "pre", "section", "summary", "table", "tbody", "tfoot", "thead", "ul", "empty-line", "epigraph",
 ];
 
 /// `plain`, for a file that has marks of its own: `paragraphs`, which end a line as those of HTML
@@ -401,9 +400,7 @@ fn unmarked(html: &str, paragraphs: &[&str], spaces: &[&str]) -> String {
         let touching = out.ends_with(|c: char| !c.is_whitespace());
         if (closes && paragraph) || (!closes && among(&["br"])) {
             out.push('\n');
-        } else if among(spaces) {
-            out.push(' ');
-        } else if touching && among(&["td", "th"]) {
+        } else if touching && (among(spaces) || among(&["td", "th"])) {
             out.push(' ');
         } else if touching && (paragraph || among(&["br"]) || among(&BLOCKS)) {
             out.push('\n');
