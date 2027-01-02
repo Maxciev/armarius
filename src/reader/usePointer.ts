@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { useLatest } from "../latest";
 import { wheelZooms } from "../mac";
-import { pinched } from "../pinch";
+import { ofWindow, pinched } from "../pinch";
 import { SIZE_MAX, SIZE_MIN, SIZE_STEP, fitAfter, type BookLook, type ReadingLook } from "../reading";
 import type { Reader } from "./reader";
 import { atEdge } from "./scrolled";
@@ -58,7 +58,8 @@ export function usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed,
     } else if (rested && atEdge(view.renderer, by)) turn(by);
   };
   const onWheel = (e: WheelEvent) => {
-    const by = pinched(e);
+    if (ofWindow(e)) return;
+    const by = pinched(e, pinch.going());
     if (by) {
       e.preventDefault();
       pinch.by(by);

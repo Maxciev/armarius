@@ -28,10 +28,10 @@ interface Pinching {
 
 /**
  * Two fingers spread on a touchpad: the page, or its letters, follow them. `by` is how many times
- * larger each small turn makes them (`pinched`); `stop` lets go of a size not kept yet, for what
+ * larger each small turn makes them (`pinched`); `going`: they are not still yet; `stop` lets go of a size not kept yet, for what
  * gives another one.
  */
-export function usePinch(options: Options): { by: (times: number) => void; stop: () => void } {
+export function usePinch(options: Options): { going: () => boolean; by: (times: number) => void; stop: () => void } {
   const latest = useLatest(options);
   const [pinch] = useState(() => {
     let now: Pinching | null = null;
@@ -58,6 +58,7 @@ export function usePinch(options: Options): { by: (times: number) => void; stop:
       if (kept && fit !== own.fit) onOwn({ ...own, fit });
     };
     return {
+      going: () => now !== null,
       by: (times: number) => {
         const { view, fixed, look } = latest.current;
         const [least, most] = fixed ? [1, TIMES[TIMES.length - 1]] : [SIZE_MIN, SIZE_MAX];

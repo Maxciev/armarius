@@ -56,12 +56,15 @@ Each is marked `Armarius:` in the code.
    and `last` says the second: `view.js` counts what is read to its end. A part of a Kindle file that
    holds nothing is no page.
 10. `pdf.js`: a page is drawn again only at another size, the last asked alone, on 32 million points
-    at most; the one there is stretched meanwhile.
+    at most; the one there is stretched meanwhile. Sizes asked one right after another (two fingers on
+    a touchpad) only stretch it: it is drawn once no other comes for 150 ms.
 11. `comic-book.js`: a picture whose name ends in capitals (`.JPG`) is a page too.
 12. Line endings normalised.
 13. `paginator.js`: the engine's own hearing of a finger is taken out (it dragged the page with the
     finger, and turned it on a slant): the reader turns the page as the finger leaves it
     (`src/reader/useFinger.ts`), in a comic and a PDF as in a text.
+14. `view.js`: a mouse that moves takes away only the cursor the engine hid: it took away the hand
+    that says a page can be pulled (`src/reader/usePull.ts`).
 
 `view.d.ts`, `epubcfi.d.ts` and `overlayer.d.ts` are Armarius's own: the types of the part it uses.
 

@@ -327,6 +327,24 @@ describe("two fingers spread on a touchpad", () => {
     expect(engine.turned).toEqual([]);
   });
 
+  it("lose nothing of it when the web view puts several of its turns together, the page being busy", async () => {
+    const { view, owns } = await reading();
+    const doc = layPage(view, "<img>");
+    fireEvent.wheel(doc, { deltaY: -100 * Math.log(1.1), ctrlKey: true });
+    fireEvent.wheel(doc, { deltaY: -100 * Math.log(2), ctrlKey: true });
+    await waitFor(() => expect(owns).toEqual([{ fit: 2.2 }]));
+  });
+
+  it("are left to the window when it is the window that was made larger", async () => {
+    const { view, owns } = await reading();
+    const doc = layPage(view, "<img>");
+    vi.stubGlobal("visualViewport", { scale: 1.9 });
+    expect(fireEvent.wheel(doc, { deltaY: 2, ctrlKey: true })).toBe(true);
+    vi.unstubAllGlobals();
+    await rest();
+    expect([owns, engine.turned]).toEqual([[], []]);
+  });
+
   it("stop at the largest size there is; a notch of the wheel held with Ctrl is still a step", async () => {
     const { view, given, owns } = await reading();
     const doc = layPage(view, "<img>");

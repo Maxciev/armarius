@@ -37,6 +37,10 @@ it("keeps the window the size it is, and touches nothing on another system", () 
   expect(document.documentElement.style.touchAction).toBe("pan-x pan-y");
   expect(fireEvent.wheel(document.body, { deltaY: -2, ctrlKey: true })).toBe(false);
   expect(fireEvent.wheel(document.body, { deltaY: -2 })).toBe(true);
+  // (made larger all the same, it is given back its size)
+  vi.stubGlobal("visualViewport", { scale: 1.9 });
+  expect(fireEvent.wheel(document.body, { deltaY: 2, ctrlKey: true })).toBe(true);
+  vi.unstubAllGlobals();
   release();
   expect(fireEvent.wheel(document.body, { deltaY: -2, ctrlKey: true })).toBe(true);
 });
