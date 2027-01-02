@@ -4158,6 +4158,36 @@ Sitting 3, the reader, the same day. Good: F17, O5, M-RD5, M-RD6, M-RD7, M-RD8 b
 
 The task of Mondays (K12) is made in the application's scheduled tasks, `armarius-main-au-rouge`: it reads `scorecard.mjs`, looks first for an open pull request that already mends the fault, and writes the failing test before the fix. **Not tried:** none of the faults was reproduced by a test, no code was changed, and the task has not run once. The lines for a session are M-TX2b, N2b, C25b and C26b, then M-RD8b and F17b (sitting 12).
 
+### A sentence typed in "In the text", found, marked and read whole (2027-01-02)
+
+The line M-TX2b of the check-list, the same day as the trial above. Each of the three faults got its test first, seen failing on `main`.
+
+- **The sentence.** The index is asked one question more when several words are typed: which parts hold them one after the other, in that order. Those come first, within a book and among the books; `around` marks the whole of it. What is found is the same as before, and so are the answers to words apart, a phrase between quotes, a `-word` and a word begun: the tests that said so were not touched.
+- **The reader** is given what was marked. Where the words are in the part but apart, one of them is still what is marked, and the reader is given six words of the passage from that one on: it opens on the passage, and "the" alone is looked for no more.
+- **The cause of the third is the one thought, and not in the file thought.** `[seen]` In a copy of the maintainer's index, "lasersfills" is a word of the KEPUB of that book: one file a book is read, the EPUB or the KEPUB before the AZW3. Its page says `LASERS</span></span></span><br class="calibre2"/><span…>FILLS`. `plain` now parts two words at a line's end however its mark is written, and at the end or the beginning of every block it did not know (cells, lists of definitions, sections, `<center>`…); a Word or OpenDocument file had the same fault with `<w:br w:type="page"/>` and `<text:s text:c="3"/>`. RTF, plain text and PDF had it not (read in the code).
+- **The reader's search stuck them too**, and at a bare `<br/>` as well: the engine puts the pieces of a page end to end. It now counts a space between two pieces that a line's end or a block parts.
+
+**The index is made again whole** (`VERSION` 2), by itself, at the next opening. Only the books touched could have been read again, those whose file is a page of HTML or XML; but that is 1,824 of the maintainer's 1,826 books that have a text in the index (1,757 EPUB, 9 KEPUB, 57 MOBI, 1 AZW3, against 2 PDF), and nothing says which of them hold such a line without reading them. `[thought]` Two to three minutes for that library: its index weighs 478 MB, for some 1.1 to 1.3 GB of text, and the made-up library below was read at 9 and 13 MB of text a second. The reading begins ten seconds after the opening, Armarius can be used meanwhile, and a search answers from the books read so far.
+
+`[measured]` Times of a question, on 10,000 made-up books of 6,000 words (471 MB of text), `main` and the branch in one series, in the order main, branch, branch, main; the median of each run, in ms. Both were built alike, but in a lighter setting than a release (16 units, no optimisation across crates): they compare the two, and say nothing of the released program. The computer was in use.
+
+| Question | `main` | The branch |
+|---|--:|--:|
+| One word, in most books | 19.9 and 18.6 | 22.6 and 18.4 |
+| A word being typed | 12.1 and 11.4 | 13.6 and 10.9 |
+| Two words | 10.8 and 10.5 | 12.1 and 10.9 |
+| A phrase between quotes | 8.2 and 8.6 | 9.4 and 7.9 |
+| The same three words, without quotes | 20.7 and 20.1 | 29.2 and 21.0 |
+| Five words that follow each other | 35.0 and 38.6 | 47.7 and 38.3 |
+| The two most common words | 59.5 and 65.1 | 90.4 and 89.2 |
+| Every place of one book | 3.4 and 2.7 | 2.5 and 2.6 |
+
+The one clear cost is for two words that are everywhere: some 27 ms more, the time of the question asked besides. One word and a phrase ask nothing more; what the first of the two runs shows there is the noise. The ceilings (`text-word`, `text-typed`, `text-weight`) look at one word and at the weight, 43.6 MB for 100 MB of text against 44.1: none was touched.
+
+**Not changed, and known.** The prints of "Books found in others" (`texts.db`) and the summaries in the cards' index were made with the old reading, and are made anew only when a book changes: a sentence over such a line's end counts as another one until then. A word a PDF cuts by a hyphen at the end of a line is one word in the index and two pieces for the reader's search: a sentence that holds one is found by "In the text" and not by the reader, which opens at the part and says "Nothing found"; the same for a sentence over two pages of a PDF.
+
+**Checked**: the Rust tests, clippy on every target (the examples with it), the interface's tests (1,792 passed; 6 ran out of time in files that have nothing to do with this, on a busy computer, and passed when run again), types, lint, format, licences. Of the new tests, 7 in Rust and 4 in the interface were seen failing on `main`. `risk.mjs` names nothing. The reader's search, timed in Node on a book of 584,000 characters: 1.2 to 2.5 s before, 1.3 to 2.1 s after, and 18 characters take no longer than 6. **Not tried**: the window, a real library (the maintainer's index and one of their files were copied and read, nothing was written there), the index made again on it, a sentence in a real PDF or AZW3, the Mac and Linux but for the workflow. The maintainer's trial is M-TX2c, with a new trial build.
+
 ### A page made larger with two fingers and pulled with the mouse, and a page's note in another file (2027-01-02)
 
 The two faults of sitting 3 just above (M-RD8b, F17b). Each had first its test, failing on `main`.

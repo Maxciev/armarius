@@ -30,8 +30,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 /// Changes when what the index keeps, or how a book is cut, changes: an index of another version is
-/// made again.
-const VERSION: &str = "1";
+/// made again. (2, 2027-01-02: two words on each side of a line's end were one in the first.)
+const VERSION: &str = "2";
 /// Books answered at a time.
 pub const PAGE: usize = 25;
 /// Places given for each.
@@ -1036,6 +1036,24 @@ impl Asked {
         Some(if self.unwanted.is_empty() { wanted } else { format!("({wanted}) NOT ({})", of(&self.unwanted, " OR ")) })
     }
 
+    /// The words wanted as they were typed, one after the other: what a part that holds the sentence
+    /// answers to. None for one word, or one phrase, alone.
+    fn sentence(&self) -> Option<String> {
+        if self.wanted.len() < 2 {
+            return None;
+        }
+        let begins = self.wanted.last().is_some_and(|last| last.begins && last.others.is_empty());
+        // (a word that is in no book has up to three in its place: a sentence for each)
+        let mut sentences = vec![String::new()];
+        for term in &self.wanted {
+            let instead = if term.others.is_empty() { vec![term.words.join(" ")] } else { term.others.clone() };
+            sentences = sentences.iter().flat_map(|sentence| instead.iter().map(move |words| format!("{sentence} {words}"))).collect();
+        }
+        let any: Vec<String> = sentences.iter().map(|sentence| format!("\"{}\"{}", sentence.trim_start(), if begins { "*" } else { "" })).collect();
+        let any = any.join(" OR ");
+        Some(if self.unwanted.is_empty() { any } else { format!("({any}) NOT ({})", self.unwanted.iter().map(Term::expr).collect::<Vec<_>>().join(" OR ")) })
+    }
+
     /// Looks for words of the books near each word that is in none.
     fn corrected(&mut self, conn: &Connection) -> rusqlite::Result<Vec<Correction>> {
         let mut corrected = Vec::new();
@@ -1146,26 +1164,18 @@ impl Words {
     }
 }
 
-/// The place of a text where the most of these terms are together, the first of those: what is
-/// before, the first term there, what is after.
+/// How many words, from the one numbered `at`, are these terms one after the other.
+fn follow(words: &Words, terms: &[Term], at: usize) -> Option<usize> {
+    terms.iter().try_fold(0, |length, term| Some(length + term.is_at(words, at + length)?))
+}
+
+/// The place of a text where these terms follow each other as they were typed: what is before, all
+/// of them, what is after. Nowhere, the place where the most of them are together, the first of
+/// those: what is before, the first term there, what is after.
 fn around(text: &str, terms: &[Term]) -> Option<(String, String, String)> {
     let words = Words::of(text);
-    // (each time one of them is found: which word, how many, which term)
-    let mut found: Vec<(usize, usize, usize)> = Vec::new();
-    for at in 0..words.places.len() {
-        found.extend(terms.iter().enumerate().filter_map(|(n, term)| term.is_at(&words, at).map(|length| (at, length, n))));
-    }
-    let mut best: Option<(usize, usize)> = None;
-    for (n, (at, _, _)) in found.iter().enumerate() {
-        let together: HashSet<usize> = found[n..].iter().take_while(|(next, _, _)| next - at < TOGETHER).map(|(_, _, term)| *term).collect();
-        if best.is_none_or(|(most, _)| together.len() > most) {
-            best = Some((together.len(), n));
-        }
-        if together.len() == terms.len() {
-            break;
-        }
-    }
-    let (at, length, _) = found[best?.1];
+    let all = (0..words.places.len()).find_map(|at| Some((at, follow(&words, terms, at).filter(|length| *length > 0)?)));
+    let (at, length) = all.or_else(|| together(&words, terms))?;
     let (from, to) = (words.places[at].1.start, words.places[at + length - 1].1.end);
     let line = |text: &str| {
         text.chars().filter(|c| !unseen(*c)).map(|c| if c.is_whitespace() { ' ' } else { c }).fold(String::new(), |mut out, c| {
@@ -1181,6 +1191,28 @@ fn around(text: &str, terms: &[Term]) -> Option<(String, String, String)> {
     let end = text[to..].char_indices().nth(AROUND).map_or(text.len(), |(at, _)| to + at);
     let end = if end == text.len() { end } else { text[to..end].rfind(char::is_whitespace).map_or(end, |space| to + space) };
     Some((line(&text[start..from]).trim_start().to_string(), line(&text[from..to]), line(&text[to..end]).trim_end().to_string()))
+}
+
+/// The first place where the most of these terms are together: which word, and how many, is the
+/// first term there.
+fn together(words: &Words, terms: &[Term]) -> Option<(usize, usize)> {
+    // (each time one of them is found: which word, how many, which term)
+    let mut found: Vec<(usize, usize, usize)> = Vec::new();
+    for at in 0..words.places.len() {
+        found.extend(terms.iter().enumerate().filter_map(|(n, term)| term.is_at(words, at).map(|length| (at, length, n))));
+    }
+    let mut best: Option<(usize, usize)> = None;
+    for (n, (at, _, _)) in found.iter().enumerate() {
+        let together: HashSet<usize> = found[n..].iter().take_while(|(next, _, _)| next - at < TOGETHER).map(|(_, _, term)| *term).collect();
+        if best.is_none_or(|(most, _)| together.len() > most) {
+            best = Some((together.len(), n));
+        }
+        if together.len() == terms.len() {
+            break;
+        }
+    }
+    let (at, length, _) = found[best?.1];
+    Some((at, length))
 }
 
 // ---------------------------------------------------------------- Finding
@@ -1244,10 +1276,14 @@ impl Texts {
         asked.corrected(&conn)?;
         let row: Option<i64> = conn.query_row("SELECT id FROM books WHERE uuid = ?1", [uuid], |r| r.get(0)).optional()?;
         let (Some(row), Some(expr)) = (row, asked.expr()) else { return Ok(Vec::new()) };
-        let best: Vec<i64> = conn
-            .prepare("SELECT rowid FROM text WHERE text MATCH ?1 AND rowid >= ?2 AND rowid < ?3 ORDER BY rowid LIMIT ?4")?
-            .query_map(params![expr, row << PART_BITS, (row + 1) << PART_BITS, MOST_PLACES as i64], |r| r.get(0))?
-            .collect::<Result<_, _>>()?;
+        let mut first = conn.prepare("SELECT rowid FROM text WHERE text MATCH ?1 AND rowid >= ?2 AND rowid < ?3 ORDER BY rowid LIMIT ?4")?;
+        let mut first = |expr: &str| first.query_map(params![expr, row << PART_BITS, (row + 1) << PART_BITS, MOST_PLACES as i64], |r| r.get(0))?.collect::<Result<Vec<i64>, _>>();
+        // (those that hold the sentence are never the ones left out)
+        let mut best = asked.sentence().map(|sentence| first(&sentence)).transpose()?.unwrap_or_default();
+        let others: Vec<i64> = first(&expr)?.into_iter().filter(|part| !best.contains(part)).collect();
+        best.extend(others);
+        best.truncate(MOST_PLACES);
+        best.sort_unstable();
         Ok(self.places(&conn, &[Hit { row, id, count: best.len(), best }], &asked)?.pop().unwrap_or_default())
     }
 
@@ -1265,7 +1301,15 @@ impl Texts {
         };
         let numbers = self.numbers(conn)?;
         let ranked = conn.query_row("SELECT count(*) FROM (SELECT 1 FROM text WHERE text MATCH ?1 LIMIT ?2)", params![expr, RANKED as i64 + 1], |r| r.get::<_, i64>(0))? <= RANKED as i64;
-        let mut books: HashMap<i64, (Hit, Vec<(f64, i64)>)> = HashMap::new();
+        // the parts that hold the words as they were typed, one after the other, come first
+        let whole: HashSet<i64> = match asked.sentence() {
+            Some(sentence) => conn.prepare("SELECT rowid FROM text WHERE text MATCH ?1")?.query_map([sentence], |r| r.get(0))?.collect::<Result<_, _>>()?,
+            None => HashSet::new(),
+        };
+        // (whether its words are apart, then its score: the least is the best)
+        type Rank = (bool, f64);
+        let least = |a: &Rank, b: &Rank| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1));
+        let mut books: HashMap<i64, (Hit, Vec<(Rank, i64)>)> = HashMap::new();
         let mut stmt = conn.prepare(if ranked { "SELECT rowid, bm25(text) FROM text WHERE text MATCH ?1" } else { "SELECT rowid, 0.0 FROM text WHERE text MATCH ?1" })?;
         let mut rows = stmt.query([&expr])?;
         while let Some(found) = rows.next()? {
@@ -1276,14 +1320,15 @@ impl Texts {
             let (hit, best) = books.entry(row).or_insert_with(|| (Hit { row, id, count: 0, best: Vec::new() }, Vec::with_capacity(SHOWN + 1)));
             hit.count += 1;
             // (the parts come in the book's order: of two as good, the first stays first)
-            let at = best.partition_point(|(other, _)| *other <= score);
+            let rank = (!whole.contains(&part), score);
+            let at = best.partition_point(|(other, _)| least(other, &rank).is_le());
             if at < SHOWN {
-                best.insert(at, (score, part));
+                best.insert(at, (rank, part));
                 best.truncate(SHOWN);
             }
         }
-        let mut books: Vec<(Hit, Vec<(f64, i64)>)> = books.into_values().collect();
-        books.sort_by(|(a, best_a), (b, best_b)| best_a[0].0.total_cmp(&best_b[0].0).then(b.count.cmp(&a.count)).then(a.id.cmp(&b.id)));
+        let mut books: Vec<(Hit, Vec<(Rank, i64)>)> = books.into_values().collect();
+        books.sort_by(|(a, best_a), (b, best_b)| least(&best_a[0].0, &best_b[0].0).then(b.count.cmp(&a.count)).then(a.id.cmp(&b.id)));
         Ok(books.into_iter().map(|(hit, best)| Hit { best: best.into_iter().map(|(_, part)| part).collect(), ..hit }).collect())
     }
 
@@ -1580,6 +1625,80 @@ mod tests {
         let mut wrong = terms("keper ");
         wrong[0].others = vec!["keeper".into()];
         assert_eq!(around("The keeper.", &wrong), said("The ", "keeper", "."));
+    }
+
+    #[test]
+    fn words_typed_as_they_follow_each_other_are_marked_together() {
+        let terms = |typed: &str| asked(typed).wanted;
+        let read = |text: &str, typed: &str| around(text, &terms(typed));
+        let said = |before: &str, found: &str, after: &str| Some((before.to_string(), found.to_string(), after.to_string()));
+        // what the maintainer saw: "the" marked, two words before the sentence itself
+        let gont = "Through the Mist, the Island of\nGont, a single mountain.";
+        assert_eq!(read(gont, "The Island of Gont "), said("Through the Mist, ", "the Island of Gont", ", a single mountain."));
+        // the last word only begun; a word with a sign in it; signs between the words
+        assert_eq!(read(gont, "the island of gon"), said("Through the Mist, ", "the Island of Gont", ", a single mountain."));
+        assert_eq!(read("L'été. Un jour d’été : le cerf-volant monte.", "été le cerf-volant "), said("L'été. Un jour d’", "été : le cerf-volant", " monte."));
+        assert_eq!(read("他走了。我喜欢海边的房子", "喜欢 海边"), said("他走了。我", "喜欢海边", "的房子"));
+        // wherever it is, though the words stand nearer to the beginning in another order
+        let far = format!("Of Gont, the island. {} He saw the island of Gont.", "word ".repeat(300));
+        let (_, found, after) = read(&far, "the island of gont ").unwrap();
+        assert_eq!((found.as_str(), after.as_str()), ("the island of Gont", "."));
+        // in another order only: as before, the first of them where they are together
+        assert_eq!(read("Of Gont, the island.", "the island of gont "), said("", "Of", " Gont, the island."));
+        // a phrase and a word; a word read as another
+        assert_eq!(read("An old lamp, lit. The keeper's old lamp.", "keeper's \"old lamp\""), said("An old lamp, lit. The ", "keeper's old lamp", "."));
+        let mut wrong = terms("the keper slept ");
+        wrong[1].others = vec!["keeper".into()];
+        assert_eq!(around("The lamp. The keeper slept.", &wrong), said("The lamp. ", "The keeper slept", "."));
+    }
+
+    #[test]
+    fn the_parts_that_hold_the_sentence_come_before_those_that_hold_its_words() {
+        let place = Place::new("sentence");
+        // (shorter and fuller of the words, these would come first by relevance)
+        let apart = "Gont, island of the sea. Of Gont, the island: the island, Gont of Gont.";
+        let long = format!("{} He sailed to the island of Gont at last. {}", "Rain fell. ".repeat(200), "Rain fell. ".repeat(200));
+        place.book("Words", "en", &[("One", apart), ("Two", apart)]);
+        place.book("Sentence", "en", &[("One", apart), ("Two", apart), ("Three", apart), ("Four", &long)]);
+        let texts = place.made();
+        let (words, sentence) = (place.id("Words"), place.id("Sentence"));
+        let answer = |typed: &str| texts.find(&question(typed), 0).unwrap();
+        for typed in ["the island of gont ", "the island of gon"] {
+            let found = answer(typed);
+            assert_eq!(found.books.iter().map(|book| book.id).collect::<Vec<_>>(), [sentence, words], "{typed}");
+            assert_eq!((found.books[0].places[0].name.as_deref(), found.books[0].places[0].found.as_str()), (Some("Four"), "the island of Gont"));
+            // none is lost by it
+            assert_eq!((found.books[0].places.len(), found.books[0].more, found.books[1].places.len()), (3, 1, 2));
+        }
+        // a word wrong in the sentence
+        let found = answer("the islnd of gont ");
+        assert_eq!((found.books[0].id, found.books[0].places[0].found.as_str()), (sentence, "the island of Gont"));
+        // a word left out leaves the part out, whatever it holds
+        let found = answer("the island of gont -sailed ");
+        assert!(found.books.iter().all(|book| book.places.iter().all(|place| place.found != "the island of Gont")), "{found:?}");
+        assert_eq!(found.total, 2);
+
+        // every place of one book: in its order, and the sentence is among them however many there are
+        let many: Vec<(String, &str)> = (0..60).map(|n| (format!("Chapter {n}"), if n == 57 { long.as_str() } else { apart })).collect();
+        place.book("Many", "en", &many.iter().map(|(name, words)| (name.as_str(), *words)).collect::<Vec<_>>());
+        texts.library_changed();
+        texts.wait();
+        let places = texts.places_of(place.id("Many"), "the island of gont ").unwrap();
+        assert_eq!(places.len(), MOST_PLACES);
+        assert!(places.windows(2).all(|two| two[0].part < two[1].part));
+        assert_eq!(places.iter().filter(|place| place.found == "the island of Gont").map(|place| place.part).collect::<Vec<_>>(), [57]);
+    }
+
+    #[test]
+    fn a_sentence_is_found_over_the_end_of_a_line() {
+        let place = Place::new("lines");
+        // the page of the maintainer's own file, as calibre and Kobo write it
+        let page = r#"<span class="bold"><span class="koboSpan" id="kobo.1.1">THE BLAST OF LASERS</span></span><br class="calibre2"/><span class="calibre1"><span class="koboSpan" id="kobo.1.2">FILLS EVERY PAGE,</span></span>"#;
+        place.book("Lasers", "en", &[("One", page)]);
+        let texts = place.made();
+        let found = texts.find(&question("THE BLAST OF LASERS FILLS EVERY"), 0).unwrap();
+        assert_eq!(found.total, 1);
+        assert_eq!(found.books[0].places[0].found, "THE BLAST OF LASERS FILLS EVERY");
     }
 
     #[test]
@@ -1934,7 +2053,9 @@ mod tests {
         place.book("The Lamp", "en", &[("One", "a harbour")]);
         drop(place.made());
         let conn = Connection::open(text_index_path(&place.data)).unwrap();
-        conn.execute("UPDATE meta SET value = '0' WHERE key = 'version'", []).unwrap();
+        // (the first version's: it holds words stuck together at the end of a line)
+        conn.execute("UPDATE meta SET value = '1' WHERE key = 'version'", []).unwrap();
+        conn.execute("DELETE FROM text", []).unwrap();
         drop(conn);
         let open = || {
             let texts = place.texts();

@@ -365,15 +365,49 @@ pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// A chapter's HTML → its text, one line per paragraph.
+/// A chapter's HTML → its text, one line per paragraph. Two words the page shows apart are apart,
+/// whatever parts them: the end of a line, of a paragraph, of a cell, or the beginning of one. (The
+/// reader's own search knows the same marks: `text-walker.js`.)
 pub(crate) fn plain(html: &str) -> String {
+    unmarked(html, &[], &[])
+}
+
+/// The marks of a paragraph: each ends a line.
+const PARAGRAPHS: [&str; 12] = ["p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "title"];
+/// The others that stand on lines of their own; the last two are the FictionBook's.
+const BLOCKS: [&str; 33] = [
+    "address", "article", "aside", "body", "caption", "center", "dd", "details", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "hr", "html", "legend", "main",
+    "mbp:pagebreak", "nav", "ol", "pre", "section", "summary", "table", "tbody", "tfoot", "thead", "ul", "empty-line", "epigraph",
+];
+
+/// `plain`, for a file that has marks of its own: `paragraphs`, which end a line as those of HTML
+/// do, and `spaces`, which stand for a space.
+fn unmarked(html: &str, paragraphs: &[&str], spaces: &[&str]) -> String {
     static DROPPED: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?is)<(head|script|style)\b.*?</(head|script|style)>").expect("regex"));
-    static BREAKS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)<br\s*/?>|</(p|div|li|tr|h[1-6]|blockquote|title)>").expect("regex"));
     static TAGS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?s)<[^>]+>").expect("regex"));
     let text = DROPPED.replace_all(html, "");
-    let text = BREAKS.replace_all(&text, "\n");
-    let text = TAGS.replace_all(&text, "");
-    html_escape::decode_html_entities(&text).into_owned()
+    let mut out = String::with_capacity(text.len() / 2);
+    let mut read = 0;
+    for mark in TAGS.find_iter(&text) {
+        out.push_str(&text[read..mark.start()]);
+        read = mark.end();
+        let inside = &text[mark.start() + 1..mark.end() - 1];
+        let (closes, inside) = inside.strip_prefix('/').map_or((false, inside), |inside| (true, inside));
+        let name = inside.split(|c: char| c.is_ascii_whitespace() || c == '/').next().unwrap_or("");
+        let among = |names: &[&str]| names.iter().any(|known| known.eq_ignore_ascii_case(name));
+        let paragraph = among(&PARAGRAPHS) || among(paragraphs);
+        // (words that nothing parts yet; a file that has lines of its own gets none more)
+        let touching = out.ends_with(|c: char| !c.is_whitespace());
+        if (closes && paragraph) || (!closes && among(&["br"])) {
+            out.push('\n');
+        } else if touching && (among(spaces) || among(&["td", "th"])) {
+            out.push(' ');
+        } else if touching && (paragraph || among(&["br"]) || among(&BLOCKS)) {
+            out.push('\n');
+        }
+    }
+    out.push_str(&text[read..]);
+    html_escape::decode_html_entities(&out).into_owned()
 }
 
 /// The formats whose text can be read, the surest first: EPUB, then the Kindle formats, then
@@ -659,6 +693,34 @@ pub(crate) mod tests {
         let mut files = vec![("META-INF/container.xml", container), ("content.opf", opf.as_str())];
         files.extend(names.iter().map(String::as_str).zip(chapters.iter().map(String::as_str)));
         zip_of(path, &files);
+    }
+
+    #[test]
+    fn two_words_a_page_shows_apart_are_not_made_one() {
+        let words = |html: &str| plain(html).split_whitespace().map(str::to_string).collect::<Vec<_>>().join(" ");
+        // the end of a line, however it is written
+        for end in ["<br>", "<br/>", "<br />", "<BR>", r#"<br class="calibre2"/>"#, "<br clear=\"all\">", "<br\nclass='x' />", "<br></br>", "<hr/>", r#"<hr class="x"/>"#] {
+            assert_eq!(words(&format!("<p>LASERS{end}FILLS</p>")), "LASERS FILLS", "{end}");
+            assert_eq!(words(&format!("<p><b>LASERS</b>{end}<i>FILLS</i></p>")), "LASERS FILLS", "{end}");
+        }
+        // the end of a block, and the beginning of one that nothing ended
+        for block in
+            ["p", "div", "li", "h1", "blockquote", "td", "th", "dt", "dd", "center", "section", "article", "aside", "header", "footer", "figcaption", "caption", "pre", "address", "ul", "table"]
+        {
+            assert_eq!(words(&format!(r#"<{block} class="a">One</{block}><{block}>Two</{block}>"#)), "One Two", "{block}");
+            assert_eq!(words(&format!("One<{block}>Two</{block}>Three")), "One Two Three", "{block}");
+            assert_eq!(words(&format!("<{block}>One<{block} id='b'>Two")), "One Two", "{block}");
+        }
+        assert_eq!(words("One<mbp:pagebreak/>Two"), "One Two");
+        // what only dresses a word does not cut it
+        for mark in ["b", "i", "span", "a", "sup", "small", "font", "em"] {
+            assert_eq!(words(&format!("<p>La<{mark} class='x'>ser</{mark}>s</p>")), "Lasers", "{mark}");
+        }
+        assert_eq!(words("<p>La<!-- a note -->ser</p>"), "Laser");
+        // the lines are those they were: one a paragraph, and none more where the file has its own
+        assert_eq!(plain("<body>\n<p>One <b>a</b>.</p>\n<p>Two.</p>\n</body>"), "\nOne a.\n\nTwo.\n\n");
+        assert_eq!(plain("<div><p>One.</p><p>Two.</p></div>"), "One.\nTwo.\n\n");
+        assert_eq!(plain("<tr><td>One</td><td>two</td></tr>"), "One two \n");
     }
 
     #[test]

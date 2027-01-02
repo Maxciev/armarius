@@ -98,7 +98,7 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 - **Up to twenty books read again after a change leave the state "ready"**, with no event but the last one; more, and it is "making" again. An event also comes each time the state changes.
 - **`guessBytes` and `guessSeconds` are 0 when the index is on**; `done`, `bytes` and `failed` are 0 when it is off.
 - **The places of `text_find` come best first, those of `text_places` in the book's order.**
-- **`before`, `match` and `after` read as in the book** when put end to end, some 80 characters on each side, cut between two words. `match` is the first of the words there (or the whole phrase). **All three are empty** when the file is not there now or no longer holds the words: the place is still named, and opens.
+- **`before`, `match` and `after` read as in the book** when put end to end, some 80 characters on each side, cut between two words. `match` is the first of the words there, or the whole phrase (since 2027-01-02, all the words typed where they follow each other: “A sentence typed”, below). **All three are empty** when the file is not there now or no longer holds the words: the place is still named, and opens.
 - **`part`** is the number of the part among those of the file that hold words, from 0. **`name`** is the table of contents' name, else the chapter's own heading, else the name of the part before it; null for a format that does not cut itself (PDF, TXT, RTF, DOCX, ODT). **`href`** is the path in the archive; a `%` of the file's own name is written `%25`.
 - **`corrected`** is about words found in no book: at most two of a question, each looked for as the three nearest words of the books that begin with the same two letters.
 - **A word in more than 20,000 parts is not put in order of relevance**: the books come by how many of their parts hold it.
@@ -117,10 +117,18 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 **The two joined (TX3, 2026-12-29).** The window's types were the Rust's, field for field. What was brought together:
 
 - **The box is sent with its last space**, so that a word typed whole is not looked for as the beginning of others; the space is not shown in "12 books contain…".
-- **`find` is `match`**, the words as they are in the book, not as they were typed: a word half typed, or one with a wrong letter, is not there. None is handed over when `match` is empty. The reader's search (RD2) opens with them and goes to the first of them from the place on: the one the page showed.
+- **`find` is `match`** (but for words that do not follow each other, since 2027-01-02), the words as they are in the book, not as they were typed: a word half typed, or one with a wrong letter, is not there. None is handed over when `match` is empty. The reader's search (RD2) opens with them and goes to the first of them from the place on: the one the page showed.
 - **A place asked for is looked at, not read.** The page where the book was left stays the one kept, in the reader's memory and on the card, until ten pages in a row have been turned forward, or ten heights of the window in a chapter scrolled (what already counts as reading, `TURNS_TO_COUNT`; going from one place found to the next turns none), or the reader has come back to the page left: "Back to where I was" leads there, for a book already open and for one that was not. A book never opened is not begun by it. A book closed to make room for others while it is looked at comes back at the place looked at. This holds for every place asked through `readBook`, whoever asks.
 - **An address is asked only of the file it was found in**: opened in another of its formats, the book goes to `fraction`.
 - **The Library's line still asks a whole `text_find` for its total.** At 10,000 books a word answers in 26 ms, 400 ms after the last key: a question that only counts would spare nothing one can see.
+
+**A sentence typed (M-TX2b, 2027-01-02).** No name and no type of the contract changed, nor which books and parts are found.
+
+- **Words that follow each other in the text, in the order typed, are one place**: `match` is all of them, wherever in the part they are. The parts that hold them so come before those that hold the same words apart, within a book and among the books; then the order is the one there was. `text_places` stays in the book's order, and such a part is never among those left out after fifty.
+- **Signs and the ends of lines between the words do not count**, as in a phrase between quotes. The last word may be only begun; a word found in no book is looked for as its nearest ones there too.
+- **The reader is given `match` when it holds every word asked.** Otherwise (the words are in the part, but apart) `match` is still the first of them, and the reader is given the passage's own words: six, from that one on, or before it at the end of a part (`toFind`, `textSearch.ts`). One common word alone is no longer looked for through the book.
+- **Two words the page shows apart are two words**, in the index (`plain`, `bookfile.rs`) and in the reader's search (`text-walker.js`): the end of a line however its mark is written (`<br class="…"/>`), of a paragraph, a title, a cell, a list's line, a section, or the beginning of one. `w:br`, `w:tab`, `text:s` and `text:tab` too, whatever they say besides.
+- **The index is of version 2**: one made before is made again whole, by itself, when Armarius opens.
 
 **Books found in others (TX4, 2026-12-29).** `names` and the reason `"sameText"` are as written. What was left open:
 

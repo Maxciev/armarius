@@ -394,6 +394,7 @@ fn measure_text(library_dir: &Path, data: &Path, new: bool, runs: usize, ceiling
     let longest = english[english.len() / 2].iter().max_by_key(|part| part.text.len()).expect("a part");
     let line = words_of(&longest.text);
     let phrase = line[100..103].join(" ");
+    let sentence = line[100..105].join(" ");
     let mut wrong: Vec<char> = middle.chars().collect();
     wrong[3] = if wrong[3] == 'q' { 'x' } else { 'q' };
     let wrong: String = wrong.into_iter().collect();
@@ -411,6 +412,9 @@ fn measure_text(library_dir: &Path, data: &Path, new: bool, runs: usize, ceiling
         ("", format!("Two words (`{middle} {other}`)"), plain(format!("{middle} {other} "))),
         ("", format!("Two words, one in most books (`{common} {middle}`)"), plain(format!("{common} {middle} "))),
         ("", format!("A phrase (`\"{phrase}\"`)"), plain(format!("\"{phrase}\""))),
+        ("", format!("The same words, without quotes (`{phrase}`)"), plain(format!("{phrase} "))),
+        ("", format!("Five words that follow each other, without quotes (`{sentence}`)"), plain(format!("{sentence} "))),
+        ("", format!("The two most common, without quotes (`{the} {of}`)"), plain(format!("{the} {of} "))),
         ("", format!("A word with a wrong letter (`{wrong}`)"), plain(format!("{wrong} "))),
         ("", format!("One word, the French books alone (`{middle}`)"), TextQuestion { filters: french, ..plain(format!("{middle} ")) }),
         ("", format!("The second page (`{common}`)"), TextQuestion { cursor: Some("25".into()), ..plain(format!("{common} ")) }),
