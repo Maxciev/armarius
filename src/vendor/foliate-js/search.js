@@ -30,11 +30,9 @@ const makeExcerpt = (strs, { startIndex, startOffset, endIndex, endOffset }) => 
     const end = strs[endIndex]
     // Armarius: the pieces compared and cut by their number (two pieces of the same words were
     // taken for one, and those between them were left out)
-    const match = startIndex === endIndex
-        ? start.slice(startOffset, endOffset)
-        : start.slice(startOffset)
-            + strs.slice(startIndex + 1, endIndex).join('')
-            + end.slice(0, endOffset)
+    let match = start.slice(startOffset, startIndex === endIndex ? endOffset : undefined)
+    for (let i = startIndex + 1; i <= endIndex; i++)
+        match += (strs.apart?.(i) ? ' ' : '') + (i === endIndex ? end.slice(0, endOffset) : strs[i])
     const trimmedStart = normalizeWhitespace(textBefore(strs, startIndex, startOffset)).trimStart()
     const trimmedEnd = normalizeWhitespace(textAfter(strs, endIndex, endOffset)).trimEnd()
     const ellipsisPre = trimmedStart.length < CONTEXT_LENGTH ? '' : '…'
@@ -95,6 +93,9 @@ const segmenterSearch = function* (strs, query, options = {}) {
                 // move on to the next string
                 strIndex++
                 if (strIndex < strs.length) {
+                    // Armarius: two words of two lines, or of two paragraphs, are not one word
+                    if (strs.apart?.(strIndex) && !/\s/u.test(substrArr[substrArr.length - 1]?.segment))
+                        substrArr.push({ strIndex, index: 0, segment: ' ' })
                     segments = segmenter.segment(strs[strIndex])[Symbol.iterator]()
                     continue
                 } else break main
