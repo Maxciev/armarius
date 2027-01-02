@@ -51,6 +51,12 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
 - [x] **C15 [S]** Terminal clair et Grimoire regardés image par image. **Fait le 31 décembre**, sur `8db0f2fe` : 88 étapes et 187 à 197 images par passage, aux deux tailles. Tout se lit ; ce qui cloche attend votre mot en C25 (Terminal clair) et C26 (Grimoire, qui n'a pas été redessiné).
 - [x] **C8 [S]** `window-run time` et `memory` à 1 000 et 100 000 livres, contre la 0.9.3, en une série. **Fait le 1er janvier 2027**, sur `main` à `8db0f2fe`, en thème clair : chaque budget que ces deux mesures regardent tient aux deux tailles (à 100 000 livres : les couvertures en 0,93 s pour 1,5 ; une lettre en 43 ms pour 200 ; 584 Mo au repos pour 700). Le démarrage est un peu plus lent que celui de la 0.9.3 (0,82 → 0,93 s) : les notes ne disent pas « plus rapide ». **À refaire sur le commit gelé** s'il diffère par ce qui pèse sur ces mesures. Le détail et ce qui n'a pas été essayé : journal, « `main` against 0.9.3: the times and the memory ».
 - [x] **C21 [S]** Le plafond `tags-page-word` du Mac (1,2 ms), dépassé environ une fois sur cinq. **Corrigé le 1er janvier** : la page des étiquettes confiait ses noms, même six, à tous les fils du processeur, et les réveiller prend 4 ms sur un Mac occupé. Elle travaille maintenant sur un seul fil : sur les Mac de GitHub, aucun dépassement sur 1 200 mesures, pour 47 avant. Le plafond n'a pas bougé.
+- [x] **C20 [M]** **À décider.** Le README cesse-t-il de dire « Early access » (accès anticipé) le jour où la 1.0 sort ? **Recommandé :** oui pour Windows et le Mac, où quelqu'un d'autre que vous l'a utilisée une semaine ; Linux reste « à l'essai ». Ce que cela coûte : la 1.0 sort avec deux testeurs, et le passage le dit juste en dessous. **Si oui :** la session du gel colle le passage de C17 tel quel. **Si non :** elle garde la ligne « Early access » au-dessus et retire une phrase du passage.
+  - **Répondu par le mainteneur le 2 janvier 2027 : oui**, comme recommandé. La session du gel colle le passage de C17.
+- [x] **C25 [M]** **À décider.** (Même tournée, Terminal clair) Les cartes reçoivent-elles un filet autour d'elles ? À voir : `D:\Armarius\work\c7-tournee\printout-1280x820\18-liseuse.png` : le fond des cartes est presque celui de la bande verte du papier, et « Sur la liseuse » et « Livres à envoyer » se fondent en une seule. **Recommandé :** oui, un filet d'un point, de la couleur de celui des boutons ; le papier ne change pas. **Si oui :** une session le fait et vous montre les planches avant la fusion. **Si non :** rien à faire, tout se lit.
+  - **Répondu par le mainteneur le 2 janvier 2027 : oui.** À faire : C25b.
+- [x] **C26 [M]** **À décider.** (Même tournée, Grimoire, qui vous attend depuis l'audit du design) Les boutons secondaires de Grimoire reçoivent-ils un bord, comme ceux des autres thèmes ? À voir : `D:\Armarius\work\c7-tournee\grimoire-900x600\05-book.png` (« Marquer comme non lu », « Envoyer sur Kobo », « Modifier » : des mots en gras, sans rien qui dise bouton, alors qu'un bouton éteint, lui, a un fond) et `08-series-one.png` (la lune passe à travers « 1956 · Fichesoull », et le filtre choisi, « Tous », ne se distingue pas). **Recommandé :** oui pour ces trois points, et rien d'autre du thème : c'est le seul où l'on ne reconnaît pas un bouton. **Si oui :** une session les corrige et vous montre les planches avant la fusion. **Si non :** Grimoire sort ainsi, ou vous dites s'il faut l'ôter de la 1.0.
+  - **Répondu par le mainteneur le 2 janvier 2027 : oui, ces trois points seulement.** À faire : C26b.
 
 ## D. À la main sous Windows, sur l'installateur de la candidate
 
@@ -86,6 +92,26 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
   1. Dans l'inscription d'Armarius chez Hardcover (celle du 27 novembre, au nom d'« Armarium »), ajoutez les droits `read:library` et `write:library`.
   2. Dites-le à une session : elle les ajoute alors à `SCOPE` (`src-tauri/src/hardcover_auth.rs`). **Dans cet ordre seulement** : demandés avant d'être accordés, ils casseraient la connexion de tout le monde.
   - **Bon si :** les deux droits paraissent dans l'inscription. D'ici là, seule une clé personnelle ouvre les étagères (F26).
+- [x] **F11 [M]** **Les mots de Paramètres › « Partage ».** Sans rien activer.
+  1. Lisez la page, surtout l'avertissement (« Pour la maison seulement, jamais pour Internet. Ce qui passe n'est pas chiffré… »).
+  - **Bon si :** quelqu'un qui ne connaît pas le sujet comprendrait ce qu'il risque et ce qu'il donne. Sinon : la phrase à changer.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **F19 [M]** **Un vrai export de Goodreads, un vrai de The StoryGraph** (les vôtres ou ceux d'un testeur).
+  1. Paramètres › « Ma bibliothèque » › « Reprendre vos lectures ». Suivez le chemin que la fenêtre indique pour demander le fichier sur chaque site : est-ce le bon ?
+  2. Donnez le fichier. Lisez ce qu'Armarius propose **avant** d'accepter : les jours de fin, les livres abandonnés, les demi-étoiles.
+  3. Acceptez, regardez deux fiches, puis Ctrl+Z.
+  - **Bon si :** le chemin est juste, les propositions aussi, et Ctrl+Z remet les fiches comme avant.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **F17 [M]** **Surlignages, notes et marque-pages.**
+  1. Ouvrez un vrai EPUB. Sélectionnez un passage : surlignez-le en jaune ; quatre autres passages dans les quatre autres couleurs.
+  2. « Affichage » : passez par les trois papiers. Les cinq couleurs se lisent-elles sur chacun ?
+  3. Sélectionnez un passage, « Note » : écrivez deux lignes. Ctrl+B met un marque-page. Ctrl+Maj+N montre la liste.
+  4. Retirez un surlignage, puis « Annuler » sur le message : il revient.
+  5. Fermez le livre, rouvrez-le : tout y est.
+  6. Si le livre a un autre format (ligne « Fichier à lire » de sa fiche, O5), ouvrez-le dans cet autre format : les passages y sont-ils retrouvés, ou dits « Introuvable dans ce fichier » ?
+  7. Un PDF : « Note sur cette page », fermez, rouvrez.
+  - **Bon si :** rien ne se perd entre deux ouvertures, et l'autre format retrouve les passages ou dit clairement lesquels il ne retrouve pas.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.** Les surlignages et les notes d'un EPUB se retrouvent dans l'autre format ; une note prise sur une page de PDF n'est pas retrouvée dans l'EPUB du même livre : F17b.
 
 ## G. Les livres envoyés par courrier
 
@@ -116,6 +142,10 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
 - [x] **K8 [S]** **Fait le 31 décembre.** Après la réponse de Google (K5) : « mail » devient « e-mail » dans l'anglais de la fenêtre (« By mail », « Send by mail to… », « mail address »), comme sur le site. Pas avant : le texte envoyé à Google cite « Send by mail to my Kindle », et la vidéo le montre.
 - [x] **K9 [M]** (fait le 31 décembre, à la demande du mainteneur ; journal, « The work folders ») Les dossiers de build Rust (`src-tauri/target`) que le ménage du 30 décembre a laissés, à vider ou à garder (journal, « The Rust build folders ») : ceux des quatre sessions alors en cours (`nw1-server-rust` 112 Go, `of1-fields-rust` 42 Go, `suspicious-haibt` 31 Go, `tx2-text-window` 24 Go), à vider par `cargo clean -p armarius` une fois leur pull request fusionnée ; `angry-dubinsky` et `vigilant-meitner` (62 Go à eux deux), compilés le 30 au matin sans session connue ; `D:\Armarius\work\night\src` (47 Go), dont le dossier `release` sert à préparer le build d'essai suivant ; `D:\Armarius\work\s41` (7 Go). Ce qu'ils sont devenus : ceux des sessions sont partis avec leurs dossiers de travail, une fois les sessions archivées ; celui du build d'essai garde son `release` (4 Go) et perd son `debug` (42 Go) ; ceux de `work\s41`, `work\s40` et `work\s34` sont supprimés.
 - [x] **K14 [M]** **Oui, dit le 31 décembre** : au rangement, Armarius demandera Wikidata en ligne pour un livre qui n'est pas en anglais et qu'aucune autre source n'a mis dans une série. Après la 1.0, et sans fichier de Wikidata ni de Wikipédia sur armarius.app. Une session l'écrira (feuille de route, « Missing books, buying, organizing ») : la règle qui écarte les collections d'éditeur (5 séries fausses sur 18 à l'essai), et son essai sur de vrais livres en portugais ; le titre original n'est pas pris à Wikidata (11 donnés par lui seul, 11 faux). (Journal, « Wikidata and Wikipedia as a file on armarius.app ».)
+- [x] **K12 [M]** **À décider.** Une tâche planifiée lance-t-elle, chaque lundi matin sur votre ordinateur, une session qui lit `node scripts/scorecard.mjs` et corrige le test en cause quand `main` a tourné au rouge par `checks`, ou qu'un passage a dû être relancé ? **Recommandé :** oui, chaque semaine et non chaque jour : du 7 au 31 décembre, `main` a tourné au rouge 8 fois, dont 3 par `checks` (4 par le Mac, 1 par Linux), et 7 passages ont été relancés ; une session par jour n'aurait le plus souvent rien à faire. **Si oui :** une session crée la tâche (elle tourne sur votre abonnement) et sa consigne : regarder d'abord si une pull request ouverte corrige déjà la faute, puis écrire le test qui échoue avant le correctif, jamais un test relancé jusqu'à ce qu'il passe. **Si non :** le tableau de bord reste lancé à la main. (Repris de la méthode de gstack avec Capy ; journal, « What was taken from gstack's way with Capy ».)
+  - **Répondu par le mainteneur le 2 janvier 2027 : oui**, chaque semaine. La tâche est créée le même jour dans les tâches planifiées de l'application : `armarius-main-au-rouge`, « Armarius : ce qui a fait rougir main (le lundi) », le lundi vers 8 h 40, en mode Auto, sur le modèle par défaut. Elle travaille dans un dossier à elle, ouvre une pull request par faute et rend un bilan de vingt lignes. Son premier passage, le 4 janvier, n'a pas encore eu lieu.
+- [x] **K13 [M]** **À décider.** Les cinq prochains changements que `risk.mjs` nomme sont-ils lus aussi par Codex (OpenAI), pour compter ce qu'un modèle d'une autre famille trouve que `risk-reviewer` ne trouve pas ? **Recommandé :** oui, comme un essai de cinq lectures et pas encore comme une règle : aujourd'hui Claude relit Claude, et rien n'a montré ici qu'un autre modèle trouve davantage. Le dépôt est public : rien n'y part qui ne se lise déjà. **Si oui :** vous vérifiez que Codex est connecté à votre compte (`codex login`, dans un terminal ; il est installé, sa connexion n'a pas été regardée) ; chaque session concernée note dans sa pull request ce que chacun des deux a trouvé ; après cinq, une session écrit le compte dans le journal et propose la règle, ou son abandon. **Si non :** rien ne change. (Même origine que K12.)
+  - **Répondu par le mainteneur le 2 janvier 2027 : pas encore**, un second abonnement, à une autre IA, étant prévu bientôt. Rien ne change d'ici là ; la question se reposera avec cet abonnement.
 
 ## M. Les six chantiers
 
@@ -131,6 +161,45 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
 - [x] **M-DE1 [S]** Avant la prochaine version publiée, avec M-IT1 : les pages de confidentialité du site nomment aussi la Deutsche Nationalbibliothek (services.dnb.de), interrogée pour les livres en allemand seulement : elle reçoit le titre, le nom de famille de l'auteur et l'ISBN, par une liaison chiffrée. **Fait le 31 décembre** : `armarius-site`, pull request 22, dans les sept langues, d'après le code de `main` à `8db0f2fe` (`dnb.rs`). En ligne avec L4.
 - [x] **M-ES2 [S]** Avant la prochaine version publiée, avec M-IT1 et M-DE1 : les pages de confidentialité du site nomment aussi la Biblioteca Nacional de España (catalogo.bne.es), interrogée pour les livres en espagnol seulement : elle reçoit le titre, un ou deux noms de l'auteur et l'ISBN, par une liaison chiffrée. **Fait le 31 décembre** : `armarius-site`, pull request 22, dans les sept langues, d'après le code de `main` à `8db0f2fe` (`bne.rs`) ; si M-ES1 fait retirer la BNE, sa ligne est à ôter des sept pages. En ligne avec L4.
 - [x] **M-PL1 [S]** Avant la prochaine version publiée, avec M-IT1 : les pages de confidentialité du site nomment aussi la Biblioteka Narodowa (data.bn.org.pl), interrogée pour les livres en polonais seulement : elle reçoit le titre, le nom de famille de l'auteur et, quand le titre ne suffit pas, l'ISBN, par une liaison chiffrée. **Fait le 31 décembre** : `armarius-site`, pull request 22, dans les sept langues, d'après le code de `main` à `8db0f2fe` (`bn_pl.rs`). En ligne avec L4.
+- [x] **M-TX2 [M]** **« Dans le texte », sur votre bibliothèque** (l'index est fait : F14).
+  1. Avant : ouvrez un livre lu il y a longtemps, notez la page où il s'ouvre, fermez-le.
+  2. Page « Dans le texte » : tapez deux mots dont vous savez qu'ils sont dans ce livre. Cliquez le passage trouvé : le lecteur s'ouvre dessus.
+  3. Fermez le lecteur, rouvrez le livre depuis sa fiche.
+  4. Refaites 2 avec un passage trouvé dans un PDF, puis dans un AZW3.
+  - **Bon si :** le passage est le bon dans les trois formats, et à l'étape 3 le livre s'ouvre à la page notée à l'étape 1, pas au passage trouvé.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon dans l'ensemble**, dans les trois formats. Deux ou trois mots se trouvent bien, une longue phrase moins, et le lecteur ne montre que son premier mot : M-TX2b.
+- [x] **M-TX4 [M]** **« Livres contenus dans d'autres ».**
+  1. « À organiser » › « Livres contenus dans d'autres » › « Comparer le texte de mes livres ». Attendez la fin.
+  2. Pour trois recueils ou intégrales de la liste : les parties nommées sont-elles bien dans le livre ?
+  3. Dans « Doublons », ceux dont la raison est « Même texte » : ouvrez les deux livres de deux ou trois paires. Ne fusionnez rien.
+  - **Bon si :** les parties sont les bonnes et les « Même texte » sont vraiment le même livre. Sinon : la paire qui est fausse.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **M-RD5 [M]** **Un mot cherché dans le Wiktionnaire** (jamais interrogé pour de vrai).
+  1. Paramètres › « Sources » › « Dictionnaire » : activez « Chercher les mots dans le Wiktionnaire ».
+  2. Dans un livre français, sélectionnez un mot peu courant : « Définir ».
+  3. Puis un mot conjugué ou au pluriel. Puis un mot dans un livre anglais.
+  - **Bon si :** les sens viennent en quelques secondes et sont ceux du mot, dans la langue du livre.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **M-RD6 [M]** **Un livre lu en défilement.**
+  1. Dans le lecteur : « Affichage » › « Pages » › « En défilement ».
+  2. À la molette, allez jusqu'à la fin d'un chapitre, puis un cran de plus.
+  3. La même chose au pavé tactile, à deux doigts, d'un geste long.
+  4. « Affichage » : choisissez une de vos polices dans la liste, ou tapez son nom.
+  - **Bon si :** le chapitre suivant ne vient qu'au geste d'après la fin, et jamais un chapitre n'est sauté, même d'un grand geste au pavé tactile ; la police choisie s'applique.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **M-RD7 [M]** **Un livre écouté** (personne n'a encore entendu cette lecture).
+  1. Le son allumé, un de vos livres français : « Lire à voix haute » (Ctrl+Maj+U). Écoutez un chapitre entier.
+  2. Changez la vitesse. Arrêtez, reprenez.
+  3. Un livre anglais : le bouton n'est pas là, et « Affichage » dit pourquoi (ce PC n'a que des voix françaises). Si vous ajoutez une voix anglaise dans les réglages de Windows, il doit paraître.
+  - **Bon si :** la voix est supportable, la vitesse juste, le silence entre deux phrases naturel, et la page suit ce qui est dit. Sur un Mac, la même écoute est à un testeur.
+  - **Essayé par le mainteneur le 2 janvier 2027 : cela marche.** La page suit ce qui est dit, la vitesse, l'arrêt et la reprise aussi ; pour un livre anglais le bouton n'est pas là, et « Affichage » dit pourquoi. **Mais la voix du système est pénible à écouter** : une voix de qualité, gratuite à l'usage, est à étudier (feuille de route, « In the reader »).
+- [x] **M-RD8 [M]** **Une vraie BD, un vrai manga, un PDF agrandi.**
+  1. Une BD : « Affichage » › « Deux pages ». La couverture est seule, puis les pages vont par deux (2–3, 4–5).
+  2. Un manga : « De droite à gauche ». La page de droite est la première.
+  3. La page sur toute la largeur, puis Ctrl et la molette pour agrandir, puis deux doigts écartés sur le pavé tactile. Déplacez la page agrandie.
+  4. Un PDF sur l'écran du portable, agrandi de même.
+  - **Bon si :** les deux pages côte à côte sont les bonnes, le sens du manga est juste, et la page agrandie est nette et se déplace sans à-coup.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon pour les deux pages côte à côte, le sens du manga et le PDF agrandi.** Ctrl et la molette agrandissent ; deux doigts écartés sur le pavé tactile, non ; la page agrandie se déplace au pavé tactile, pas en la tirant à la souris : M-RD8b.
 
 ## N. L'audit du design (30 décembre)
 
@@ -138,3 +207,56 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
 - [x] **N3 [S]** La couverture qui voyage vers la fiche (H4) : chronométrée le 30 décembre dans la fenêtre de publication, dix départs de chaque côté. Le titre est dessiné à 39,7 ms, pour 41,1 ms avant : elle reste.
 - [x] **N9 [M]** Omarchy, la ligne sous le titre d'une couverture : votre choix du 31 décembre, sur images, est de garder 13 px en resserrant les lettres. C'est fait : 185 lignes coupées sur 480 dans l'aperçu, pour 455.
 - [x] **N10 [S]** Les autres restes des lots : faits le 31 décembre (le formulaire d'un livre, les poignées du tableau, la petite fenêtre, le chêne clair, le texte à copier, la barre de sélection). Vus dans l'aperçu seulement.
+- [x] **N2 [M]** **Les boutons, le petit texte et la couverture entière** (lots B et C8 de l'audit du design, vus par vous sur dix planches d'images le 30 décembre, pas dans la fenêtre).
+  1. Le mur, en couvertures : cherchez un livre dont la couverture n'a pas la forme habituelle (une BD large, un livre carré). Elle se voit en entier, sans être rognée.
+  2. La fiche d'un livre, puis la barre qui vient quand vous cochez deux livres, puis Paramètres : ce qui se clique a un fond ou un bord qui le dit ; un bouton qui ne peut pas servir est plus pâle, sans bord.
+  3. Le petit texte (la ligne sous les titres du mur, le tableau, la fiche) se lit sans effort sur votre écran, en français.
+  - **Bon si :** rien ne vous arrête. Sinon : quelle page, quel bouton.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.** À noter : autour d'une couverture plus petite que les autres, le cadre de ce qui se clique garde la forme d'une case ordinaire ; il devrait suivre la forme du livre (N2b).
+- [x] **N5 [M]** **La plus petite fenêtre, puis l'interface à 130 %** (lot D).
+  1. Réduisez la fenêtre à la main jusqu'à ce qu'elle refuse d'aller plus loin (400 par 300 points).
+  2. Ouvrez un livre et revenez ; passez des couvertures au tableau ; cherchez un mot.
+  3. Paramètres › « Taille de l'interface » : 130 %. Refaites l'étape 2 dans une fenêtre de taille moyenne.
+  - **Bon si :** rien ne bouge sous la souris au moment où vous cliquez (le titre, le bouton que vous venez de presser), et « ⋯ » et « + », qui remplacent « Grouper par » et « Ajouter des livres… » quand la place manque, se comprennent sans explication.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **N8 [M]** **Le mouvement** (lot H).
+  1. Depuis le mur, ouvrez dix livres à la souris, puis dix avec les flèches et Entrée.
+  2. Cochez deux livres : la barre des livres choisis arrive par le bas. Décochez : elle s'en va.
+  3. Ouvrez un dialogue (« Modifier » sur une fiche) et fermez-le ; provoquez un message (marquez un livre lu).
+  - **Bon si :** la couverture part bien de sa place sur le mur vers la fiche, la barre, le dialogue et le message arrivent et s'en vont en fondu, et le tout vous plaît encore à la dixième fois. Sinon : trop lent, trop vif, ou gênant, et où.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **N11 [M]** **Trois restes de l'audit du design.**
+  1. Modifiez un livre, tapez un mot dans un champ, puis cliquez « Auteurs » dans le menu sans enregistrer : Armarius demande-t-il quoi faire de ce que vous avez tapé ?
+  2. Le thème de la bibliothèque en chêne clair, le mur : les noms des séries sont plus foncés qu'avant, l'ombre du montant gauche plus légère.
+  3. Thème Omarchy, le mur : la ligne sous chaque titre a ses lettres resserrées.
+  - **Bon si :** la question vient ; les deux thèmes vous plaisent et se lisent.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+
+## O. Entré depuis le 28 décembre, sans ligne jusqu'ici
+
+- [x] **O8 [M]** **Les cases qui se complètent.**
+  1. Sur la fiche d'un livre, « Modifier » : dans la case de la série, tapez les trois premières lettres d'une série que vous avez. La suite est proposée.
+  2. Entrée ou Tab la prend ; Échap la laisse ; un nom plus long se tape par-dessus sans que la proposition s'impose.
+  3. De même un auteur, une étiquette, un éditeur.
+  4. Cochez plusieurs livres, « Modifier les livres choisis » : pareil. Puis dans « À organiser », la colonne « Mon choix ».
+  5. Fermez sans enregistrer.
+  - **Bon si :** la liste vient sans attendre sur votre bibliothèque entière, et ne vous force jamais la main.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **O10 [M]** **« Où l'acheter », avec les vraies réponses d'Apple.**
+  1. Dans « Livres manquants », choisissez un tome en français qui vous manque : « Où l'acheter ».
+  2. Puis un tome en anglais.
+  - **Bon si :** pour le livre français, deux lignes, « Apple Books (FR) » puis « Apple Books (US) », chacune avec son prix ; pour le livre anglais, « Apple Books » seul, sans pays.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.** Cultura vient en premier pour le livre français. Sa question : puisque le prix d'Apple est montré, peut-on montrer celui des autres boutiques ? Aujourd'hui non : Apple est la seule à donner ses prix par un service ouvert (`src-tauri/src/stores.rs`) ; les autres lignes sont des liens vers la recherche de chaque boutique, à qui Armarius ne demande rien.
+- [x] **O12 [M]** **Le Narrateur et un thème de contraste, de nouveau** (E5 a été coché avant le lot E, qui a changé les noms dits, l'ordre du clavier et les contours).
+  1. Ctrl+Windows+Entrée lance le Narrateur. Avec Tab et les flèches seulement, parcourez cinq pages : le mur, la fiche d'un livre, « À organiser », Paramètres, le lecteur.
+  2. Ctrl+Windows+Entrée l'arrête. Puis Paramètres de Windows › Accessibilité › Thèmes de contraste : choisissez-en un, « Appliquer », et revoyez les cinq pages. Remettez « Aucun » ensuite.
+  - **Bon si :** chaque bouton est dit par son nom (jamais « bouton » seul), l'ordre suit la page, on sort du lecteur au clavier ; sous le thème de contraste, chaque bouton et chaque case a son contour, et rien n'est illisible.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **O5 [M]** **Le fichier à lire, choisi sur la fiche.**
+  1. La fiche d'un livre qui a un EPUB et un PDF : sous « Lire », une ligne « Fichier à lire : EPUB ». Choisissez le PDF.
+  2. Lisez quelques pages, fermez, rouvrez : il s'ouvre dans le PDF, à la page quittée.
+  3. Choisissez de nouveau l'EPUB, ouvrez.
+  4. La fiche d'un livre d'un seul fichier.
+  - **Bon si :** à l'étape 3 l'EPUB s'ouvre à la même part du livre que le PDF quitté ; à l'étape 4 la ligne n'existe pas.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+
