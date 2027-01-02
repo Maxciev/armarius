@@ -202,16 +202,18 @@ function sky(bg: string, line: string, light: string): string {
     ],
     "01230 245 46 57",
   );
-  // the moon, from new to full and back
+  // the moon, from new to full and back, down the page's right margin: filled and as large as letters,
+  // it was read through the words it stood behind (until 2027-01-02 a row of them was at the foot)
+  const r = 9;
   for (let k = 0; k < 7; k++) {
-    const x = 520 + k * 62;
-    const y = 930;
+    const x = W - 21;
+    const y = 74 + k * 38;
     const lit = [0, 0.33, 0.66, 1, 0.66, 0.33, 0][k];
-    out += ring(x, y, 17, line, 1.2);
+    out += ring(x, y, r, line, 1.2);
     if (!lit) continue;
-    const bulge = Math.abs(lit - 0.5) * 34;
+    const bulge = Math.abs(lit - 0.5) * 2 * r;
     const right = k <= 3;
-    out += `<path d="M${x} ${y - 17}A17 17 0 0 ${right ? 1 : 0} ${x} ${y + 17}A${n(bulge)} 17 0 0 ${right === lit > 0.5 ? 1 : 0} ${x} ${y - 17}" fill="${line}"/>`;
+    out += `<path d="M${x} ${y - r}A${r} ${r} 0 0 ${right ? 1 : 0} ${x} ${y + r}A${n(bulge)} ${r} 0 0 ${right === lit > 0.5 ? 1 : 0} ${x} ${y - r}" fill="${line}"/>`;
   }
   return out;
 }

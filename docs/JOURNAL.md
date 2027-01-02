@@ -4138,6 +4138,19 @@ Asked by the maintainer once the eight sessions of 31 December had ended: a buil
 
 **Checked**: on disk, the size, `commit.txt` and the SHA-256; the workflow CI on `main` at `6a4cf96` passed; "Mac" had not ended; "Window" did not run on this commit. **Not tried**: the build itself, which no session starts; the two renamed files can go once no relay runs from them.
 
+### Four touches of drawing after the maintainer's trial (2027-01-02)
+
+N2b, C25b, C26b and C24 of the check-list, each shown to the maintainer on a board of before and after, and accepted ("Oui, les quatre") before anything was committed.
+
+- **A cover of another shape on the wall (N2b): the cause written in the check-list was wrong.** `[measured]` the frame drawn under the pointer, on the keyboard and when chosen already followed the cover, in the eight themes. What kept the ordinary shape was what answers the pointer: a button of 140 by 258 for a picture of 140 by 105, lit and opened from the empty part of its place. Now the picture answers, and the words under it from side to side (`05-wall.css`). The row, the tick circle and the ordinary covers have not moved. `[measured]` 0 to 3 % of the empty part still answers, a row of pixels at the picture's edge.
+- **Light terminal (C25b)**: a line of one point round the cards, the colour of the quiet buttons'. The paper is the same. The table of books takes the line too; a series card under the pointer takes the accent.
+- **Grimoire (C26b), three points**: the quiet buttons have an edge and the sky is seen through them; the moon's faces went from the foot of the page, where words stood over them, to its right margin, nearly half as large; the chosen filter has a ring in the accent.
+- **The Grid (C24)**: what stood bare over the scene has the page's own ground, so that a trace stops a little before the letters: titles, quiet buttons, "Back", "See all". On a panel nothing changed. An author, a series, a year, the names under the covers are still crossed here and there: the yes was for buttons and titles. The first cover of a row of the home page was cut at its left because the row cuts what passes its ends; the row now begins 10 points earlier, and the cover stands where it stood.
+
+Each is asked for by what the theme draws (its scene, its cover frame), not by its name: a theme's file that asks for the same scene has the same ground. Light, dark and light oak were compared point by point at the three sizes before the change to The Grid, in English: the same, but for the small picture of Grimoire in Settings, whose moon moved. The rules of The Grid ask for its own scene and its own frame, which those three do not have.
+
+**Not tried:** the real window (WebView2), a real library, and how the wall scrolls with the new rule of N2b: all of it was seen in the preview, on sixty made-up books. At 2,560 by 1,440 and above, Grimoire's moon may come over the edge of the page's content by a few points. The trial in the window is N2c, and asks for a new trial build.
+
 ### What the maintainer tried on 2 January, and what it showed (2027-01-02)
 
 The maintainer went through sitting 2 of the check-list in the trial build, on their own library, and answered five of the seven choices. Good: N2, N5, N8, N11, O8, O10, O12, F11, M-TX2, M-TX4 and F19, and the first three steps of N4 and of F18. Yes to C20, K12, C25 and C26; not yet to K13. The sixteen lines are in the file of done lines, each with what was said. What the trial showed, and what was read in the code the same day:

@@ -382,12 +382,12 @@ h2 {
 :where(:root[data-skin]:not([data-drawn], [data-scene="sky"])) :is(.primary, .secondary) {
   --quiet-under: var(--surface);
 }
-/* (under a drawn sky, Grimoire's, the quiet buttons are left as they were, words alone: that theme waits for the maintainer) */
+/* (under a drawn sky, Grimoire's, a quiet button has its edge and no ground: the sky is seen through
+   it; and a chip turned on has a ring in the page's accent round its edge, whose ink is lost on the night) */
 :root[data-scene="sky"] {
-  --quiet-edge: transparent;
   --quiet-shade: 0%;
   --quiet-shade-over: 7%;
-  --quiet-outset: calc(-1 * var(--space-5));
+  --chip-on-glow: 0 0 0 2px var(--accent);
 }
 
 .link {
