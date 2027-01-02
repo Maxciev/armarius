@@ -36,7 +36,7 @@ export interface TextQuestion {
   cursor: string | null;
 }
 
-/** A place found: a part of a book that holds the words, with those around the first of them. */
+/** A place found: a part of a book that holds the words; `match`: all of them where they follow each other, else the first. */
 export interface TextPlace {
   /** The file the place was read in. */
   format: string;
@@ -79,6 +79,32 @@ const ALONE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Ha
  */
 export function worthAsking(query: string): boolean {
   return pieces(query).some((piece) => !piece.negate && (ALONE.test(piece.value) || piece.value.split(/\s+/).some((word) => (word.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 3)));
+}
+
+const WORD = /[\p{L}\p{N}\p{M}]+/gu;
+const wordsIn = (text: string) => text.match(WORD)?.length ?? 0;
+/** How many words of a passage are enough to find it again, and it alone. */
+const A_PASSAGE = 6;
+
+/**
+ * What the reader looks for to open at a place found: what was marked, as the book writes it. When
+ * the words asked do not follow each other there, only the first of them is marked ("the"): the
+ * reader would find it on every page, so it is given the passage's own words, from that one on.
+ */
+export function toFind({ before, match, after }: TextPlace, query: string): string | undefined {
+  if (!match) return undefined;
+  const wanted = pieces(query).filter((piece) => !piece.negate);
+  if (wordsIn(match) >= wanted.reduce((sum, piece) => sum + wordsIn(piece.value), 0)) return match;
+  let left = A_PASSAGE - wordsIn(match);
+  const segments = (text: string) => [...new Intl.Segmenter(undefined, { granularity: "word" }).segment(text)];
+  /** So many of these words, and the signs between them. */
+  const some = (from: Intl.SegmentData[]) => {
+    const words = from.flatMap(({ isWordLike }, n) => (isWordLike ? [n] : [])).slice(0, Math.max(left, 0));
+    left -= words.length;
+    return from.slice(0, words.length ? words[words.length - 1] + 1 : 0).map(({ segment }) => segment);
+  };
+  const then = some(segments(after)).join("");
+  return some(segments(before).reverse()).reverse().join("") + match + then;
 }
 
 /** True when the library's search asks for a field ("author:lark"), which the text of a book does not know. */

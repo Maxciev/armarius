@@ -408,6 +408,15 @@ mod tests {
         let named: Vec<(Option<&str>, String)> = cut.iter().map(|p| (p.name.as_deref(), p.text.split_whitespace().collect::<Vec<_>>().join(" "))).collect();
         assert_eq!(named, [(Some("One"), "One The keeper.".to_string()), (Some("Two"), "Two The sea.".into()), (Some("Two"), "Still the sea.".into())]);
         assert_eq!(reread(&dir.join("a.azw3"), &[cut[1].reach]), [Some(cut[1].text.clone())]);
+        // a line ended by a mark that has a class
+        let page =
+            r#"<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><p>THE BLAST OF LASERS<br class="calibre1"/>FILLS EVERY PAGE</p></body></html>"#;
+        let mut book = crate::convert::book::Book::default();
+        book.meta.title = "Lasers".into();
+        let href = book.add("p.xhtml", "application/xhtml+xml", page.as_bytes().to_vec());
+        book.spine.push(href);
+        crate::convert::kf8::write(&book, &dir.join("b.azw3")).unwrap();
+        assert_eq!(parts(&dir.join("b.azw3")).unwrap()[0].text.split_whitespace().collect::<Vec<_>>().join(" "), "THE BLAST OF LASERS FILLS EVERY PAGE");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

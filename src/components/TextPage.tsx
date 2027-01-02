@@ -13,7 +13,7 @@ import { useLinesOf, type Lines } from "../lines";
 import { sayFailed } from "../messages";
 import type { KnownReader } from "../readers";
 import { readableFormat, type ReadingStart } from "../reading";
-import { textWords, useTextState, worthAsking, type TextFound, type TextPlace } from "../textSearch";
+import { textWords, toFind, useTextState, worthAsking, type TextFound, type TextPlace } from "../textSearch";
 import type { LibraryPageState } from "../useLibraryPage";
 import { useTextFind } from "../useTextFind";
 import { ActiveFilters, Corrections, FilterPanel } from "./FindControls";
@@ -136,7 +136,7 @@ function FoundBook({ lib, found, book, query, onOpenBook, onRead }: FoundProps) 
         <ul className="text-places" ref={list}>
           {places.map((place) => (
             <li key={`${place.format}:${place.part}`}>
-              <Place place={place} onOpen={opens ? () => onRead(book, { format: place.format, href: place.href ?? undefined, fraction: place.fraction, find: place.match || undefined }) : null} />
+              <Place place={place} onOpen={opens ? () => onRead(book, { format: place.format, href: place.href ?? undefined, fraction: place.fraction, find: toFind(place, query) }) : null} />
             </li>
           ))}
         </ul>
