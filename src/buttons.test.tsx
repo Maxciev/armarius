@@ -82,6 +82,84 @@ describe("a quiet button", () => {
       expect(shade(drawn(quiet, ["background"])), theme).toBe(0);
     }
   });
+
+  it("has an edge under Grimoire's sky too, on the night and on its parchment", () => {
+    applyTheme("grimoire");
+    const night = drawn(button('<button class="secondary">Edit</button>'), ["border"]);
+    const parchment = drawn(button('<div class="panel"><button class="secondary">Edit</button></div>'), ["border"]);
+    for (const edge of [night, parchment]) expect(edge).toMatch(/^1px solid #[0-9a-f]{6}$/);
+    expect(parchment).not.toBe(night);
+  });
+});
+
+describe("over the lit traces of The Grid", () => {
+  const ground = (html: string, asked: string) => {
+    document.body.innerHTML = html;
+    const element = document.querySelector(asked)!;
+    return inForce(element, ["background"]) === null ? null : drawn(element, ["background"]);
+  };
+  const page = (theme: Theme) => {
+    applyTheme(theme);
+    return named(document.documentElement, "--bg")!;
+  };
+  it("a quiet button bare on the page stands on the page's ground, one on a panel on the panel's", () => {
+    const bg = page("lines");
+    for (const layer of ['<main><button class="secondary"></button></main>', '<div class="book-layer"><button class="secondary"></button></div>'])
+      expect(ground(layer, "button")).toBe(`color-mix(in srgb, #eafcff 0%, ${bg})`);
+    for (const box of ["panel", "book-files", "book-summary-part"])
+      expect(ground(`<main><div class="${box}"><button class="secondary"></button></div></main>`, "button"), box).toMatch(/ 0%, transparent\)$/);
+  });
+  const BARE: [string, string, string][] = [
+    ["a page's title", "<main><h1>Home</h1></main>", "h1"],
+    ["a row's title", '<main><div class="home-row-head"><h2>To organize</h2></div></main>', "h2"],
+    ["the way to all of a row", '<main><div class="home-row-head"><button class="link small">See all</button></div></main>', "button"],
+    ["the way back", '<div class="book-layer"><button class="link small">Back</button></div>', "button"],
+  ];
+  it.each(BARE)("%s too, and in no other theme", (_, html, asked) => {
+    const bg = page("lines");
+    expect(ground(html, asked)).toBe(bg);
+    for (const theme of ["light", "dark", "oak", "neon", "tiles", "grimoire"] as Theme[]) {
+      const other = page(theme);
+      expect([null, "none"], theme).toContain(ground(html, asked));
+      expect(ground(html, asked), theme).not.toBe(other);
+    }
+  });
+  it("leaves a panel's title its band", () => {
+    page("lines");
+    expect(ground('<main><section class="panel"><h2>Goals</h2></section></main>', "h2")).toMatch(/^linear-gradient/);
+  });
+  it("gives the frame of a row's first cover its room, the cover where it was", () => {
+    page("lines");
+    document.body.innerHTML = '<main><div class="home-covers"></div></main>';
+    const row = document.querySelector(".home-covers")!;
+    expect(inForce(row, ["margin-inline-start"])).toBe("calc(-1 * var(--space-5))");
+    for (const name of ["padding-inline", "scroll-padding-inline"]) expect(inForce(row, [name]), name).toBe("var(--space-5)");
+  });
+});
+
+describe("a chip turned on", () => {
+  it("has a ring in the page's accent under Grimoire's sky, where its ink is lost", () => {
+    applyTheme("grimoire");
+    const ring = (pressed: boolean) => drawn(button(`<button class="chip" aria-pressed="${pressed}">All</button>`), ["box-shadow"]);
+    expect(ring(true)).toBe(`0 0 0 2px ${named(document.documentElement, "--accent")}`);
+    expect(ring(false)).toBe("none");
+  });
+});
+
+describe("a card", () => {
+  const edge = (name: string) => {
+    document.body.innerHTML = `<main><div class="${name}"></div></main>`;
+    return drawn(document.querySelector(`.${name}`)!, ["border"]);
+  };
+  it("has a line round it on listing paper, the quiet buttons'", () => {
+    applyTheme("printout");
+    const line = `1px solid ${named(document.documentElement, "--line-strong")}`;
+    for (const name of ["panel", "empty", "import-bar", "series-card", "watch-bar", "book-table"]) expect(edge(name), name).toBe(line);
+  });
+  it.each(["light", "dark", "oak", "terminal", "grimoire"] as Theme[])("has none in %s", (theme) => {
+    applyTheme(theme);
+    expect(edge("panel")).toBe("");
+  });
 });
 
 describe("a button turned off", () => {
@@ -220,6 +298,23 @@ describe("a cover on the wall", () => {
     expect(inForce(wide, ["--left-over"])).toBe("calc((1.5 - 1 / var(--shape)) * 100%)");
     cleanup();
     expect(inForce(show(905, 300, 600).cover, ["width"])).toBe("calc(var(--shape) * 150%)");
+  });
+
+  it("answers the pointer where its picture is, not in what is left of its place", () => {
+    for (const [id, w, h] of [
+      [909, 600, 300],
+      [910, 300, 600],
+    ] as const) {
+      const { cover } = show(id, w, h);
+      expect(inForce(cover.closest(".book-card")!, ["pointer-events"])).toBe("none");
+      expect(inForce(cover, ["pointer-events"])).toBe("auto");
+      cleanup();
+    }
+    // (the words under it, from side to side, and the little it rises by)
+    const words = rulesOf(stylesheet()).find((r) => r.selector === ".book-card:has(> .cover[data-shape])::after")!;
+    expect(words.decls).toMatchObject({ inset: "0", "margin-top": "calc(150% - 4px)", "pointer-events": "auto" });
+    // (one that fills its place answers on the whole card, as before)
+    expect(inForce(show(911, 400, 600).cover.closest(".book-card")!, ["pointer-events"])).toBeNull();
   });
 
   it("fills its place when it has its shape, or has no size of its own", () => {

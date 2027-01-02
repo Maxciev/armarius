@@ -81,6 +81,14 @@ describe("the five themes ready made", () => {
 describe("a scene", () => {
   const scene = (kind: (typeof SCENES)[number]) => ({ kind, line: "#96266f", light: "#1c6673" });
 
+  it("has its moon in the page's right margin, never behind words", () => {
+    // (the faces of the moon are the sky's only filled shapes but its stars)
+    const faces = [...picture(sceneLayer(scene("sky"), "#120c24")).matchAll(/<path d="M(\d+) [^"]*" fill="#/g)].map((m) => Number(m[1]));
+    expect(faces).toHaveLength(5);
+    // (the drawing is 1600 wide and hangs from the right; the margin is 40 points, 20 in a narrow window where it is drawn at 0.6)
+    for (const x of faces) expect(x).toBeGreaterThan(1600 - 30);
+  });
+
   it("is drawn from its three colours alone: every colour written in full, nothing see-through, nothing fetched", () => {
     for (const kind of SCENES) {
       const drawn = picture(sceneLayer(scene(kind), "#120c24"));

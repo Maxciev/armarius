@@ -28,6 +28,31 @@
   display: none;
 }
 
+/* on listing paper a card is nearly the colour of the paper's own bands: a line round it, the quiet
+   buttons' (a theme that draws its panels another way keeps its own) */
+:where(:root[data-scene="bars"]:not([data-panels-frame])) :is(.panel, .empty, .import-bar, .series-card, .watch-bar, .book-table) {
+  border: 1px solid var(--line-strong);
+}
+:root[data-scene="bars"]:not([data-panels-frame]) .series-card:hover {
+  border-color: var(--accent);
+}
+
+/* over lit traces (The Grid's scene) what is read bare on the page has the page's own ground under it:
+   its titles, its quiet buttons, the words that go back or on. It is seen only where a trace passes,
+   which stops a little before the letters. What stands on a panel has the panel's */
+:root[data-scene="circuit"] :is(main, .book-layer) {
+  --quiet-under: var(--bg);
+}
+:root[data-scene="circuit"] :is(main, .book-layer) :is(.panel, .empty, .import-bar, .series-card, .watch-bar, .selection-bar, .book-files, .book-summary-part, .book-about[open]) {
+  --quiet-under: transparent;
+}
+:where(:root[data-scene="circuit"])
+  :is(main h1, .book-layer h1, .home-row-head :is(h2, .link), .section-head h2:not(.panel *), .wall-group-head, .book-volumes .book-part-head .link, .book-layer > .link) {
+  width: fit-content;
+  background: var(--bg);
+  box-shadow: 0 0 5px 4px var(--bg);
+}
+
 /* the marks' glow: the page's title as a lit sign, a thin light round each cover */
 :root[data-glow] main h1 {
   text-shadow: 0 0 18px color-mix(in srgb, var(--glow) 55%, transparent);

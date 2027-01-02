@@ -435,6 +435,12 @@
   outline: 2px solid var(--ink);
   outline-offset: 7px;
 }
+/* (the home page's rows cut what passes their ends: room there for the frame of the first cover and of the last, the covers where they were) */
+:root[data-covers-frame="double"] .home-covers {
+  margin-inline-start: calc(-1 * var(--space-5));
+  padding-inline: var(--space-5);
+  scroll-padding-inline: var(--space-5);
+}
 :root[data-covers-frame="double"] :is(.pick, .badge, .read-mark) {
   border-radius: var(--cut-s);
   corner-shape: var(--corner);

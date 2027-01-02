@@ -157,6 +157,25 @@
   aspect-ratio: var(--shape);
   width: calc(var(--shape) * 150%);
 }
+/* what answers the pointer there is the book, not its place: the picture as it is drawn, and the
+   words under it from side to side (the button itself is as large as the others: what is left over
+   the picture, or beside it, lit it and opened the book) */
+.book-card:has(> .cover[data-shape]) {
+  position: relative;
+  pointer-events: none;
+}
+.book-card:has(> .cover[data-shape]) > .cover {
+  pointer-events: auto;
+}
+/* (from a little over the picture's foot: it rises by 3 pixels under the pointer, which would fall
+   between the two) */
+.book-card:has(> .cover[data-shape])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin-top: calc(150% - 4px);
+  pointer-events: auto;
+}
 
 .book-card:hover .cover,
 .book-card:focus-visible .cover {
