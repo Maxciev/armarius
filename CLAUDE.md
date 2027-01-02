@@ -16,14 +16,25 @@ The audit and the journal are long (3,500 and 4,100 lines). **Read the sections 
 - `git fetch origin`, then `git merge origin/main`. Never a rebase, never a forced push. A worktree is often cut from a `main` that is days old.
 - A new worktree has no `node_modules` and nothing built: `pnpm install --frozen-lockfile`. The first Rust build takes some ten minutes: six for the tests, four for the examples.
 
+## The state of the work, kept while it is done
+
+A session can stop at any moment: the next one must go on, not guess.
+
+- A session of more than one step keeps `WORKSTATE.md` at the root of its branch, thirty lines at most: the goal and its "Done when", the step it is at, what is checked and how, what remains, the decisions taken, what each failed attempt ruled out, the next action. Facts, never "almost finished". The repository is public and keeps its history: no name of a tester, no key, nothing of a real library.
+- It is written again and committed at the end of each step, and before anything long or risky, not only at the end.
+- A session that takes up a branch reads it first, then checks that the files and `git log` still say the same.
+- It is removed from the branch before the automatic merge is asked for: what is worth keeping goes to the journal. On a pull request left red, it stays.
+
 ## One branch, one pull request, merged by the session
 
 - `main` is protected: no push to it, the maintainer's included. The jobs `checks` and `budgets` must be green.
 - The work is committed and the pull request opened; `gh pr merge --auto --merge --match-head-commit <sha>` asks GitHub to merge it once both jobs are green. **The session then waits** (`gh pr checks <number> --watch`) and ends only when the pull request is merged. A check that fails is put right in the same session, pushed, and waited for again.
 - **Three attempts at most on one fault.** When the same check still fails for the same cause after the third fix pushed, the session stops trying: it turns the automatic merge off (`gh pr merge --disable-auto <number>`), makes the pull request a draft (`gh pr ready --undo <number>`), and writes at the top of its text what fails, what was tried each time and what it thinks now. That is the only way a session ends on a red pull request. A check that fails for want of a runner, or of GitHub itself, is run again and is not an attempt; a test that fails now and then is a fault to find, not one to run again until it passes.
+- **Each attempt starts from what the last one showed.** Before a new fix, write what the failure says and what it rules out. The same fix, or the same command with nothing changed, is not run again in the hope of another result (a runner or GitHub failing is the exception above).
 - Pull requests open at once meet in the documents and in the 17 languages: the second one merged takes `main` in and keeps both sides.
 - **Publishing is the maintainer's**: the tag, the signed builds, `release.mjs publish`, the website sent. A session never creates a tag, and never starts the release workflow by hand on `main` (its signing jobs wait for an approval): it runs it on its own branch, where nothing is signed.
 - So is anything that writes to someone else: a message to a tester, a post, a mail.
+- **An action outside whose answer did not come is looked for before it is done again.** After a time-out or a cut, a pull request, a release, an upload or a message may have gone through: its result is "unknown", not "failed". Look at the service first; if it cannot be looked at, say so and leave it to the maintainer.
 
 ## Read by someone else
 
@@ -46,6 +57,7 @@ The workflow (`.github/workflows/ci.yml`) runs, in this order: `pnpm format:chec
 ## What is written
 
 - **What is written brings its tests.** A fault somebody found gets first the test that fails on `main`.
+- **A test is never weakened to make it pass**: not removed, skipped, loosened, nor its expected value changed to what the code gives. When the test itself is wrong, or what is wanted has changed, the pull request says which test, why, and what now guards the same thing.
 - **"Faster" and "lighter" give the figure before and after**, in one series, on the same library. A ceiling of the budgets is raised only with the figures of ten runs, written in the journal with what made the measure slower and why it is worth it.
 - **A cause that is only thought is tried before anything is built on it.** In the documents, `[seen]` was read in the code, `[measured]` was timed, `[thought]` is a conclusion nothing has shown yet. If it proves wrong, say so and look for the true one.
 - **What was not tried is said.** "Checked with a stand-in only", "not tried in the window", "not tried on a real reader": every entry of the journal says where its proof stops.

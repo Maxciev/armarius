@@ -6937,6 +6937,17 @@ Asked by the maintainer a day after the build folders: what is too much on D:, a
 
 **Not done**: the runs still leave their copy, and it is the rule that asks the session to remove it. A run that removes its own copy when it ends well is a change to `window-run.mjs`, not made here. **Not touched**: the sessions' temporary folders on C: (25.8 GB, of which one output of a background command, 5.2 GB); seven worktrees of agents, from 2026-12-04 to 12-29; 437 local branches, 412 of them merged. **Not tried**: a start of the window on one of the 18 sets left, to see that it still opens.
 
+### Four rules added to the way of working (2026-12-31, written here on 2027-01-01)
+
+Taken, on the maintainer's word, from an article on agents (<https://x.com/Rel1vs337/status/2131402716123406647>) compared with what CLAUDE.md already asked:
+
+- the state of the work is kept in `WORKSTATE.md` while it is done, and removed before the merge: the documents were mostly written at the end, and a session stopped half-way left the next one to guess `[thought]`;
+- each attempt starts from what the last one showed: three were allowed at most, nothing said that they had to differ;
+- a test is never weakened to make it pass;
+- an action outside whose answer did not come is looked for before it is done again.
+
+**Not tried**: no session has worked under these four rules yet, and nothing enforces them: they are words in CLAUDE.md, not a check.
+
 ### A run removes its own copy of the library (2026-12-31)
 
 What the entry above left undone. `pages`, `first`, `look` and `words` (in the window) of `window-run.mjs` now remove the copy of the made-up library they worked on, when they ended well. `--keep` leaves it. A run that did not end well leaves it too, and says where.
