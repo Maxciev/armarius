@@ -4138,6 +4138,18 @@ Asked by the maintainer once the eight sessions of 31 December had ended: a buil
 
 **Checked**: on disk, the size, `commit.txt` and the SHA-256; the workflow CI on `main` at `6a4cf96` passed; "Mac" had not ended; "Window" did not run on this commit. **Not tried**: the build itself, which no session starts; the two renamed files can go once no relay runs from them.
 
+### What the maintainer tried on 2 January, and what it showed (2027-01-02)
+
+The maintainer went through sitting 2 of the check-list in the trial build, on their own library, and answered five of the seven choices. Good: N2, N5, N8, N11, O8, O10, O12, F11, M-TX2, M-TX4 and F19, and the first three steps of N4 and of F18. Yes to C20, K12, C25 and C26; not yet to K13. The sixteen lines are in the file of done lines, each with what was said. What the trial showed, and what was read in the code the same day:
+
+- **“In the text”, a sentence typed without quotes.** `[seen]` `asked` (`text_index.rs`) makes one term of each word, all wanted in one part of a book; `around` shows the first place where the most terms stand within 40 words and marks the first term found there; the page hands the reader that term alone (`find: place.match`, `TextPage.tsx`). So “The Island of Gont” marks “the” before “Mist”, and the reader looks for “the”: 500 passages.
+- **A line break that has a class.** `[seen]` `plain` (`bookfile.rs`) takes `<br>` and `<br/>` for the end of a line, and not `<br class="…"/>`: the tag is removed and the two words it parted become one. `[thought]` that this is why “THE BLAST OF LASERS FILLS EVERY” finds nothing in an AZW3 whose page breaks the line after “LASERS”, where the reader's own search lists “LASERSFILLS”: the file was not read.
+- **The frame of a cover of another shape** keeps the ordinary shape around it. Seen by the maintainer in Omarchy; the other themes were not looked at.
+- **F26 could not be done.** `[seen]` “Lire mes étagères Hardcover” is drawn once the connection has leave for the shelves or a personal key is saved (`hardcover_shelves`, `settings.rs`), which is what F25b gives; F25b has no answer yet, so nothing says a fault.
+- **A price beside the other shops**, asked about O10. `[seen]` Apple is the only shop asked anything (`stores.rs`: its search answers with a price); the other lines are links to each shop's own search.
+
+The task of Mondays (K12) is made in the application's scheduled tasks, `armarius-main-au-rouge`: it reads `scorecard.mjs`, looks first for an open pull request that already mends the fault, and writes the failing test before the fix. **Not tried:** none of the faults was reproduced by a test, no code was changed, and the task has not run once. The lines for a session are M-TX2b, N2b, C25b and C26b (sitting 12).
+
 ### "Sharper cover" takes a cover from between two bands, white or black (2026-12-27)
 
 The maintainer's question, the day after the white page: should black margins not be looked for as well? Tried on the real library, only read, before anything was written.

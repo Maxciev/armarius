@@ -6,11 +6,12 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 
 **Une ligne [M] se répond d'un mot.** Un choix commence par « **À décider.** » : la question, puis « **Recommandé :** » avec sa raison, « **Si oui :** » ce qui se passe ensuite, et « **Si non :** » quand cela ne va pas de soi. « Oui », « non » ou « rec » suffit. La recommandation est celle de la session qui a écrit la ligne : elle ne décide rien. Un essai donne ses étapes, puis « **Bon si :** » ce qui doit se voir : « bon » suffit, ou ce qui cloche. `node scripts/scorecard.mjs` compte ce qui attend et nomme les choix ouverts.
 
-## Où on en est (1er janvier 2027)
+## Où on en est (2 janvier 2027)
 
 - **La 0.9.3 est la seule version publiée** (22 décembre). `main` a reçu depuis plus de 240 pull requests (156 à 399) et porte encore le numéro 0.9.3.
 - **Google a validé la connexion** le 31 décembre : plus rien n'attend de ce côté.
 - **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation ») : la cause n'est pas trouvée, et le second essai dira où la Kobo s'arrête.
+- **Le mainteneur a essayé le 2 janvier** la séance 2, dans le build d'essai, sur sa bibliothèque : N2, N5, N8, N11, O8, O10, O12, F11, M-TX2, M-TX4 et F19 sont bons, ainsi que les trois premières étapes de N4 et de F18. Cinq choix sont répondus : C20, K12, C25 et C26, oui ; K13, pas encore. La tâche du lundi (K12) est créée. **Trois choses à corriger en sortent**, écrites pour une session (séance 12) : une phrase cherchée « Dans le texte » (M-TX2b), le cadre d'une couverture de forme inhabituelle (N2b), les deux « oui » de dessin (C25b, C26b). **F26 n'a pas pu se faire** : « Lire mes étagères Hardcover » ne vient qu'après F25b, qui n'a pas encore de réponse.
 - **Des huit sessions lancées le 31 décembre pour les lignes [S], sept ont fini** ; ce qu'elles ont coché est parti dans le fichier des lignes faites (B2, C7, C9, C11, C12, C13, C15, F25, et M-IT1, M-DE1, M-ES2, M-PL1 : les pages de confidentialité du site nomment les quatre bibliothèques nationales, en ligne quand vous envoyez le site). **La huitième, C8** (les temps et la mémoire contre la 0.9.3), a fini le 1er janvier : les budgets mesurés tiennent ; les deux économiseurs d'écran, celui de Windows et « OLED Care » d'ASUS, peuvent être remis. Elles ont laissé des lignes nouvelles : pour vous, les choix C20, C24, C25 et C26 (séance 1), F25b (séance 2), F28 (séance 9) et K15 (séance 11) ; pour une session, C22 et C23 (séance 12). Ce qu'elles ont mesuré vaut pour le commit où elles l'ont fait : la 1.0 n'est pas gelée. Elle sort depuis `main` (A9, oui le 31 décembre).
 - **Ce qui retient la 1.0**, d'après « la 1.0 est publiée quand » (audit) : la tournée entière (C7 : passée le 31 décembre à `8db0f2fe`), chaque budget (C8 : ils tiennent le 1er janvier à `8db0f2fe`, à refaire sur le commit gelé s'il diffère ; C10 pour les trois systèmes), le guide en ligne pour la 1.0 (K1, K3 : prêt, K15 le jour même), ce qui n'a pas été essayé écrit là où un utilisateur le lit (C17, C18 : le brouillon est prêt dans l'audit, le reste le jour du gel). Les testeurs (deux ont répondu) et Linux (« à l'essai ») ne la retiennent plus : le mainteneur l'a dit le 28 décembre.
 
@@ -44,86 +45,22 @@ Si vous préférez, une session prépare cette copie (elle lit votre bibliothèq
 
 ## 1. À décider
 
-Sept choix. Chacun se répond par « oui », « non » ou « rec ». C20 vient de la session des notes de la 1.0, C24 à C26 de la tournée dans la fenêtre, H10 de la question du 1er janvier sur l'annuaire de Claude. (K14, Wikidata au rangement, a été répondu « oui » le 31 décembre : après la 1.0. A9, M-NWR2, M-NWR5 et M-EV6 aussi, le même jour : faits.)
+Deux choix. Chacun se répond par « oui », « non » ou « rec ». C24 vient de la tournée dans la fenêtre, H10 de la question du 1er janvier sur l'annuaire de Claude. (Répondus le 2 janvier : C20, K12, C25 et C26, oui ; K13, pas encore. K14, Wikidata au rangement, a été répondu « oui » le 31 décembre : après la 1.0. A9, M-NWR2, M-NWR5 et M-EV6 aussi, le même jour : faits.)
 
-- [ ] **C20 [M]** **À décider.** Le README cesse-t-il de dire « Early access » (accès anticipé) le jour où la 1.0 sort ? **Recommandé :** oui pour Windows et le Mac, où quelqu'un d'autre que vous l'a utilisée une semaine ; Linux reste « à l'essai ». Ce que cela coûte : la 1.0 sort avec deux testeurs, et le passage le dit juste en dessous. **Si oui :** la session du gel colle le passage de C17 tel quel. **Si non :** elle garde la ligne « Early access » au-dessus et retire une phrase du passage.
-- [ ] **K12 [M]** **À décider.** Une tâche planifiée lance-t-elle, chaque lundi matin sur votre ordinateur, une session qui lit `node scripts/scorecard.mjs` et corrige le test en cause quand `main` a tourné au rouge par `checks`, ou qu'un passage a dû être relancé ? **Recommandé :** oui, chaque semaine et non chaque jour : du 7 au 31 décembre, `main` a tourné au rouge 8 fois, dont 3 par `checks` (4 par le Mac, 1 par Linux), et 7 passages ont été relancés ; une session par jour n'aurait le plus souvent rien à faire. **Si oui :** une session crée la tâche (elle tourne sur votre abonnement) et sa consigne : regarder d'abord si une pull request ouverte corrige déjà la faute, puis écrire le test qui échoue avant le correctif, jamais un test relancé jusqu'à ce qu'il passe. **Si non :** le tableau de bord reste lancé à la main. (Repris de la méthode de gstack avec Capy ; journal, « What was taken from gstack's way with Capy ».)
-- [ ] **K13 [M]** **À décider.** Les cinq prochains changements que `risk.mjs` nomme sont-ils lus aussi par Codex (OpenAI), pour compter ce qu'un modèle d'une autre famille trouve que `risk-reviewer` ne trouve pas ? **Recommandé :** oui, comme un essai de cinq lectures et pas encore comme une règle : aujourd'hui Claude relit Claude, et rien n'a montré ici qu'un autre modèle trouve davantage. Le dépôt est public : rien n'y part qui ne se lise déjà. **Si oui :** vous vérifiez que Codex est connecté à votre compte (`codex login`, dans un terminal ; il est installé, sa connexion n'a pas été regardée) ; chaque session concernée note dans sa pull request ce que chacun des deux a trouvé ; après cinq, une session écrit le compte dans le journal et propose la règle, ou son abandon. **Si non :** rien ne change. (Même origine que K12.)
 - [ ] **C24 [M]** **À décider.** (Tournée du 31 décembre, La Grille) Une session met-elle un fond sous les mots que le décor traverse dans La Grille ? À voir : `D:\Armarius\work\c7-tournee\lines-1280x820\57-fields-book.png` (la grille passe à travers « Envoyer sur Kobo » et « Modifier ») et `lines-1280x820\06-accueil.png` (la première couverture de chaque rangée coupée à gauche). **Recommandé :** oui, le décor reste et seuls les boutons et les titres reçoivent un fond ; cela coûte une session, et un regard de vous sur ses planches. **Si oui :** la session vous montre les planches avant/après avant de rien fusionner. **Si non :** le thème sort ainsi : tout se lit, avec des traits à travers certains mots.
-- [ ] **C25 [M]** **À décider.** (Même tournée, Terminal clair) Les cartes reçoivent-elles un filet autour d'elles ? À voir : `D:\Armarius\work\c7-tournee\printout-1280x820\18-liseuse.png` : le fond des cartes est presque celui de la bande verte du papier, et « Sur la liseuse » et « Livres à envoyer » se fondent en une seule. **Recommandé :** oui, un filet d'un point, de la couleur de celui des boutons ; le papier ne change pas. **Si oui :** une session le fait et vous montre les planches avant la fusion. **Si non :** rien à faire, tout se lit.
-- [ ] **C26 [M]** **À décider.** (Même tournée, Grimoire, qui vous attend depuis l'audit du design) Les boutons secondaires de Grimoire reçoivent-ils un bord, comme ceux des autres thèmes ? À voir : `D:\Armarius\work\c7-tournee\grimoire-900x600\05-book.png` (« Marquer comme non lu », « Envoyer sur Kobo », « Modifier » : des mots en gras, sans rien qui dise bouton, alors qu'un bouton éteint, lui, a un fond) et `08-series-one.png` (la lune passe à travers « 1956 · Fichesoull », et le filtre choisi, « Tous », ne se distingue pas). **Recommandé :** oui pour ces trois points, et rien d'autre du thème : c'est le seul où l'on ne reconnaît pas un bouton. **Si oui :** une session les corrige et vous montre les planches avant la fusion. **Si non :** Grimoire sort ainsi, ou vous dites s'il faut l'ôter de la 1.0.
 - [ ] **H10 [M]** **À décider.** Demandez-vous à Anthropic le statut « Verified », pour faire référencer Armarius dans l'annuaire de Claude ? L'annuaire ne prend plus le fichier `.mcpb` : un serveur local n'y entre que dans un plugin, et un plugin qui en contient un est refusé à un éditeur non « Verified » (un forfait payant et un domaine prouvé ; une personne d'Anthropic décide ; rien ne dit qu'un développeur seul l'obtienne). Le plugin est prêt dans `plugins/armarius`. Même référencé, il ne sert que Claude Code et Cowork, pas le chat. **Recommandé :** oui, une fois publiée la version qui a le connecteur : la demande ne coûte rien, et avant cela la fiche mènerait à un Armarius sans connecteur. **Si oui :** sur `claude.ai/directory/manage`, « Help and appeals », puis « Request verified », avec le domaine armarius.app ; le statut obtenu, « Submit new », « Plugin bundle », le dépôt `Maxciev/armarius` et le dossier `plugins/armarius` ; une session corrige ce que leur validation retient. **Si non :** le plugin reste installable depuis le dépôt (`/plugin install armarius --marketplace Maxciev/armarius`), et le guide peut le dire.
 
 ## 2. Dans la fenêtre, sur votre bibliothèque
 
-Avec le build d'essai, sur votre vraie bibliothèque. Les lignes N2 à F11 ne changent rien ; M-TX2 et M-TX4 lisent seulement ; F18, F19 et F26 écrivent dans vos fiches, et disent comment le reprendre.
+Avec le build d'essai, sur votre vraie bibliothèque. Essayée le 2 janvier : il reste les 100 000 livres de N4, le regard dans un mois de F18, et Hardcover (F25b, puis F26, qui écrit dans vos fiches et sur le site, et dit ce qui se reprend).
 
-- [ ] **N2 [M]** **Les boutons, le petit texte et la couverture entière** (lots B et C8 de l'audit du design, vus par vous sur dix planches d'images le 30 décembre, pas dans la fenêtre).
-  1. Le mur, en couvertures : cherchez un livre dont la couverture n'a pas la forme habituelle (une BD large, un livre carré). Elle se voit en entier, sans être rognée.
-  2. La fiche d'un livre, puis la barre qui vient quand vous cochez deux livres, puis Paramètres : ce qui se clique a un fond ou un bord qui le dit ; un bouton qui ne peut pas servir est plus pâle, sans bord.
-  3. Le petit texte (la ligne sous les titres du mur, le tableau, la fiche) se lit sans effort sur votre écran, en français.
-  - **Bon si :** rien ne vous arrête. Sinon : quelle page, quel bouton.
-- [ ] **N4 [M]** **Ce que l'audit n'a vu que dans l'aperçu.**
-  1. Ouvrez et fermez une vingtaine de livres, faites défiler le mur vite, d'un bout à l'autre : pas d'à-coup, pas de couverture qui manque à l'arrivée.
-  2. Glissez une couverture sur une étagère du menu, à la souris puis au pavé tactile : l'étagère se marque sous le livre, le livre y est ensuite. (Retirez-le de l'étagère après.)
-  3. Les dialogues de Windows : « Ajouter des livres… » puis « Annuler » ; ils s'ouvrent devant la fenêtre d'Armarius, pas derrière.
-  4. 100 000 livres inventés : demandez à une session « prépare les 100 000 livres pour N4 » (une copie de 4 Go, et la ligne à lancer). Le mur vient-il, défile-t-il, la recherche répond-elle ?
-  - **Bon si :** les quatre se passent sans gêne.
-- [ ] **N5 [M]** **La plus petite fenêtre, puis l'interface à 130 %** (lot D).
-  1. Réduisez la fenêtre à la main jusqu'à ce qu'elle refuse d'aller plus loin (400 par 300 points).
-  2. Ouvrez un livre et revenez ; passez des couvertures au tableau ; cherchez un mot.
-  3. Paramètres › « Taille de l'interface » : 130 %. Refaites l'étape 2 dans une fenêtre de taille moyenne.
-  - **Bon si :** rien ne bouge sous la souris au moment où vous cliquez (le titre, le bouton que vous venez de presser), et « ⋯ » et « + », qui remplacent « Grouper par » et « Ajouter des livres… » quand la place manque, se comprennent sans explication.
-- [ ] **N8 [M]** **Le mouvement** (lot H).
-  1. Depuis le mur, ouvrez dix livres à la souris, puis dix avec les flèches et Entrée.
-  2. Cochez deux livres : la barre des livres choisis arrive par le bas. Décochez : elle s'en va.
-  3. Ouvrez un dialogue (« Modifier » sur une fiche) et fermez-le ; provoquez un message (marquez un livre lu).
-  - **Bon si :** la couverture part bien de sa place sur le mur vers la fiche, la barre, le dialogue et le message arrivent et s'en vont en fondu, et le tout vous plaît encore à la dixième fois. Sinon : trop lent, trop vif, ou gênant, et où.
-- [ ] **N11 [M]** **Trois restes de l'audit du design.**
-  1. Modifiez un livre, tapez un mot dans un champ, puis cliquez « Auteurs » dans le menu sans enregistrer : Armarius demande-t-il quoi faire de ce que vous avez tapé ?
-  2. Le thème de la bibliothèque en chêne clair, le mur : les noms des séries sont plus foncés qu'avant, l'ombre du montant gauche plus légère.
-  3. Thème Omarchy, le mur : la ligne sous chaque titre a ses lettres resserrées.
-  - **Bon si :** la question vient ; les deux thèmes vous plaisent et se lisent.
-- [ ] **O8 [M]** **Les cases qui se complètent.**
-  1. Sur la fiche d'un livre, « Modifier » : dans la case de la série, tapez les trois premières lettres d'une série que vous avez. La suite est proposée.
-  2. Entrée ou Tab la prend ; Échap la laisse ; un nom plus long se tape par-dessus sans que la proposition s'impose.
-  3. De même un auteur, une étiquette, un éditeur.
-  4. Cochez plusieurs livres, « Modifier les livres choisis » : pareil. Puis dans « À organiser », la colonne « Mon choix ».
-  5. Fermez sans enregistrer.
-  - **Bon si :** la liste vient sans attendre sur votre bibliothèque entière, et ne vous force jamais la main.
-- [ ] **O10 [M]** **« Où l'acheter », avec les vraies réponses d'Apple.**
-  1. Dans « Livres manquants », choisissez un tome en français qui vous manque : « Où l'acheter ».
-  2. Puis un tome en anglais.
-  - **Bon si :** pour le livre français, deux lignes, « Apple Books (FR) » puis « Apple Books (US) », chacune avec son prix ; pour le livre anglais, « Apple Books » seul, sans pays.
-- [ ] **O12 [M]** **Le Narrateur et un thème de contraste, de nouveau** (E5 a été coché avant le lot E, qui a changé les noms dits, l'ordre du clavier et les contours).
-  1. Ctrl+Windows+Entrée lance le Narrateur. Avec Tab et les flèches seulement, parcourez cinq pages : le mur, la fiche d'un livre, « À organiser », Paramètres, le lecteur.
-  2. Ctrl+Windows+Entrée l'arrête. Puis Paramètres de Windows › Accessibilité › Thèmes de contraste : choisissez-en un, « Appliquer », et revoyez les cinq pages. Remettez « Aucun » ensuite.
-  - **Bon si :** chaque bouton est dit par son nom (jamais « bouton » seul), l'ordre suit la page, on sort du lecteur au clavier ; sous le thème de contraste, chaque bouton et chaque case a son contour, et rien n'est illisible.
-- [ ] **F11 [M]** **Les mots de Paramètres › « Partage ».** Sans rien activer.
-  1. Lisez la page, surtout l'avertissement (« Pour la maison seulement, jamais pour Internet. Ce qui passe n'est pas chiffré… »).
-  - **Bon si :** quelqu'un qui ne connaît pas le sujet comprendrait ce qu'il risque et ce qu'il donne. Sinon : la phrase à changer.
-- [ ] **M-TX2 [M]** **« Dans le texte », sur votre bibliothèque** (l'index est fait : F14).
-  1. Avant : ouvrez un livre lu il y a longtemps, notez la page où il s'ouvre, fermez-le.
-  2. Page « Dans le texte » : tapez deux mots dont vous savez qu'ils sont dans ce livre. Cliquez le passage trouvé : le lecteur s'ouvre dessus.
-  3. Fermez le lecteur, rouvrez le livre depuis sa fiche.
-  4. Refaites 2 avec un passage trouvé dans un PDF, puis dans un AZW3.
-  - **Bon si :** le passage est le bon dans les trois formats, et à l'étape 3 le livre s'ouvre à la page notée à l'étape 1, pas au passage trouvé.
-- [ ] **M-TX4 [M]** **« Livres contenus dans d'autres ».**
-  1. « À organiser » › « Livres contenus dans d'autres » › « Comparer le texte de mes livres ». Attendez la fin.
-  2. Pour trois recueils ou intégrales de la liste : les parties nommées sont-elles bien dans le livre ?
-  3. Dans « Doublons », ceux dont la raison est « Même texte » : ouvrez les deux livres de deux ou trois paires. Ne fusionnez rien.
-  - **Bon si :** les parties sont les bonnes et les « Même texte » sont vraiment le même livre. Sinon : la paire qui est fausse.
-- [ ] **F18 [M]** **« Mes lectures » et la carte qui demande la note.**
-  1. Dans le lecteur, allez à la dernière page d'un livre et fermez-le : une carte demande votre note. Notez-le.
-  2. Mettez trois livres dans « À lire », puis ordonnez-les avec les flèches.
-  3. Page « Mes lectures » : fixez-vous un objectif pour l'année.
-  4. Dans un mois : le temps et les pages comptés vous paraissent-ils justes ?
-  - **Bon si :** la carte vient une fois, l'ordre tient après une relance, l'objectif s'affiche. (Pour reprendre : Ctrl+Z, ou retirez la note et le « lu » sur la fiche.)
-- [ ] **F19 [M]** **Un vrai export de Goodreads, un vrai de The StoryGraph** (les vôtres ou ceux d'un testeur).
-  1. Paramètres › « Ma bibliothèque » › « Reprendre vos lectures ». Suivez le chemin que la fenêtre indique pour demander le fichier sur chaque site : est-ce le bon ?
-  2. Donnez le fichier. Lisez ce qu'Armarius propose **avant** d'accepter : les jours de fin, les livres abandonnés, les demi-étoiles.
-  3. Acceptez, regardez deux fiches, puis Ctrl+Z.
-  - **Bon si :** le chemin est juste, les propositions aussi, et Ctrl+Z remet les fiches comme avant.
+- [ ] **N4 [M]** **Ce que l'audit n'a vu que dans l'aperçu : il reste les 100 000 livres.** (Vingt livres ouverts et le mur défilé vite, le glisser sur une étagère à la souris et au pavé tactile, les dialogues de Windows : bons, le mainteneur, le 2 janvier.)
+  1. Demandez à une session « prépare les 100 000 livres pour N4 » (une copie de 4 Go, et la ligne à lancer).
+  2. Dans cette fenêtre : le mur vient-il, défile-t-il d'un bout à l'autre, la recherche répond-elle ?
+  - **Bon si :** les trois se passent sans gêne.
+- [ ] **F18 [M]** **« Mes lectures » : le temps et les pages comptés, dans un mois.** (La carte qui demande la note, l'ordre de « À lire » et l'objectif de l'année : bons, le mainteneur, le 2 janvier.)
+  1. Vers le 2 février, page « Mes lectures » : le temps et les pages comptés depuis le 2 janvier.
+  - **Bon si :** ils ressemblent à ce que vous avez lu. Si la 1.0 sort avant, la ligne reste ouverte après elle.
 - [ ] **F25b [M]** **Se reconnecter à Hardcover, pour ouvrir vos étagères.** Le build d'essai de `6a4cf96` le permet (pull request 388).
   1. Paramètres › « Sources », partie « Hardcover » : « Se connecter à Hardcover » (à côté de votre nom si vous êtes déjà connecté).
   2. Dans le navigateur, la page de Hardcover montre cinq droits : acceptez, puis revenez à Armarius.
@@ -134,6 +71,7 @@ Avec le build d'essai, sur votre vraie bibliothèque. Les lignes N2 à F11 ne ch
   2. « Envoyer à Hardcover… » : **décochez tout sauf un ou deux livres**, dont un marqué lu ici sans jour de fin. Envoyez. (Ctrl+Z ne reprend pas un envoi.)
   3. Sur le site de Hardcover, ouvrez ces deux livres : l'état, la note, le jour de fin.
   - **Bon si :** l'état et la note sont ceux d'Armarius, et le livre lu sans jour n'a **pas** reçu de jour là-bas.
+  - **Essayé le 2 janvier : l'étape 1 n'a pas pu se faire**, « Lire mes étagères Hardcover » n'était pas proposé. Ce bouton ne vient qu'une fois F25b faite, ou une clé personnelle enregistrée (`src/components/Readings.tsx`) ; sans cela, la page dit à sa place « Il faut pour cela être connecté à Hardcover, dans Paramètres › Sources. Si vous l'êtes déjà, connectez-vous une fois de plus. » F25b n'a pas encore de réponse : faites-la d'abord. Si F25b est bonne et que le bouton manque toujours, c'est une faute : dites-le.
 
 ## 3. Le lecteur
 
@@ -445,7 +383,7 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 
 ## 12. Ce que font les sessions
 
-Lancées le 31 décembre, sur Opus, une pull request chacune. Toutes ont fini (« Où on en est ») ; C8 et C21, cochées le 1er janvier, sont dans le fichier des lignes faites. Ce qui reste ici : ce qui attend le jour du gel ou de la sortie (C10, C14, C16 à C19, K1, K3, K4, K7, K10), et ce que la tournée a laissé à une session à venir (C22, C23), que rien ne lance sans votre mot.
+Lancées le 31 décembre, sur Opus, une pull request chacune. Toutes ont fini (« Où on en est ») ; C8 et C21, cochées le 1er janvier, sont dans le fichier des lignes faites. Ce qui reste ici : ce qui attend le jour du gel ou de la sortie (C10, C14, C16 à C19, K1, K3, K4, K7, K10), et ce que la tournée a laissé à une session à venir (C22, C23), que rien ne lance sans votre mot. Depuis le 2 janvier s'y ajoutent M-TX2b, N2b, C25b et C26b, sortis de vos essais et de vos réponses.
 
 - [ ] **C10 [S]** La CI verte sur les trois systèmes au commit à taguer. **État du 31 décembre** : sur `e5dc53d0`, la CI (`checks`, `budgets`, `linux`, `linux-budgets`) et les quatre tâches de « Window » sont vertes ; « Mac » n'avait pas encore reçu de machine pour ce commit, et passe, budgets compris, sur `74eb21d9`, la fusion juste avant. **Reste au jour du gel** : relire les trois sur le commit à taguer, avec `gh run list --branch main --commit <sha complet>`, puis `gh run view <numéro>` pour chacun ; pour « Mac », lire la tâche `verdict` et non la couleur, et si un plafond y dépasse de peu, relancer une fois : une machine lente de GitHub peut encore le faire (`groups-tag` à 3,62 ms pour 3,6 le 31 décembre), mais plus pour `tags-page-word` (C21).
 - [ ] **C22 [S]** **Ce que la tournée a vu dans tous les thèmes** (dessin, court ; images dans `D:/Armarius/work/c7-tournee/<thème>-<taille>/`, listes dans `regards/`). Chaque point se montre en image avant/après au mainteneur avant la fusion :
@@ -467,6 +405,14 @@ Lancées le 31 décembre, sur Opus, une pull request chacune. Toutes ont fini (�
   3. Le menu de plusieurs livres est au singulier (`markRead`, `readNext`, `src/menus.ts`) en russe et en arabe ; la durée « за 41 секунда » (`fmtDuration`) ; le tri des auteurs dit « Название » en russe (le mot des séries).
   4. Allemand : « Erstausgabe » et « Erstveröffentlichung » pour la même date. Japonais : un mot coupé au milieu à la fin d'une ligne, « … » en tête du menu d'envoi. Partout, « Envoyer sur … » a une espace avant ses points.
   5. Les onze autres langues n'ont pas été lues à l'œil : seuls les mots anglais, coupés ou qui se touchent y ont été cherchés par l'outil.
+- [ ] **M-TX2b [S]** **« Dans le texte » : une phrase cherchée** (vu par le mainteneur le 2 janvier, sur sa bibliothèque, en PDF et en AZW3).
+  1. Une phrase tapée sans guillemets (« The Island of Gont ») est cherchée mot par mot (`asked`, `src-tauri/src/folder/text_index.rs`) : le passage montré est le premier où les mots sont proches, pas celui où ils se suivent, et un seul mot y est marqué (`around`). À faire : quand les mots tapés se suivent dans le texte, ce passage vient d'abord, marqué en entier.
+  2. Le lecteur ne reçoit que ce mot (`find: place.match`, `src/components/TextPage.tsx`) : ouvert depuis « The Island of Gont », il cherche « the » et dit « 500 passages affichés ». À faire : il reçoit ce qui a été marqué, ou s'ouvre sur le passage sans lancer la recherche d'un seul mot.
+  3. « THE BLAST OF LASERS FILLS EVERY » ne trouve rien dans un AZW3 dont la page dit « THE BLAST OF LASERS », à la ligne, « FILLS EVERY PAGE » ; la recherche du lecteur y lit « LASERSFILLS ». `plain` (`src-tauri/src/bookfile.rs`) ne prend pour un saut de ligne que `<br>` nu : un `<br class="…"/>` est ôté sans rien laisser, et les deux mots n'en font qu'un. **Pensé, le fichier n'a pas été lu** : à montrer d'abord par un test ; puis dire ce que coûte de refaire l'index, et regarder si la recherche du lecteur colle les mots de son côté.
+  - Fait quand : chaque point a son test, qui échoue sur `main` ; une ligne [M] dit au mainteneur comment le revoir dans la fenêtre avec une phrase de cinq mots.
+- [ ] **N2b [S]** **Le cadre d'une couverture qui n'a pas la forme ordinaire** (vu par le mainteneur le 2 janvier, thème Omarchy) : sur le mur, une couverture plus étroite ou plus basse que les autres est montrée entière, mais le cadre qui dit « ceci se clique » (au survol, au clavier, cochée) garde autour d'elle la forme d'une case ordinaire. À faire : il suit la forme de la couverture, dans tous les thèmes. Images avant/après montrées au mainteneur avant la fusion.
+- [ ] **C25b [S]** **Terminal clair : un filet autour des cartes** (C25, oui le 2 janvier) : un filet d'un point, de la couleur de celui des boutons ; le papier ne change pas. À voir : `D:\Armarius\work\c7-tournee\printout-1280x820\18-liseuse.png`. Planches avant/après montrées au mainteneur avant la fusion.
+- [ ] **C26b [S]** **Grimoire : trois points, et rien d'autre du thème** (C26, oui le 2 janvier) : un bord aux boutons secondaires (« Marquer comme non lu », « Envoyer sur Kobo », « Modifier » : `D:\Armarius\work\c7-tournee\grimoire-900x600\05-book.png`) ; la lune qui passe à travers « 1956 · Fichesoull » et le filtre choisi, « Tous », qui ne se distingue pas (`08-series-one.png`). Planches avant/après montrées au mainteneur avant la fusion.
 - [ ] **C14 [S]** La mise à jour de 0.9.3 vers la candidate : les réglages repris, la carte des nouveautés (`src/whatIsNew.json`) une fois. *Le jour du gel : elle a besoin des notes de la 1.0.*
 - [ ] **C16 [S]** Le numéro 1.0 et « Quoi de neuf », anglais et français, vérifiés contre le journal. **Prêt** (31 décembre, sur `main` à `8db0f2fe`) : dans l'audit, « The notes of version 1.0 », ce qui est nouveau depuis la 0.9.3 (49 lignes), les fautes de la 0.9.3 corrigées (15), ce qu'il faut savoir après la mise à jour (6), et les huit lignes de la carte en anglais et en français ; ce qui dépend de A9 y est marqué. **Reste au jour du gel** : relire ce qui est entré depuis `8db0f2fe`, appliquer A9, le numéro, et coller la carte dans `src/whatIsNew.json`.
 - [ ] **C17 [S]** Le README : ce qu'est la 1.0 et sur quoi elle a été essayée. **Prêt** : le passage, dans l'audit, « The README's passage » ; et dix phrases du README qui étaient fausses de `main` sont corrigées. **Reste au jour du gel** : y mettre la date et la liste relue, le coller à la place de la ligne « Early access » (C20), et retirer les quatre « not in a published version yet ».
