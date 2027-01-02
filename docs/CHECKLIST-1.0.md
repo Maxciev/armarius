@@ -12,6 +12,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 - **Google a validé la connexion** le 31 décembre : plus rien n'attend de ce côté.
 - **Le mainteneur a essayé le 31 décembre** : E2, F4, F6 à F10, F12, F13, F14 et le premier point de F24 sont bons ; F16 est décidé (oui) et fait le jour même (l'interrupteur est dans `main`, son essai avec un vrai assistant est la ligne F28) ; **F23 a échoué** (« échec de synchronisation ») : la cause n'est pas trouvée, et le second essai dira où la Kobo s'arrête.
 - **Le mainteneur a essayé le 2 janvier** la séance 2, dans le build d'essai, sur sa bibliothèque : N2, N5, N8, N11, O8, O10, O12, F11, M-TX2, M-TX4 et F19 sont bons, ainsi que les trois premières étapes de N4 et de F18. Cinq choix sont répondus : C20, K12, C25 et C26, oui ; K13, pas encore. La tâche du lundi (K12) est créée. **Trois choses à corriger en sortent**, écrites pour une session (séance 12) : une phrase cherchée « Dans le texte » (M-TX2b), le cadre d'une couverture de forme inhabituelle (N2b), les deux « oui » de dessin (C25b, C26b). **F26 n'a pas pu se faire** : « Lire mes étagères Hardcover » ne vient qu'après F25b, qui n'a pas encore de réponse.
+- **Le même jour, la séance 3 (le lecteur)** : F17, O5, M-RD5, M-RD6 et M-RD7 sont bons, ainsi que les trois premières étapes de O6 ; O7 n'est pas encore essayée. M-RD8 est bon sauf deux gestes, écrits pour une session : deux doigts écartés sur le pavé tactile n'agrandissent pas la page, et la page agrandie ne se tire pas à la souris (M-RD8b). Une note prise sur une page de PDF n'est pas retrouvée dans l'EPUB du même livre (F17b). La lecture à voix haute marche, mais la voix française du système est pénible à écouter : une voix de qualité, gratuite à l'usage, est notée dans la feuille de route. **Hardcover** : votre nom est dit dans « Sources », et « Lire mes étagères Hardcover » ne vient pas ; F25b dit quoi regarder pour savoir où cela s'arrête.
 - **Des huit sessions lancées le 31 décembre pour les lignes [S], sept ont fini** ; ce qu'elles ont coché est parti dans le fichier des lignes faites (B2, C7, C9, C11, C12, C13, C15, F25, et M-IT1, M-DE1, M-ES2, M-PL1 : les pages de confidentialité du site nomment les quatre bibliothèques nationales, en ligne quand vous envoyez le site). **La huitième, C8** (les temps et la mémoire contre la 0.9.3), a fini le 1er janvier : les budgets mesurés tiennent ; les deux économiseurs d'écran, celui de Windows et « OLED Care » d'ASUS, peuvent être remis. Elles ont laissé des lignes nouvelles : pour vous, les choix C20, C24, C25 et C26 (séance 1), F25b (séance 2), F28 (séance 9) et K15 (séance 11) ; pour une session, C22 et C23 (séance 12). Ce qu'elles ont mesuré vaut pour le commit où elles l'ont fait : la 1.0 n'est pas gelée. Elle sort depuis `main` (A9, oui le 31 décembre).
 - **Ce qui retient la 1.0**, d'après « la 1.0 est publiée quand » (audit) : la tournée entière (C7 : passée le 31 décembre à `8db0f2fe`), chaque budget (C8 : ils tiennent le 1er janvier à `8db0f2fe`, à refaire sur le commit gelé s'il diffère ; C10 pour les trois systèmes), le guide en ligne pour la 1.0 (K1, K3 : prêt, K15 le jour même), ce qui n'a pas été essayé écrit là où un utilisateur le lit (C17, C18 : le brouillon est prêt dans l'audit, le reste le jour du gel). Les testeurs (deux ont répondu) et Linux (« à l'essai ») ne la retiennent plus : le mainteneur l'a dit le 28 décembre.
 
@@ -61,70 +62,31 @@ Avec le build d'essai, sur votre vraie bibliothèque. Essayée le 2 janvier : il
 - [ ] **F18 [M]** **« Mes lectures » : le temps et les pages comptés, dans un mois.** (La carte qui demande la note, l'ordre de « À lire » et l'objectif de l'année : bons, le mainteneur, le 2 janvier.)
   1. Vers le 2 février, page « Mes lectures » : le temps et les pages comptés depuis le 2 janvier.
   - **Bon si :** ils ressemblent à ce que vous avez lu. Si la 1.0 sort avant, la ligne reste ouverte après elle.
-- [ ] **F25b [M]** **Se reconnecter à Hardcover, pour ouvrir vos étagères.** Le build d'essai de `6a4cf96` le permet (pull request 388).
-  1. Paramètres › « Sources », partie « Hardcover » : « Se connecter à Hardcover » (à côté de votre nom si vous êtes déjà connecté).
-  2. Dans le navigateur, la page de Hardcover montre cinq droits : acceptez, puis revenez à Armarius.
-  3. Paramètres › « Ma bibliothèque ».
-  - **Bon si :** dans « Sources », il ne reste que votre nom et « Se déconnecter », sans champ pour une clé (une clé déjà enregistrée reste dite, avec « Retirer ») ; dans « Ma bibliothèque », « Lire mes étagères Hardcover » est proposé. Personne n'a encore fait de vraie connexion avec ces droits.
+- [ ] **F25b [M]** **Se reconnecter à Hardcover, pour ouvrir vos étagères.** Le build d'essai de `6a4cf96` le permet (pull request 388). **Essayé le 2 janvier** : votre nom est dit dans « Sources », mais « Lire mes étagères Hardcover » n'est pas proposé dans « Ma bibliothèque ». Ce bouton ne dépend que d'une chose (`hardcover_shelves`, `src-tauri/src/settings.rs`) : la connexion a-t-elle reçu le droit de lire vos étagères, ou une clé personnelle est-elle enregistrée. Ce que la connexion a reçu est dans le coffre de Windows, qu'une session ne lit pas : trois regards disent où cela s'arrête.
+  1. Paramètres › « Sources », partie « Hardcover » : à côté de votre nom, y a-t-il un bouton « Se connecter à Hardcover », et dessous la phrase « Pour vos propres étagères (Paramètres › Ma bibliothèque), connectez-vous, une fois de plus si vous l'êtes déjà… » ?
+  2. S'il y est, pressez-le. Dans le navigateur, comptez les droits que la page de Hardcover montre : cinq sont attendus, dont lire et écrire votre bibliothèque. Acceptez, revenez à Armarius.
+  3. Regardez de nouveau « Sources », puis « Ma bibliothèque ».
+  - **Bon si :** après l'étape 2, « Se connecter à Hardcover » n'est plus à côté de votre nom, et « Lire mes étagères Hardcover » est proposé dans « Ma bibliothèque ». Sinon, dites lequel : **(a)** le bouton n'était pas là à l'étape 1 ; **(b)** la page de Hardcover montrait moins de cinq droits ; **(c)** cinq droits acceptés, et « Se connecter à Hardcover » est revenu à côté de votre nom. (a) et (c) sont des fautes d'Armarius, (b) vient de son inscription chez Hardcover.
 - [ ] **F26 [M]** **Hardcover pour de vrai**, après F25b, ou avec une clé personnelle.
   1. Paramètres › « Ma bibliothèque » › « Lire mes étagères Hardcover » : lisez ce qui est proposé, acceptez, puis Ctrl+Z.
   2. « Envoyer à Hardcover… » : **décochez tout sauf un ou deux livres**, dont un marqué lu ici sans jour de fin. Envoyez. (Ctrl+Z ne reprend pas un envoi.)
   3. Sur le site de Hardcover, ouvrez ces deux livres : l'état, la note, le jour de fin.
   - **Bon si :** l'état et la note sont ceux d'Armarius, et le livre lu sans jour n'a **pas** reçu de jour là-bas.
-  - **Essayé le 2 janvier : l'étape 1 n'a pas pu se faire**, « Lire mes étagères Hardcover » n'était pas proposé. Ce bouton ne vient qu'une fois F25b faite, ou une clé personnelle enregistrée (`src/components/Readings.tsx`) ; sans cela, la page dit à sa place « Il faut pour cela être connecté à Hardcover, dans Paramètres › Sources. Si vous l'êtes déjà, connectez-vous une fois de plus. » F25b n'a pas encore de réponse : faites-la d'abord. Si F25b est bonne et que le bouton manque toujours, c'est une faute : dites-le.
+  - **Attend F25b** : le 2 janvier, le bouton de l'étape 1 n'était pas proposé.
 
 ## 3. Le lecteur
 
-Avec le build d'essai, sur de vrais livres de votre bibliothèque. Lire un livre note où vous en êtes, comme toujours ; rien d'autre n'est changé, sauf les notes de F17, que vous retirez à la fin si vous n'en voulez pas.
+Avec le build d'essai, sur de vrais livres de votre bibliothèque. Essayée le 2 janvier : il reste la recherche dans un PDF (O6) et les notes de bas de page (O7). Lire un livre note où vous en êtes, comme toujours ; rien d'autre n'est changé.
 
-- [ ] **F17 [M]** **Surlignages, notes et marque-pages.**
-  1. Ouvrez un vrai EPUB. Sélectionnez un passage : surlignez-le en jaune ; quatre autres passages dans les quatre autres couleurs.
-  2. « Affichage » : passez par les trois papiers. Les cinq couleurs se lisent-elles sur chacun ?
-  3. Sélectionnez un passage, « Note » : écrivez deux lignes. Ctrl+B met un marque-page. Ctrl+Maj+N montre la liste.
-  4. Retirez un surlignage, puis « Annuler » sur le message : il revient.
-  5. Fermez le livre, rouvrez-le : tout y est.
-  6. Si le livre a un autre format (ligne « Fichier à lire » de sa fiche, O5), ouvrez-le dans cet autre format : les passages y sont-ils retrouvés, ou dits « Introuvable dans ce fichier » ?
-  7. Un PDF : « Note sur cette page », fermez, rouvrez.
-  - **Bon si :** rien ne se perd entre deux ouvertures, et l'autre format retrouve les passages ou dit clairement lesquels il ne retrouve pas.
-- [ ] **O5 [M]** **Le fichier à lire, choisi sur la fiche.**
-  1. La fiche d'un livre qui a un EPUB et un PDF : sous « Lire », une ligne « Fichier à lire : EPUB ». Choisissez le PDF.
-  2. Lisez quelques pages, fermez, rouvrez : il s'ouvre dans le PDF, à la page quittée.
-  3. Choisissez de nouveau l'EPUB, ouvrez.
-  4. La fiche d'un livre d'un seul fichier.
-  - **Bon si :** à l'étape 3 l'EPUB s'ouvre à la même part du livre que le PDF quitté ; à l'étape 4 la ligne n'existe pas.
-- [ ] **O6 [M]** **Chercher dans le livre lu (Ctrl+F).**
-  1. Dans un roman français : Ctrl+F, tapez « l'été » avec l'apostrophe droite du clavier.
+- [ ] **O6 [M]** **Chercher dans un PDF lu (Ctrl+F).** (Dans un roman en EPUB, « l'été » tapé avec l'apostrophe droite, les passages parcourus et « Arrêter » : bons, le mainteneur, le 2 janvier.)
+  1. Ouvrez un PDF français qui a du texte : Ctrl+F, tapez « l'été », ou un autre mot à apostrophe, avec l'apostrophe droite du clavier.
   2. Parcourez la liste des passages, « Passage suivant », « Passage précédent ».
-  3. Tapez un mot très fréquent (« le ») et pressez « Arrêter » pendant la recherche.
-  4. Refaites 1 et 2 dans un PDF qui a du texte.
-  - **Bon si :** « l’été », imprimé avec l'apostrophe courbe, est trouvé ; les passages sont rangés par chapitre ; « Arrêter » arrête tout de suite et dit combien de passages étaient trouvés.
+  - **Bon si :** le mot imprimé avec l'apostrophe courbe est trouvé, et chaque passage mène à sa page.
 - [ ] **O7 [M]** **Une note de bas de page.**
   1. Dans un vrai livre qui a des notes, cliquez un appel de note : la note se montre à côté, sans quitter la page.
   2. « Aller à la note » y mène ; revenez. Échap ferme la note.
   3. Cliquez un lien qui n'est pas un appel de note : un chapitre de la table, une année, une entrée d'index.
   - **Bon si :** la note est la bonne, et le lien de l'étape 3 mène là où il menait avant, sans petite fenêtre.
-- [ ] **M-RD5 [M]** **Un mot cherché dans le Wiktionnaire** (jamais interrogé pour de vrai).
-  1. Paramètres › « Sources » › « Dictionnaire » : activez « Chercher les mots dans le Wiktionnaire ».
-  2. Dans un livre français, sélectionnez un mot peu courant : « Définir ».
-  3. Puis un mot conjugué ou au pluriel. Puis un mot dans un livre anglais.
-  - **Bon si :** les sens viennent en quelques secondes et sont ceux du mot, dans la langue du livre.
-- [ ] **M-RD6 [M]** **Un livre lu en défilement.**
-  1. Dans le lecteur : « Affichage » › « Pages » › « En défilement ».
-  2. À la molette, allez jusqu'à la fin d'un chapitre, puis un cran de plus.
-  3. La même chose au pavé tactile, à deux doigts, d'un geste long.
-  4. « Affichage » : choisissez une de vos polices dans la liste, ou tapez son nom.
-  - **Bon si :** le chapitre suivant ne vient qu'au geste d'après la fin, et jamais un chapitre n'est sauté, même d'un grand geste au pavé tactile ; la police choisie s'applique.
-- [ ] **M-RD7 [M]** **Un livre écouté** (personne n'a encore entendu cette lecture).
-  1. Le son allumé, un de vos livres français : « Lire à voix haute » (Ctrl+Maj+U). Écoutez un chapitre entier.
-  2. Changez la vitesse. Arrêtez, reprenez.
-  3. Un livre anglais : le bouton n'est pas là, et « Affichage » dit pourquoi (ce PC n'a que des voix françaises). Si vous ajoutez une voix anglaise dans les réglages de Windows, il doit paraître.
-  - **Bon si :** la voix est supportable, la vitesse juste, le silence entre deux phrases naturel, et la page suit ce qui est dit. Sur un Mac, la même écoute est à un testeur.
-- [ ] **M-RD8 [M]** **Une vraie BD, un vrai manga, un PDF agrandi.**
-  1. Une BD : « Affichage » › « Deux pages ». La couverture est seule, puis les pages vont par deux (2–3, 4–5).
-  2. Un manga : « De droite à gauche ». La page de droite est la première.
-  3. La page sur toute la largeur, puis Ctrl et la molette pour agrandir, puis deux doigts écartés sur le pavé tactile. Déplacez la page agrandie.
-  4. Un PDF sur l'écran du portable, agrandi de même.
-  - **Bon si :** les deux pages côte à côte sont les bonnes, le sens du manga est juste, et la page agrandie est nette et se déplace sans à-coup.
 
 ## 4. Sur la copie d'essai
 
@@ -383,7 +345,7 @@ Quand les séances 2 à 9 sont passées et que `main` est gelé. Une session fai
 
 ## 12. Ce que font les sessions
 
-Lancées le 31 décembre, sur Opus, une pull request chacune. Toutes ont fini (« Où on en est ») ; C8 et C21, cochées le 1er janvier, sont dans le fichier des lignes faites. Ce qui reste ici : ce qui attend le jour du gel ou de la sortie (C10, C14, C16 à C19, K1, K3, K4, K7, K10), et ce que la tournée a laissé à une session à venir (C22, C23), que rien ne lance sans votre mot. Depuis le 2 janvier s'y ajoutent M-TX2b, N2b, C25b et C26b, sortis de vos essais et de vos réponses.
+Lancées le 31 décembre, sur Opus, une pull request chacune. Toutes ont fini (« Où on en est ») ; C8 et C21, cochées le 1er janvier, sont dans le fichier des lignes faites. Ce qui reste ici : ce qui attend le jour du gel ou de la sortie (C10, C14, C16 à C19, K1, K3, K4, K7, K10), et ce que la tournée a laissé à une session à venir (C22, C23), que rien ne lance sans votre mot. Depuis le 2 janvier s'y ajoutent M-TX2b, N2b, C25b et C26b, sortis de vos essais et de vos réponses (deux sessions y travaillent), et à la fin de la séance M-RD8b et F17b, sortis du lecteur.
 
 - [ ] **C10 [S]** La CI verte sur les trois systèmes au commit à taguer. **État du 31 décembre** : sur `e5dc53d0`, la CI (`checks`, `budgets`, `linux`, `linux-budgets`) et les quatre tâches de « Window » sont vertes ; « Mac » n'avait pas encore reçu de machine pour ce commit, et passe, budgets compris, sur `74eb21d9`, la fusion juste avant. **Reste au jour du gel** : relire les trois sur le commit à taguer, avec `gh run list --branch main --commit <sha complet>`, puis `gh run view <numéro>` pour chacun ; pour « Mac », lire la tâche `verdict` et non la couleur, et si un plafond y dépasse de peu, relancer une fois : une machine lente de GitHub peut encore le faire (`groups-tag` à 3,62 ms pour 3,6 le 31 décembre), mais plus pour `tags-page-word` (C21).
 - [ ] **C22 [S]** **Ce que la tournée a vu dans tous les thèmes** (dessin, court ; images dans `D:/Armarius/work/c7-tournee/<thème>-<taille>/`, listes dans `regards/`). Chaque point se montre en image avant/après au mainteneur avant la fusion :
@@ -423,6 +385,8 @@ Lancées le 31 décembre, sur Opus, une pull request chacune. Toutes ont fini (�
 - [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur : **prête dans la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23), à fusionner et envoyer le jour de la sortie** (K15). Il n'y a pas d'image avant/après d'une couverture plus nette.
 - [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre (« Accept this book », « Write 1 accepted book », « Undo for 1 book », plus de « card »), avec ses images refaites : **prête dans la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23), à fusionner et envoyer le jour de la sortie** (K15).
 - [ ] **K10 [S]** Les deux polices chinoises du lecteur (思源宋体, 霞鹜文楷) nommées sur la page du lecteur en chinois : **prête dans la [pull request 23 du site](https://github.com/Maxciev/armarius-site/pull/23), à fusionner et envoyer le jour de la sortie** (K15).
+- [ ] **M-RD8b [S]** **Agrandir une page au pavé tactile, la tirer à la souris** (vu par le mainteneur le 2 janvier, dans une BD). Ctrl et la molette agrandissent ; deux doigts écartés sur le pavé tactile n'agrandissent pas ; la page agrandie se déplace à deux doigts sur le pavé, pas en la tirant à la souris. Lu dans le code (`onWheel`, `src/reader/usePointer.ts`) : le geste des deux doigts arrive comme une molette tenue avec Ctrl, par petits pas rapprochés, et `onWheel` laisse tomber un pas de moins de 1 et tout pas venu moins de 120 ms après le précédent (**pensé** que le geste s'y perd : pas essayé) ; rien n'écoute une souris pressée sur la page, que seul le défilement de la vue déplace. À faire : le geste agrandit, sans saccade ; la page agrandie se tire à la souris, sans gêner le clic au bord qui tourne la page ni la sélection du texte d'un PDF. Fait quand : un test par geste, et une ligne [M] pour le revoir au pavé tactile, qu'aucun test ne remplace.
+- [ ] **F17b [S]** **Une note prise sur une page de PDF, dans l'EPUB du même livre** (vu par le mainteneur le 2 janvier). Un surlignage fait dans l'EPUB se retrouve dans l'autre format ; la note d'une page de PDF n'est pas retrouvée dans l'EPUB. Lu dans le code (`src/reader/notesKept.ts`) : la note d'un autre fichier est cherchée par son texte, et celle d'une page n'en a pas ; la liste la dit « Introuvable dans ce fichier ». À faire : elle mène à la même part du livre (`fraction`), et le dit (« vers 42 % »), comme « Fichier à lire » rouvre l'EPUB là où le PDF a été quitté (O5) ; regarder de même le marque-page d'une page. Fait quand : un test dans chaque sens, et une ligne [M] pour le revoir.
 
 ## 13. Ce que font les testeurs
 

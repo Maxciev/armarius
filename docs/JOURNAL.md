@@ -4148,7 +4148,15 @@ The maintainer went through sitting 2 of the check-list in the trial build, on t
 - **F26 could not be done.** `[seen]` “Lire mes étagères Hardcover” is drawn once the connection has leave for the shelves or a personal key is saved (`hardcover_shelves`, `settings.rs`), which is what F25b gives; F25b has no answer yet, so nothing says a fault.
 - **A price beside the other shops**, asked about O10. `[seen]` Apple is the only shop asked anything (`stores.rs`: its search answers with a price); the other lines are links to each shop's own search.
 
-The task of Mondays (K12) is made in the application's scheduled tasks, `armarius-main-au-rouge`: it reads `scorecard.mjs`, looks first for an open pull request that already mends the fault, and writes the failing test before the fix. **Not tried:** none of the faults was reproduced by a test, no code was changed, and the task has not run once. The lines for a session are M-TX2b, N2b, C25b and C26b (sitting 12).
+Sitting 3, the reader, the same day. Good: F17, O5, M-RD5, M-RD6, M-RD7, M-RD8 but for two gestures, and the first three steps of O6; O7 was not tried.
+
+- **Two fingers spread on the touchpad do not enlarge a comic's page; Ctrl and the wheel do.** `[seen]` `onWheel` (`usePointer.ts`) takes any wheel held with Ctrl for a zoom, then drops a step smaller than 1 and any step that comes within 120 ms of the one before. `[thought]` that the gesture, which comes as many small steps, is lost there: not tried.
+- **The enlarged page is not pulled with the mouse.** `[seen]` nothing listens to a mouse pressed on the page; the web view's own scrolling moves it, which the touchpad drives.
+- **A note written on a page of a PDF is not found in the EPUB of the same book.** `[seen]` the place of a note of another file is looked for by its text (`notesKept.ts`), and a page's note has none: the list says “Introuvable dans ce fichier”.
+- **Reading aloud works, and the system's French voice is hard to listen to.** The maintainer asks for a voice of quality that costs nothing to use: noted in the roadmap, nothing studied yet.
+- **Hardcover: the name is shown, the shelves are not offered.** `[seen]` both parts of Settings read the same state, and the button needs the leave `read:library` in what the connection was given, or a personal key. What was given is in the system's secure store, which a session does not read: F25b now asks the maintainer three looks that tell whether the sign-in was not done again, Hardcover gave fewer leaves, or Armarius misreads its answer.
+
+The task of Mondays (K12) is made in the application's scheduled tasks, `armarius-main-au-rouge`: it reads `scorecard.mjs`, looks first for an open pull request that already mends the fault, and writes the failing test before the fix. **Not tried:** none of the faults was reproduced by a test, no code was changed, and the task has not run once. The lines for a session are M-TX2b, N2b, C25b and C26b, then M-RD8b and F17b (sitting 12).
 
 ### "Sharper cover" takes a cover from between two bands, white or black (2026-12-27)
 

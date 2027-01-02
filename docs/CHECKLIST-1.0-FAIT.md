@@ -102,6 +102,16 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
   3. Acceptez, regardez deux fiches, puis Ctrl+Z.
   - **Bon si :** le chemin est juste, les propositions aussi, et Ctrl+Z remet les fiches comme avant.
   - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **F17 [M]** **Surlignages, notes et marque-pages.**
+  1. Ouvrez un vrai EPUB. Sélectionnez un passage : surlignez-le en jaune ; quatre autres passages dans les quatre autres couleurs.
+  2. « Affichage » : passez par les trois papiers. Les cinq couleurs se lisent-elles sur chacun ?
+  3. Sélectionnez un passage, « Note » : écrivez deux lignes. Ctrl+B met un marque-page. Ctrl+Maj+N montre la liste.
+  4. Retirez un surlignage, puis « Annuler » sur le message : il revient.
+  5. Fermez le livre, rouvrez-le : tout y est.
+  6. Si le livre a un autre format (ligne « Fichier à lire » de sa fiche, O5), ouvrez-le dans cet autre format : les passages y sont-ils retrouvés, ou dits « Introuvable dans ce fichier » ?
+  7. Un PDF : « Note sur cette page », fermez, rouvrez.
+  - **Bon si :** rien ne se perd entre deux ouvertures, et l'autre format retrouve les passages ou dit clairement lesquels il ne retrouve pas.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.** Les surlignages et les notes d'un EPUB se retrouvent dans l'autre format ; une note prise sur une page de PDF n'est pas retrouvée dans l'EPUB du même livre : F17b.
 
 ## G. Les livres envoyés par courrier
 
@@ -164,6 +174,32 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
   3. Dans « Doublons », ceux dont la raison est « Même texte » : ouvrez les deux livres de deux ou trois paires. Ne fusionnez rien.
   - **Bon si :** les parties sont les bonnes et les « Même texte » sont vraiment le même livre. Sinon : la paire qui est fausse.
   - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **M-RD5 [M]** **Un mot cherché dans le Wiktionnaire** (jamais interrogé pour de vrai).
+  1. Paramètres › « Sources » › « Dictionnaire » : activez « Chercher les mots dans le Wiktionnaire ».
+  2. Dans un livre français, sélectionnez un mot peu courant : « Définir ».
+  3. Puis un mot conjugué ou au pluriel. Puis un mot dans un livre anglais.
+  - **Bon si :** les sens viennent en quelques secondes et sont ceux du mot, dans la langue du livre.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **M-RD6 [M]** **Un livre lu en défilement.**
+  1. Dans le lecteur : « Affichage » › « Pages » › « En défilement ».
+  2. À la molette, allez jusqu'à la fin d'un chapitre, puis un cran de plus.
+  3. La même chose au pavé tactile, à deux doigts, d'un geste long.
+  4. « Affichage » : choisissez une de vos polices dans la liste, ou tapez son nom.
+  - **Bon si :** le chapitre suivant ne vient qu'au geste d'après la fin, et jamais un chapitre n'est sauté, même d'un grand geste au pavé tactile ; la police choisie s'applique.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **M-RD7 [M]** **Un livre écouté** (personne n'a encore entendu cette lecture).
+  1. Le son allumé, un de vos livres français : « Lire à voix haute » (Ctrl+Maj+U). Écoutez un chapitre entier.
+  2. Changez la vitesse. Arrêtez, reprenez.
+  3. Un livre anglais : le bouton n'est pas là, et « Affichage » dit pourquoi (ce PC n'a que des voix françaises). Si vous ajoutez une voix anglaise dans les réglages de Windows, il doit paraître.
+  - **Bon si :** la voix est supportable, la vitesse juste, le silence entre deux phrases naturel, et la page suit ce qui est dit. Sur un Mac, la même écoute est à un testeur.
+  - **Essayé par le mainteneur le 2 janvier 2027 : cela marche.** La page suit ce qui est dit, la vitesse, l'arrêt et la reprise aussi ; pour un livre anglais le bouton n'est pas là, et « Affichage » dit pourquoi. **Mais la voix du système est pénible à écouter** : une voix de qualité, gratuite à l'usage, est à étudier (feuille de route, « In the reader »).
+- [x] **M-RD8 [M]** **Une vraie BD, un vrai manga, un PDF agrandi.**
+  1. Une BD : « Affichage » › « Deux pages ». La couverture est seule, puis les pages vont par deux (2–3, 4–5).
+  2. Un manga : « De droite à gauche ». La page de droite est la première.
+  3. La page sur toute la largeur, puis Ctrl et la molette pour agrandir, puis deux doigts écartés sur le pavé tactile. Déplacez la page agrandie.
+  4. Un PDF sur l'écran du portable, agrandi de même.
+  - **Bon si :** les deux pages côte à côte sont les bonnes, le sens du manga est juste, et la page agrandie est nette et se déplace sans à-coup.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon pour les deux pages côte à côte, le sens du manga et le PDF agrandi.** Ctrl et la molette agrandissent ; deux doigts écartés sur le pavé tactile, non ; la page agrandie se déplace au pavé tactile, pas en la tirant à la souris : M-RD8b.
 
 ## N. L'audit du design (30 décembre)
 
@@ -215,5 +251,12 @@ Les lignes cochées de [CHECKLIST-1.0.md](CHECKLIST-1.0.md), sorties de cette pa
   1. Ctrl+Windows+Entrée lance le Narrateur. Avec Tab et les flèches seulement, parcourez cinq pages : le mur, la fiche d'un livre, « À organiser », Paramètres, le lecteur.
   2. Ctrl+Windows+Entrée l'arrête. Puis Paramètres de Windows › Accessibilité › Thèmes de contraste : choisissez-en un, « Appliquer », et revoyez les cinq pages. Remettez « Aucun » ensuite.
   - **Bon si :** chaque bouton est dit par son nom (jamais « bouton » seul), l'ordre suit la page, on sort du lecteur au clavier ; sous le thème de contraste, chaque bouton et chaque case a son contour, et rien n'est illisible.
+  - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
+- [x] **O5 [M]** **Le fichier à lire, choisi sur la fiche.**
+  1. La fiche d'un livre qui a un EPUB et un PDF : sous « Lire », une ligne « Fichier à lire : EPUB ». Choisissez le PDF.
+  2. Lisez quelques pages, fermez, rouvrez : il s'ouvre dans le PDF, à la page quittée.
+  3. Choisissez de nouveau l'EPUB, ouvrez.
+  4. La fiche d'un livre d'un seul fichier.
+  - **Bon si :** à l'étape 3 l'EPUB s'ouvre à la même part du livre que le PDF quitté ; à l'étape 4 la ligne n'existe pas.
   - **Essayé par le mainteneur le 2 janvier 2027 : bon.**
 
