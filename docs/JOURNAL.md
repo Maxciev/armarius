@@ -4138,6 +4138,26 @@ Asked by the maintainer once the eight sessions of 31 December had ended: a buil
 
 **Checked**: on disk, the size, `commit.txt` and the SHA-256; the workflow CI on `main` at `6a4cf96` passed; "Mac" had not ended; "Window" did not run on this commit. **Not tried**: the build itself, which no session starts; the two renamed files can go once no relay runs from them.
 
+### What the maintainer tried on 2 January, and what it showed (2027-01-02)
+
+The maintainer went through sitting 2 of the check-list in the trial build, on their own library, and answered five of the seven choices. Good: N2, N5, N8, N11, O8, O10, O12, F11, M-TX2, M-TX4 and F19, and the first three steps of N4 and of F18. Yes to C20, K12, C25 and C26; not yet to K13. The sixteen lines are in the file of done lines, each with what was said. What the trial showed, and what was read in the code the same day:
+
+- **“In the text”, a sentence typed without quotes.** `[seen]` `asked` (`text_index.rs`) makes one term of each word, all wanted in one part of a book; `around` shows the first place where the most terms stand within 40 words and marks the first term found there; the page hands the reader that term alone (`find: place.match`, `TextPage.tsx`). So “The Island of Gont” marks “the” before “Mist”, and the reader looks for “the”: 500 passages.
+- **A line break that has a class.** `[seen]` `plain` (`bookfile.rs`) takes `<br>` and `<br/>` for the end of a line, and not `<br class="…"/>`: the tag is removed and the two words it parted become one. `[thought]` that this is why “THE BLAST OF LASERS FILLS EVERY” finds nothing in an AZW3 whose page breaks the line after “LASERS”, where the reader's own search lists “LASERSFILLS”: the file was not read.
+- **The frame of a cover of another shape** keeps the ordinary shape around it. Seen by the maintainer in Omarchy; the other themes were not looked at.
+- **F26 could not be done.** `[seen]` “Lire mes étagères Hardcover” is drawn once the connection has leave for the shelves or a personal key is saved (`hardcover_shelves`, `settings.rs`), which is what F25b gives; F25b has no answer yet, so nothing says a fault.
+- **A price beside the other shops**, asked about O10. `[seen]` Apple is the only shop asked anything (`stores.rs`: its search answers with a price); the other lines are links to each shop's own search.
+
+Sitting 3, the reader, the same day. Good: F17, O5, M-RD5, M-RD6, M-RD7, M-RD8 but for two gestures, and the first three steps of O6; O7 was not tried.
+
+- **Two fingers spread on the touchpad do not enlarge a comic's page; Ctrl and the wheel do.** `[seen]` `onWheel` (`usePointer.ts`) takes any wheel held with Ctrl for a zoom, then drops a step smaller than 1 and any step that comes within 120 ms of the one before. `[thought]` that the gesture, which comes as many small steps, is lost there: not tried.
+- **The enlarged page is not pulled with the mouse.** `[seen]` nothing listens to a mouse pressed on the page; the web view's own scrolling moves it, which the touchpad drives.
+- **A note written on a page of a PDF is not found in the EPUB of the same book.** `[seen]` the place of a note of another file is looked for by its text (`notesKept.ts`), and a page's note has none: the list says “Introuvable dans ce fichier”.
+- **Reading aloud works, and the system's French voice is hard to listen to.** The maintainer asks for a voice of quality that costs nothing to use: noted in the roadmap, nothing studied yet.
+- **Hardcover: the name is shown, the shelves are not offered.** `[seen]` both parts of Settings read the same state, and the button needs the leave `read:library` in what the connection was given, or a personal key. What was given is in the system's secure store, which a session does not read: F25b now asks the maintainer three looks that tell whether the sign-in was not done again, Hardcover gave fewer leaves, or Armarius misreads its answer. Done the same day: the button to sign in once more was beside the name, Hardcover's page showed the five leaves, and Settings then offered the shelves in both parts. The earlier connection had three leaves; nothing was at fault.
+
+The task of Mondays (K12) is made in the application's scheduled tasks, `armarius-main-au-rouge`: it reads `scorecard.mjs`, looks first for an open pull request that already mends the fault, and writes the failing test before the fix. **Not tried:** none of the faults was reproduced by a test, no code was changed, and the task has not run once. The lines for a session are M-TX2b, N2b, C25b and C26b, then M-RD8b and F17b (sitting 12).
+
 ### "Sharper cover" takes a cover from between two bands, white or black (2026-12-27)
 
 The maintainer's question, the day after the white page: should black margins not be looked for as well? Tried on the real library, only read, before anything was written.
