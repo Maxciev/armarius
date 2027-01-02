@@ -185,7 +185,7 @@ Set after version 1.0 on 2026-12-06: none of this is needed for its four promise
 
 ### The to-do list after 1.0 (the maintainer's note of 2026-12-30)
 
-What is left once the six fields are in `main`, in eight lines, as the maintainer noted it. Each line is said in full further down, in the section named; nothing here is in a session yet. A line is ticked when its last thing is done, and the lines of this page that are not in this list stay where they are.
+What is left once the six fields are in `main`, in eight lines, as the maintainer noted it, and a ninth noted on 2027-01-02. Each line is said in full further down, in the section named; nothing here is in a session yet. A line is ticked when its last thing is done, and the lines of this page that are not in this list stay where they are.
 
 - [ ] **Adding**: a watched "inbox" folder, a new format proposed for a book the library has, a book under DRM noted "owned at…", reading positions and annotations from calibre. ("Adding")
 - [ ] **The table**: columns to reorder, the publisher as a column. ("Acting on several books, the rest")
@@ -194,6 +194,7 @@ What is left once the six fields are in `main`, in eight lines, as the maintaine
 - [ ] **Sources**: the national catalogues after the BnF, OPAC SBN, the DNB, the BNE and the Biblioteka Narodowa: the others, in the order of "Sources by language".
 - [ ] **E-readers to try**: a Kindle, a Boox, a Nook, a Supernote, a tolino, a PocketBook or Vivlio, a Bookeen, a Sony reader. ("E-readers still to try")
 - [ ] **Out to notes**: Obsidian, Logseq, then Readwise, Joplin, Notion. ("From readers, and out to notes")
+- [ ] **Reading aloud**: a voice worth listening to, that costs nothing to use. ("In the reader")
 - [ ] **Later**: audiobooks and Audiobookshelf, public libraries (Libby, PNB), a gallery of themes, translations on Weblate ("Later: opening up"); the assistant inside Armarius with the user's own key ("A connector for an assistant", "To do, later").
 
 ### Missing books, buying, organizing (carried over)
@@ -252,6 +253,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 ### In the reader
 
 - The dictionary asks Wiktionary (2026-12-29, session RD5). Left for later: a dictionary kept on the computer (StarDict files); a form of a word followed to the word ("went" says "past of go", and stops there).
+- Reading aloud with a voice worth listening to (the maintainer's word of 2027-01-02, after a chapter heard: it works, the page follows, and the system's French voice is hard to bear). To study before anything is built: a speech model that runs on the reader's own computer and costs nothing to use (Piper and Kokoro are two to look at), its licence and that of its voices, the languages it has, what it weighs and whether it comes with Armarius or is fetched on the reader's word, and how long after a page is turned it starts to speak.
 - (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics: the files a Mac leaves beside the pictures (`__MACOSX`), which the engine counts as pages; a wide picture that already holds two pages, shown alone.
 - A picture a book keeps elsewhere on the internet, fetched on the reader's word, for that book. Never in 1.0: such a picture is not fetched, so a few books show one picture less (the review of 2026-12-21, question 6; the journal, "What a book asks").
 
